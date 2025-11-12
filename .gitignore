@@ -2,6 +2,12 @@
 # Projet avec React Native (mobile) + React Router Framework (web/backend)
 
 # ===================================
+# OUTILS DE DÉVELOPPEMENT
+# ===================================
+# GitLab CI Local
+.gitlab-ci-local/
+
+# ===================================
 # DEPENDANCES & NODE MODULES
 # ===================================
 node_modules/

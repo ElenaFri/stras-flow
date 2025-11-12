@@ -1,0 +1,19 @@
+# GitLab CI/CD pour StrasFlow
+# Validation des Conventional Commits uniquement, pour l'instant
+
+stages:
+  - validate
+
+commit-lint:
+  stage: validate
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache git bash
+  script:
+    - chmod +x ./scripts/validate-commit.sh
+    - ./scripts/validate-commit.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  tags:
+    - docker
