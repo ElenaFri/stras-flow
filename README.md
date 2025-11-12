@@ -7,6 +7,27 @@
 - **_Frontend mobile :_** Amine + Matthias
 - **_Cheffe de projet :_** Elena
 
+## Architecture du projet
+
+```
+.
+├── README.md
+├── .gitignore
+├── .gitlab-ci.yml
+├── docker-compose.yml
+│
+├── docs/                           # Documentation 
+├── visuals/                        # Maquettes et design
+├── web/                            # Application web (React Router Framework) + backend (Prisma)
+│   └── Dockerfile
+├── mobile/                         # Application mobile (React Native)
+├── data/                           # Données locales
+│   ├── maps/
+│   ├── equipment/
+│   └── exports/ 
+└── scripts/                        # Scripts (pour la CI/CD)
+```
+
 ## Cahier des charges
 
 ### User Story (besoins exprimés)
