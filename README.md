@@ -2,10 +2,10 @@
 
 ## Équipe de développement
 
-- **_Backend :_** Yasmine + Elena
-- **_Frontend web :_** Anatole + Yuri
-- **_Frontend mobile :_** Amine + Matthias
-- **_Cheffe de projet :_** Elena
+- **_Backend :_** [Yasmine CHETTATI](https://git.unistra.fr/ychettati) + [Elena FRISON](https://git.unistra.fr/e.frison)
+- **_Frontend web :_** [Anatole VOLTZ](https://git.unistra.fr/anatole.voltz) + [Yuri SMOLIAK](https://git.unistra.fr/ysmoliak)
+- **_Frontend mobile :_** [Amine BENOMAR](https://git.unistra.fr/abenomar) + [Matthias SAMI](https://git.unistra.fr/msami)
+- **_Cheffe de projet :_** Elena FRISON
 
 ## Architecture du projet
 
@@ -75,4 +75,5 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 #### Qualité de développement
 
 - [ ] Un pipeline d'intégration continue doit être mis en place pour l'application web avec GitLab CI permettant de la builder, de la tester et d'analyser la qualité du code.
+  - Un commit n'est validé que si son nom est conforme à [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/).
 - [ ] Concevoir une image docker conteneurisant votre application oueb et qui puisse être déployée rapidement et facilement.
