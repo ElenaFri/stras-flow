@@ -4,7 +4,6 @@
 # Usage: ./scripts/validate-commit.sh
 
 set -e  # Arrêt en cas d'erreur
-echo "Le pipeline fonctionne !"
 
 echo "Validation du message de commit selon Conventional Commits..."
 
@@ -14,7 +13,7 @@ echo "Message de commit: $COMMIT_MESSAGE"
 
 # Pattern pour Conventional Commits
 # Formats acceptés : type: description, type(scope): description, type!: description, type(scope)!: description
-#PATTERN="^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?!?:\s.{1,50}"
+PATTERN="^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?!?:\s.{1,50}"
 
 if echo "$COMMIT_MESSAGE" | grep -Eq "$PATTERN"; then
   echo "Message de commit valide selon Conventional Commits"
