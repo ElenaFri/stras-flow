@@ -1,19 +1,43 @@
 # GitLab CI/CD pour StrasFlow
-# Validation des Conventional Commits uniquement, pour l'instant
+
+# Configuration globale du pipeline : il ne peut pas être interrompu
+default:
+  interruptible: false
+
+# Nettoyage immédiat des jobs échoués
+variables:
+  FF_ENABLE_JOB_CLEANUP: "true"
+
+# Template de base pour jobs avec scripts
+.base-job:
+  before_script:
+    - apk add --no-cache git bash
+    - chmod +x ./scripts/*.sh
 
 stages:
   - validate
+  - test
 
+# S'assurer que le message de commit est normalisé
 commit-lint:
+  extends: .base-job
   stage: validate
   image: alpine:latest
-  before_script:
-    - apk add --no-cache git bash
   script:
-    - chmod +x ./scripts/validate-commit.sh
     - ./scripts/validate-commit.sh
+
+# Valider le code TS/JS
+code-lint: 
+  extends: .base-job
+  stage: test
+  image: node:18-alpine
+  script:
+    - npm install -g eslint @typescript-eslint/parser @typescript-eslint/eslint-plugin
+    - ./scripts/validate-code.sh
+  allow_failure: true
   rules:
     - if: $CI_PIPELINE_SOURCE == "push"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-  tags:
-    - docker
+  cache:
+    paths:
+      - node_modules/ # pour ne pas recharger tous les modules dans le conteneur

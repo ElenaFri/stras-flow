@@ -1,4 +1,4 @@
-# StrasFlow
+# StrasFlow - Version 0 "Hlin"
 
 ## Équipe de développement
 
@@ -76,4 +76,6 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 - [ ] Un pipeline d'intégration continue doit être mis en place pour l'application web avec GitLab CI permettant de la builder, de la tester et d'analyser la qualité du code.
   - Un commit n'est validé que si son nom est conforme à [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/).
+  - Seuls les _maintainers_ peuvent fusionner sur `main`, toute l'équipe (_maintainers_ + _developers_) peut fusionner sur `develop`, personne ne peut pusher directement sur ces deux branches protégées : un _merge request_ est exigé.
+  - Le code TS/JS est vérifié avant chaque push.
 - [ ] Concevoir une image docker conteneurisant votre application oueb et qui puisse être déployée rapidement et facilement.

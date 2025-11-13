@@ -11,13 +11,20 @@ echo "Validation du message de commit selon Conventional Commits..."
 COMMIT_MESSAGE=$(git log -1 --pretty=%B | head -n1)
 echo "Message de commit: $COMMIT_MESSAGE"
 
-# Pattern pour Conventional Commits
-# Formats acceptés : type: description, type(scope): description, type!: description, type(scope)!: description
-PATTERN="^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?!?:\s.{1,50}"
+# Pattern pour Conventional Commits + Merge commits
+# Formats acceptés : 
+# - Conventional: type: description, type(scope): description, type!: description, type(scope)!: description
+# - Merge commits: Merge branch 'feature/xxx' into 'main', Merge pull request #123
+CONVENTIONAL_PATTERN="^(feat|fix|docs|style|refactor|test|chore|perf|ci|build|revert)(\(.+\))?!?:\s.{1,50}"
+MERGE_PATTERN="^Merge\s+(branch|pull\s+request)"
 
-if echo "$COMMIT_MESSAGE" | grep -Eq "$PATTERN"; then
+if echo "$COMMIT_MESSAGE" | grep -Eq "$CONVENTIONAL_PATTERN"; then
   echo "Message de commit valide selon Conventional Commits"
   echo "Type détecté: $(echo "$COMMIT_MESSAGE" | cut -d':' -f1)"
+  exit 0
+elif echo "$COMMIT_MESSAGE" | grep -Eq "$MERGE_PATTERN"; then
+  echo "Message de merge automatique accepté"
+  echo "Type détecté: Merge commit"
   exit 0
 else
   echo "Message de commit invalide !"
@@ -34,6 +41,8 @@ else
   echo "  ci: modifications CI/CD"
   echo "  build: modifications du système de build"
   echo "  revert: annulation d'un commit précédent"
+  echo ""
+  echo "Les messages de merge automatique (GitLab/GitHub) sont aussi acceptés"
   echo ""
   echo "Exemples valides :"
   echo "  feat: ajout de la carte interactive"
