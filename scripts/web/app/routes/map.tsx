@@ -24,6 +24,9 @@ function MapClientSide() {
     const mapRef = useRef<HTMLDivElement>(null);
     const [loading, setLoading] = useState(true);
 
+    // Liste des fichiers OSM à charger et fusionner
+    const osmFiles = ["map1.osm", "map2.osm"];
+
     useEffect(() => {
         async function initMap() {
             try {
@@ -34,108 +37,109 @@ function MapClientSide() {
                 // Créer la carte
                 const map = L.map(mapRef.current!).setView([48.6120, 7.7885], 15);
 
-                // Charger le fichier OSM
-                const response = await fetch("./map.osm");
-                const text = await response.text();
-                const xml = new DOMParser().parseFromString(text, "text/xml");
-                const geojson = osmtogeojson(xml) as FeatureCollection<Geometry, GeoJsonProperties>;
+                let allBounds: any[] = [];
 
-                // Calculer les limites et adapter la vue
-                if (geojson.features.length > 0) {
-                    let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+                // Charger et fusionner tous les fichiers OSM
+                for (const osmFile of osmFiles) {
+                    try {
+                        const response = await fetch(`./${osmFile}`);
+                        const text = await response.text();
+                        const xml = new DOMParser().parseFromString(text, "text/xml");
+                        const geojson = osmtogeojson(xml) as FeatureCollection<Geometry, GeoJsonProperties>;
 
-                    geojson.features.forEach((feature: any) => {
-                        const coords = extractCoordinates(feature.geometry);
-                        coords.forEach(([lon, lat]: any[]) => {
-                            minLat = Math.min(minLat, lat);
-                            maxLat = Math.max(maxLat, lat);
-                            minLon = Math.min(minLon, lon);
-                            maxLon = Math.max(maxLon, lon);
-                        });
-                    });
+                        // Calculer les limites
+                        if (geojson.features.length > 0) {
+                            let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
 
-                    const bounds = L.latLngBounds([[minLat, minLon], [maxLat, maxLon]]);
-                    map.fitBounds(bounds);
+                            geojson.features.forEach((feature: any) => {
+                                const coords = extractCoordinates(feature.geometry);
+                                coords.forEach(([lon, lat]: any[]) => {
+                                    minLat = Math.min(minLat, lat);
+                                    maxLat = Math.max(maxLat, lat);
+                                    minLon = Math.min(minLon, lon);
+                                    maxLon = Math.max(maxLon, lon);
+                                });
+                            });
+
+                            allBounds.push(L.latLngBounds([[minLat, minLon], [maxLat, maxLon]]));
+                        }
+
+                        // Ajouter les données GeoJSON à la carte
+                        L.geoJSON(geojson, {
+                            // STYLE FOR LINES + POLYGONS
+                            style: (feature: any) => {
+                                const tags = feature.properties.tags || {};
+
+                                // Buildings (polygons)
+                                if (tags.building) {
+                                    return {
+                                        color: "#444444",
+                                        weight: 1,
+                                        fillColor: "#cc4444",
+                                        fillOpacity: 0.7
+                                    };
+                                }
+
+                                // Roads (ways)
+                                if (tags.highway) {
+                                    return {
+                                        color: "#0066ff",
+                                    };
+                                }
+
+                                // Landuse areas (parks, grass, etc)
+                                if (tags.landuse) {
+                                    return {
+                                        color: "#33aa33",
+                                        fillColor: "#66dd66",
+                                        fillOpacity: 0.5
+                                    };
+                                }
+
+                                // Default
+                                return {
+                                    color: "#888"
+                                };
+                            },
+                            // STYLE FOR POINTS (NODES)
+                            pointToLayer: (feature: any, latlng: any) => {
+                                const tags = feature.properties.tags || {};
+
+                                // Bus stops
+                                if (tags["gtfs:stop_id"] || tags.highway === "bus_stop") {
+                                    return L.circleMarker(latlng, {
+                                        radius: 6,
+                                        fillColor: "orange",
+                                        color: "black",
+                                        weight: 1,
+                                        fillOpacity: 1
+                                    });
+                                }
+
+                                // Other points
+                                // return L.circleMarker(latlng, {
+                                //     radius: 4,
+                                //     fillColor: "gray",
+                                //     color: "black",
+                                //     weight: 1,
+                                //     fillOpacity: 0
+                                // });
+                            }
+                        } as any).addTo(map);
+
+                    } catch (err) {
+                        console.warn(`Impossible de charger ${osmFile}:`, err);
+                    }
                 }
 
-                // Ajouter les données GeoJSON à la carte
-                //Couleur ici
-                L.geoJSON(geojson, {
-                // STYLE FOR LINES + POLYGONS
-                style: (feature: any) => {
-                    const tags = feature.properties.tags || {};
-
-                    // Buildings (polygons)
-                    if (tags.building) {
-                        return {
-                            color: "#444444",
-                            weight: 1,
-                            fillColor: "#cc4444",
-                            fillOpacity: 0.7
-                        };
+                // Adapter la vue à tous les éléments chargés
+                if (allBounds.length > 0) {
+                    const combined = allBounds[0];
+                    for (let i = 1; i < allBounds.length; i++) {
+                        combined.extend(allBounds[i]);
                     }
-
-                    // Roads (ways)
-                    if (tags.highway) {
-                        return {
-                            color: "#0066ff",
-                        };
-                    }
-
-                    // Landuse areas (parks, grass, etc)
-                    if (tags.landuse) {
-                        return {
-                            color: "#33aa33",
-                            fillColor: "#66dd66",
-                            fillOpacity: 0.5
-                        };
-                    }
-
-                    // Default
-                    return {
-                        color: "#888"
-                    };
-                },
-
-                // STYLE FOR POINTS (NODES)
-                pointToLayer: (feature: any, latlng: any) => {
-                    const tags = feature.properties.tags || {};
-
-
-
-
-                    // Là, si c'est un point, ça va juste afficher rien
-                    // Si il faudra les afficher, enlever les commentaires
-
-                    // Bus stops
-
-                    /** 
-                    if (tags["gtfs:stop_id"] || tags.highway === "bus_stop") {
-                        return L.circleMarker(latlng, {
-                            radius: 6,
-                            fillColor: "orange",
-                            color: "black",
-                            weight: 1,
-                            fillOpacity: 1
-                        });
-                    }
-
-                    */
-
-                    // Other points
-
-                    /** 
-                    return L.circleMarker(latlng, {
-                        radius: 4,
-                        fillColor: "gray",
-                        color: "black",
-                        weight: 1,
-                        fillOpacity: 0.8
-                    });
-                    */
+                    map.fitBounds(combined);
                 }
-            }).addTo(map);
-
 
                 setLoading(false);
             } catch (err) {
@@ -149,6 +153,7 @@ function MapClientSide() {
 
     function extractCoordinates(geometry: Geometry): Array<[number, number]> {
         const coords: Array<[number, number]> = [];
+
         if (geometry.type === "Point") {
             coords.push([geometry.coordinates[0], geometry.coordinates[1]]);
         } else if (geometry.type === "LineString") {
