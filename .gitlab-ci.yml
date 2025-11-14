@@ -30,7 +30,7 @@ commit-lint:
 code-lint: 
   extends: .base-job
   stage: test
-  image: node:18-alpine
+  image: node:24-alpine
   script:
     - |
       if [ -f "package.json" ]; then
@@ -63,7 +63,7 @@ code-lint:
 unit-tests:
   extends: .base-job
   stage: test
-  image: node:18-alpine
+  image: node:24-alpine
   script:
     - |
       if [ -f "package.json" ]; then
