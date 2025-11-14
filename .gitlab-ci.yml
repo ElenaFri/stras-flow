@@ -36,8 +36,19 @@ code-lint:
     - ./scripts/validate-code.sh
   allow_failure: true
   rules:
+    # Exécuter uniquement si des fichiers TS/JS ont été modifiés
     - if: $CI_PIPELINE_SOURCE == "push"
+      changes:
+        - "**/*.ts"
+        - "**/*.tsx" 
+        - "**/*.js"
+        - "**/*.jsx"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - "**/*.ts"
+        - "**/*.tsx"
+        - "**/*.js" 
+        - "**/*.jsx"
   cache:
     paths:
       - node_modules/ # pour ne pas recharger tous les modules dans le conteneur
