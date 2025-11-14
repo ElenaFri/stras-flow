@@ -57,7 +57,8 @@ code-lint:
         - "**/*.jsx"
   cache:
     paths:
-      - node_modules/ # pour ne pas recharger tous les modules dans le conteneur
+      - web/*/node_modules/
+      - mobile/*/node_modules/ # pour ne pas recharger tous les modules dans le conteneur
 
 # Tests unitaires TS/JS
 unit-tests:
@@ -107,4 +108,5 @@ unit-tests:
         - "**/*.spec.*"
   cache:
     paths:
-      - node_modules/
+      - web/*/node_modules/
+      - mobile/*/node_modules/
