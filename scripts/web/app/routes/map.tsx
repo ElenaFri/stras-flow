@@ -101,7 +101,15 @@ function MapClientSide() {
                 pointToLayer: (feature: any, latlng: any) => {
                     const tags = feature.properties.tags || {};
 
+
+
+
+                    // Là, si c'est un point, ça va juste afficher rien
+                    // Si il faudra les afficher, enlever les commentaires
+
                     // Bus stops
+
+                    /** 
                     if (tags["gtfs:stop_id"] || tags.highway === "bus_stop") {
                         return L.circleMarker(latlng, {
                             radius: 6,
@@ -112,7 +120,11 @@ function MapClientSide() {
                         });
                     }
 
+                    */
+
                     // Other points
+
+                    /** 
                     return L.circleMarker(latlng, {
                         radius: 4,
                         fillColor: "gray",
@@ -120,6 +132,7 @@ function MapClientSide() {
                         weight: 1,
                         fillOpacity: 0.8
                     });
+                    */
                 }
             }).addTo(map);
 
