@@ -1,5 +1,6 @@
 #!/bin/bash
 # Script de validation ESLint pour fichiers TypeScript/JavaScript
+# Usage: ./scripts/validate-code.sh
 
 set -e  # Arrêt du script en cas d'erreur
 
