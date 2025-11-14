@@ -59,23 +59,70 @@ function MapClientSide() {
                 }
 
                 // Ajouter les données GeoJSON à la carte
+                //Couleur ici
                 L.geoJSON(geojson, {
-                    style: {
-                        color: "#3388ff",
-                        weight: 2,
-                        opacity: 0.8,
-                    },
-                    pointToLayer: (_feature, latlng) => {
-                        return L.circleMarker(latlng, {
-                            radius: 4,
-                            fillColor: "#3388ff",
-                            color: "#000",
+                // STYLE FOR LINES + POLYGONS
+                style: (feature: any) => {
+                    const tags = feature.properties.tags || {};
+
+                    // Buildings (polygons)
+                    if (tags.building) {
+                        return {
+                            color: "#444444",
                             weight: 1,
-                            opacity: 1,
-                            fillOpacity: 0.8,
+                            fillColor: "#cc4444",
+                            fillOpacity: 0.7
+                        };
+                    }
+
+                    // Roads (ways)
+                    if (tags.highway) {
+                        return {
+                            color: "#0066ff",
+                        };
+                    }
+
+                    // Landuse areas (parks, grass, etc)
+                    if (tags.landuse) {
+                        return {
+                            color: "#33aa33",
+                            fillColor: "#66dd66",
+                            fillOpacity: 0.5
+                        };
+                    }
+
+                    // Default
+                    return {
+                        color: "#888"
+                    };
+                },
+
+                // STYLE FOR POINTS (NODES)
+                pointToLayer: (feature: any, latlng: any) => {
+                    const tags = feature.properties.tags || {};
+
+                    // Bus stops
+                    if (tags["gtfs:stop_id"] || tags.highway === "bus_stop") {
+                        return L.circleMarker(latlng, {
+                            radius: 6,
+                            fillColor: "orange",
+                            color: "black",
+                            weight: 1,
+                            fillOpacity: 1
                         });
-                    },
-                }).addTo(map);
+                    }
+
+                    // Other points
+                    return L.circleMarker(latlng, {
+                        radius: 4,
+                        fillColor: "gray",
+                        color: "black",
+                        weight: 1,
+                        fillOpacity: 0.8
+                    });
+                }
+            }).addTo(map);
+
 
                 setLoading(false);
             } catch (err) {
