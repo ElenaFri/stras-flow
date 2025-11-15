@@ -26,7 +26,9 @@ function MapClientSide() {
     const [searchTerm, setSearchTerm] = useState("");
     const [mapInstance, setMapInstance] = useState<any>(null);
     const [loadingProgress, setLoadingProgress] = useState(0);
-    const searchMarkerRef = useRef<any>(null); // Référence pour le marqueur de recherche
+    const [useLocalTiles, setUseLocalTiles] = useState(true); // Toujours utiliser les tuiles locales
+    const searchMarkerRef = useRef<any>(null);
+    const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
 
     useEffect(() => {
         async function initMap() {
@@ -38,18 +40,22 @@ function MapClientSide() {
                 // Créer la carte
                 const map = L.map(mapRef.current!).setView([48.6120, 7.7885], 15);
 
-                // Ajouter un fond de carte simple
+                // Créer un fond vert simple
                 const canvas = document.createElement('canvas');
                 canvas.width = canvas.height = 1;
                 const ctx = canvas.getContext('2d')!;
-                ctx.fillStyle = '#f0f0f0';
+                ctx.fillStyle = '#58A84C'; // Vert spécifié
                 ctx.fillRect(0, 0, 1, 1);
 
-                L.tileLayer(canvas.toDataURL(), {
-                    minZoom: 0,
-                    maxZoom: 28,
-                    tms: false
-                }).addTo(map);
+                const greenBackground = L.tileLayer(canvas.toDataURL(), {
+                    attribution: 'Carte OSM - Robertsau, Strasbourg',
+                    maxZoom: 20,
+                    minZoom: 0
+                });
+
+                // Ajouter le fond vert à la carte
+                greenBackground.addTo(map);
+                tileLayerRef.current = greenBackground;
 
                 // Charger les données OSM de manière optimisée
                 await loadOSMData(map);
@@ -71,6 +77,55 @@ function MapClientSide() {
 
         initMap();
     }, []);
+
+    // Fonctions helper pour afficher le texte le long des chemins (solution SVG native)
+    const addTextAlongPath = (layer: any, text: string, map: any) => {
+        if (!layer._path) return;
+
+        const path = layer._path;
+        const svg = path.closest('svg');
+        if (!svg) return;
+
+        // Créer un élément textPath SVG simple
+        const pathId = `path-${Math.random().toString(36).substr(2, 9)}`;
+
+        // Ajouter un ID au path pour le référencer
+        path.id = pathId;
+
+        // Créer l'élément text avec textPath
+        const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        textElement.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+        textElement.style.fontSize = map.getZoom() > 16 ? '12px' : '11px';
+        textElement.style.fontWeight = 'bold';
+        textElement.style.fill = '#2c3e50';
+        textElement.style.stroke = 'rgba(255,255,255,0.9)';
+        textElement.style.strokeWidth = '3px';
+        textElement.style.paintOrder = 'stroke fill';
+        textElement.style.letterSpacing = '0.3px';
+        textElement.style.pointerEvents = 'none';
+
+        const textPath = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
+        textPath.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `#${pathId}`);
+        textPath.setAttribute('startOffset', '50%');
+        textPath.setAttribute('text-anchor', 'middle');
+        textPath.textContent = text;
+
+        textElement.appendChild(textPath);
+        svg.appendChild(textElement);
+
+        // Stocker la référence pour le nettoyage
+        if (!layer._textElements) layer._textElements = [];
+        layer._textElements.push(textElement);
+    }; const removeTextFromPath = (layer: any) => {
+        if (layer._textElements) {
+            layer._textElements.forEach((element: any) => {
+                if (element.parentNode) {
+                    element.parentNode.removeChild(element);
+                }
+            });
+            layer._textElements = [];
+        }
+    };
 
     // Fonction simplifiée pour charger les données OSM
     const loadOSMData = async (map: any) => {
@@ -119,34 +174,43 @@ function MapClientSide() {
                     const tags = feature.properties.tags || {};
                     const zoom = map.getZoom();
 
-                    // Bâtiments
+                    // Bâtiments - bien visibles sur fond clair
                     if (tags.building) {
                         return {
-                            color: "#6b0e00",
-                            weight: zoom > 16 ? 1 : 0.5,
-                            fillColor: "#cc4444",
-                            fillOpacity: zoom > 15 ? 0.6 : 0.4,
+                            color: "#8b4513",
+                            weight: zoom > 16 ? 1.5 : 1,
+                            fillColor: "#d2691e",
+                            fillOpacity: zoom > 15 ? 0.8 : 0.6,
                             fillRule: "nonzero"
                         } as any;
                     }
 
-                    // Routes
+                    // Routes - bien contrastées
                     if (tags.highway) {
-                        const roadWeight = zoom > 16 ? 3 : zoom > 14 ? 2 : 1;
+                        const roadWeight = zoom > 16 ? 4 : zoom > 14 ? 3 : 2;
+                        const roadTypes = {
+                            motorway: "#e892a2",
+                            trunk: "#f9b29c",
+                            primary: "#fdd663",
+                            secondary: "#666666",
+                            tertiary: "#888888",
+                            residential: "#999999"
+                        };
                         return {
-                            color: "#424242",
+                            color: roadTypes[tags.highway as keyof typeof roadTypes] || "#666666",
                             weight: roadWeight,
                             fillOpacity: 0,
                             fillRule: "nonzero"
                         } as any;
                     }
 
-                    // Cours d'eau
+                    // Cours d'eau - bien visibles
                     if (tags.waterway || tags.natural === "water") {
                         return {
                             color: "#0066cc",
-                            weight: 2,
-                            fillOpacity: 0,
+                            weight: 3,
+                            fillColor: "#4a90e2",
+                            fillOpacity: 0.5,
                             fillRule: "nonzero"
                         } as any;
                     }
@@ -154,54 +218,75 @@ function MapClientSide() {
                     // Voies ferrées
                     if (tags.railway) {
                         return {
-                            color: "#666666",
-                            weight: 2,
+                            color: "#444444",
+                            weight: 3,
                             fillOpacity: 0,
-                            dashArray: "5, 5"
+                            dashArray: "8, 4"
                         } as any;
                     }
 
-                    // Espaces verts
+                    // Espaces verts - bien contrastés
                     if (tags.landuse) {
                         return {
-                            color: "#33aa33",
-                            fillColor: "#66dd66",
-                            fillOpacity: zoom > 15 ? 0.45 : 0.3,
-                            weight: zoom > 16 ? 1 : 0.5,
+                            color: "#228b22",
+                            fillColor: "#32cd32",
+                            fillOpacity: zoom > 15 ? 0.6 : 0.4,
+                            weight: zoom > 16 ? 1.5 : 1,
                             fillRule: "nonzero"
                         } as any;
                     }
 
-                    // Polygones non étiquetés - style très discret
+                    // Polygones non étiquetés - très discrets
                     const geomType = feature.geometry?.type;
                     if (geomType === "Polygon" || geomType === "MultiPolygon") {
                         return {
-                            color: "#e0e0e0",
+                            color: "#cccccc",
                             weight: 0.5,
-                            fillOpacity: 0.05,
+                            fillOpacity: 0.1,
                             fillRule: "nonzero"
                         } as any;
                     }
 
-                    // Lignes par défaut - très discrètes
+                    // Lignes par défaut - discrètes
                     return {
-                        color: "#cccccc",
+                        color: "#aaaaaa",
                         fillOpacity: 0,
-                        weight: 0.5
+                        weight: 1
                     } as any;
                 },
                 onEachFeature: (feature: any, layer: any) => {
                     const tags = feature.properties.tags || {};
 
-                    // Popup seulement pour les éléments nommés importants
-                    if (tags.name && (tags.highway || tags.building)) {
-                        let popupContent = `<strong>${tags.name}</strong><br>`;
-                        if (tags.highway) popupContent += `Route: ${tags.highway}`;
-                        if (tags.building) popupContent += `Bâtiment: ${tags.building}`;
+                    // Popup pour les éléments nommés (bâtiments seulement)
+                    if (tags.name && tags.building) {
+                        let popupContent = `<strong>${tags.name}</strong><br>Bâtiment: ${tags.building}`;
                         layer.bindPopup(popupContent);
                     }
 
-                    // Gestion des couches - amener les espaces verts à l'arrière-plan
+                    // Affichage des noms de rues le long du chemin (solution SVG native)
+                    if (tags.name && tags.highway && map.getZoom() > 14) {
+                        // Ajouter le texte après que la couche soit ajoutée à la carte
+                        setTimeout(() => {
+                            addTextAlongPath(layer, tags.name, map);
+                        }, 100);
+                    }
+
+                    // Gestion dynamique selon le zoom
+                    map.on('zoomend', () => {
+                        const currentZoom = map.getZoom();
+
+                        if (tags.name && tags.highway) {
+                            // Nettoyer les anciens textes
+                            removeTextFromPath(layer);
+
+                            if (currentZoom > 14) {
+                                // Ajouter le texte le long du chemin
+                                setTimeout(() => {
+                                    addTextAlongPath(layer, tags.name, map);
+                                }, 100);
+                            }
+                        }
+                    });                    // Gestion des couches - amener les espaces verts à l'arrière-plan
                     try {
                         if (tags.landuse || (!tags.building && !tags.highway && !tags.waterway && !tags.railway)) {
                             layer.bringToBack && layer.bringToBack();
@@ -266,7 +351,7 @@ function MapClientSide() {
                 style={{
                     position: "absolute",
                     top: "10px",
-                    left: "100px",
+                    left: "60px",
                     zIndex: 2000,
                     background: "white",
                     padding: "8px",
@@ -354,6 +439,33 @@ function MapClientSide() {
             )}
 
             <div ref={mapRef} style={{ height: "100%", width: "100%" }} />
+
+            {/* Styles pour les noms de rues le long des chemins */}
+            <style>{`
+                /* Style pour le texte le long des chemins SVG */
+                .leaflet-overlay-pane svg path[stroke] + text {
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+                    font-weight: bold;
+                    text-shadow: 1px 1px 1px rgba(255,255,255,0.8), -1px -1px 1px rgba(255,255,255,0.8);
+                    letter-spacing: 0.3px;
+                    pointer-events: none;
+                }
+                
+                /* Masquer temporairement durant les animations de zoom */
+                .leaflet-zoom-anim .leaflet-overlay-pane svg text {
+                    opacity: 0.3;
+                    transition: opacity 0.2s ease;
+                }
+                
+                /* Améliorer la lisibilité */
+                .leaflet-overlay-pane svg text {
+                    paint-order: stroke fill;
+                    stroke: rgba(255,255,255,0.9);
+                    stroke-width: 3px;
+                    stroke-linejoin: round;
+                    stroke-linecap: round;
+                }
+            `}</style>
         </div>
     );
 }
