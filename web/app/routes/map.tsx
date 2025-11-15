@@ -27,10 +27,42 @@ function MapClientSide() {
     const [mapInstance, setMapInstance] = useState<any>(null);
     const [loadingProgress, setLoadingProgress] = useState(0);
     const [useLocalTiles, setUseLocalTiles] = useState(true); // Toujours utiliser les tuiles locales
-    const searchMarkerRef = useRef<any>(null);
+    const searchMarkersRef = useRef<any[]>([]); // Marqueurs de recherche (plusieurs)
     const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
+    const localDatabase = useRef<any[]>([]); // Base de données locale créée depuis le fichier OSM
 
-    useEffect(() => {
+    // Fonction de recherche simple multi-mots
+    const simpleMultiWordMatch = (query: string, textFields: string[]): { match: boolean; score: number } => {
+        if (!query) return { match: false, score: 0 };
+
+        const queryTerms = query.toLowerCase().split(/\s+/).filter(term => term.length > 1);
+        if (queryTerms.length === 0) return { match: false, score: 0 };
+
+        // Joindre tous les champs de texte
+        const fullText = textFields.join(' ').toLowerCase();
+
+        // Vérifier que tous les termes sont présents
+        let matchedTerms = 0;
+        for (const term of queryTerms) {
+            if (fullText.includes(term)) {
+                matchedTerms++;
+            }
+        }
+
+        // Score simple : pourcentage de termes trouvés
+        const score = matchedTerms / queryTerms.length;
+
+        // Bonus pour correspondance exacte complète
+        if (fullText.includes(query.toLowerCase())) {
+            return { match: true, score: 1.0 };
+        }
+
+        // Un terme doit correspondre pour considérer que c'est un match
+        return {
+            match: matchedTerms > 0,
+            score: score
+        };
+    }; useEffect(() => {
         async function initMap() {
             try {
                 // Importer dynamiquement Leaflet
@@ -140,7 +172,117 @@ function MapClientSide() {
             const geojson = osmtogeojson(xml) as FeatureCollection<Geometry, GeoJsonProperties>;
             setLoadingProgress(90);
 
-            // Filtrer les données pour ne garder que l'essentiel
+            // CRÉER LA BASE DE DONNÉES LOCALE pour la recherche
+            console.log("Création de la base de données locale de recherche...");
+            const searchDatabase: any[] = [];
+
+            geojson.features.forEach((feature: any) => {
+                const props = feature.properties || {};
+                const tags = props.tags || {};
+                const name = props.name || tags.name;
+
+                // Accepter plus de types de lieux et même ceux sans nom mais avec des tags intéressants
+                const hasInterestingTags = tags.amenity || tags.shop || tags.tourism || tags.leisure ||
+                    tags.place || tags.building || tags.highway || tags.landuse || tags.natural ||
+                    tags.office || tags.craft || tags.historic || tags.railway || tags.public_transport;
+
+                // Inclure les rues nommées même sans autres tags, et tous les POI avec nom
+                if ((name && hasInterestingTags) ||
+                    (!name && (tags.amenity || tags.shop || tags.tourism || tags.leisure || tags.place)) ||
+                    (name && tags.highway)) { // Ajouter toutes les rues nommées
+
+                    let lat, lon;
+
+                    // Calculer les coordonnées selon le type de géométrie avec plus de précision
+                    if (feature.geometry.type === 'Point') {
+                        [lon, lat] = feature.geometry.coordinates;
+                    } else if (feature.geometry.type === 'Polygon') {
+                        // Centre du polygone - utiliser le centroïde plus précis
+                        const coords = feature.geometry.coordinates[0];
+                        if (coords && coords.length > 0) {
+                            let sumLat = 0, sumLon = 0;
+                            const validCoords = coords.slice(0, -1); // Enlever le dernier point qui duplique le premier
+                            for (const coord of validCoords) {
+                                sumLon += coord[0];
+                                sumLat += coord[1];
+                            }
+                            lon = sumLon / validCoords.length;
+                            lat = sumLat / validCoords.length;
+                        }
+                    } else if (feature.geometry.type === 'LineString') {
+                        // Point central de la ligne
+                        const coords = feature.geometry.coordinates;
+                        const midIndex = Math.floor(coords.length / 2);
+                        [lon, lat] = coords[midIndex];
+                    } else if (feature.geometry.type === 'MultiPolygon') {
+                        // Prendre le premier polygone du multipolygon
+                        const coords = feature.geometry.coordinates[0][0];
+                        if (coords && coords.length > 0) {
+                            let sumLat = 0, sumLon = 0;
+                            const validCoords = coords.slice(0, -1);
+                            for (const coord of validCoords) {
+                                sumLon += coord[0];
+                                sumLat += coord[1];
+                            }
+                            lon = sumLon / validCoords.length;
+                            lat = sumLat / validCoords.length;
+                        }
+                    }
+
+                    if (lat && lon) {
+                        // Créer un nom de fallback si pas de nom explicite
+                        const displayName = name ||
+                            tags.amenity || tags.shop || tags.tourism || tags.leisure ||
+                            tags.place || tags.building || tags.landuse || 'Lieu sans nom';
+
+                        // Extraction d'adresse améliorée avec plus de tags OSM
+                        const houseNumber = tags['addr:housenumber'] || tags.housenumber || '';
+                        const street = tags['addr:street'] || tags.street || tags['addr:full'] || '';
+                        const city = tags['addr:city'] || tags.city || tags['addr:place'] || 'Strasbourg';
+                        const postcode = tags['addr:postcode'] || tags.postcode || '67000';
+
+                        // Si pas d'adresse directe, essayer d'utiliser le nom de la rue parent (pour les POI sur une rue)
+                        let finalStreet = street;
+                        if (!finalStreet && tags.highway) {
+                            finalStreet = displayName; // Pour les rues elles-mêmes
+                        }
+
+                        console.log(`Lieu: ${displayName} - House: ${houseNumber} - Street: ${finalStreet} - City: ${city}`);
+
+                        searchDatabase.push({
+                            name: displayName,
+                            originalName: name || '',
+                            lat: lat,
+                            lon: lon,
+                            type: tags.amenity || tags.shop || tags.tourism || tags.leisure ||
+                                tags.place || tags.landuse || tags.building || tags.highway || 'other',
+                            address: finalStreet,
+                            houseNumber: houseNumber,
+                            city: city,
+                            postcode: postcode,
+                            tags: Object.keys(tags).map(key => `${key}:${tags[key]}`).join(' '), // Tags plus détaillés
+                            rawTags: tags // Garder les tags originaux pour debug
+                        });
+                    }
+                }
+            });
+
+            // Stocker la base de données locale
+            localDatabase.current = searchDatabase;
+            console.log(`Base de données locale créée avec ${searchDatabase.length} lieux de recherche`);
+
+            // Debug: afficher quelques exemples avec plus de détails
+            console.log("=== EXEMPLES DE LIEUX EXTRAITS ===");
+            searchDatabase.slice(0, 10).forEach((item, index) => {
+                console.log(`${index + 1}. ${item.name}`);
+                console.log(`   Type: ${item.type}`);
+                console.log(`   Coordonnées: ${item.lat.toFixed(6)}, ${item.lon.toFixed(6)}`);
+                console.log(`   Adresse complète: ${item.houseNumber} ${item.address}, ${item.postcode} ${item.city}`);
+                console.log(`   Tags OSM bruts:`, item.rawTags);
+                console.log('---');
+            });
+
+            // Filtrer les données pour l'affichage sur la carte (comme avant)
             const filteredFeatures = geojson.features.filter((feature: any) => {
                 const tags = feature.properties.tags || {};
                 const geomType = feature.geometry?.type;
@@ -304,105 +446,216 @@ function MapClientSide() {
         }
     };
 
-    // Fonction de recherche
+    // Fonction de recherche - un seul résultat
     const handleSearch = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!searchTerm.trim() || !mapInstance) return;
 
         try {
             // Supprimer le marqueur précédent s'il existe
-            if (searchMarkerRef.current) {
-                mapInstance.removeLayer(searchMarkerRef.current);
-                searchMarkerRef.current = null;
-            }
+            searchMarkersRef.current.forEach((marker: any) => {
+                mapInstance.removeLayer(marker);
+            });
+            searchMarkersRef.current = [];
 
-            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(searchTerm + ', Strasbourg')}&limit=1`);
-            const data = await response.json();
+            // Recherche simple dans la base de données locale
+            const searchTermLower = searchTerm.toLowerCase();
+            console.log("=== DÉMARRAGE RECHERCHE SIMPLE MULTI-MOTS ===");
+            console.log("Terme recherché:", searchTermLower);
+            console.log("Base de données:", localDatabase.current.length, "lieux");
 
-            if (data && data.length > 0) {
-                const result = data[0];
-                const lat = parseFloat(result.lat);
-                const lon = parseFloat(result.lon);
+            // Calcul des scores simples pour tous les lieux
+            const candidates = localDatabase.current.map((place: any) => {
+                const placeName = place.name || '';
+                const placeType = place.type || '';
+                const placeAddress = place.address || '';
+                const placeCity = place.city || '';
+                const placeHouseNumber = place.houseNumber || '';
 
-                mapInstance.setView([lat, lon], 16);
+                // Tests de correspondance simple sur différents champs
+                const nameMatch = simpleMultiWordMatch(searchTermLower, [placeName]);
+                const typeMatch = simpleMultiWordMatch(searchTermLower, [placeType]);
+                const addressMatch = simpleMultiWordMatch(searchTermLower, [placeAddress]);
+                const cityMatch = simpleMultiWordMatch(searchTermLower, [placeCity]);
+
+                // Recherche dans l'adresse complète (nom + adresse + ville)
+                const fullInfoMatch = simpleMultiWordMatch(searchTermLower, [placeName, placeAddress, placeCity]);
+
+                // Recherche spéciale pour "nom + rue" (ex: "jean rue" trouvera "rue Jean Jaurès")
+                const nameAddressMatch = simpleMultiWordMatch(searchTermLower, [placeName, placeAddress]);
+
+                // Calcul du score global avec priorités simples
+                let maxScore = 0;
+                let matchType = '';
+
+                if (nameMatch.match && nameMatch.score > maxScore) {
+                    maxScore = nameMatch.score;
+                    matchType = 'nom';
+                }
+                if (fullInfoMatch.match && fullInfoMatch.score * 0.95 > maxScore) {
+                    maxScore = fullInfoMatch.score * 0.95;
+                    matchType = 'informations complètes';
+                }
+                if (nameAddressMatch.match && nameAddressMatch.score * 0.9 > maxScore) {
+                    maxScore = nameAddressMatch.score * 0.9;
+                    matchType = 'nom + adresse';
+                }
+                if (addressMatch.match && addressMatch.score * 0.8 > maxScore) {
+                    maxScore = addressMatch.score * 0.8;
+                    matchType = 'adresse';
+                }
+                if (typeMatch.match && typeMatch.score * 0.7 > maxScore) {
+                    maxScore = typeMatch.score * 0.7;
+                    matchType = 'type';
+                }
+                if (cityMatch.match && cityMatch.score * 0.5 > maxScore) {
+                    maxScore = cityMatch.score * 0.5;
+                    matchType = 'ville';
+                }
+
+                return {
+                    place: place,
+                    score: maxScore,
+                    matchType: matchType,
+                    isMatch: maxScore > 0
+                };
+            }).filter(candidate => candidate.isMatch)
+                .sort((a, b) => b.score - a.score); // Trier par score décroissant
+
+            console.log("=== RÉSULTATS RECHERCHE SIMPLE ===");
+            console.log(`${candidates.length} correspondances trouvées`);
+
+            // Afficher les 10 premiers résultats pour debug
+            candidates.slice(0, 10).forEach((candidate, index) => {
+                console.log(`${index + 1}. ${candidate.place.name} (${candidate.matchType}) - Score: ${candidate.score.toFixed(3)}`);
+            });
+
+            // Afficher seulement le meilleur résultat
+            if (candidates.length > 0) {
+                const bestCandidate = candidates[0]; // Prendre le meilleur score
+                console.log(`Meilleur résultat: ${bestCandidate.place.name} (${bestCandidate.matchType}) - Score: ${bestCandidate.score.toFixed(3)}`);
 
                 const L = await import("leaflet");
 
-                // Créer une icône standard mais en rose et plus grande
-                const pinkIcon = new L.Icon({
+                // Créer l'icône violette
+                const purpleIcon = new L.Icon({
                     iconUrl: `data:image/svg+xml;base64,${btoa(`
                         <svg width="35" height="57" viewBox="0 0 35 57" xmlns="http://www.w3.org/2000/svg">
                             <path d="M17.5 0C7.8 0 0 7.8 0 17.5c0 9.6 17.5 39.5 17.5 39.5s17.5-29.9 17.5-39.5C35 7.8 27.2 0 17.5 0z" fill="#8A33A6"/>
                             <circle cx="17.5" cy="17.5" r="7" fill="white"/>
                         </svg>
                     `)}`,
-                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                    shadowUrl: `data:image/svg+xml;base64,${btoa(`
+                        <svg width="50" height="50" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+                            <ellipse cx="25" cy="45" rx="15" ry="5" fill="rgba(0,0,0,0.3)"/>
+                        </svg>
+                    `)}`,
                     iconSize: [35, 57],
                     iconAnchor: [17, 57],
                     popupAnchor: [1, -50],
                     shadowSize: [50, 50]
                 });
 
-                // Créer une popup avec nom et adresse formatée
-                const formatAddress = (result: any) => {
-                    console.log('Données reçues:', result); // Debug
-                    const address = result.address || {};
-                    console.log('Adresse:', address); // Debug
+                // Fonction pour créer une popup avec informations complètes
+                const formatAddress = (foundPlace: any) => {
+                    const name = foundPlace.name || 'Lieu inconnu';
+                    let popupContent = `<strong>${name}</strong>`;
 
-                    const name = result.name || address.amenity || address.shop || address.building;
-
-                    // Construire l'adresse : numéro + voie
-                    const streetParts = [];
-                    if (address.house_number) streetParts.push(address.house_number);
-                    if (address.road) streetParts.push(address.road);
-
-                    const streetAddress = streetParts.join(' ');
-
-                    // Code postal et ville
-                    const cityParts = [];
-                    if (address.postcode) cityParts.push(address.postcode);
-                    if (address.city || address.town || address.village) {
-                        cityParts.push(address.city || address.town || address.village);
-                    }
-                    const cityAddress = cityParts.join(' ');
-
-                    // Construire le contenu de la popup
-                    let popupContent = '';
-
-                    // Nom du lieu
-                    if (name) {
-                        popupContent += `<strong>${name}</strong>`;
+                    // Nom original s'il diffère du nom affiché
+                    if (foundPlace.originalName && foundPlace.originalName !== foundPlace.name && foundPlace.originalName.trim()) {
+                        popupContent += `<br><small>Nom original: ${foundPlace.originalName}</small>`;
                     }
 
-                    // Adresse rue
-                    if (streetAddress) {
-                        if (popupContent) popupContent += '<br>';
-                        popupContent += streetAddress;
+                    // Adresse complète
+                    const addressParts = [];
+
+                    // Numéro + rue
+                    if (foundPlace.houseNumber && foundPlace.houseNumber.trim()) {
+                        if (foundPlace.address && foundPlace.address.trim()) {
+                            addressParts.push(`${foundPlace.houseNumber} ${foundPlace.address}`);
+                        } else {
+                            addressParts.push(`N° ${foundPlace.houseNumber}`);
+                        }
+                    } else if (foundPlace.address && foundPlace.address.trim()) {
+                        addressParts.push(foundPlace.address);
                     }
 
-                    // Ville et code postal
-                    if (cityAddress) {
-                        if (popupContent) popupContent += '<br>';
-                        popupContent += cityAddress;
+                    // Code postal + ville
+                    if (foundPlace.postcode && foundPlace.city) {
+                        addressParts.push(`${foundPlace.postcode} ${foundPlace.city}`);
+                    } else if (foundPlace.city) {
+                        addressParts.push(foundPlace.city);
+                    } else if (foundPlace.postcode) {
+                        addressParts.push(`CP: ${foundPlace.postcode}`);
                     }
 
-                    // Si aucune info détaillée, utiliser display_name
-                    if (!popupContent) {
-                        popupContent = result.display_name;
+                    // Afficher l'adresse
+                    if (addressParts.length > 0) {
+                        addressParts.forEach(part => {
+                            popupContent += `<br>${part}`;
+                        });
                     }
 
-                    console.log('Popup content:', popupContent); // Debug
+                    // Coordonnées GPS
+                    const lat = foundPlace.lat ? foundPlace.lat.toFixed(6) : 'N/A';
+                    const lon = foundPlace.lon ? foundPlace.lon.toFixed(6) : 'N/A';
+                    popupContent += `<br>🌐 <strong>${lat}, ${lon}</strong>`;
+
+                    // Informations techniques supplémentaires
+                    if (foundPlace.rawTags) {
+                        const interestingTags = [];
+
+                        // Garder seulement le téléphone
+                        if (foundPlace.rawTags.phone) interestingTags.push(`Tél: ${foundPlace.rawTags.phone}`);
+
+                        if (interestingTags.length > 0) {
+                            popupContent += `<br><hr style="margin:5px 0;"><small>`;
+                            interestingTags.forEach((tag: string) => {
+                                popupContent += `<br>• ${tag}`;
+                            });
+                            popupContent += `</small>`;
+                        }
+                    }
+
                     return popupContent;
                 };
 
-                const marker = L.marker([lat, lon], { icon: pinkIcon })
+                // Créer un seul marqueur pour le meilleur résultat
+                const foundPlace = bestCandidate.place;
+                const lat = foundPlace.lat;
+                const lon = foundPlace.lon;
+
+                const marker = L.marker([lat, lon], { icon: purpleIcon })
                     .addTo(mapInstance)
-                    .bindPopup(formatAddress(result))
-                    .openPopup();                // Stocker la référence du nouveau marqueur
-                searchMarkerRef.current = marker;
+                    .bindPopup(formatAddress(foundPlace));
+
+                // Stocker le marqueur
+                searchMarkersRef.current.push(marker);
+
+                // Centrer la carte sur le résultat
+                mapInstance.setView([lat, lon], 15);
+
+                console.log("1 marqueur ajouté à la carte (meilleur résultat)");
             } else {
-                alert("Aucun résultat trouvé pour cette recherche");
+                console.log("=== AUCUN RÉSULTAT TROUVÉ ===");
+                console.log("Terme recherché:", searchTermLower);
+
+                // Afficher quelques exemples pour aider au debug
+                console.log("=== SUGGESTIONS POSSIBLES ===");
+                const suggestions = localDatabase.current
+                    .filter((place: any) => place.address || place.name)
+                    .slice(0, 10)
+                    .map((place: any) => ({
+                        nom: place.name,
+                        adresse: `${place.houseNumber} ${place.address}`.trim(),
+                        ville: place.city,
+                        type: place.type
+                    }));
+                console.table(suggestions);
+
+                alert("Aucun résultat trouvé. Essayez avec des mots-clés simples comme 'pharmacie', 'jean rue', ou 'église'.");
             }
+
         } catch (error) {
             console.error("Erreur lors de la recherche:", error);
             alert("Erreur lors de la recherche");
@@ -429,7 +682,7 @@ function MapClientSide() {
                 <form onSubmit={handleSearch} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                     <input
                         type="text"
-                        placeholder="Rechercher un lieu à Strasbourg..."
+                        placeholder="Recherche : 'pharmacie', 'jean rue', 'église'..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         onFocus={(e) => e.target.select()}

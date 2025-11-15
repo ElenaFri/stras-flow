@@ -85,7 +85,6 @@ function MapClientSide() {
     }, [useLocalTiles]);
 
     const loadOSMData = async (map: any) => {
-        // Votre fonction loadOSMData existante reste identique
         try {
             setLoadingProgress(10);
             const response = await fetch('./map.osm');
