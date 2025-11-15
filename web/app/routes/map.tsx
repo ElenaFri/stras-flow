@@ -316,7 +316,7 @@ function MapClientSide() {
                 searchMarkerRef.current = null;
             }
 
-            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchTerm + ', Strasbourg')}&limit=1`);
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&q=${encodeURIComponent(searchTerm + ', Strasbourg')}&limit=1`);
             const data = await response.json();
 
             if (data && data.length > 0) {
@@ -327,12 +327,78 @@ function MapClientSide() {
                 mapInstance.setView([lat, lon], 16);
 
                 const L = await import("leaflet");
-                const marker = L.marker([lat, lon])
-                    .addTo(mapInstance)
-                    .bindPopup(`📍 ${result.display_name}`)
-                    .openPopup();
 
-                // Stocker la référence du nouveau marqueur
+                // Créer une icône standard mais en rose et plus grande
+                const pinkIcon = new L.Icon({
+                    iconUrl: `data:image/svg+xml;base64,${btoa(`
+                        <svg width="35" height="57" viewBox="0 0 35 57" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.5 0C7.8 0 0 7.8 0 17.5c0 9.6 17.5 39.5 17.5 39.5s17.5-29.9 17.5-39.5C35 7.8 27.2 0 17.5 0z" fill="#8A33A6"/>
+                            <circle cx="17.5" cy="17.5" r="7" fill="white"/>
+                        </svg>
+                    `)}`,
+                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                    iconSize: [35, 57],
+                    iconAnchor: [17, 57],
+                    popupAnchor: [1, -50],
+                    shadowSize: [50, 50]
+                });
+
+                // Créer une popup avec nom et adresse formatée
+                const formatAddress = (result: any) => {
+                    console.log('Données reçues:', result); // Debug
+                    const address = result.address || {};
+                    console.log('Adresse:', address); // Debug
+
+                    const name = result.name || address.amenity || address.shop || address.building;
+
+                    // Construire l'adresse : numéro + voie
+                    const streetParts = [];
+                    if (address.house_number) streetParts.push(address.house_number);
+                    if (address.road) streetParts.push(address.road);
+
+                    const streetAddress = streetParts.join(' ');
+
+                    // Code postal et ville
+                    const cityParts = [];
+                    if (address.postcode) cityParts.push(address.postcode);
+                    if (address.city || address.town || address.village) {
+                        cityParts.push(address.city || address.town || address.village);
+                    }
+                    const cityAddress = cityParts.join(' ');
+
+                    // Construire le contenu de la popup
+                    let popupContent = '';
+
+                    // Nom du lieu
+                    if (name) {
+                        popupContent += `<strong>${name}</strong>`;
+                    }
+
+                    // Adresse rue
+                    if (streetAddress) {
+                        if (popupContent) popupContent += '<br>';
+                        popupContent += streetAddress;
+                    }
+
+                    // Ville et code postal
+                    if (cityAddress) {
+                        if (popupContent) popupContent += '<br>';
+                        popupContent += cityAddress;
+                    }
+
+                    // Si aucune info détaillée, utiliser display_name
+                    if (!popupContent) {
+                        popupContent = result.display_name;
+                    }
+
+                    console.log('Popup content:', popupContent); // Debug
+                    return popupContent;
+                };
+
+                const marker = L.marker([lat, lon], { icon: pinkIcon })
+                    .addTo(mapInstance)
+                    .bindPopup(formatAddress(result))
+                    .openPopup();                // Stocker la référence du nouveau marqueur
                 searchMarkerRef.current = marker;
             } else {
                 alert("Aucun résultat trouvé pour cette recherche");
@@ -384,19 +450,19 @@ function MapClientSide() {
                         type="submit"
                         style={{
                             padding: "8px 14px",
-                            background: "#8A33A6",
+                            background: "#C997EA",
                             color: "white",
                             border: "none",
                             borderRadius: "4px",
                             cursor: "pointer",
-                            fontSize: "18px",
+                            fontSize: "22px",
                             lineHeight: "1",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center"
                         }}
                     >
-                        ⌕
+                        🔍
                     </button>
                 </form>
             </div>
