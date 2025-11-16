@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  stras-flow-map:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: stras-flow-map-app
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    healthcheck:
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "com.stras-flow.description=Application de carte offline"
+      - "com.stras-flow.version=1.0"
