@@ -21,5 +21,5 @@ services:
       retries: 3
       start_period: 40s
     labels:
-      - "com.stras-flow.description=Application de carte offline"
+      - "com.stras-flow.description=Gestion logistique d'événements publics dans l'Eurométropole"
       - "com.stras-flow.version=1.0"

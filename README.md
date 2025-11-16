@@ -62,7 +62,7 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 - [x] affichage d'une carte offline de Strasbourg
 - [ ] navigation
 - [x] recherche d'une adresse ou d'un lieu
-- [ ] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
+- [x] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
 - [ ] export possible des informations au format Excel (à définir avec le client)
 - [ ] génération d'un fichier PDF pour impression de la carte avec les informations pertinentes
 
