@@ -8,8 +8,8 @@ export const action: ActionFunction = async ({ request }) => {
         try {
             const equipment = await request.json();
 
-            // Créer le dossier outputs s'il n'existe pas
-            const outputsDir = join(process.cwd(), "../outputs");
+            // Utiliser le dossier outputs monté dans le conteneur
+            const outputsDir = "/app/outputs";
             if (!existsSync(outputsDir)) {
                 await mkdir(outputsDir, { recursive: true });
             }

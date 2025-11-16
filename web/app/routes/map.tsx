@@ -70,6 +70,8 @@ function MapClientSide() {
     });
     const [isPlacementMode, setIsPlacementMode] = useState(false); // Mode placement activé/désactivé
     const equipmentMarkersRef = useRef<any[]>([]); // Marqueurs d'équipements
+    // Ref pour éviter la fermeture sur la valeur initiale de isPlacementMode
+    const isPlacementModeRef = useRef<boolean>(isPlacementMode);
 
     // Fonction de recherche simple multi-mots
     const simpleMultiWordMatch = (query: string, textFields: string[]): { match: boolean; score: number } => {
@@ -133,9 +135,10 @@ function MapClientSide() {
                 await loadOSMData(map);
 
                 // Ajouter un gestionnaire de clic sur la carte pour placer des équipements
+                // Utiliser la ref isPlacementModeRef pour éviter le problème de closure
                 map.on('click', (e: any) => {
                     // Ne placer un équipement que si le mode placement est activé
-                    if (!isPlacementMode) return;
+                    if (!isPlacementModeRef.current) return;
 
                     const { lat, lng } = e.latlng;
                     setEquipmentModal({
@@ -227,7 +230,7 @@ function MapClientSide() {
             const geojson = osmtogeojson(xml) as FeatureCollection<Geometry, GeoJsonProperties>;
             setLoadingProgress(90);
 
-            // CRÉER LA BASE DE DONNÉES LOCALE pour la recherche
+            // Créer la base de données locale pour la recherche
             console.log("Création de la base de données locale de recherche...");
             const searchDatabase: any[] = [];
 
@@ -771,7 +774,7 @@ function MapClientSide() {
                 icon: L.divIcon({
                     className: 'equipment-marker',
                     html: `<div style="
-                        background: #ff6b35;
+                        background: #8A33A6;
                         color: white;
                         border-radius: 50%;
                         width: 30px;
@@ -815,6 +818,8 @@ function MapClientSide() {
 
         // Désactiver le mode placement après avoir placé un équipement
         setIsPlacementMode(false);
+        // Mettre à jour la ref pour que le handler de clic ne s'active plus
+        isPlacementModeRef.current = false;
         if (mapInstance) {
             const container = mapInstance.getContainer();
             container.style.cursor = '';
@@ -832,15 +837,21 @@ function MapClientSide() {
     };
 
     const togglePlacementMode = () => {
-        setIsPlacementMode(prev => !prev);
+        setIsPlacementMode(prev => {
+            const next = !prev;
+            // Mettre à jour la ref pour que le handler de clic voie la nouvelle valeur
+            isPlacementModeRef.current = next;
+            return next;
+        });
 
         // Changer le curseur de la carte
         if (mapInstance) {
             const container = mapInstance.getContainer();
-            if (!isPlacementMode) {
-                container.style.cursor = 'crosshair';
-            } else {
+            if (!isPlacementModeRef.current) {
+                // Si on vient de désactiver, enlever le style
                 container.style.cursor = '';
+            } else {
+                container.style.cursor = 'crosshair';
             }
         }
     };
@@ -1025,19 +1036,47 @@ function MapClientSide() {
                     }}>
                         <h2 style={{
                             margin: "0 0 20px 0",
-                            color: "#333",
+                            color: "#2E2E2E",
                             fontSize: "20px",
                             textAlign: "center"
                         }}>
                             Placer un équipement
                         </h2>
 
+                        {/* Affichage des coordonnées */}
+                        {equipmentModal.coordinates && (
+                            <div style={{
+                                marginBottom: "16px",
+                                padding: "12px",
+                                backgroundColor: "#f8f9fa",
+                                borderRadius: "4px",
+                                border: "1px solid #e9ecef"
+                            }}>
+                                <label style={{
+                                    display: "block",
+                                    marginBottom: "4px",
+                                    fontWeight: "bold",
+                                    color: "#2E2E2E",
+                                    fontSize: "12px"
+                                }}>
+                                    Coordonnées GPS :
+                                </label>
+                                <div style={{
+                                    fontSize: "14px",
+                                    color: "#495057",
+                                    fontFamily: "monospace"
+                                }}>
+                                    Lat: {equipmentModal.coordinates[1].toFixed(6)}, Lon: {equipmentModal.coordinates[0].toFixed(6)}
+                                </div>
+                            </div>
+                        )}
+
                         <div style={{ marginBottom: "16px" }}>
                             <label style={{
                                 display: "block",
                                 marginBottom: "8px",
                                 fontWeight: "bold",
-                                color: "#333"
+                                color: "#2E2E2E"
                             }}>
                                 Nom du lieu :
                             </label>
@@ -1052,6 +1091,8 @@ function MapClientSide() {
                                     border: "1px solid #ddd",
                                     borderRadius: "4px",
                                     fontSize: "14px",
+                                    color: "#2E2E2E",
+                                    backgroundColor: "white",
                                     boxSizing: "border-box"
                                 }}
                                 autoFocus
@@ -1063,7 +1104,7 @@ function MapClientSide() {
                                 display: "block",
                                 marginBottom: "8px",
                                 fontWeight: "bold",
-                                color: "#333"
+                                color: "#2E2E2E"
                             }}>
                                 Type d'équipement :
                             </label>
@@ -1076,6 +1117,8 @@ function MapClientSide() {
                                     border: "1px solid #ddd",
                                     borderRadius: "4px",
                                     fontSize: "14px",
+                                    color: "#2E2E2E",
+                                    backgroundColor: "white",
                                     boxSizing: "border-box"
                                 }}
                             >
@@ -1092,7 +1135,7 @@ function MapClientSide() {
                                 display: "block",
                                 marginBottom: "8px",
                                 fontWeight: "bold",
-                                color: "#333"
+                                color: "#2E2E2E"
                             }}>
                                 Quantité :
                             </label>
@@ -1108,6 +1151,8 @@ function MapClientSide() {
                                     border: "1px solid #ddd",
                                     borderRadius: "4px",
                                     fontSize: "14px",
+                                    color: "#2E2E2E",
+                                    backgroundColor: "white",
                                     boxSizing: "border-box"
                                 }}
                             />
@@ -1124,7 +1169,7 @@ function MapClientSide() {
                                     padding: "10px 20px",
                                     border: "1px solid #ddd",
                                     background: "white",
-                                    color: "#333",
+                                    color: "#2E2E2E",
                                     borderRadius: "4px",
                                     cursor: "pointer",
                                     fontSize: "14px",

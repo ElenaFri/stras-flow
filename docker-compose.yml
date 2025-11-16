@@ -8,6 +8,8 @@ services:
     container_name: stras-flow-map-app
     ports:
       - "3000:3000"
+    volumes:
+      - ./outputs:/app/outputs
     restart: unless-stopped
     environment:
       - NODE_ENV=production
