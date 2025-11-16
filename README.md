@@ -59,9 +59,10 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 #### Fonctionnalités attendues (application lourde)
 
-- [ ] affichage et navigation dans une carte de la ville de Strasbourg
-- [ ] recherche d'une adresse ou d'un lieu
-- [ ] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
+- [x] affichage d'une carte offline de Strasbourg
+- [ ] navigation
+- [x] recherche d'une adresse ou d'un lieu
+- [x] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
 - [ ] export possible des informations au format Excel (à définir avec le client)
 - [ ] génération d'un fichier PDF pour impression de la carte avec les informations pertinentes
 
@@ -76,4 +77,57 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 - [ ] Un pipeline d'intégration continue doit être mis en place pour l'application web avec GitLab CI permettant de la builder, de la tester et d'analyser la qualité du code.
   - Un commit n'est validé que si son nom est conforme à [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/).
-- [ ] Concevoir une image docker conteneurisant votre application oueb et qui puisse être déployée rapidement et facilement.
+- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement :
+
+## Déploiement
+
+1. Installer les dépendances (au premier run) :
+
+```
+./docker.sh install
+```
+
+2. Construire l'image Docker :
+
+```
+./docker.sh build
+```
+
+3. Tester (optionnel) :
+
+```
+./docker.sh test
+```
+
+4. Déployer :
+
+```
+./docker.sh deploy
+```
+
+5. Vérifier :
+
+```
+./docker.sh status
+```
+
+6. Accéder à l'application :
+
+- URL: <http://localhost:3000>
+- Réseau: <http://192.168.1.60:3000>
+
+7. Gestion de l'application :
+
+```
+./docker.sh logs
+./docker.sh stop
+./docker.sh clean
+```
+
+Description de l'image Docker obtenue :
+
+- Build multi-stage (Node.js 20-alpine)
+- Utilisateur non-root pour la sécurité
+- Taille : 446MB
+- Données OSM et tuiles incluses (fonctionnement offline)
+- `tini` pour gérer les signaux

@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  stras-flow-map:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: stras-flow-map-app
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./outputs:/app/outputs
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    healthcheck:
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "com.stras-flow.description=Gestion logistique d'événements publics dans l'Eurométropole"
+      - "com.stras-flow.version=1.0"
