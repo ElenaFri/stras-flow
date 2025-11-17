@@ -13,9 +13,26 @@ export const getAllEquip = () =>
   });
 
 export const createEquip = async (data: PlacedEquipmentCreateInput) => {
+  let typeId = data.typeId;
+
+  // Si typeName est fourni, trouver le type correspondant
+  if (data.typeName && !typeId) {
+    const type = await prisma.equipmentType.findUnique({
+      where: { name: data.typeName },
+    });
+    if (!type) {
+      throw new Error(`Equipment type '${data.typeName}' not found`);
+    }
+    typeId = type.id;
+  }
+
+  if (!typeId) {
+    throw new Error("Either typeId or typeName must be provided");
+  }
+
   // Vérifier que le type existe
   const type = await prisma.equipmentType.findUnique({
-    where: { id: data.typeId },
+    where: { id: typeId },
   });
 
   if (!type) {
@@ -30,7 +47,16 @@ export const createEquip = async (data: PlacedEquipmentCreateInput) => {
     if (!poi) throw new Error("Point of interest not found");
   }
 
-  return prisma.placedEquipment.create({ data });
+  return prisma.placedEquipment.create({
+    data: {
+      typeId,
+      poiId: data.poiId,
+      quantity: data.quantity,
+      lat: data.lat,
+      lon: data.lon,
+    },
+    include: { type: true, poi: true },
+  });
 };
 
 export const updateEquip = async (

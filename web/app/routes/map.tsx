@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import type { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import osmtogeojson from "osmtogeojson";
 
+const API_BASE_URL = "http://localhost:4000/api";
+
 // Types d'équipements disponibles
 const EQUIPMENT_TYPES = [
-    { value: "gba", label: "Glissière béton armé (GBA)" },
-    { value: "bloc_beton", label: "Bloc de béton" },
-    { value: "barriere_heras", label: "Barrière Héras" },
-    { value: "obstacle", label: "Obstacle" },
-    { value: "engin_blocage", label: "Engin de blocage" }
+    { value: "gba", label: "Glissière béton armé (GBA)", backendName: "Glissières béton armé" },
+    { value: "bloc_beton", label: "Bloc de béton", backendName: "Blocs de béton" },
+    { value: "barriere_heras", label: "Barrière Héras", backendName: "Barrières Héras" },
+    { value: "obstacle", label: "Obstacle", backendName: "Obstacles" },
+    { value: "engin_blocage", label: "Engin de blocage", backendName: "Engins de blocage" }
 ];
 
 // Interface pour un équipement placé
@@ -20,6 +22,22 @@ interface Equipment {
     coordinates: [number, number];
     timestamp: string;
 }
+
+// Interface pour les données de l'API backend
+interface BackendEquipment {
+    id: number;
+    typeId: number;
+    quantity: number;
+    lat: number;
+    lon: number;
+    createdAt: string;
+    type?: {
+        id: number;
+        name: string;
+        description?: string;
+    };
+}
+
 
 // Interface pour le modal
 interface EquipmentModal {
@@ -721,33 +739,156 @@ function MapClientSide() {
     };
 
     // Fonctions de gestion des équipements
+
+    // Mapper un équipement backend vers le format frontend
+    const mapBackendToFrontend = (be: BackendEquipment): Equipment => {
+        const typeMapping = EQUIPMENT_TYPES.find(t => t.backendName === be.type?.name);
+        return {
+            id: be.id.toString(),
+            name: be.type?.name || "Équipement",
+            type: typeMapping?.value || "gba",
+            quantity: be.quantity,
+            coordinates: [be.lon, be.lat],
+            timestamp: be.createdAt
+        };
+    };
+
+    // Charger les équipements depuis l'API
+    const loadEquipments = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/equipments`);
+            if (response.ok) {
+                const data: BackendEquipment[] = await response.json();
+                const frontendEquipments = data.map(mapBackendToFrontend);
+                setEquipments(frontendEquipments);
+
+                // Afficher les marqueurs sur la carte
+                if (mapInstance) {
+                    const L = await import("leaflet");
+
+                    // Effacer les anciens marqueurs
+                    equipmentMarkersRef.current.forEach(marker => marker.remove());
+                    equipmentMarkersRef.current = [];
+
+                    // Ajouter les nouveaux marqueurs
+                    frontendEquipments.forEach(equipment => {
+                        const marker = L.marker([equipment.coordinates[1], equipment.coordinates[0]], {
+                            icon: L.divIcon({
+                                className: 'equipment-marker',
+                                html: `<div style="
+                                    background: #8A33A6;
+                                    color: white;
+                                    border-radius: 50%;
+                                    width: 30px;
+                                    height: 30px;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    font-weight: bold;
+                                    font-size: 14px;
+                                    border: 3px solid white;
+                                    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+                                ">${equipment.quantity}</div>`,
+                                iconSize: [30, 30],
+                                iconAnchor: [15, 15]
+                            })
+                        });
+
+                        marker.bindPopup(`
+                            <div style="min-width: 200px;">
+                                <h3 style="margin: 0 0 10px 0; color: #333;">${equipment.name}</h3>
+                                <p style="margin: 5px 0;"><strong>Type:</strong> ${EQUIPMENT_TYPES.find(t => t.value === equipment.type)?.label}</p>
+                                <p style="margin: 5px 0;"><strong>Quantité:</strong> ${equipment.quantity}</p>
+                                <p style="margin: 5px 0; font-size: 12px; color: #666;">
+                                    Placé le ${new Date(equipment.timestamp).toLocaleDateString('fr-FR')} à ${new Date(equipment.timestamp).toLocaleTimeString('fr-FR')}
+                                </p>
+                            </div>
+                        `);
+
+                        marker.addTo(mapInstance);
+                        equipmentMarkersRef.current.push(marker);
+                    });
+                }
+            }
+        } catch (error) {
+            console.error("Erreur lors du chargement des équipements:", error);
+        }
+    };
+
+    // Charger les équipements au démarrage de la carte
+    useEffect(() => {
+        if (mapInstance) {
+            loadEquipments();
+        }
+    }, [mapInstance]);
+
     const saveEquipment = async (equipment: Equipment) => {
         try {
-            // Ajouter à l'état local
-            setEquipments(prev => [...prev, equipment]);
+            // Trouver le type correspondant
+            const equipmentType = EQUIPMENT_TYPES.find(t => t.value === equipment.type);
+            if (!equipmentType) {
+                throw new Error("Type d'équipement inconnu");
+            }
+            // Préparer les données pour l'API backend
+            let poiId: number | null = null;
 
-            // Sauvegarder dans un fichier JSON (via API)
-            const response = await fetch('/api/equipment', {
+            // Si le modal contient un nom de lieu, créer un point d'intérêt d'abord
+            try {
+                if (equipment.name && equipment.name.trim()) {
+                    const poiResp = await fetch(`${API_BASE_URL}/points`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: equipment.name,
+                            lat: equipment.coordinates[1],
+                            lon: equipment.coordinates[0],
+                            comment: null,
+                            photos: [],
+                            orderIndex: 1,
+                        }),
+                    });
+
+                    if (poiResp.ok) {
+                        const poiCreated = await poiResp.json();
+                        poiId = poiCreated.id ?? poiCreated?.data?.id ?? null;
+                    } else {
+                        console.warn('Impossible de créer le POI, status:', poiResp.status);
+                    }
+                }
+            } catch (err) {
+                console.warn('Erreur lors de la création du POI:', err);
+            }
+
+            const backendData: any = {
+                typeName: equipmentType.backendName,
+                quantity: equipment.quantity,
+                lat: equipment.coordinates[1],
+                lon: equipment.coordinates[0],
+            };
+
+            if (poiId) backendData.poiId = poiId;
+
+            // Sauvegarder via l'API backend directement
+            const response = await fetch(`${API_BASE_URL}/equipments`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify(equipment),
+                body: JSON.stringify(backendData),
             });
 
-            if (!response.ok) {
-                // Fallback : sauvegarde locale dans le localStorage
-                const existingEquipments = JSON.parse(localStorage.getItem('strasflow-equipments') || '[]');
-                existingEquipments.push(equipment);
-                localStorage.setItem('strasflow-equipments', JSON.stringify(existingEquipments));
-                console.log('Équipement sauvegardé localement:', equipment);
+            if (response.ok) {
+                const result = await response.json();
+                // L'API retourne directement l'équipement créé
+                const newEquipment = mapBackendToFrontend(result);
+                setEquipments(prev => [...prev, newEquipment]);
+                console.log('Équipement sauvegardé dans la base de données:', result);
+            } else {
+                const errorText = await response.text();
+                console.error('Erreur lors de la sauvegarde:', errorText);
             }
         } catch (error) {
-            // Fallback : sauvegarde locale
-            const existingEquipments = JSON.parse(localStorage.getItem('strasflow-equipments') || '[]');
-            existingEquipments.push(equipment);
-            localStorage.setItem('strasflow-equipments', JSON.stringify(existingEquipments));
-            console.log('Équipement sauvegardé localement (fallback):', equipment);
+            console.error('Erreur lors de la sauvegarde:', error);
         }
     };
 

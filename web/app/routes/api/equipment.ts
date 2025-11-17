@@ -1,46 +1,69 @@
 import type { ActionFunction } from "react-router";
-import { writeFile, readFile, mkdir } from "fs/promises";
-import { existsSync } from "fs";
-import { join } from "path";
+
+const API_BASE_URL = process.env.API_URL || "http://localhost:4000/api";
 
 export const action: ActionFunction = async ({ request }) => {
     if (request.method === "POST") {
         try {
             const equipment = await request.json();
 
-            // Utiliser le dossier outputs monté dans le conteneur
-            const outputsDir = "/app/outputs";
-            if (!existsSync(outputsDir)) {
-                await mkdir(outputsDir, { recursive: true });
+            // Envoyer les données au backend
+            const response = await fetch(`${API_BASE_URL}/equipments`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    typeId: equipment.typeId,
+                    typeName: equipment.typeName,
+                    quantity: equipment.quantity,
+                    lat: equipment.lat,
+                    lon: equipment.lon,
+                    poiId: equipment.poiId || null,
+                }),
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || "Failed to save equipment");
             }
 
-            // Chemin du fichier JSON
-            const filePath = join(outputsDir, "equipments.json");
+            const savedEquipment = await response.json();
+            console.log("Équipement sauvegardé dans la base de données:", savedEquipment);
 
-            // Lire les équipements existants ou créer un tableau vide
-            let existingEquipments = [];
-            try {
-                if (existsSync(filePath)) {
-                    const fileContent = await readFile(filePath, "utf-8");
-                    existingEquipments = JSON.parse(fileContent);
-                }
-            } catch (error) {
-                console.log("Création d'un nouveau fichier d'équipements");
-                existingEquipments = [];
-            }
-
-            // Ajouter le nouvel équipement
-            existingEquipments.push(equipment);
-
-            // Sauvegarder dans le fichier
-            await writeFile(filePath, JSON.stringify(existingEquipments, null, 2));
-
-            console.log("Équipement sauvegardé:", equipment.name);
-
-            return Response.json({ success: true, message: "Équipement sauvegardé" });
+            return Response.json({ success: true, data: savedEquipment });
         } catch (error) {
             console.error("Erreur lors de la sauvegarde:", error);
-            return Response.json({ success: false, error: "Erreur de sauvegarde" }, { status: 500 });
+            return Response.json(
+                {
+                    success: false,
+                    error: error instanceof Error ? error.message : "Erreur de sauvegarde"
+                },
+                { status: 500 }
+            );
+        }
+    }
+
+    if (request.method === "GET") {
+        try {
+            // Récupérer tous les équipements depuis le backend
+            const response = await fetch(`${API_BASE_URL}/equipments`);
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch equipments");
+            }
+
+            const equipments = await response.json();
+            return Response.json({ success: true, data: equipments });
+        } catch (error) {
+            console.error("Erreur lors de la récupération:", error);
+            return Response.json(
+                {
+                    success: false,
+                    error: error instanceof Error ? error.message : "Erreur de récupération"
+                },
+                { status: 500 }
+            );
         }
     }
 

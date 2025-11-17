@@ -1,6 +1,32 @@
 version: '3.8'
 
 services:
+  stras-flow-api:
+    build:
+      context: ./api
+      dockerfile: dockerfile
+    container_name: stras-flow-api
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./api:/app
+      - ./api/dev.db:/app/dev.db
+      - /app/node_modules
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=file:./dev.db
+      - JWT_SECRET=your-secret-key-change-this-in-production
+    healthcheck:
+      test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:4000" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      - "com.stras-flow.description=API Backend pour Stras-Flow"
+      - "com.stras-flow.version=1.0"
+
   stras-flow-map:
     build:
       context: ./web
@@ -14,6 +40,9 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - API_URL=http://stras-flow-api:4000/api
+    depends_on:
+      - stras-flow-api
     healthcheck:
       test: [ "CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000" ]
       interval: 30s
