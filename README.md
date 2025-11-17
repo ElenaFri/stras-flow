@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
 [![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/develop/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
-![Runner](https://img.shields.io/badge/runner-docker%20node:24--alpine-blue?logo=docker)
+![Runner](https://img.shields.io/badge/runner-docker%20node:20--alpine-blue?logo=docker)
 
 ## Équipe de développement
 
@@ -10,6 +10,22 @@
 - **_Frontend web :_** [Anatole VOLTZ](https://git.unistra.fr/anatole.voltz) + [Yuri SMOLIAK](https://git.unistra.fr/ysmoliak)
 - **_Frontend mobile :_** [Amine BENOMAR](https://git.unistra.fr/abenomar) + [Matthias SAMI](https://git.unistra.fr/msami)
 - **_Cheffe de projet :_** Elena FRISON
+
+## Règles de collaboration Git
+
+### Branches protégées
+
+- `main` : Production - Push direct interdit - Merge requests uniquement
+- `develop` : Intégration - Réservé aux mainteneurs
+- `feature/<ticket_n>-<feature_name>` : Fonctionnalités - Push autorisé par le créateur uniquement
+
+### Workflow recommandé
+
+1. Créer sa branche (elle peut dériver d'une autre) : `feature/<ticket_number>-<feature_name>`
+2. Développer et tester localement
+3. Pusher sur sa branche
+4. Créer une _Merge Request_ vers `develop`, ou vers la branche forkée
+5. _Review_ et _merge_ par un mainteneur sur `develop`, par l'auteur de la branche si branche forkée
 
 ## Architecture du projet
 
@@ -80,9 +96,9 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 - [x] Un pipeline d'intégration continue doit être mis en place pour l'application web avec GitLab CI permettant de la builder, de la tester et d'analyser la qualité du code.
   - Un commit n'est validé que si son nom est conforme à [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/).
-  - Seuls les _maintainers_ peuvent fusionner sur `main`, toute l'équipe (_maintainers_ + _developers_) peut fusionner sur `develop`, personne ne peut pusher directement sur ces deux branches protégées : un _merge request_ est exigé.
-  - Le code TS/JS est vérifié à chaque push, mais l'échec du linting ne bloque pas le push.
-  - Les tests unitaires sont réalisés avant chaque push, l'interdisant en cas d'échec.
+  - Le code TS/JS est vérifié à chaque push, mais l'échec est toléré.
+  - Les tests unitaires sont réalisés à chaque push, et il est exigé qu'ils passent.
   - Les tests (linting et tests unitaires) ne sont réalisés que si un fichier de code a changé.
   - La couverture de code est affichée dans le readme.
+  - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
 - [ ] Concevoir une image docker conteneurisant votre application oueb et qui puisse être déployée rapidement et facilement.
