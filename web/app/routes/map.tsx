@@ -706,25 +706,26 @@ function MapClientSide() {
 
                     // Ajouter les nouveaux marqueurs
                     frontendEquipments.forEach(equipment => {
+                        const equipmentLabel = EQUIPMENT_TYPES.find(t => t.value === equipment.type)?.label || equipment.name;
                         const marker = L.marker([equipment.coordinates[1], equipment.coordinates[0]], {
                             icon: L.divIcon({
                                 className: 'equipment-marker',
                                 html: `<div style="
                                     background: #8A33A6;
                                     color: white;
-                                    border-radius: 50%;
-                                    width: 30px;
-                                    height: 30px;
+                                    border-radius: 4px;
+                                    padding: 6px 12px;
                                     display: flex;
                                     align-items: center;
                                     justify-content: center;
                                     font-weight: bold;
-                                    font-size: 14px;
-                                    border: 3px solid white;
+                                    font-size: 12px;
+                                    border: 2px solid white;
                                     box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                                ">${equipment.quantity}</div>`,
-                                iconSize: [30, 30],
-                                iconAnchor: [15, 15]
+                                    white-space: nowrap;
+                                ">${equipment.quantity} ${equipmentLabel}</div>`,
+                                iconSize: [null, null],
+                                iconAnchor: [0, 0]
                             })
                         });
 
@@ -844,25 +845,26 @@ function MapClientSide() {
 
         // Ajouter un marqueur sur la carte
         if (mapInstance) {
+            const equipmentLabel = EQUIPMENT_TYPES.find(t => t.value === equipment.type)?.label || equipment.name;
             const marker = L.marker([equipmentModal.coordinates[1], equipmentModal.coordinates[0]], {
                 icon: L.divIcon({
                     className: 'equipment-marker',
                     html: `<div style="
                         background: #8A33A6;
                         color: white;
-                        border-radius: 50%;
-                        width: 30px;
-                        height: 30px;
+                        border-radius: 4px;
+                        padding: 6px 12px;
                         display: flex;
                         align-items: center;
                         justify-content: center;
                         font-weight: bold;
-                        font-size: 14px;
-                        border: 3px solid white;
+                        font-size: 12px;
+                        border: 2px solid white;
                         box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                    ">${equipment.quantity}</div>`,
-                    iconSize: [30, 30],
-                    iconAnchor: [15, 15]
+                        white-space: nowrap;
+                    ">${equipment.quantity} ${equipmentLabel}</div>`,
+                    iconSize: [null, null],
+                    iconAnchor: [0, 0]
                 })
             });
 
