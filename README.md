@@ -80,7 +80,7 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 #### Fonctionnalités attendues (application lourde)
 
 - [x] affichage d'une carte offline de Strasbourg
-- [ ] navigation
+- [x] navigation
 - [x] recherche d'une adresse ou d'un lieu
 - [x] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
 - [x] export possible des informations au format Excel (à définir avec le client)
@@ -108,11 +108,19 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 1. Installer les dépendances (au premier run) :
 
-```
+```bash
 ./docker.sh install
 ```
 
-2. Construire l'image Docker :
+2. Configurer l'environnement de l'API :
+
+```bash
+cp api/.env.example api/.env
+```
+
+> Modifier `api/.env` pour changer `JWT_SECRET` ultérieurement.
+
+3. Construire l'image Docker :
 
 ```
 ./docker.sh build
