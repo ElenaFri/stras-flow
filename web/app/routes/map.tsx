@@ -2,6 +2,34 @@ import { useEffect, useRef, useState } from "react";
 import type { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import osmtogeojson from "osmtogeojson";
 
+// Types d'équipements disponibles
+const EQUIPMENT_TYPES = [
+    { value: "gba", label: "Glissière béton armé (GBA)" },
+    { value: "bloc_beton", label: "Bloc de béton" },
+    { value: "barriere_heras", label: "Barrière Héras" },
+    { value: "obstacle", label: "Obstacle" },
+    { value: "engin_blocage", label: "Engin de blocage" }
+];
+
+// Interface pour un équipement placé
+interface Equipment {
+    id: string;
+    name: string;
+    type: string;
+    quantity: number;
+    coordinates: [number, number];
+    timestamp: string;
+}
+
+// Interface pour le modal
+interface EquipmentModal {
+    isOpen: boolean;
+    coordinates: [number, number] | null;
+    name: string;
+    type: string;
+    quantity: number;
+}
+
 export default function MapView() {
     const [isClient, setIsClient] = useState(false);
 
@@ -30,6 +58,20 @@ function MapClientSide() {
     const searchMarkersRef = useRef<any[]>([]); // Marqueurs de recherche (plusieurs)
     const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
     const localDatabase = useRef<any[]>([]); // Base de données locale créée depuis le fichier OSM
+
+    // États pour la gestion des équipements
+    const [equipments, setEquipments] = useState<Equipment[]>([]);
+    const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
+        isOpen: false,
+        coordinates: null,
+        name: "",
+        type: "gba",
+        quantity: 1
+    });
+    const [isPlacementMode, setIsPlacementMode] = useState(false); // Mode placement activé/désactivé
+    const equipmentMarkersRef = useRef<any[]>([]); // Marqueurs d'équipements
+    // Ref pour éviter la fermeture sur la valeur initiale de isPlacementMode
+    const isPlacementModeRef = useRef<boolean>(isPlacementMode);
 
     // Fonction de recherche simple multi-mots
     const simpleMultiWordMatch = (query: string, textFields: string[]): { match: boolean; score: number } => {
@@ -91,6 +133,22 @@ function MapClientSide() {
 
                 // Charger les données OSM de manière optimisée
                 await loadOSMData(map);
+
+                // Ajouter un gestionnaire de clic sur la carte pour placer des équipements
+                // Utiliser la ref isPlacementModeRef pour éviter le problème de closure
+                map.on('click', (e: any) => {
+                    // Ne placer un équipement que si le mode placement est activé
+                    if (!isPlacementModeRef.current) return;
+
+                    const { lat, lng } = e.latlng;
+                    setEquipmentModal({
+                        isOpen: true,
+                        coordinates: [lng, lat],
+                        name: "",
+                        type: "gba",
+                        quantity: 1
+                    });
+                });
 
                 // Désactiver les interactions de la carte sur la zone de recherche
                 const searchContainer = document.querySelector('.search-container') as HTMLElement;
@@ -172,7 +230,7 @@ function MapClientSide() {
             const geojson = osmtogeojson(xml) as FeatureCollection<Geometry, GeoJsonProperties>;
             setLoadingProgress(90);
 
-            // CRÉER LA BASE DE DONNÉES LOCALE pour la recherche
+            // Créer la base de données locale pour la recherche
             console.log("Création de la base de données locale de recherche...");
             const searchDatabase: any[] = [];
 
@@ -662,6 +720,142 @@ function MapClientSide() {
         }
     };
 
+    // Fonctions de gestion des équipements
+    const saveEquipment = async (equipment: Equipment) => {
+        try {
+            // Ajouter à l'état local
+            setEquipments(prev => [...prev, equipment]);
+
+            // Sauvegarder dans un fichier JSON (via API)
+            const response = await fetch('/api/equipment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(equipment),
+            });
+
+            if (!response.ok) {
+                // Fallback : sauvegarde locale dans le localStorage
+                const existingEquipments = JSON.parse(localStorage.getItem('strasflow-equipments') || '[]');
+                existingEquipments.push(equipment);
+                localStorage.setItem('strasflow-equipments', JSON.stringify(existingEquipments));
+                console.log('Équipement sauvegardé localement:', equipment);
+            }
+        } catch (error) {
+            // Fallback : sauvegarde locale
+            const existingEquipments = JSON.parse(localStorage.getItem('strasflow-equipments') || '[]');
+            existingEquipments.push(equipment);
+            localStorage.setItem('strasflow-equipments', JSON.stringify(existingEquipments));
+            console.log('Équipement sauvegardé localement (fallback):', equipment);
+        }
+    };
+
+    const handleEquipmentSubmit = async () => {
+        if (!equipmentModal.coordinates || !equipmentModal.name.trim()) return;
+
+        const L = await import("leaflet");
+
+        const equipment: Equipment = {
+            id: Date.now().toString(),
+            name: equipmentModal.name,
+            type: equipmentModal.type,
+            quantity: equipmentModal.quantity,
+            coordinates: equipmentModal.coordinates,
+            timestamp: new Date().toISOString()
+        };
+
+        // Sauvegarder l'équipement
+        await saveEquipment(equipment);
+
+        // Ajouter un marqueur sur la carte
+        if (mapInstance) {
+            const marker = L.marker([equipmentModal.coordinates[1], equipmentModal.coordinates[0]], {
+                icon: L.divIcon({
+                    className: 'equipment-marker',
+                    html: `<div style="
+                        background: #8A33A6;
+                        color: white;
+                        border-radius: 50%;
+                        width: 30px;
+                        height: 30px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-weight: bold;
+                        font-size: 14px;
+                        border: 3px solid white;
+                        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+                    ">${equipment.quantity}</div>`,
+                    iconSize: [30, 30],
+                    iconAnchor: [15, 15]
+                })
+            });
+
+            marker.bindPopup(`
+                <div style="min-width: 200px;">
+                    <h3 style="margin: 0 0 10px 0; color: #333;">${equipment.name}</h3>
+                    <p style="margin: 5px 0;"><strong>Type:</strong> ${EQUIPMENT_TYPES.find(t => t.value === equipment.type)?.label}</p>
+                    <p style="margin: 5px 0;"><strong>Quantité:</strong> ${equipment.quantity}</p>
+                    <p style="margin: 5px 0; font-size: 12px; color: #666;">
+                        Placé le ${new Date(equipment.timestamp).toLocaleDateString('fr-FR')} à ${new Date(equipment.timestamp).toLocaleTimeString('fr-FR')}
+                    </p>
+                </div>
+            `);
+
+            marker.addTo(mapInstance);
+            equipmentMarkersRef.current.push(marker);
+        }
+
+        // Fermer le modal
+        setEquipmentModal({
+            isOpen: false,
+            coordinates: null,
+            name: "",
+            type: "gba",
+            quantity: 1
+        });
+
+        // Désactiver le mode placement après avoir placé un équipement
+        setIsPlacementMode(false);
+        // Mettre à jour la ref pour que le handler de clic ne s'active plus
+        isPlacementModeRef.current = false;
+        if (mapInstance) {
+            const container = mapInstance.getContainer();
+            container.style.cursor = '';
+        }
+    };
+
+    const handleEquipmentCancel = () => {
+        setEquipmentModal({
+            isOpen: false,
+            coordinates: null,
+            name: "",
+            type: "gba",
+            quantity: 1
+        });
+    };
+
+    const togglePlacementMode = () => {
+        setIsPlacementMode(prev => {
+            const next = !prev;
+            // Mettre à jour la ref pour que le handler de clic voie la nouvelle valeur
+            isPlacementModeRef.current = next;
+            return next;
+        });
+
+        // Changer le curseur de la carte
+        if (mapInstance) {
+            const container = mapInstance.getContainer();
+            if (!isPlacementModeRef.current) {
+                // Si on vient de désactiver, enlever le style
+                container.style.cursor = '';
+            } else {
+                container.style.cursor = 'crosshair';
+            }
+        }
+    };
+
     return (
         <div style={{ height: "100vh", width: "100%", position: "relative" }}>
             {/* Champ de recherche */}
@@ -720,6 +914,42 @@ function MapClientSide() {
                 </form>
             </div>
 
+            {/* Bouton de basculement mode placement */}
+            <div
+                style={{
+                    position: "absolute",
+                    top: "10px",
+                    right: "10px",
+                    zIndex: 2000,
+                    pointerEvents: "auto"
+                }}
+            >
+                <button
+                    onClick={togglePlacementMode}
+                    style={{
+                        padding: "12px",
+                        background: "#D8B51E",
+                        color: "#D9D9D9",
+                        border: "none",
+                        borderRadius: "50%",
+                        cursor: "pointer",
+                        fontSize: "32px",
+                        fontWeight: "bold",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: "50px",
+                        height: "50px",
+                        boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
+                        transition: "all 0.3s ease",
+                        transform: isPlacementMode ? "rotate(45deg)" : "rotate(0deg)"
+                    }}
+                    title={isPlacementMode ? "Désactiver le mode placement" : "Activer le mode placement"}
+                >
+                    +
+                </button>
+            </div>
+
             {/* Indicateur de chargement avec progression */}
             {loading && (
                 <div style={{
@@ -759,6 +989,216 @@ function MapClientSide() {
 
             <div ref={mapRef} style={{ height: "100%", width: "100%" }} />
 
+            {/* Indicateur mode placement */}
+            {isPlacementMode && (
+                <div style={{
+                    position: "absolute",
+                    bottom: "20px",
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    background: "#D8B51E",
+                    color: "black",
+                    padding: "10px 20px",
+                    borderRadius: "20px",
+                    boxShadow: "0 2px 10px rgba(0,0,0,0.3)",
+                    zIndex: 2000,
+                    fontSize: "14px",
+                    fontWeight: "bold",
+                    display: "flex",
+                    alignItems: "center",
+                    animation: "pulse 2s infinite"
+                }}>
+                    Cliquez sur la carte pour placer un équipement
+                </div>
+            )}
+
+            {/* Modal de placement d'équipement */}
+            {equipmentModal.isOpen && (
+                <div style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    width: "100%",
+                    height: "100%",
+                    background: "rgba(0, 0, 0, 0.5)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    zIndex: 3000
+                }}>
+                    <div style={{
+                        background: "white",
+                        borderRadius: "8px",
+                        padding: "24px",
+                        minWidth: "400px",
+                        maxWidth: "90%",
+                        boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)"
+                    }}>
+                        <h2 style={{
+                            margin: "0 0 20px 0",
+                            color: "#2E2E2E",
+                            fontSize: "20px",
+                            textAlign: "center"
+                        }}>
+                            Placer un équipement
+                        </h2>
+
+                        {/* Affichage des coordonnées */}
+                        {equipmentModal.coordinates && (
+                            <div style={{
+                                marginBottom: "16px",
+                                padding: "12px",
+                                backgroundColor: "#f8f9fa",
+                                borderRadius: "4px",
+                                border: "1px solid #e9ecef"
+                            }}>
+                                <label style={{
+                                    display: "block",
+                                    marginBottom: "4px",
+                                    fontWeight: "bold",
+                                    color: "#2E2E2E",
+                                    fontSize: "12px"
+                                }}>
+                                    Coordonnées GPS :
+                                </label>
+                                <div style={{
+                                    fontSize: "14px",
+                                    color: "#495057",
+                                    fontFamily: "monospace"
+                                }}>
+                                    Lat: {equipmentModal.coordinates[1].toFixed(6)}, Lon: {equipmentModal.coordinates[0].toFixed(6)}
+                                </div>
+                            </div>
+                        )}
+
+                        <div style={{ marginBottom: "16px" }}>
+                            <label style={{
+                                display: "block",
+                                marginBottom: "8px",
+                                fontWeight: "bold",
+                                color: "#2E2E2E"
+                            }}>
+                                Nom du lieu :
+                            </label>
+                            <input
+                                type="text"
+                                value={equipmentModal.name}
+                                onChange={(e) => setEquipmentModal(prev => ({ ...prev, name: e.target.value }))}
+                                placeholder="Ex: Intersection Place Kleber"
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    border: "1px solid #ddd",
+                                    borderRadius: "4px",
+                                    fontSize: "14px",
+                                    color: "#2E2E2E",
+                                    backgroundColor: "white",
+                                    boxSizing: "border-box"
+                                }}
+                                autoFocus
+                            />
+                        </div>
+
+                        <div style={{ marginBottom: "16px" }}>
+                            <label style={{
+                                display: "block",
+                                marginBottom: "8px",
+                                fontWeight: "bold",
+                                color: "#2E2E2E"
+                            }}>
+                                Type d'équipement :
+                            </label>
+                            <select
+                                value={equipmentModal.type}
+                                onChange={(e) => setEquipmentModal(prev => ({ ...prev, type: e.target.value }))}
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    border: "1px solid #ddd",
+                                    borderRadius: "4px",
+                                    fontSize: "14px",
+                                    color: "#2E2E2E",
+                                    backgroundColor: "white",
+                                    boxSizing: "border-box"
+                                }}
+                            >
+                                {EQUIPMENT_TYPES.map(type => (
+                                    <option key={type.value} value={type.value}>
+                                        {type.label}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div style={{ marginBottom: "24px" }}>
+                            <label style={{
+                                display: "block",
+                                marginBottom: "8px",
+                                fontWeight: "bold",
+                                color: "#2E2E2E"
+                            }}>
+                                Quantité :
+                            </label>
+                            <input
+                                type="number"
+                                min="1"
+                                max="999"
+                                value={equipmentModal.quantity}
+                                onChange={(e) => setEquipmentModal(prev => ({ ...prev, quantity: parseInt(e.target.value) || 1 }))}
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    border: "1px solid #ddd",
+                                    borderRadius: "4px",
+                                    fontSize: "14px",
+                                    color: "#2E2E2E",
+                                    backgroundColor: "white",
+                                    boxSizing: "border-box"
+                                }}
+                            />
+                        </div>
+
+                        <div style={{
+                            display: "flex",
+                            gap: "12px",
+                            justifyContent: "flex-end"
+                        }}>
+                            <button
+                                onClick={handleEquipmentCancel}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "1px solid #ddd",
+                                    background: "white",
+                                    color: "#2E2E2E",
+                                    borderRadius: "4px",
+                                    cursor: "pointer",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                onClick={handleEquipmentSubmit}
+                                disabled={!equipmentModal.name.trim()}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "none",
+                                    background: equipmentModal.name.trim() ? "#C997EA" : "#ccc",
+                                    color: "white",
+                                    borderRadius: "4px",
+                                    cursor: equipmentModal.name.trim() ? "pointer" : "not-allowed",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Placer l'équipement
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* Styles pour les noms de rues le long des chemins */}
             <style>{`
                 /* Style pour le texte le long des chemins SVG */
@@ -783,6 +1223,12 @@ function MapClientSide() {
                     stroke-width: 3px;
                     stroke-linejoin: round;
                     stroke-linecap: round;
+                }
+                
+                /* Animation pulse pour l'indicateur de mode placement */
+                @keyframes pulse {
+                    0%, 100% { opacity: 1; }
+                    50% { opacity: 0.7; }
                 }
             `}</style>
         </div>
