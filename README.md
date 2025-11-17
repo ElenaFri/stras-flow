@@ -100,4 +100,5 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
   - Les tests unitaires sont réalisés à chaque push, et il est exigé qu'ils passent.
   - Les tests (linting et tests unitaires) ne sont réalisés que si un fichier de code a changé.
   - La couverture de code est affichée dans le readme.
+  - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
 - [ ] Concevoir une image docker conteneurisant votre application oueb et qui puisse être déployée rapidement et facilement.

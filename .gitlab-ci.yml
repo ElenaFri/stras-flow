@@ -1,10 +1,10 @@
 # GitLab CI/CD pour StrasFlow
 
-# Configuration globale du pipeline : il ne peut pas être interrompu
+# Configuration globale du pipeline : il ne peut pas etre interrompu
 default:
   interruptible: false
 
-# Nettoyage immédiat des jobs échoués
+# Nettoyage immediat des jobs echoues
 variables:
   FF_ENABLE_JOB_CLEANUP: "true"
 
@@ -17,6 +17,7 @@ variables:
 stages:
   - validate
   - test
+  - backup
 
 # S'assurer que le message de commit est normalisé
 commit-lint:
@@ -37,12 +38,12 @@ code-lint:
         npm ci || npm install
         ./scripts/validate-code.sh
       else
-        echo "Aucun package.json trouvé - validation ignorée"
+        echo "Aucun package.json trouve - validation ignoree"
         exit 0
       fi
   allow_failure: true
   rules:
-    # Exécuter uniquement si des fichiers TS/JS ont été modifiés
+    # Executer uniquement si des fichiers TS/JS ont ete modifies
     - if: $CI_PIPELINE_SOURCE == "push"
       changes:
         - "**/*.ts"
@@ -71,7 +72,7 @@ unit-tests:
         npm ci || npm install
         ./scripts/run-tests.sh
       else
-        echo "Aucun package.json trouvé - tests ignorés"
+        echo "Aucun package.json trouve - tests ignores"
         exit 0
       fi
   coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)%/'
@@ -80,12 +81,12 @@ unit-tests:
       junit: junit.xml
       coverage_report:
         coverage_format: cobertura
-        path: coverage/lcov.info  # Jest génère du lcov natif
+        path: coverage/lcov.info  # Jest genere du lcov natif
     paths:
       - coverage/
     expire_in: 1 week
   rules:
-    # Exécuter uniquement si des fichiers TS/JS ont été modifiés
+    # Executer uniquement si des fichiers TS/JS ont ete modifies
     - if: $CI_PIPELINE_SOURCE == "push"
       changes:
         - "**/*.ts"
@@ -110,3 +111,20 @@ unit-tests:
     paths:
       - web/*/node_modules/
       - mobile/*/node_modules/
+
+backup:
+  extends: .base-job
+  stage: backup
+  image: alpine:latest
+  script:
+    - echo "Demarrage backup depuis branche $CI_COMMIT_REF_NAME"
+    - ./scripts/daily-backup.sh
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "web" 
+    - when: manual
+      allow_failure: true
+  needs: []  # Pas de dependances - execution independante
+  allow_failure: true
+  variables:
+    GIT_DEPTH: 0  # Clone complet necessaire pour acceder aux branches
