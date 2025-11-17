@@ -22,6 +22,8 @@ echo ""
 echo "Lancement du conteneur..."
 docker run -d \
     -p ${PORT}:3000 \
+    -p 4000:4000 \
+    -v strasflow-db:/app/api/prisma \
     --name ${CONTAINER_NAME} \
     --restart=unless-stopped \
     ${IMAGE_NAME}:${TAG}
@@ -29,7 +31,8 @@ docker run -d \
 if [ $? -eq 0 ]; then
     echo "Application deployée avec succès !"
     echo ""
-    echo "Application accessible sur : http://localhost:${PORT}"
+    echo "Application web accessible sur : http://localhost:${PORT}"
+    echo "API accessible sur : http://localhost:4000"
     echo "Application accessible sur le reseau : http://$(hostname -I | awk '{print $1}'):${PORT}"
     echo ""
     echo "Etat du conteneur :"

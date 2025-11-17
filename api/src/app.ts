@@ -2,10 +2,13 @@ import express from "express";
 import path from "path";
 import router from "./routes";
 import cors from "cors";
+import { config } from "dotenv";
 
+// Charger les variables d'environnement depuis .env
+config();
 
 const app = express();
-app.use(cors()); 
+app.use(cors());
 app.use(express.json());
 
 

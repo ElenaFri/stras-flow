@@ -137,6 +137,13 @@ show_status() {
         echo "Image non construite"
         echo "   Construisez d'abord : ./docker.sh build"
     fi
+
+    echo ""
+    if docker volume ls | grep -q strasflow-db; then
+        echo "Volume de base de données: strasflow-db (persistant)"
+    else
+        echo "Volume de base de données: non créé"
+    fi
 }
 
 check_prerequisites() {

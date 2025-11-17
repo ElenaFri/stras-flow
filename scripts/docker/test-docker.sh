@@ -11,14 +11,14 @@ docker rm ${CONTAINER_NAME} 2>/dev/null || true
 docker rmi ${IMAGE_NAME}:${TAG} 2>/dev/null || true
 
 echo "Construction de l'image Docker..."
-cd web
-docker build -t ${IMAGE_NAME}:${TAG} . --no-cache
+cd ..
+docker build -f web/Dockerfile -t ${IMAGE_NAME}:${TAG} . --no-cache
 
 if [ $? -eq 0 ]; then
     echo "Build reussi!"
 
     echo "Test de lancement du conteneur..."
-    docker run -d -p ${PORT}:3000 --name ${CONTAINER_NAME} ${IMAGE_NAME}:${TAG}
+    docker run -d -p ${PORT}:3000 -p 4001:4000 -v strasflow-db-test:/app/api/prisma --name ${CONTAINER_NAME} ${IMAGE_NAME}:${TAG}
     
     if [ $? -eq 0 ]; then
         echo "Conteneur lancé avec succès !"
@@ -36,12 +36,19 @@ if [ $? -eq 0 ]; then
         
         # Test de santé
         echo "Test de sante de l'application..."
-        HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:${PORT} || echo "000")
+        HTTP_STATUS_WEB=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:${PORT} || echo "000")
+        HTTP_STATUS_API=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:4001/api || echo "000")
         
-        if [ "${HTTP_STATUS}" = "200" ]; then
-            echo "Application repond correctement (HTTP ${HTTP_STATUS})"
+        if [ "${HTTP_STATUS_WEB}" = "200" ]; then
+            echo "✓ Client web repond correctement (HTTP ${HTTP_STATUS_WEB})"
         else
-            echo "Application ne repond pas correctement (HTTP ${HTTP_STATUS})"
+            echo "✗ Client web ne repond pas correctement (HTTP ${HTTP_STATUS_WEB})"
+        fi
+        
+        if [ "${HTTP_STATUS_API}" = "200" ] || [ "${HTTP_STATUS_API}" = "404" ]; then
+            echo "✓ API repond (HTTP ${HTTP_STATUS_API})"
+        else
+            echo "✗ API ne repond pas correctement (HTTP ${HTTP_STATUS_API})"
             echo "Logs du conteneur :"
             docker logs ${CONTAINER_NAME}
         fi

@@ -842,7 +842,6 @@ function MapClientSide() {
                             name: equipment.name,
                             lat: equipment.coordinates[1],
                             lon: equipment.coordinates[0],
-                            comment: null,
                             photos: [],
                             orderIndex: 1,
                         }),
