@@ -83,7 +83,7 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 - [ ] navigation
 - [x] recherche d'une adresse ou d'un lieu
 - [x] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
-- [ ] export possible des informations au format Excel (à définir avec le client)
+- [x] export possible des informations au format Excel (à définir avec le client)
 - [ ] génération d'un fichier PDF pour impression de la carte avec les informations pertinentes
 
 #### Fonctionnalités attendues (application mobile)
@@ -102,7 +102,6 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
   - Les tests (linting et tests unitaires) ne sont réalisés que si un fichier de code a changé.
   - La couverture de code est affichée dans le readme.
   - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
-- [ ] Concevoir une image docker conteneurisant votre application oueb et qui puisse être déployée rapidement et facilement.
 - [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement :
 
 ## Déploiement
@@ -157,4 +156,3 @@ Description de l'image Docker obtenue :
 - Taille : 446MB
 - Données OSM et tuiles incluses (fonctionnement offline)
 - `tini` pour gérer les signaux
-

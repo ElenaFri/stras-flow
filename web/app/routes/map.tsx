@@ -1,52 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import osmtogeojson from "osmtogeojson";
-
-const API_BASE_URL = "http://localhost:4000/api";
-
-// Types d'équipements disponibles
-const EQUIPMENT_TYPES = [
-    { value: "gba", label: "Glissière béton armé (GBA)", backendName: "Glissières béton armé" },
-    { value: "bloc_beton", label: "Bloc de béton", backendName: "Blocs de béton" },
-    { value: "barriere_heras", label: "Barrière Héras", backendName: "Barrières Héras" },
-    { value: "obstacle", label: "Obstacle", backendName: "Obstacles" },
-    { value: "engin_blocage", label: "Engin de blocage", backendName: "Engins de blocage" }
-];
-
-// Interface pour un équipement placé
-interface Equipment {
-    id: string;
-    name: string;
-    type: string;
-    quantity: number;
-    coordinates: [number, number];
-    timestamp: string;
-}
-
-// Interface pour les données de l'API backend
-interface BackendEquipment {
-    id: number;
-    typeId: number;
-    quantity: number;
-    lat: number;
-    lon: number;
-    createdAt: string;
-    type?: {
-        id: number;
-        name: string;
-        description?: string;
-    };
-}
-
-
-// Interface pour le modal
-interface EquipmentModal {
-    isOpen: boolean;
-    coordinates: [number, number] | null;
-    name: string;
-    type: string;
-    quantity: number;
-}
+import { SearchBar } from "~/components/map/SearchBar";
+import { EquipmentModal as EquipmentModalComponent } from "~/components/map/EquipmentModal";
+import { ExportButton } from "~/components/map/ExportButton";
+import type { Equipment, BackendEquipment, EquipmentModal } from "~/components/map/types";
+import { API_BASE_URL, EQUIPMENT_TYPES } from "~/components/map/constants";
+import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
 
 export default function MapView() {
     const [isClient, setIsClient] = useState(false);
@@ -91,38 +51,7 @@ function MapClientSide() {
     // Ref pour éviter la fermeture sur la valeur initiale de isPlacementMode
     const isPlacementModeRef = useRef<boolean>(isPlacementMode);
 
-    // Fonction de recherche simple multi-mots
-    const simpleMultiWordMatch = (query: string, textFields: string[]): { match: boolean; score: number } => {
-        if (!query) return { match: false, score: 0 };
-
-        const queryTerms = query.toLowerCase().split(/\s+/).filter(term => term.length > 1);
-        if (queryTerms.length === 0) return { match: false, score: 0 };
-
-        // Joindre tous les champs de texte
-        const fullText = textFields.join(' ').toLowerCase();
-
-        // Vérifier que tous les termes sont présents
-        let matchedTerms = 0;
-        for (const term of queryTerms) {
-            if (fullText.includes(term)) {
-                matchedTerms++;
-            }
-        }
-
-        // Score simple : pourcentage de termes trouvés
-        const score = matchedTerms / queryTerms.length;
-
-        // Bonus pour correspondance exacte complète
-        if (fullText.includes(query.toLowerCase())) {
-            return { match: true, score: 1.0 };
-        }
-
-        // Un terme doit correspondre pour considérer que c'est un match
-        return {
-            match: matchedTerms > 0,
-            score: score
-        };
-    }; useEffect(() => {
+    useEffect(() => {
         async function initMap() {
             try {
                 // Importer dynamiquement Leaflet
@@ -185,6 +114,11 @@ function MapClientSide() {
 
         initMap();
     }, []);
+
+    // Synchroniser isPlacementModeRef avec isPlacementMode
+    useEffect(() => {
+        isPlacementModeRef.current = isPlacementMode;
+    }, [isPlacementMode]);
 
     // Fonctions helper pour afficher le texte le long des chemins (solution SVG native)
     const addTextAlongPath = (layer: any, text: string, map: any) => {
@@ -996,103 +930,13 @@ function MapClientSide() {
         }
     };
 
-    const exportToExcel = async () => {
-        try {
-            // Récupérer tous les équipements depuis l'API
-            const response = await fetch(`${API_BASE_URL}/equipments`);
-            if (!response.ok) throw new Error('Erreur lors de la récupération des données');
-
-            const data = await response.json();
-
-            // Créer le contenu CSV
-            const headers = ['ID', 'Type', 'Quantité', 'Latitude', 'Longitude', 'Point d\'intérêt', 'Date de création'];
-            const rows = data.map((eq: any) => [
-                eq.id,
-                eq.type?.name || 'N/A',
-                eq.quantity,
-                eq.lat.toFixed(6),
-                eq.lon.toFixed(6),
-                eq.pointOfInterest?.name || 'N/A',
-                new Date(eq.createdAt).toLocaleDateString('fr-FR')
-            ]);
-
-            const csvContent = [
-                headers.join(';'),
-                ...rows.map(row => row.join(';'))
-            ].join('\n');
-
-            // Créer le fichier CSV avec BOM pour Excel
-            const BOM = '\uFEFF';
-            const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `equipements_${new Date().toISOString().split('T')[0]}.csv`;
-            link.click();
-            URL.revokeObjectURL(url);
-        } catch (error) {
-            console.error('Erreur lors de l\'export:', error);
-            alert('Erreur lors de l\'export des données');
-        }
-    };
-
     return (
         <div style={{ height: "100vh", width: "100%", position: "relative" }}>
-            {/* Champ de recherche */}
-            <div
-                className="search-container"
-                style={{
-                    position: "absolute",
-                    top: "10px",
-                    left: "60px",
-                    zIndex: 2000,
-                    background: "white",
-                    padding: "8px",
-                    borderRadius: "6px",
-                    boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
-                    pointerEvents: "auto"
-                }}
-            >
-                <form onSubmit={handleSearch} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                    <input
-                        type="text"
-                        placeholder="Recherche : 'pharmacie', 'jean rue', 'église'..."
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        onFocus={(e) => e.target.select()}
-                        autoComplete="off"
-                        style={{
-                            padding: "6px 12px",
-                            border: "1px solid #ccc",
-                            borderRadius: "4px",
-                            fontSize: "14px",
-                            width: "250px",
-                            outline: "none",
-                            pointerEvents: "auto",
-                            color: "black",
-                            backgroundColor: "white"
-                        }}
-                    />
-                    <button
-                        type="submit"
-                        style={{
-                            padding: "8px 14px",
-                            background: "#C997EA",
-                            color: "white",
-                            border: "none",
-                            borderRadius: "4px",
-                            cursor: "pointer",
-                            fontSize: "22px",
-                            lineHeight: "1",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center"
-                        }}
-                    >
-                        🔍
-                    </button>
-                </form>
-            </div>
+            <SearchBar
+                searchTerm={searchTerm}
+                onSearchChange={setSearchTerm}
+                onSubmit={handleSearch}
+            />
 
             {/* Bouton de basculement mode placement */}
             <div
@@ -1192,227 +1036,14 @@ function MapClientSide() {
                 </div>
             )}
 
-            {/* Modal de placement d'équipement */}
-            {equipmentModal.isOpen && (
-                <div style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    height: "100%",
-                    background: "rgba(0, 0, 0, 0.5)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    zIndex: 3000
-                }}>
-                    <div style={{
-                        background: "white",
-                        borderRadius: "8px",
-                        padding: "24px",
-                        minWidth: "400px",
-                        maxWidth: "90%",
-                        boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)"
-                    }}>
-                        <h2 style={{
-                            margin: "0 0 20px 0",
-                            color: "#2E2E2E",
-                            fontSize: "20px",
-                            textAlign: "center"
-                        }}>
-                            Placer un équipement
-                        </h2>
+            <EquipmentModalComponent
+                modal={equipmentModal}
+                onUpdate={setEquipmentModal}
+                onSubmit={handleEquipmentSubmit}
+                onCancel={handleEquipmentCancel}
+            />
 
-                        {/* Affichage des coordonnées */}
-                        {equipmentModal.coordinates && (
-                            <div style={{
-                                marginBottom: "16px",
-                                padding: "12px",
-                                backgroundColor: "#f8f9fa",
-                                borderRadius: "4px",
-                                border: "1px solid #e9ecef"
-                            }}>
-                                <label style={{
-                                    display: "block",
-                                    marginBottom: "4px",
-                                    fontWeight: "bold",
-                                    color: "#2E2E2E",
-                                    fontSize: "12px"
-                                }}>
-                                    Coordonnées GPS :
-                                </label>
-                                <div style={{
-                                    fontSize: "14px",
-                                    color: "#495057",
-                                    fontFamily: "monospace"
-                                }}>
-                                    Lat: {equipmentModal.coordinates[1].toFixed(6)}, Lon: {equipmentModal.coordinates[0].toFixed(6)}
-                                </div>
-                            </div>
-                        )}
-
-                        <div style={{ marginBottom: "16px" }}>
-                            <label style={{
-                                display: "block",
-                                marginBottom: "8px",
-                                fontWeight: "bold",
-                                color: "#2E2E2E"
-                            }}>
-                                Nom du lieu :
-                            </label>
-                            <input
-                                type="text"
-                                value={equipmentModal.name}
-                                onChange={(e) => setEquipmentModal(prev => ({ ...prev, name: e.target.value }))}
-                                placeholder="Ex: Intersection Place Kleber"
-                                style={{
-                                    width: "100%",
-                                    padding: "10px",
-                                    border: "1px solid #ddd",
-                                    borderRadius: "4px",
-                                    fontSize: "14px",
-                                    color: "#2E2E2E",
-                                    backgroundColor: "white",
-                                    boxSizing: "border-box"
-                                }}
-                                autoFocus
-                            />
-                        </div>
-
-                        <div style={{ marginBottom: "16px" }}>
-                            <label style={{
-                                display: "block",
-                                marginBottom: "8px",
-                                fontWeight: "bold",
-                                color: "#2E2E2E"
-                            }}>
-                                Type d'équipement :
-                            </label>
-                            <select
-                                value={equipmentModal.type}
-                                onChange={(e) => setEquipmentModal(prev => ({ ...prev, type: e.target.value }))}
-                                style={{
-                                    width: "100%",
-                                    padding: "10px",
-                                    border: "1px solid #ddd",
-                                    borderRadius: "4px",
-                                    fontSize: "14px",
-                                    color: "#2E2E2E",
-                                    backgroundColor: "white",
-                                    boxSizing: "border-box"
-                                }}
-                            >
-                                {EQUIPMENT_TYPES.map(type => (
-                                    <option key={type.value} value={type.value}>
-                                        {type.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        <div style={{ marginBottom: "24px" }}>
-                            <label style={{
-                                display: "block",
-                                marginBottom: "8px",
-                                fontWeight: "bold",
-                                color: "#2E2E2E"
-                            }}>
-                                Quantité :
-                            </label>
-                            <input
-                                type="number"
-                                min="1"
-                                max="999"
-                                value={equipmentModal.quantity}
-                                onChange={(e) => setEquipmentModal(prev => ({ ...prev, quantity: parseInt(e.target.value) || 1 }))}
-                                style={{
-                                    width: "100%",
-                                    padding: "10px",
-                                    border: "1px solid #ddd",
-                                    borderRadius: "4px",
-                                    fontSize: "14px",
-                                    color: "#2E2E2E",
-                                    backgroundColor: "white",
-                                    boxSizing: "border-box"
-                                }}
-                            />
-                        </div>
-
-                        <div style={{
-                            display: "flex",
-                            gap: "12px",
-                            justifyContent: "flex-end"
-                        }}>
-                            <button
-                                onClick={handleEquipmentCancel}
-                                style={{
-                                    padding: "10px 20px",
-                                    border: "1px solid #ddd",
-                                    background: "white",
-                                    color: "#2E2E2E",
-                                    borderRadius: "4px",
-                                    cursor: "pointer",
-                                    fontSize: "14px",
-                                    fontWeight: "bold"
-                                }}
-                            >
-                                Annuler
-                            </button>
-                            <button
-                                onClick={handleEquipmentSubmit}
-                                disabled={!equipmentModal.name.trim()}
-                                style={{
-                                    padding: "10px 20px",
-                                    border: "none",
-                                    background: equipmentModal.name.trim() ? "#C997EA" : "#ccc",
-                                    color: "white",
-                                    borderRadius: "4px",
-                                    cursor: equipmentModal.name.trim() ? "pointer" : "not-allowed",
-                                    fontSize: "14px",
-                                    fontWeight: "bold"
-                                }}
-                            >
-                                Placer l'équipement
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* Bouton d'export Excel en bas à droite */}
-            <button
-                onClick={exportToExcel}
-                style={{
-                    position: "absolute",
-                    bottom: "80px",
-                    right: "20px",
-                    zIndex: 2000,
-                    padding: "12px 20px",
-                    background: "#C997EA",
-                    color: "#2d3748",
-                    border: "none",
-                    borderRadius: "8px",
-                    boxShadow: "0 4px 8px rgba(0,0,0,0.3)",
-                    cursor: "pointer",
-                    fontSize: "14px",
-                    fontWeight: "bold",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    transition: "all 0.2s ease"
-                }}
-                onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "#B87BD9";
-                    e.currentTarget.style.transform = "scale(1.05)";
-                }}
-                onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "#C997EA";
-                    e.currentTarget.style.transform = "scale(1)";
-                }}
-            >
-                <span style={{ fontSize: "18px" }}>📊</span>
-                Exporter en Excel
-            </button>
+            <ExportButton />
 
             {/* Styles pour les noms de rues le long des chemins */}
             <style>{`
