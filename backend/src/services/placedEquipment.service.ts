@@ -1,0 +1,70 @@
+// src/services/placedEquipment.service.ts
+import { PrismaClient } from "@prisma/client";
+import {
+  PlacedEquipmentCreateInput,
+  PlacedEquipmentUpdateInput,
+} from "../schemas/placedEquipment.schema";
+
+const prisma = new PrismaClient();
+
+export const getAllEquip = () =>
+  prisma.placedEquipment.findMany({
+    include: { type: true, poi: true },
+  });
+
+export const createEquip = async (data: PlacedEquipmentCreateInput) => {
+  // Vérifier que le type existe
+  const type = await prisma.equipmentType.findUnique({
+    where: { id: data.typeId },
+  });
+
+  if (!type) {
+    throw new Error("Equipment type not found");
+  }
+
+  // Vérifier que le POI existe (si fourni)
+  if (data.poiId) {
+    const poi = await prisma.pointOfInterest.findUnique({
+      where: { id: data.poiId },
+    });
+    if (!poi) throw new Error("Point of interest not found");
+  }
+
+  return prisma.placedEquipment.create({ data });
+};
+
+export const updateEquip = async (
+  id: number,
+  data: PlacedEquipmentUpdateInput
+) => {
+  const exists = await prisma.placedEquipment.findUnique({ where: { id } });
+  if (!exists) throw new Error("Placed equipment not found");
+
+  // Si on modifie le type
+  if (data.typeId) {
+    const type = await prisma.equipmentType.findUnique({
+      where: { id: data.typeId },
+    });
+    if (!type) throw new Error("Equipment type not found");
+  }
+
+  // Si on modifie le poiId
+  if (data.poiId) {
+    const poi = await prisma.pointOfInterest.findUnique({
+      where: { id: data.poiId },
+    });
+    if (!poi) throw new Error("Point of interest not found");
+  }
+
+  return prisma.placedEquipment.update({
+    where: { id },
+    data,
+  });
+};
+
+export const removeEquip = async (id: number) => {
+  const exists = await prisma.placedEquipment.findUnique({ where: { id } });
+  if (!exists) throw new Error("Placed equipment not found");
+
+  return prisma.placedEquipment.delete({ where: { id } });
+};
