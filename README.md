@@ -11,6 +11,10 @@
 - **_Frontend mobile :_** [Amine BENOMAR](https://git.unistra.fr/abenomar) + [Matthias SAMI](https://git.unistra.fr/msami)
 - **_Cheffe de projet :_** Elena FRISON
 
+## Screenshots
+
+[Client lourd - Écran principal](visuals/screenshots/web_main.png)
+
 ## Règles de collaboration Git
 
 ### Branches protégées
