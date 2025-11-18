@@ -104,6 +104,34 @@ export function EquipmentModal({ modal, equipmentTypes, onUpdate, onSubmit, onCa
                         fontWeight: "bold",
                         color: "#2E2E2E"
                     }}>
+                        Adresse :
+                    </label>
+                    <input
+                        type="text"
+                        value={modal.address}
+                        onChange={(e) => onUpdate(prev => ({ ...prev, address: e.target.value }))}
+                        placeholder="Rue détectée automatiquement"
+                        style={{
+                            width: "100%",
+                            padding: "10px",
+                            border: "1px solid #ddd",
+                            borderRadius: "4px",
+                            fontSize: "14px",
+                            color: "#2E2E2E",
+                            backgroundColor: modal.address ? "white" : "#f8f9fa",
+                            boxSizing: "border-box",
+                            fontStyle: modal.address ? "normal" : "italic"
+                        }}
+                    />
+                </div>
+
+                <div style={{ marginBottom: "16px" }}>
+                    <label style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontWeight: "bold",
+                        color: "#2E2E2E"
+                    }}>
                         Type d'équipement :
                     </label>
                     <select

@@ -7,6 +7,7 @@ import { ExportButton } from "~/components/map/ExportButton";
 import type { Equipment, BackendEquipment, EquipmentModal, EquipmentType, FrontendEquipmentType } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
+import { findNearestAddress } from "~/components/map/utils/reverseGeocoding";
 
 export function meta() {
     return [
@@ -43,6 +44,7 @@ function MapClientSide() {
     const searchMarkersRef = useRef<any[]>([]); // Marqueurs de recherche (plusieurs)
     const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
     const localDatabase = useRef<any[]>([]); // Base de données locale créée depuis le fichier OSM
+    const osmFeaturesRef = useRef<any[]>([]); // Features OSM complètes pour le reverse geocoding
 
     // États pour la gestion des équipements
     const [, setEquipments] = useState<BackendEquipment[]>([]);
@@ -51,6 +53,7 @@ function MapClientSide() {
         isOpen: false,
         coordinates: null,
         name: "",
+        address: "",
         type: "",
         quantity: 1
     });
@@ -96,11 +99,16 @@ function MapClientSide() {
                     if (!isPlacementModeRef.current) return;
 
                     const { lat, lng } = e.latlng;
+
+                    // Trouver l'adresse la plus proche
+                    const nearestAddress = findNearestAddress(lat, lng, osmFeaturesRef.current);
+
                     setEquipmentModal({
                         isOpen: true,
                         coordinates: [lng, lat],
                         name: "",
-                        type: "gba",
+                        address: nearestAddress || "",
+                        type: "",
                         quantity: 1
                     });
                 });
@@ -189,6 +197,9 @@ function MapClientSide() {
             setLoadingProgress(80);
             const geojson = osmtogeojson(xml) as FeatureCollection<Geometry, GeoJsonProperties>;
             setLoadingProgress(90);
+
+            // Stocker les features OSM pour le reverse geocoding
+            osmFeaturesRef.current = geojson.features;
 
             // Créer la base de données locale pour la recherche
             console.log("Création de la base de données locale de recherche...");
@@ -892,16 +903,23 @@ function MapClientSide() {
             // Si le modal contient un nom de lieu, créer un point d'intérêt d'abord
             try {
                 if (equipment.name && equipment.name.trim()) {
+                    const poiData: any = {
+                        name: equipment.name,
+                        lat: equipment.coordinates[1],
+                        lon: equipment.coordinates[0],
+                        photos: [],
+                        orderIndex: 1,
+                    };
+
+                    // Ajouter l'adresse si elle existe
+                    if (equipmentModal.address && equipmentModal.address.trim()) {
+                        poiData.address = equipmentModal.address;
+                    }
+
                     const poiResp = await fetch(`${API_BASE_URL}/points`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            name: equipment.name,
-                            lat: equipment.coordinates[1],
-                            lon: equipment.coordinates[0],
-                            photos: [],
-                            orderIndex: 1,
-                        }),
+                        body: JSON.stringify(poiData),
                     });
 
                     if (poiResp.ok) {

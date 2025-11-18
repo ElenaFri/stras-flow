@@ -25,6 +25,7 @@ export interface EquipmentModal {
     isOpen: boolean;
     coordinates: [number, number] | null;
     name: string;
+    address: string;
     type: string;
     quantity: number;
 }
