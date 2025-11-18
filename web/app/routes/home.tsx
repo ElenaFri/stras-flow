@@ -3,8 +3,8 @@ import MapView from "./map";
 
 export function meta({ }: Route.MetaArgs) {
   return [
-    { title: "New React Router App" },
-    { name: "description", content: "Welcome to React Router!" },
+    { title: "Stras' Flow" },
+    { name: "description", content: "Planification d'événements à Strasbourg" },
   ];
 }
 

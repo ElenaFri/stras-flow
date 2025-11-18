@@ -8,6 +8,13 @@ import type { Equipment, BackendEquipment, EquipmentModal } from "~/components/m
 import { API_BASE_URL, EQUIPMENT_TYPES } from "~/components/map/constants";
 import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
 
+export function meta() {
+    return [
+        { title: "Stras' Flow" },
+        { name: "description", content: "Planification d'événements à Strasbourg" },
+    ];
+}
+
 export default function MapView() {
     const [isClient, setIsClient] = useState(false);
 
