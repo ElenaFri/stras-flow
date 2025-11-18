@@ -13,7 +13,7 @@
 
 ## Screenshots
 
-[Client lourd - Écran principal](visuals/screenshots/web_main.png)
+![Client lourd - Écran principal](visuals/screenshots/web_main.png)
 
 ## Règles de collaboration Git
 

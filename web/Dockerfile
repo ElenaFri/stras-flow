@@ -37,8 +37,8 @@ RUN npm run build
 # ========================================
 FROM node:20-alpine
 
-# Installer tini pour une meilleure gestion des processus
-RUN apk add --no-cache tini && rm -rf /var/cache/apk/*
+# Installer tini et sqlite pour une meilleure gestion des processus et vérification de la base de données
+RUN apk add --no-cache tini sqlite && rm -rf /var/cache/apk/*
 
 # Créer un utilisateur non-root
 RUN addgroup -g 1001 -S nodejs && \

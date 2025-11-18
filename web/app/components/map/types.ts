@@ -30,7 +30,15 @@ export interface EquipmentModal {
 }
 
 export interface EquipmentType {
+    id: number;
+    name: string;
+    description?: string;
+    sizes?: string[];
+}
+
+export interface FrontendEquipmentType {
     value: string;
     label: string;
+    backendId: number;
     backendName: string;
 }

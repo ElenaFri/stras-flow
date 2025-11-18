@@ -4,8 +4,8 @@ import osmtogeojson from "osmtogeojson";
 import { SearchBar } from "~/components/map/SearchBar";
 import { EquipmentModal as EquipmentModalComponent } from "~/components/map/EquipmentModal";
 import { ExportButton } from "~/components/map/ExportButton";
-import type { Equipment, BackendEquipment, EquipmentModal } from "~/components/map/types";
-import { API_BASE_URL, EQUIPMENT_TYPES } from "~/components/map/constants";
+import type { Equipment, BackendEquipment, EquipmentModal, EquipmentType, FrontendEquipmentType } from "~/components/map/types";
+import { API_BASE_URL } from "~/components/map/constants";
 import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
 
 export function meta() {
@@ -46,11 +46,12 @@ function MapClientSide() {
 
     // États pour la gestion des équipements
     const [, setEquipments] = useState<BackendEquipment[]>([]);
+    const [equipmentTypes, setEquipmentTypes] = useState<FrontendEquipmentType[]>([]);
     const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
         isOpen: false,
         coordinates: null,
         name: "",
-        type: "gba",
+        type: "",
         quantity: 1
     });
     const [isPlacementMode, setIsPlacementMode] = useState(false); // Mode placement activé/désactivé
@@ -680,13 +681,37 @@ function MapClientSide() {
 
     // Fonctions de gestion des équipements
 
+    // Charger les types d'équipements depuis l'API
+    const loadEquipmentTypes = async () => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/types`);
+            if (response.ok) {
+                const types: EquipmentType[] = await response.json();
+                const frontendTypes: FrontendEquipmentType[] = types.map(t => ({
+                    value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
+                    label: t.name,
+                    backendId: t.id,
+                    backendName: t.name
+                }));
+                setEquipmentTypes(frontendTypes);
+
+                // Définir le type par défaut si le modal n'a pas encore de type
+                if (!equipmentModal.type && frontendTypes.length > 0) {
+                    setEquipmentModal(prev => ({ ...prev, type: frontendTypes[0].value }));
+                }
+            }
+        } catch (error) {
+            console.error("Erreur lors du chargement des types d'équipements:", error);
+        }
+    };
+
     // Mapper un équipement backend vers le format frontend
     const mapBackendToFrontend = (be: BackendEquipment): Equipment => {
-        const typeMapping = EQUIPMENT_TYPES.find(t => t.backendName === be.type?.name);
+        const typeMapping = equipmentTypes.find(t => t.backendName === be.type?.name);
         return {
             id: be.id.toString(),
             name: be.type?.name || "Équipement",
-            type: typeMapping?.value || "gba",
+            type: typeMapping?.value || (equipmentTypes[0]?.value || ""),
             quantity: be.quantity,
             coordinates: [be.lon, be.lat],
             timestamp: be.createdAt
@@ -725,7 +750,7 @@ function MapClientSide() {
                     // Créer les marqueurs regroupés
                     grouped.forEach((group, _key) => {
                         const firstEquipment = group.equipment[0];
-                        const equipmentLabel = EQUIPMENT_TYPES.find(t => t.value === firstEquipment.type)?.label || firstEquipment.name;
+                        const equipmentLabel = equipmentTypes.find(t => t.value === firstEquipment.type)?.label || firstEquipment.name;
 
                         const marker = L.marker([firstEquipment.coordinates[1], firstEquipment.coordinates[0]], {
                             icon: L.divIcon({
@@ -842,17 +867,22 @@ function MapClientSide() {
         }
     };
 
-    // Charger les équipements au démarrage de la carte
+    // Charger les types d'équipements au démarrage
     useEffect(() => {
-        if (mapInstance) {
+        loadEquipmentTypes();
+    }, []);
+
+    // Charger les équipements au démarrage de la carte et quand les types sont chargés
+    useEffect(() => {
+        if (mapInstance && equipmentTypes.length > 0) {
             loadEquipments();
         }
-    }, [mapInstance]);
+    }, [mapInstance, equipmentTypes]);
 
     const saveEquipment = async (equipment: Equipment) => {
         try {
             // Trouver le type correspondant
-            const equipmentType = EQUIPMENT_TYPES.find(t => t.value === equipment.type);
+            const equipmentType = equipmentTypes.find(t => t.value === equipment.type);
             if (!equipmentType) {
                 throw new Error("Type d'équipement inconnu");
             }
@@ -1132,6 +1162,7 @@ function MapClientSide() {
 
             <EquipmentModalComponent
                 modal={equipmentModal}
+                equipmentTypes={equipmentTypes}
                 onUpdate={setEquipmentModal}
                 onSubmit={handleEquipmentSubmit}
                 onCancel={handleEquipmentCancel}

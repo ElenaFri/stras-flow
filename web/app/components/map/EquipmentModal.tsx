@@ -1,14 +1,14 @@
-import type { EquipmentModal as EquipmentModalState } from "./types";
-import { EQUIPMENT_TYPES } from "./constants";
+import type { EquipmentModal as EquipmentModalState, FrontendEquipmentType } from "./types";
 
 interface EquipmentModalProps {
     modal: EquipmentModalState;
+    equipmentTypes: FrontendEquipmentType[];
     onUpdate: (updater: (prev: EquipmentModalState) => EquipmentModalState) => void;
     onSubmit: () => void;
     onCancel: () => void;
 }
 
-export function EquipmentModal({ modal, onUpdate, onSubmit, onCancel }: EquipmentModalProps) {
+export function EquipmentModal({ modal, equipmentTypes, onUpdate, onSubmit, onCancel }: EquipmentModalProps) {
     if (!modal.isOpen) return null;
 
     return (
@@ -119,8 +119,12 @@ export function EquipmentModal({ modal, onUpdate, onSubmit, onCancel }: Equipmen
                             backgroundColor: "white",
                             boxSizing: "border-box"
                         }}
+                        disabled={equipmentTypes.length === 0}
                     >
-                        {EQUIPMENT_TYPES.map(type => (
+                        {equipmentTypes.length === 0 && (
+                            <option value="">Chargement...</option>
+                        )}
+                        {equipmentTypes.map(type => (
                             <option key={type.value} value={type.value}>
                                 {type.label}
                             </option>
