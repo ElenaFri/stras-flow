@@ -17,7 +17,6 @@
     "osmtogeojson": "^2.2.12",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "react-leaflet": "^4.2.0",
     "react-router": "^7.9.2"
   },
   "devDependencies": {
@@ -27,6 +26,9 @@
     "@types/node": "^22",
     "@types/react": "^19.1.13",
     "@types/react-dom": "^19.1.9",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.1",
     "tailwindcss": "^4.1.13",
     "typescript": "^5.9.2",
     "vite": "^7.1.7",

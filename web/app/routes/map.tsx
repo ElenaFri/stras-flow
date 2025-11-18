@@ -39,13 +39,13 @@ function MapClientSide() {
     const [searchTerm, setSearchTerm] = useState("");
     const [mapInstance, setMapInstance] = useState<any>(null);
     const [loadingProgress, setLoadingProgress] = useState(0);
-    const [useLocalTiles, setUseLocalTiles] = useState(true); // Toujours utiliser les tuiles locales
+    // const [useLocalTiles, setUseLocalTiles] = useState(true); // Toujours utiliser les tuiles locales - non utilisé
     const searchMarkersRef = useRef<any[]>([]); // Marqueurs de recherche (plusieurs)
     const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
     const localDatabase = useRef<any[]>([]); // Base de données locale créée depuis le fichier OSM
 
     // États pour la gestion des équipements
-    const [equipments, setEquipments] = useState<Equipment[]>([]);
+    const [, setEquipments] = useState<BackendEquipment[]>([]);
     const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
         isOpen: false,
         coordinates: null,
@@ -418,7 +418,7 @@ function MapClientSide() {
 
                     // Popup pour les éléments nommés (bâtiments seulement)
                     if (tags.name && tags.building) {
-                        let popupContent = `<strong>${tags.name}</strong><br>Bâtiment: ${tags.building}`;
+                        const popupContent = `<strong>${tags.name}</strong><br>Bâtiment: ${tags.building}`;
                         layer.bindPopup(popupContent);
                     }
 
@@ -487,7 +487,6 @@ function MapClientSide() {
                 const placeType = place.type || '';
                 const placeAddress = place.address || '';
                 const placeCity = place.city || '';
-                const placeHouseNumber = place.houseNumber || '';
 
                 // Tests de correspondance simple sur différents champs
                 const nameMatch = simpleMultiWordMatch(searchTermLower, [placeName]);
@@ -724,7 +723,7 @@ function MapClientSide() {
                     });
 
                     // Créer les marqueurs regroupés
-                    grouped.forEach((group, key) => {
+                    grouped.forEach((group, _key) => {
                         const firstEquipment = group.equipment[0];
                         const equipmentLabel = EQUIPMENT_TYPES.find(t => t.value === firstEquipment.type)?.label || firstEquipment.name;
 
@@ -745,13 +744,12 @@ function MapClientSide() {
                                     box-shadow: 0 2px 6px rgba(0,0,0,0.3);
                                     white-space: nowrap;
                                 ">${equipmentLabel} - ${group.totalQuantity}</div>`,
-                                iconSize: [null, null],
+                                iconSize: undefined,
                                 iconAnchor: [0, 0]
                             })
                         });
 
                         // Popup avec détails de tous les équipements du groupe
-                        const typeInfo = EQUIPMENT_TYPES.find(t => t.value === firstEquipment.type);
                         const popupContent = `
                             <div style="min-width: 280px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
                                 <div style="background: linear-gradient(135deg, #8A33A6 0%, #9B4AB8 100%); color: white; padding: 16px; margin: -12px -12px 16px -12px; border-radius: 8px 8px 0 0;">
@@ -762,14 +760,6 @@ function MapClientSide() {
                                         </span>
                                     </div>
                                 </div>
-                                
-                                ${typeInfo?.description ? `
-                                    <div style="background: #f8f9fa; padding: 10px; border-radius: 6px; margin-bottom: 12px; border-left: 3px solid #8A33A6;">
-                                        <p style="margin: 0; font-size: 13px; color: #555; line-height: 1.4;">
-                                            <strong>Description:</strong> ${typeInfo.description}
-                                        </p>
-                                    </div>
-                                ` : ''}
                                 
                                 <div style="margin-bottom: 12px;">
                                     <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
@@ -965,7 +955,7 @@ function MapClientSide() {
                         box-shadow: 0 2px 6px rgba(0,0,0,0.3);
                         white-space: nowrap;
                     ">${equipment.quantity} ${equipmentLabel}</div>`,
-                    iconSize: [null, null],
+                    iconSize: undefined,
                     iconAnchor: [0, 0]
                 })
             });
