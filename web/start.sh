@@ -4,13 +4,11 @@
 
 echo "Démarrage de StrasFlow (API + Web)..."
 
-# Initialiser la base de données si nécessaire
+# Initialiser/mettre à jour la base de données
 cd /app/api
-if [ ! -f "prisma/dev.db" ]; then
-    echo "Initialisation de la base de données..."
-    npx prisma migrate deploy
-    echo "Base de données initialisée"
-fi
+echo "Application des migrations..."
+npx prisma migrate deploy
+echo "Base de données à jour"
 
 # Lancer l'API en arrière-plan
 echo "Démarrage de l'API sur le port 4000..."
