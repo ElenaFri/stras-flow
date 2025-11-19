@@ -1,14 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text } from "react-native";
+import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
 import MapView, { Marker, Region } from "react-native-maps";
+import { Picker } from "@react-native-picker/picker";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
 
 export default function App() {
   const mapRef = useRef<MapView>(null);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
-  const [text, setText] = useState("");
+  const [textAdresse, setTextAdresse] = useState("");
+  const [textTitre, setTextTitre] = useState("");
+  const [textDescription, setTextDescription] = useState("");
   const [markers, setMarkers] = useState<{ coordinate: { latitude: number; longitude: number }; title: string; id: number }[]>([]);
 
   useEffect(() => {
@@ -52,16 +57,44 @@ export default function App() {
 
     const newMarker = {
       coordinate: location,
-      title: text,
+      title: textTitre,
       id: Date.now(),
     };
 
     setMarkers([...markers, newMarker]);
-    setText("");
+    setTextAdresse("");
+    setTextTitre("");
+    setTextDescription("");
+    setSelectedImage(null);
     setModalVisible(false);
   };
 
+  async function pickImage() {
+    let result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 1,
+    });
 
+    if (!result.canceled) {
+      setSelectedImage(result.assets[0].uri);
+    }
+  }
+
+  async function takePhoto() {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted") {
+      alert("Permission caméra refusée !");
+      return;
+    }
+
+    let result = await ImagePicker.launchCameraAsync({
+      quality: 1,
+    });
+
+    if (!result.canceled) {
+      setSelectedImage(result.assets[0].uri);
+    }
+  }
 
   if (!location) return <View style={styles.center} />;
 
@@ -89,13 +122,16 @@ export default function App() {
           }} />
         </Marker>
 
-        {markers.map((m) => (
-          <Marker
-            key={m.id}
-            coordinate={m.coordinate}
-            title={m.title}
-          />
-        ))}
+       {markers.map((m) => {
+          return (
+            <Marker
+              key={m.id}
+              coordinate={m.coordinate}
+              title={m.title}
+              pinColor="red"
+            />
+          );
+        })}
 
       </MapView>
 
@@ -112,16 +148,50 @@ export default function App() {
         animationType="slide"
         transparent={true}
       >
-        {/*La partie formulaire ne marche pas encore bien*/}
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
-            <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 10 }}>Mon formulaire</Text>
+            <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 10 }}>Nouveau point</Text>
+            <Text style={styles.titleModal}>Adresse du point</Text>
             <TextInput
-              placeholder="Entrez le titre du marker"
-              value={text}
-              onChangeText={setText}
+              placeholder="Adresse"
+              value={textAdresse}
+              onChangeText={setTextAdresse}
               style={styles.input}
             />
+            <Text style={styles.titleModal}>Titre</Text>
+            <TextInput
+              placeholder="Titre"
+              value={textTitre}
+              onChangeText={setTextTitre}
+              style={styles.input}
+            />
+            <Text style={styles.titleModal}>Description</Text>
+            <TextInput
+              placeholder="Description"
+              value={textDescription}
+              onChangeText={setTextDescription}
+              style={styles.input}
+            />
+            <Text style={styles.titleModal}>Photo</Text>
+
+              <View style={{ flexDirection: "row", gap: 10 }}>
+                <Button title="Galerie" onPress={pickImage} />
+                <Button title="Caméra" onPress={takePhoto} />
+              </View>
+
+              {/* Aperçu de l’image choisie */}
+              {selectedImage && (
+                <Image
+                  source={{ uri: selectedImage }}
+                  style={{
+                    width: 120,
+                    height: 120,
+                    marginTop: 15,
+                    alignSelf: "center",
+                    borderRadius: 10,
+                  }}
+                />
+              )}
             <View style={{ flexDirection: "row", marginTop: 20 }}>
               <Button title="Annuler" onPress={() => setModalVisible(false)} />
               <View style={{ width: 20 }} />
@@ -167,7 +237,17 @@ const styles = StyleSheet.create({
     borderWidth: 1, 
     borderColor: "gray", 
     borderRadius: 5, 
-    padding: 10 
+    padding: 10,
+    marginBottom: 10,
+    marginLeft: 5,
+    marginRight: 5
   },
+  titleModal: {
+    fontWeight: "bold", 
+    fontSize: 15,
+    marginTop: 10,
+    marginLeft: 5,
+    marginBottom: 5
+  }
 
 });
