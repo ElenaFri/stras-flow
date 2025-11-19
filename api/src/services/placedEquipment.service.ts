@@ -35,7 +35,7 @@ export const createEquip = async (data: PlacedEquipmentCreateInput) => {
     throw new Error("poiId is required");
   }
 
-  // Vérifier que le typeId (le vrai !) existe
+  // Vérifier que le typeId  existe
   const type = await prisma.equipmentType.findUnique({
     where: { id: typeId },
   });
@@ -67,7 +67,7 @@ export const updateEquip = async (
   const exists = await prisma.placedEquipment.findUnique({ where: { id } });
   if (!exists) throw new Error("Placed equipment not found");
 
-  // ❌ Interdiction de changer le point d'intérêt
+  //  Interdiction de changer le point d'intérêt
   if (data.poiId !== undefined && data.poiId !== exists.poiId) {
     throw new Error(
       "Changing the point of interest of a placed equipment is not allowed"
