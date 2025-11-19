@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import osmtogeojson from "osmtogeojson";
 import { SearchBar } from "~/components/map/SearchBar";
+import { POIModal as POIModalComponent } from "~/components/map/POIModal";
 import { EquipmentModal as EquipmentModalComponent } from "~/components/map/EquipmentModal";
+import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { ExportButton } from "~/components/map/ExportButton";
-import type { Equipment, BackendEquipment, EquipmentModal, EquipmentType, FrontendEquipmentType } from "~/components/map/types";
+import type { Equipment, BackendEquipment, POIModal, EquipmentModal, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
 import { findNearestAddress } from "~/components/map/utils/reverseGeocoding";
@@ -49,18 +51,30 @@ function MapClientSide() {
     // États pour la gestion des équipements
     const [, setEquipments] = useState<BackendEquipment[]>([]);
     const [equipmentTypes, setEquipmentTypes] = useState<FrontendEquipmentType[]>([]);
-    const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
+
+    // Workflow: 1) Créer POI, 2) Ajouter équipements
+    const [currentPOI, setCurrentPOI] = useState<POI | null>(null); // POI en cours de création
+    const [poiModal, setPOIModal] = useState<POIModal>({
         isOpen: false,
         coordinates: null,
         name: "",
-        address: "",
-        type: "",
-        quantity: 1
+        address: ""
     });
+    const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
+        isOpen: false,
+        coordinates: null,
+        type: "",
+        quantity: 1,
+        isWaitingForCoordinates: false
+    });
+    const [showConfirmationPopup, setShowConfirmationPopup] = useState(false);
     const [isPlacementMode, setIsPlacementMode] = useState(false); // Mode placement activé/désactivé
     const equipmentMarkersRef = useRef<any[]>([]); // Marqueurs d'équipements
-    // Ref pour éviter la fermeture sur la valeur initiale de isPlacementMode
+    const currentPOIMarkerRef = useRef<any>(null); // Marqueur du POI en cours
+    // Refs pour éviter les problèmes de closure
     const isPlacementModeRef = useRef<boolean>(isPlacementMode);
+    const equipmentModalRef = useRef<EquipmentModal>(equipmentModal);
+    const currentPOIRef = useRef<POI | null>(currentPOI);
 
     useEffect(() => {
         async function initMap() {
@@ -92,28 +106,43 @@ function MapClientSide() {
                 // Charger les données OSM de manière optimisée
                 await loadOSMData(map);
 
-                // Ajouter un gestionnaire de clic sur la carte pour placer des équipements
+                // Ajouter un gestionnaire de clic sur la carte pour workflow POI + équipements
                 // Utiliser la ref isPlacementModeRef pour éviter le problème de closure
-                map.on('click', (e: any) => {
-                    // Ne placer un équipement que si le mode placement est activé
+                map.on('click', async (e: any) => {
+                    // Ne rien faire si le mode placement est désactivé
                     if (!isPlacementModeRef.current) return;
 
                     const { lat, lng } = e.latlng;
+                    const L = await import("leaflet");
 
-                    // Trouver l'adresse la plus proche
-                    const nearestAddress = findNearestAddress(lat, lng, osmFeaturesRef.current);
+                    // Utiliser les refs pour accéder aux valeurs à jour
+                    const currentEquipmentModal = equipmentModalRef.current;
+                    const currentPoi = currentPOIRef.current;
 
-                    setEquipmentModal({
-                        isOpen: true,
-                        coordinates: [lng, lat],
-                        name: "",
-                        address: nearestAddress || "",
-                        type: "",
-                        quantity: 1
-                    });
-                });
+                    // Workflow :
+                    // 1. Si modal équipement attend des coordonnées, définir les coordonnées et réafficher le modal
+                    // 2. Sinon, créer un POI immédiatement
 
-                // Désactiver les interactions de la carte sur la zone de recherche
+                    if (currentEquipmentModal.isOpen && currentEquipmentModal.isWaitingForCoordinates) {
+                        // Définir les coordonnées et réafficher le modal
+                        setEquipmentModal(prev => ({
+                            ...prev,
+                            coordinates: [lng, lat],
+                            isWaitingForCoordinates: false
+                        }));
+                    } else if (!currentPoi) {
+                        // Créer un nouveau POI immédiatement
+                        const nearestAddress = findNearestAddress(lat, lng, osmFeaturesRef.current);
+
+                        // Ouvrir le modal pour saisir le nom
+                        setPOIModal({
+                            isOpen: true,
+                            coordinates: [lng, lat],
+                            name: "",
+                            address: nearestAddress || ""
+                        });
+                    }
+                });                // Désactiver les interactions de la carte sur la zone de recherche
                 const searchContainer = document.querySelector('.search-container') as HTMLElement;
                 if (searchContainer) {
                     L.DomEvent.disableClickPropagation(searchContainer);
@@ -131,10 +160,18 @@ function MapClientSide() {
         initMap();
     }, []);
 
-    // Synchroniser isPlacementModeRef avec isPlacementMode
+    // Synchroniser les refs avec les états
     useEffect(() => {
         isPlacementModeRef.current = isPlacementMode;
     }, [isPlacementMode]);
+
+    useEffect(() => {
+        equipmentModalRef.current = equipmentModal;
+    }, [equipmentModal]);
+
+    useEffect(() => {
+        currentPOIRef.current = currentPOI;
+    }, [currentPOI]);
 
     // Fonctions helper pour afficher le texte le long des chemins (solution SVG native)
     const addTextAlongPath = (layer: any, text: string, map: any) => {
@@ -890,59 +927,138 @@ function MapClientSide() {
         }
     }, [mapInstance, equipmentTypes]);
 
-    const saveEquipment = async (equipment: Equipment) => {
+    // === Workflow Étape 1 : Créer le POI ===
+    const handlePOISubmit = async () => {
+        if (!poiModal.coordinates || !poiModal.name.trim()) return;
+
+        try {
+            const poiData: any = {
+                name: poiModal.name,
+                lat: poiModal.coordinates[1],
+                lon: poiModal.coordinates[0],
+                photos: [],
+                orderIndex: 1,
+            };
+
+            // Ajouter l'adresse si elle existe
+            if (poiModal.address && poiModal.address.trim()) {
+                poiData.address = poiModal.address;
+            }
+
+            const response = await fetch(`${API_BASE_URL}/points`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(poiData),
+            });
+
+            if (response.ok) {
+                const poiCreated = await response.json();
+                const poi: POI = {
+                    id: poiCreated.id,
+                    name: poiCreated.name,
+                    address: poiCreated.address,
+                    lat: poiCreated.lat,
+                    lon: poiCreated.lon
+                };
+                setCurrentPOI(poi);
+
+                // Fermer le modal POI
+                setPOIModal({
+                    isOpen: false,
+                    coordinates: null,
+                    name: "",
+                    address: ""
+                });
+
+                // Créer un marqueur jaune rond sans emoji
+                const L = await import("leaflet");
+                const poiMarker = L.marker([poi.lat, poi.lon], {
+                    icon: L.divIcon({
+                        className: 'poi-marker-permanent',
+                        html: `<div style="
+                            background: #D8B51E;
+                            border-radius: 50%;
+                            width: 24px;
+                            height: 24px;
+                            border: 3px solid white;
+                            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+                            cursor: pointer;
+                        "></div>`,
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 12]
+                    })
+                }).addTo(mapInstance);
+
+                // Ajouter un popup au marqueur
+                poiMarker.bindPopup(`
+                    <div style="min-width: 200px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+                        <div style="background: #D8B51E; color: white; padding: 12px; margin: -12px -12px 12px -12px; border-radius: 8px 8px 0 0;">
+                            <h3 style="margin: 0; font-size: 16px; font-weight: 600;">${poi.name}</h3>
+                        </div>
+                        ${poi.address ? `<p style="margin: 8px 0; font-size: 13px; color: #666;">📍 ${poi.address}</p>` : ''}
+                        <p style="margin: 8px 0; font-size: 12px; color: #888;">Cliquez sur ce point pour ajouter des équipements</p>
+                    </div>
+                `);
+
+                // Cliquer sur le marqueur ouvre le modal d'équipement (sans coordonnées)
+                poiMarker.on('click', (e: any) => {
+                    // Empêcher la propagation pour ne pas déclencher le clic sur la carte
+                    L.DomEvent.stopPropagation(e);
+
+                    setEquipmentModal({
+                        isOpen: true,
+                        coordinates: null, // Pas de coordonnées, l'utilisateur doit cliquer sur la carte
+                        type: "",
+                        quantity: 1
+                    });
+                });
+
+                currentPOIMarkerRef.current = poiMarker;
+
+                console.log('POI créé:', poi);
+            } else {
+                const errorText = await response.text();
+                console.error('Erreur lors de la création du POI:', errorText);
+                alert('Erreur lors de la création du point d\'intérêt');
+            }
+        } catch (error) {
+            console.error('Erreur lors de la création du POI:', error);
+            alert('Erreur lors de la création du point d\'intérêt');
+        }
+    };
+
+    const handlePOICancel = () => {
+        setPOIModal({
+            isOpen: false,
+            coordinates: null,
+            name: "",
+            address: ""
+        });
+
+        // Ne pas supprimer le marqueur si le POI est déjà créé
+        // (on annule juste la saisie)
+    };
+
+    // === Workflow Étape 2 : Ajouter des équipements ===
+    const saveEquipment = async () => {
+        if (!equipmentModal.coordinates || !equipmentModal.type || !currentPOI) return;
+
         try {
             // Trouver le type correspondant
-            const equipmentType = equipmentTypes.find(t => t.value === equipment.type);
+            const equipmentType = equipmentTypes.find(t => t.value === equipmentModal.type);
             if (!equipmentType) {
                 throw new Error("Type d'équipement inconnu");
-            }
-            // Préparer les données pour l'API backend
-            let poiId: number | null = null;
-
-            // Si le modal contient un nom de lieu, créer un point d'intérêt d'abord
-            try {
-                if (equipment.name && equipment.name.trim()) {
-                    const poiData: any = {
-                        name: equipment.name,
-                        lat: equipment.coordinates[1],
-                        lon: equipment.coordinates[0],
-                        photos: [],
-                        orderIndex: 1,
-                    };
-
-                    // Ajouter l'adresse si elle existe
-                    if (equipmentModal.address && equipmentModal.address.trim()) {
-                        poiData.address = equipmentModal.address;
-                    }
-
-                    const poiResp = await fetch(`${API_BASE_URL}/points`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(poiData),
-                    });
-
-                    if (poiResp.ok) {
-                        const poiCreated = await poiResp.json();
-                        poiId = poiCreated.id ?? poiCreated?.data?.id ?? null;
-                    } else {
-                        console.warn('Impossible de créer le POI, status:', poiResp.status);
-                    }
-                }
-            } catch (err) {
-                console.warn('Erreur lors de la création du POI:', err);
             }
 
             const backendData: any = {
                 typeName: equipmentType.backendName,
-                quantity: equipment.quantity,
-                lat: equipment.coordinates[1],
-                lon: equipment.coordinates[0],
+                quantity: equipmentModal.quantity,
+                lat: equipmentModal.coordinates[1],
+                lon: equipmentModal.coordinates[0],
+                poiId: currentPOI.id
             };
 
-            if (poiId) backendData.poiId = poiId;
-
-            // Sauvegarder via l'API backend directement
+            // Sauvegarder via l'API backend
             const response = await fetch(`${API_BASE_URL}/equipments`, {
                 method: 'POST',
                 headers: {
@@ -953,88 +1069,68 @@ function MapClientSide() {
 
             if (response.ok) {
                 const result = await response.json();
-                // L'API retourne directement l'équipement créé
                 const newEquipment = mapBackendToFrontend(result);
                 setEquipments(prev => [...prev, newEquipment]);
-                console.log('Équipement sauvegardé dans la base de données:', result);
+                console.log('Équipement sauvegardé:', result);
+
+                // Recharger les équipements pour mettre à jour l'affichage
+                await loadEquipments();
             } else {
                 const errorText = await response.text();
                 console.error('Erreur lors de la sauvegarde:', errorText);
+                alert('Erreur lors de l\'ajout de l\'équipement');
             }
         } catch (error) {
             console.error('Erreur lors de la sauvegarde:', error);
+            alert('Erreur lors de l\'ajout de l\'équipement');
         }
     };
 
+    // Handler pour sauvegarder un équipement et afficher le popup
     const handleEquipmentSubmit = async () => {
-        if (!equipmentModal.coordinates || !equipmentModal.name.trim()) return;
+        await saveEquipment();
 
-        const L = await import("leaflet");
-
-        const equipment: Equipment = {
-            id: Date.now().toString(),
-            name: equipmentModal.name,
-            type: equipmentModal.type,
-            quantity: equipmentModal.quantity,
-            coordinates: equipmentModal.coordinates,
-            timestamp: new Date().toISOString()
-        };
-
-        // Sauvegarder l'équipement
-        await saveEquipment(equipment);
-
-        // Ajouter un marqueur sur la carte
-        if (mapInstance) {
-            const equipmentLabel = EQUIPMENT_TYPES.find(t => t.value === equipment.type)?.label || equipment.name;
-            const marker = L.marker([equipmentModal.coordinates[1], equipmentModal.coordinates[0]], {
-                icon: L.divIcon({
-                    className: 'equipment-marker',
-                    html: `<div style="
-                        background: #8A33A6;
-                        color: white;
-                        border-radius: 4px;
-                        padding: 6px 12px;
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        font-weight: bold;
-                        font-size: 12px;
-                        border: 2px solid white;
-                        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                        white-space: nowrap;
-                    ">${equipment.quantity} ${equipmentLabel}</div>`,
-                    iconSize: undefined,
-                    iconAnchor: [0, 0]
-                })
-            });
-
-            marker.bindPopup(`
-                <div style="min-width: 200px;">
-                    <h3 style="margin: 0 0 10px 0; color: #333;">${equipment.name}</h3>
-                    <p style="margin: 5px 0;"><strong>Type:</strong> ${EQUIPMENT_TYPES.find(t => t.value === equipment.type)?.label}</p>
-                    <p style="margin: 5px 0;"><strong>Quantité:</strong> ${equipment.quantity}</p>
-                    <p style="margin: 5px 0; font-size: 12px; color: #666;">
-                        Placé le ${new Date(equipment.timestamp).toLocaleDateString('fr-FR')} à ${new Date(equipment.timestamp).toLocaleTimeString('fr-FR')}
-                    </p>
-                </div>
-            `);
-
-            marker.addTo(mapInstance);
-            equipmentMarkersRef.current.push(marker);
-        }
-
-        // Fermer le modal
+        // Fermer le modal d'équipement
         setEquipmentModal({
             isOpen: false,
             coordinates: null,
-            name: "",
-            type: "gba",
-            quantity: 1
+            type: "",
+            quantity: 1,
+            isWaitingForCoordinates: false
         });
 
-        // Désactiver le mode placement après avoir placé un équipement
+        // Afficher le popup de confirmation
+        setShowConfirmationPopup(true);
+    };
+
+    // Handler pour le bouton "Ajouter un autre" du popup
+    const handleConfirmAddAnother = () => {
+        setShowConfirmationPopup(false);
+        // Réouvrir le modal d'équipement sans coordonnées
+        setEquipmentModal({
+            isOpen: true,
+            coordinates: null,
+            type: "",
+            quantity: 1,
+            isWaitingForCoordinates: false
+        });
+    };
+
+    // Handler pour le bouton "Terminer" du popup
+    const handleConfirmFinish = () => {
+        setShowConfirmationPopup(false);
+
+        // Retirer le marqueur du POI
+        if (currentPOIMarkerRef.current) {
+            currentPOIMarkerRef.current.remove();
+            currentPOIMarkerRef.current = null;
+        }
+
+        // Réinitialiser le POI courant
+        setCurrentPOI(null);
+
+        // Désactiver le mode placement
         setIsPlacementMode(false);
-        // Mettre à jour la ref pour que le handler de clic ne s'active plus
         isPlacementModeRef.current = false;
         if (mapInstance) {
             const container = mapInstance.getContainer();
@@ -1042,14 +1138,24 @@ function MapClientSide() {
         }
     };
 
+    // Handler pour demander des coordonnées (quand on clique sur le champ)
+    const handleRequestCoordinates = () => {
+        setEquipmentModal(prev => ({
+            ...prev,
+            isWaitingForCoordinates: true
+        }));
+    };
+
     const handleEquipmentCancel = () => {
         setEquipmentModal({
             isOpen: false,
             coordinates: null,
-            name: "",
-            type: "gba",
-            quantity: 1
+            type: "",
+            quantity: 1,
+            isWaitingForCoordinates: false
         });
+
+        // Ne pas retirer le POI et son marqueur, juste fermer le modal
     };
 
     const togglePlacementMode = () => {
@@ -1174,16 +1280,33 @@ function MapClientSide() {
                     alignItems: "center",
                     animation: "pulse 2s infinite"
                 }}>
-                    Cliquez sur la carte pour placer un équipement
+                    {equipmentModal.isWaitingForCoordinates
+                        ? "Cliquez sur la carte pour placer l'équipement"
+                        : "Cliquez sur la carte pour créer un point d'intérêt"}
                 </div>
             )}
+
+            <POIModalComponent
+                modal={poiModal}
+                onUpdate={setPOIModal}
+                onSubmit={handlePOISubmit}
+                onCancel={handlePOICancel}
+            />
 
             <EquipmentModalComponent
                 modal={equipmentModal}
                 equipmentTypes={equipmentTypes}
+                poiName={currentPOI?.name || ""}
                 onUpdate={setEquipmentModal}
                 onSubmit={handleEquipmentSubmit}
                 onCancel={handleEquipmentCancel}
+                onRequestCoordinates={handleRequestCoordinates}
+            />
+
+            <ConfirmationPopup
+                isOpen={showConfirmationPopup}
+                onAddAnother={handleConfirmAddAnother}
+                onFinish={handleConfirmFinish}
             />
 
             <ExportButton />

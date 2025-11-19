@@ -3,13 +3,15 @@ import type { EquipmentModal as EquipmentModalState, FrontendEquipmentType } fro
 interface EquipmentModalProps {
     modal: EquipmentModalState;
     equipmentTypes: FrontendEquipmentType[];
+    poiName: string;
     onUpdate: (updater: (prev: EquipmentModalState) => EquipmentModalState) => void;
     onSubmit: () => void;
     onCancel: () => void;
+    onRequestCoordinates: () => void;
 }
 
-export function EquipmentModal({ modal, equipmentTypes, onUpdate, onSubmit, onCancel }: EquipmentModalProps) {
-    if (!modal.isOpen) return null;
+export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSubmit, onCancel, onRequestCoordinates }: EquipmentModalProps) {
+    if (!modal.isOpen || modal.isWaitingForCoordinates) return null;
 
     return (
         <div style={{
@@ -33,42 +35,23 @@ export function EquipmentModal({ modal, equipmentTypes, onUpdate, onSubmit, onCa
                 boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)"
             }}>
                 <h2 style={{
-                    margin: "0 0 20px 0",
+                    margin: "0 0 8px 0",
                     color: "#2E2E2E",
                     fontSize: "20px",
                     textAlign: "center"
                 }}>
-                    Placer un équipement
+                    Ajouter un équipement
                 </h2>
+                <p style={{
+                    margin: "0 0 20px 0",
+                    color: "#666",
+                    fontSize: "14px",
+                    textAlign: "center"
+                }}>
+                    au point d'intérêt : <strong>{poiName}</strong>
+                </p>
 
-                {/* Affichage des coordonnées */}
-                {modal.coordinates && (
-                    <div style={{
-                        marginBottom: "16px",
-                        padding: "12px",
-                        backgroundColor: "#f8f9fa",
-                        borderRadius: "4px",
-                        border: "1px solid #e9ecef"
-                    }}>
-                        <label style={{
-                            display: "block",
-                            marginBottom: "4px",
-                            fontWeight: "bold",
-                            color: "#2E2E2E",
-                            fontSize: "12px"
-                        }}>
-                            Coordonnées GPS :
-                        </label>
-                        <div style={{
-                            fontSize: "14px",
-                            color: "#495057",
-                            fontFamily: "monospace"
-                        }}>
-                            Lat: {modal.coordinates[1].toFixed(6)}, Lon: {modal.coordinates[0].toFixed(6)}
-                        </div>
-                    </div>
-                )}
-
+                {/* Champ coordonnées cliquable */}
                 <div style={{ marginBottom: "16px" }}>
                     <label style={{
                         display: "block",
@@ -76,53 +59,56 @@ export function EquipmentModal({ modal, equipmentTypes, onUpdate, onSubmit, onCa
                         fontWeight: "bold",
                         color: "#2E2E2E"
                     }}>
-                        Nom du lieu :
+                        Coordonnées de l'équipement :
                     </label>
-                    <input
-                        type="text"
-                        value={modal.name}
-                        onChange={(e) => onUpdate(prev => ({ ...prev, name: e.target.value }))}
-                        placeholder="Ex: Intersection Place Kleber"
+                    <div
+                        onClick={onRequestCoordinates}
                         style={{
                             width: "100%",
-                            padding: "10px",
-                            border: "1px solid #ddd",
+                            padding: "12px",
+                            border: modal.coordinates ? "1px solid #e9ecef" : "2px dashed #8A33A6",
                             borderRadius: "4px",
-                            fontSize: "14px",
-                            color: "#2E2E2E",
-                            backgroundColor: "white",
+                            backgroundColor: modal.coordinates ? "#f8f9fa" : "#f3e8f9",
+                            cursor: "pointer",
+                            transition: "all 0.2s ease",
                             boxSizing: "border-box"
                         }}
-                        autoFocus
-                    />
-                </div>
-
-                <div style={{ marginBottom: "16px" }}>
-                    <label style={{
-                        display: "block",
-                        marginBottom: "8px",
-                        fontWeight: "bold",
-                        color: "#2E2E2E"
-                    }}>
-                        Adresse :
-                    </label>
-                    <input
-                        type="text"
-                        value={modal.address}
-                        onChange={(e) => onUpdate(prev => ({ ...prev, address: e.target.value }))}
-                        placeholder="Rue détectée automatiquement"
-                        style={{
-                            width: "100%",
-                            padding: "10px",
-                            border: "1px solid #ddd",
-                            borderRadius: "4px",
-                            fontSize: "14px",
-                            color: "#2E2E2E",
-                            backgroundColor: modal.address ? "white" : "#f8f9fa",
-                            boxSizing: "border-box",
-                            fontStyle: modal.address ? "normal" : "italic"
+                        onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = modal.coordinates ? "#e9ecef" : "#e8d4f5";
                         }}
-                    />
+                        onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = modal.coordinates ? "#f8f9fa" : "#f3e8f9";
+                        }}
+                    >
+                        {modal.coordinates ? (
+                            <div>
+                                <div style={{
+                                    fontSize: "14px",
+                                    color: "#495057",
+                                    fontFamily: "monospace",
+                                    marginBottom: "4px"
+                                }}>
+                                    Lat: {modal.coordinates[1].toFixed(6)}, Lon: {modal.coordinates[0].toFixed(6)}
+                                </div>
+                                <div style={{
+                                    fontSize: "12px",
+                                    color: "#8A33A6",
+                                    fontStyle: "italic"
+                                }}>
+                                    📍c Cliquez pour modifier
+                                </div>
+                            </div>
+                        ) : (
+                            <div style={{
+                                fontSize: "14px",
+                                color: "#8A33A6",
+                                textAlign: "center",
+                                fontWeight: "bold"
+                            }}>
+                                📍 Cliquez pour définir les coordonnées sur la carte
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 <div style={{ marginBottom: "16px" }}>
@@ -210,19 +196,19 @@ export function EquipmentModal({ modal, equipmentTypes, onUpdate, onSubmit, onCa
                     </button>
                     <button
                         onClick={onSubmit}
-                        disabled={!modal.name.trim()}
+                        disabled={!modal.type || !modal.coordinates}
                         style={{
                             padding: "10px 20px",
                             border: "none",
-                            background: modal.name.trim() ? "#C997EA" : "#ccc",
+                            background: (modal.type && modal.coordinates) ? "#8A33A6" : "#ccc",
                             color: "white",
                             borderRadius: "4px",
-                            cursor: modal.name.trim() ? "pointer" : "not-allowed",
+                            cursor: (modal.type && modal.coordinates) ? "pointer" : "not-allowed",
                             fontSize: "14px",
                             fontWeight: "bold"
                         }}
                     >
-                        Placer l'équipement
+                        Sauvegarder
                     </button>
                 </div>
             </div>

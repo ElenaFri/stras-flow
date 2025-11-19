@@ -21,13 +21,27 @@ export interface BackendEquipment {
     };
 }
 
-export interface EquipmentModal {
+export interface POIModal {
     isOpen: boolean;
     coordinates: [number, number] | null;
     name: string;
     address: string;
+}
+
+export interface EquipmentModal {
+    isOpen: boolean;
+    coordinates: [number, number] | null;
     type: string;
     quantity: number;
+    isWaitingForCoordinates?: boolean;
+}
+
+export interface POI {
+    id: number;
+    name: string;
+    address?: string;
+    lat: number;
+    lon: number;
 }
 
 export interface EquipmentType {
