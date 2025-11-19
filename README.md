@@ -1,11 +1,5 @@
 # StrasFlow - Version 0 "Hlin"
 
-<<<<<<< HEAD
-_test du push --force_
-=======
-_test du push force_
->>>>>>> fa250db4ec716d5c290c41977905844605582279
-
 ![Status](https://img.shields.io/badge/status-wip-violet)
 [![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/develop/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:20--alpine-blue?logo=docker)
