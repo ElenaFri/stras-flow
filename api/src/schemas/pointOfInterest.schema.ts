@@ -8,7 +8,7 @@ export const poiCreateSchema = z.object({
   comment: z.string().optional(),
   photos: z.array(z.string()).optional(),
   orderIndex: z.number().int().optional(),
-  equipments: z.array(z.number()).optional()
+  equipments: z.array(z.number()).optional()  
 });
 
 export const poiUpdateSchema = poiCreateSchema.partial();

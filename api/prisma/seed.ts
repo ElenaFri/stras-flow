@@ -52,50 +52,45 @@ for (const t of types) {
 
 
 
-  // 2) ADMIN
-  const hashedPass = await bcrypt.hash("admin123", 10);
+// 2) ADMIN
+const hashedPass = await bcrypt.hash("admin123", 10);
 
-  await prisma.user.upsert({
-    where: { username: "admin" },
-    update: {},
-    create: {
-      username: "admin",
-      password: hashedPass,
-      isAdmin: true
-    }
-  });
+await prisma.user.upsert({
+  where: { username: "admin" },
+  update: {},
+  create: {
+    username: "admin",
+    password: hashedPass,
+    isAdmin: true
+  }
+});
 
-
-
-  // 3) UN EQUIPEMENT PLACÉ (pour tests)
-  const placed = await prisma.placedEquipment.create({
-    data: {
-      typeId: 1,   
-      quantity: 3,
-      lat: 48.6120,
-      lon: 7.7880
-    }
-  });
-
-
-
-  // 4) POINT D'INTERET
-  await prisma.pointOfInterest.create({
+  // 3) POI d’abord 
+  const poi = await prisma.pointOfInterest.create({
     data: {
       name: "Zone test Robertsau",
+      address: "Parc de Pourtalès, Strasbourg",
       lat: 48.6217,
       lon: 7.7939,
       comment: "Point de test — Parc de Pourtalès",
       orderIndex: 1,
       photos: ["image1.jpg"],
-      equipments: { connect: [{ id: placed.id }] }
-    }
+    },
   });
 
+  // 4) Puis l’équipement placé
+  const placed = await prisma.placedEquipment.create({
+    data: {
+      typeId: 1,
+      quantity: 3,
+      lat: poi.lat,
+      lon: poi.lon,
+      poiId: poi.id, 
+    },
+  });
 
 }
 
-// exécution
 main()
   .catch((e) => {
     console.error(" Seed error:", e);
