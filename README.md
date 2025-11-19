@@ -4,7 +4,7 @@ _test du push --force_
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
 [![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/develop/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
-![Runner](https://img.shields.io/badge/runner-docker%20node:20--alpine-blue?logo=docker)
+![Runner](https://img.shields.io/badge/runner-docker%20node:24--alpine-blue?logo=docker)
 
 ## Équipe de développement
 
@@ -29,6 +29,8 @@ _test du push --force_
 - `main` : Production - Push direct interdit - Merge requests uniquement
 - `develop` : Intégration - Réservé aux mainteneurs
 - `feature/<ticket_n>-<feature_name>` : Fonctionnalités - Push autorisé par le créateur uniquement
+- `git push --force` est interdit
+- Les branches `feature/*` sont backupées tous les jours sur un autre dépôt, privé
 
 ### Workflow recommandé
 
@@ -170,7 +172,7 @@ cp api/.env.example api/.env
 
 Description de l'image Docker obtenue :
 
-- Build multi-stage (Node.js 20-alpine)
+- Build multi-stage (Node.js 24-alpine)
 - Utilisateur non-root pour la sécurité
 - Taille (API + client lourd) : 779MB
 - Données OSM et tuiles incluses (fonctionnement offline)
