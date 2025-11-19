@@ -58,7 +58,8 @@ function MapClientSide() {
         isOpen: false,
         coordinates: null,
         name: "",
-        address: ""
+        address: "",
+        comment: ""
     });
     const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
         isOpen: false,
@@ -139,7 +140,8 @@ function MapClientSide() {
                             isOpen: true,
                             coordinates: [lng, lat],
                             name: "",
-                            address: nearestAddress || ""
+                            address: nearestAddress || "",
+                            comment: ""
                         });
                     }
                 });                // Désactiver les interactions de la carte sur la zone de recherche
@@ -945,6 +947,11 @@ function MapClientSide() {
                 poiData.address = poiModal.address;
             }
 
+            // Ajouter le commentaire si il existe
+            if (poiModal.comment && poiModal.comment.trim()) {
+                poiData.comment = poiModal.comment;
+            }
+
             const response = await fetch(`${API_BASE_URL}/points`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -967,7 +974,8 @@ function MapClientSide() {
                     isOpen: false,
                     coordinates: null,
                     name: "",
-                    address: ""
+                    address: "",
+                    comment: ""
                 });
 
                 // Créer un marqueur jaune rond sans emoji
@@ -1032,7 +1040,8 @@ function MapClientSide() {
             isOpen: false,
             coordinates: null,
             name: "",
-            address: ""
+            address: "",
+            comment: ""
         });
 
         // Ne pas supprimer le marqueur si le POI est déjà créé

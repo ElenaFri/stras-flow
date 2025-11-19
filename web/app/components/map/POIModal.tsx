@@ -96,7 +96,7 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                     />
                 </div>
 
-                <div style={{ marginBottom: "24px" }}>
+                <div style={{ marginBottom: "16px" }}>
                     <label style={{
                         display: "block",
                         marginBottom: "8px",
@@ -120,6 +120,35 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                             backgroundColor: modal.address ? "white" : "#f8f9fa",
                             boxSizing: "border-box",
                             fontStyle: modal.address ? "normal" : "italic"
+                        }}
+                    />
+                </div>
+
+                <div style={{ marginBottom: "24px" }}>
+                    <label style={{
+                        display: "block",
+                        marginBottom: "8px",
+                        fontWeight: "bold",
+                        color: "#2E2E2E"
+                    }}>
+                        Commentaire (optionnel) :
+                    </label>
+                    <textarea
+                        value={modal.comment || ""}
+                        onChange={(e) => onUpdate(prev => ({ ...prev, comment: e.target.value }))}
+                        placeholder="Informations supplémentaires..."
+                        rows={3}
+                        style={{
+                            width: "100%",
+                            padding: "10px",
+                            border: "1px solid #ddd",
+                            borderRadius: "4px",
+                            fontSize: "14px",
+                            color: "#2E2E2E",
+                            backgroundColor: "white",
+                            boxSizing: "border-box",
+                            fontFamily: "inherit",
+                            resize: "vertical"
                         }}
                     />
                 </div>

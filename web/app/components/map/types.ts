@@ -26,6 +26,7 @@ export interface POIModal {
     coordinates: [number, number] | null;
     name: string;
     address: string;
+    comment?: string;
 }
 
 export interface EquipmentModal {
