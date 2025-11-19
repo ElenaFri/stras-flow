@@ -1106,8 +1106,15 @@ function MapClientSide() {
             comment: ""
         });
 
-        // Ne pas supprimer le marqueur si le POI est déjà créé
-        // (on annule juste la saisie)
+        // Désactiver le mode placement
+        setIsPlacementMode(false);
+        isPlacementModeRef.current = false;
+
+        // Réinitialiser le curseur
+        if (mapInstance) {
+            const container = mapInstance.getContainer();
+            container.style.cursor = '';
+        }
     };
 
     // === Workflow Étape 2 : Ajouter des équipements ===
@@ -1238,6 +1245,16 @@ function MapClientSide() {
 
         // Réinitialiser le POI courant pour permettre d'en sélectionner un autre
         setCurrentPOI(null);
+
+        // Désactiver le mode placement
+        setIsPlacementMode(false);
+        isPlacementModeRef.current = false;
+
+        // Réinitialiser le curseur
+        if (mapInstance) {
+            const container = mapInstance.getContainer();
+            container.style.cursor = '';
+        }
     };
 
     const togglePlacementMode = () => {
@@ -1281,26 +1298,26 @@ function MapClientSide() {
                 <button
                     onClick={togglePlacementMode}
                     style={{
-                        padding: "12px",
+                        padding: "10px",
                         background: "#D8B51E",
-                        color: "#D9D9D9",
+                        color: "#2E2E2E",
                         border: "none",
                         borderRadius: "50%",
                         cursor: "pointer",
-                        fontSize: "32px",
-                        fontWeight: "bold",
+                        fontSize: "36px",
+                        fontWeight: "normal",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        width: "50px",
-                        height: "50px",
+                        width: "60px",
+                        height: "60px",
                         boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
                         transition: "all 0.3s ease",
                         transform: isPlacementMode ? "rotate(45deg)" : "rotate(0deg)"
                     }}
                     title={isPlacementMode ? "Désactiver le mode placement" : "Activer le mode placement"}
                 >
-                    +
+                    ➕
                 </button>
             </div>
 
