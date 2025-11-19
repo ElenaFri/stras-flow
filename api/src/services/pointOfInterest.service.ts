@@ -6,7 +6,11 @@ const prisma = new PrismaClient();
 export const getAllPoints = async () => {
   return prisma.pointOfInterest.findMany({
     include: {
-      equipments: true,
+      equipments: {
+        include: {
+          type: true,
+        },
+      },
     },
   });
 };
@@ -16,7 +20,7 @@ export const createPointInteret = async (data: POICreateInput) => {
   const { equipments, ...rest } = data;
 
   if (equipments && equipments.length > 0) {
-  
+
     const count = await prisma.placedEquipment.count({
       where: { id: { in: equipments } },
     });
@@ -25,7 +29,7 @@ export const createPointInteret = async (data: POICreateInput) => {
       throw new Error("One or more equipment IDs do not exist.");
     }
 
-   
+
     const alreadyAssigned = await prisma.placedEquipment.findMany({
       where: {
         id: { in: equipments },
@@ -60,7 +64,7 @@ export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
   const { equipments, ...rest } = data;
 
   if (equipments) {
-    
+
     const count = await prisma.placedEquipment.count({
       where: { id: { in: equipments } },
     });
@@ -69,7 +73,7 @@ export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
       throw new Error("One or more equipment IDs do not exist.");
     }
 
-   
+
     const alreadyAssigned = await prisma.placedEquipment.findMany({
       where: {
         id: { in: equipments },

@@ -7,21 +7,35 @@ interface ExportButtonProps {
 export function ExportButton({ className }: ExportButtonProps) {
     const exportToExcel = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/equipments`);
+            const response = await fetch(`${API_BASE_URL}/points`);
             if (!response.ok) throw new Error('Erreur lors de la récupération des données');
 
-            const data = await response.json();
+            const pois = await response.json();
 
-            const headers = ['ID', 'Type', 'Quantité', 'Latitude', 'Longitude', 'Point d\'intérêt', 'Date de création'];
-            const rows = data.map((eq: any) => [
-                eq.id,
-                eq.type?.name || 'N/A',
-                eq.quantity,
-                eq.lat.toFixed(6),
-                eq.lon.toFixed(6),
-                eq.pointOfInterest?.name || 'N/A',
-                new Date(eq.createdAt).toLocaleDateString('fr-FR')
-            ]);
+            const headers = ['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Quantité'];
+            const rows: string[][] = [];
+
+            pois.forEach((poi: any) => {
+                if (poi.equipments && poi.equipments.length > 0) {
+                    poi.equipments.forEach((eq: any) => {
+                        rows.push([
+                            poi.name || 'N/A',
+                            poi.address || 'N/A',
+                            poi.comment || '',
+                            eq.type?.name || 'N/A',
+                            eq.quantity?.toString() || '0'
+                        ]);
+                    });
+                } else {
+                    rows.push([
+                        poi.name || 'N/A',
+                        poi.address || 'N/A',
+                        poi.comment || '',
+                        '',
+                        ''
+                    ]);
+                }
+            });
 
             const csvContent = [
                 headers.join(';'),
@@ -33,7 +47,7 @@ export function ExportButton({ className }: ExportButtonProps) {
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `equipements_${new Date().toISOString().split('T')[0]}.csv`;
+            link.download = `points_interet_${new Date().toISOString().split('T')[0]}.csv`;
             link.click();
             URL.revokeObjectURL(url);
         } catch (error) {
