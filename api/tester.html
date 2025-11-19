@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>StrasFlow Full API Tester</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background: #f7f7f7; }
+    h2 { margin-top: 40px; }
+    .section { background: #fff; padding: 20px; margin-bottom: 25px; border-radius: 8px; box-shadow: 0 0 5px rgba(0,0,0,0.1); }
+    input, textarea { width: 300px; margin: 5px 0; padding: 8px; }
+    button { padding: 8px 15px; margin-top: 10px; cursor: pointer; }
+    #responseBox { background: #111; color: #0f0; padding: 15px; border-radius: 8px; margin-top: 20px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+
+<h1> STRASFLOW — FULL BACKEND TESTER</h1>
+<p>Test ALL API endpoints for: Auth • Equipment Types • Placed Equipment • Points of Interest</p>
+
+<script>
+let token = null;
+const API = "http://localhost:4000/api";
+
+async function api(endpoint, method = "GET", body = null) {
+  try {
+    const res = await fetch(API + endpoint, {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: "Bearer " + token } : {})
+      },
+      body: body ? JSON.stringify(body) : null
+    });
+    const data = await res.json();
+    document.getElementById("responseBox").textContent = JSON.stringify(data, null, 2);
+    return data;
+  } catch (e) {
+    document.getElementById("responseBox").textContent = e;
+  }
+}
+
+async function login() {
+  const u = loginUser.value;
+  const p = loginPass.value;
+  const res = await api("/auth/login", "POST", { username: u, password: p });
+  if (res.token) token = res.token;
+}
+
+// Equipment Types
+async function getTypes()     { await api("/types"); }
+async function createType()   {
+  await api("/types", "POST", {
+    name: typeName.value,
+    description: typeDesc.value,
+    sizes: typeSizes.value.split(",").map(x => x.trim())
+  });
+}
+async function updateType()   {
+  await api(`/types/${typeIdUpdate.value}`, "PUT", {
+    name: typeNameU.value,
+    description: typeDescU.value,
+    sizes: typeSizesU.value.split(",")
+  });
+}
+async function deleteType() { await api(`/types/${typeIdDelete.value}`, "DELETE"); }
+
+// Placed Equipment
+async function getPlaced()    { await api("/equipments"); }
+async function createPlaced() {
+  await api("/equipments", "POST", {
+    typeId: peTypeId.value ? Number(peTypeId.value) : undefined,
+    typeName: peTypeName.value || undefined,
+    quantity: Number(peQty.value),
+    lat: Number(peLat.value),
+    lon: Number(peLon.value),
+    poiId: Number(pePoiId.value)
+  });
+}
+async function updatePlaced() {
+  await api(`/equipments/${peIdUpdate.value}`, "PUT", {
+    typeId: peTypeIdU.value ? Number(peTypeIdU.value) : undefined,
+    typeName: peTypeNameU.value || undefined,
+    quantity: peQtyU.value ? Number(peQtyU.value) : undefined,
+    lat: peLatU.value ? Number(peLatU.value) : undefined,
+    lon: peLonU.value ? Number(peLonU.value) : undefined,
+    poiId: pePoiIdU.value ? Number(pePoiIdU.value) : undefined
+  });
+}
+async function deletePlaced() { await api(`/equipments/${peIdDelete.value}`, "DELETE"); }
+
+// Points of Interest
+async function getPOI() { await api("/points"); }
+async function createPOI() {
+  await api("/points", "POST", {
+    name: poiName.value,
+    address: poiAddress.value || undefined,
+    lat: Number(poiLat.value),
+    lon: Number(poiLon.value),
+    comment: poiComment.value,
+    photos: poiPhotos.value ? poiPhotos.value.split(",").map(x => x.trim()) : [],
+    orderIndex: poiOrder.value ? Number(poiOrder.value) : undefined,
+    equipments: poiEquip.value ? poiEquip.value.split(",").map(Number) : []
+  });
+}
+async function updatePOI() {
+  await api(`/points/${poiIdUpdate.value}`, "PUT", {
+    name: poiNameU.value,
+    address: poiAddressU.value || undefined,
+    lat: poiLatU.value ? Number(poiLatU.value) : undefined,
+    lon: poiLonU.value ? Number(poiLonU.value) : undefined,
+    comment: poiCommentU.value,
+    photos: poiPhotosU.value ? poiPhotosU.value.split(",").map(x => x.trim()) : undefined,
+    orderIndex: poiOrderU.value ? Number(poiOrderU.value) : undefined,
+    equipments: poiEquipU.value ? poiEquipU.value.split(",").map(Number) : undefined
+  });
+}
+async function deletePOI() { await api(`/points/${poiIdDelete.value}`, "DELETE"); }
+</script>
+
+<!-- LOGIN -->
+<div class="section">
+  <h2> Login</h2>
+  <input id="loginUser" placeholder="username" value="admin"><br>
+  <input id="loginPass" placeholder="password" value="admin123" type="password"><br>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- EQUIPMENT TYPES -->
+<div class="section">
+  <h2> Equipment Types</h2>
+  <button onclick="getTypes()">Get all types</button>
+
+  <h3>Create type</h3>
+  <input id="typeName" placeholder="name"><br>
+  <input id="typeDesc" placeholder="description"><br>
+  <input id="typeSizes" placeholder="sizes: 2m, 3m"><br>
+  <button onclick="createType()">Create</button>
+
+  <h3>Update type</h3>
+  <input id="typeIdUpdate" placeholder="id"><br>
+  <input id="typeNameU" placeholder="new name"><br>
+  <input id="typeDescU" placeholder="new description"><br>
+  <input id="typeSizesU" placeholder="new sizes"><br>
+  <button onclick="updateType()">Update</button>
+
+  <h3>Delete type</h3>
+  <input id="typeIdDelete" placeholder="id"><br>
+  <button onclick="deleteType()">Delete</button>
+</div>
+
+<!-- PLACED EQUIPMENT -->
+<div class="section">
+  <h2>Placed Equipment</h2>
+  <button onclick="getPlaced()">Get all placed equipment</button>
+
+  <h3>Create placed equipment</h3>
+  <input id="peTypeId" placeholder="typeId (optional)"><br>
+  <input id="peTypeName" placeholder="typeName (optional)"><br>
+  <input id="peQty" placeholder="quantity"><br>
+  <input id="peLat" placeholder="latitude"><br>
+  <input id="peLon" placeholder="longitude"><br>
+  <input id="pePoiId" placeholder="poiId"><br>
+  <button onclick="createPlaced()">Create</button>
+
+  <h3>Update placed equipment</h3>
+  <input id="peIdUpdate" placeholder="equipment id"><br>
+  <input id="peTypeIdU" placeholder="new typeId (optional)"><br>
+  <input id="peTypeNameU" placeholder="new typeName (optional)"><br>
+  <input id="peQtyU" placeholder="new qty"><br>
+  <input id="peLatU" placeholder="new lat"><br>
+  <input id="peLonU" placeholder="new lon"><br>
+  <input id="pePoiIdU" placeholder="new poiId (forbidden)"><br>
+  <button onclick="updatePlaced()">Update</button>
+
+  <h3>Delete placed equipment</h3>
+  <input id="peIdDelete" placeholder="id"><br>
+  <button onclick="deletePlaced()">Delete</button>
+</div>
+
+
+<div class="section">
+  <h2> Points of Interest</h2>
+  <button onclick="getPOI()">Get all POI</button>
+
+  <h3>Create POI</h3>
+  <input id="poiName" placeholder="name"><br>
+  <input id="poiAddress" placeholder="address"><br>
+  <input id="poiLat" placeholder="lat"><br>
+  <input id="poiLon" placeholder="lon"><br>
+  <input id="poiComment" placeholder="comment"><br>
+  <input id="poiPhotos" placeholder="photos: a.jpg,b.jpg"><br>
+  <input id="poiOrder" placeholder="orderIndex"><br>
+  <input id="poiEquip" placeholder="equipments: 1,2"><br>
+  <button onclick="createPOI()">Create</button>
+
+  <h3>Update POI</h3>
+  <input id="poiIdUpdate" placeholder="poi id"><br>
+  <input id="poiNameU" placeholder="name"><br>
+  <input id="poiAddressU" placeholder="address"><br>
+  <input id="poiLatU" placeholder="lat"><br>
+  <input id="poiLonU" placeholder="lon"><br>
+  <input id="poiCommentU" placeholder="comment"><br>
+  <input id="poiPhotosU" placeholder="photos"><br>
+  <input id="poiOrderU" placeholder="orderIndex"><br>
+  <input id="poiEquipU" placeholder="equipments: 1,2"><br>
+  <button onclick="updatePOI()">Update</button>
+
+  <h3>Delete POI</h3>
+  <input id="poiIdDelete" placeholder="id"><br>
+  <button onclick="deletePOI()">Delete</button>
+</div>
+
+<h2>API Response</h2>
+<pre id="responseBox"></pre>
+
+</body>
+</html>

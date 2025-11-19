@@ -196,3 +196,14 @@ jest-coverage/
 *.bak
 *.swp
 *.tmp
+
+# ===================================
+# BASE DE DONNÉES
+# ===================================
+# Fichiers SQLite (développement local uniquement)
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+api/prisma/dev.db*
+api/prisma/*.db
