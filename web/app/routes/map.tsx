@@ -6,6 +6,7 @@ import { POIModal as POIModalComponent } from "~/components/map/POIModal";
 import { EquipmentModal as EquipmentModalComponent } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { ExportButton } from "~/components/map/ExportButton";
+import { ExportPDFEquipmentButton } from "~/components/map/ExportPDFEquipmentButton";
 import type { Equipment, BackendEquipment, POIModal, EquipmentModal, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
@@ -1408,6 +1409,7 @@ function MapClientSide() {
                 onFinish={handleConfirmFinish}
             />
 
+            <ExportPDFEquipmentButton />
             <ExportButton />
 
             {/* Styles pour les noms de rues le long des chemins */}
