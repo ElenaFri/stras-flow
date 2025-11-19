@@ -132,7 +132,7 @@ function MapClientSide() {
                             coordinates: [lng, lat],
                             isWaitingForCoordinates: false
                         }));
-                    } else if (!currentPoi) {
+                    } else if (!currentEquipmentModal.isOpen && !currentPoi) {
                         // Créer un nouveau POI immédiatement
                         const nearestAddress = findNearestAddress(lat, lng, osmFeaturesRef.current);
 
@@ -1215,6 +1215,16 @@ function MapClientSide() {
             ...prev,
             isWaitingForCoordinates: true
         }));
+
+        // Activer automatiquement le mode placement
+        if (!isPlacementMode) {
+            setIsPlacementMode(true);
+            isPlacementModeRef.current = true;
+            if (mapInstance) {
+                const container = mapInstance.getContainer();
+                container.style.cursor = 'crosshair';
+            }
+        }
     };
 
     const handleEquipmentCancel = () => {
@@ -1226,7 +1236,8 @@ function MapClientSide() {
             isWaitingForCoordinates: false
         });
 
-        // Ne pas retirer le POI et son marqueur, juste fermer le modal
+        // Réinitialiser le POI courant pour permettre d'en sélectionner un autre
+        setCurrentPOI(null);
     };
 
     const togglePlacementMode = () => {
