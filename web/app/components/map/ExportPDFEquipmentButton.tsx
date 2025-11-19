@@ -25,7 +25,7 @@ export function ExportPDFEquipmentButton() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [pois, setPois] = useState<POI[]>([]);
     const [equipmentTypes, setEquipmentTypes] = useState<EquipmentType[]>([]);
-    const [selectedPoiId, setSelectedPoiId] = useState<number | null>(null);
+    const [selectedPoiIds, setSelectedPoiIds] = useState<number[]>([]);
     const [isLoading, setIsLoading] = useState(false);
 
     const openModal = async () => {
@@ -66,17 +66,17 @@ export function ExportPDFEquipmentButton() {
     };
 
     const generatePDF = async () => {
-        if (!selectedPoiId) {
-            alert('Veuillez sélectionner un point d\'intérêt');
+        if (selectedPoiIds.length === 0) {
+            alert('Veuillez sélectionner au moins un point d\'intérêt');
             return;
         }
 
         try {
             const { jsPDF } = await import('jspdf');
-            const selectedPoi = pois.find(poi => poi.id === selectedPoiId);
+            const selectedPois = pois.filter(poi => selectedPoiIds.includes(poi.id));
 
-            if (!selectedPoi) {
-                alert('Point d\'intérêt introuvable');
+            if (selectedPois.length === 0) {
+                alert('Points d\'intérêt introuvables');
                 return;
             }
 
@@ -91,42 +91,19 @@ export function ExportPDFEquipmentButton() {
             const margin = 20;
             let yPosition = 20;
 
-            // Titre
+            // Titre principal
             pdf.setFontSize(18);
             pdf.setTextColor(46, 46, 46);
             pdf.text('Liste des équipements', margin, yPosition);
-            yPosition += 10;
+            yPosition += 12;
 
-            // Informations du POI
-            pdf.setFontSize(14);
-            pdf.setTextColor(138, 51, 166); // #8A33A6
-            pdf.text(selectedPoi.name, margin, yPosition);
-            yPosition += 7;
-
-            pdf.setFontSize(10);
-            pdf.setTextColor(100, 100, 100);
-            if (selectedPoi.address) {
-                pdf.text(`Adresse : ${selectedPoi.address}`, margin, yPosition);
-                yPosition += 6;
-            }
-            if (selectedPoi.comment) {
-                pdf.text(`Commentaire : ${selectedPoi.comment}`, margin, yPosition);
-                yPosition += 6;
-            }
-
-            yPosition += 5;
-
-            // Ligne de séparation
-            pdf.setDrawColor(200, 200, 200);
-            pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-            yPosition += 10;
-
-            // En-tête du tableau
+            // En-tête du tableau unique
             pdf.setFontSize(12);
             pdf.setTextColor(46, 46, 46);
             pdf.setFont(undefined, 'bold');
-            pdf.text('Type d\'équipement', margin, yPosition);
-            pdf.text('Quantité', pageWidth - margin - 30, yPosition);
+            pdf.text('Point d\'intérêt', margin, yPosition);
+            pdf.text('Type d\'équipement', margin + 70, yPosition);
+            pdf.text('Qté', pageWidth - margin - 15, yPosition);
             yPosition += 7;
 
             // Ligne sous l'en-tête
@@ -137,43 +114,104 @@ export function ExportPDFEquipmentButton() {
 
             // Contenu du tableau
             pdf.setFont(undefined, 'normal');
-            pdf.setFontSize(11);
+            pdf.setFontSize(10);
 
-            if (selectedPoi.equipments && selectedPoi.equipments.length > 0) {
-                selectedPoi.equipments.forEach((equipment, index) => {
-                    // Alterner la couleur de fond
-                    if (index % 2 === 0) {
-                        pdf.setFillColor(248, 249, 250);
-                        pdf.rect(margin - 2, yPosition - 5, pageWidth - 2 * margin + 4, 8, 'F');
-                    }
+            let rowIndex = 0;
+            let grandTotal = 0;
 
-                    pdf.setTextColor(46, 46, 46);
-                    const typeName = equipment.type?.name || `Type #${equipment.typeId}`;
-                    pdf.text(typeName, margin, yPosition);
-                    pdf.text(equipment.quantity.toString(), pageWidth - margin - 30, yPosition);
-                    yPosition += 8;
+            // Itérer sur chaque POI sélectionné
+            selectedPois.forEach((selectedPoi, poiIndex) => {
+                if (selectedPoi.equipments && selectedPoi.equipments.length > 0) {
+                    selectedPoi.equipments.forEach((equipment, eqIndex) => {
+                        // Nouvelle page si nécessaire
+                        if (yPosition > 270) {
+                            pdf.addPage();
+                            yPosition = 20;
 
-                    // Nouvelle page si nécessaire
+                            // Répéter l'en-tête sur la nouvelle page
+                            pdf.setFontSize(12);
+                            pdf.setFont(undefined, 'bold');
+                            pdf.setTextColor(46, 46, 46);
+                            pdf.text('Point d\'intérêt', margin, yPosition);
+                            pdf.text('Type d\'équipement', margin + 70, yPosition);
+                            pdf.text('Qté', pageWidth - margin - 15, yPosition);
+                            yPosition += 7;
+                            pdf.setDrawColor(138, 51, 166);
+                            pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+                            yPosition += 8;
+                            pdf.setFont(undefined, 'normal');
+                            pdf.setFontSize(10);
+                        }
+
+                        // Alterner la couleur de fond
+                        if (rowIndex % 2 === 0) {
+                            pdf.setFillColor(248, 249, 250);
+                            pdf.rect(margin - 2, yPosition - 5, pageWidth - 2 * margin + 4, 8, 'F');
+                        }
+
+                        pdf.setTextColor(46, 46, 46);
+
+                        // Nom du POI (seulement pour la première ligne de ce POI)
+                        if (eqIndex === 0) {
+                            pdf.setTextColor(138, 51, 166);
+                            const poiName = selectedPoi.name.length > 20 ? selectedPoi.name.substring(0, 20) + '...' : selectedPoi.name;
+                            pdf.text(poiName, margin, yPosition);
+                            pdf.setTextColor(46, 46, 46);
+                        }
+
+                        // Type d'équipement
+                        const typeName = equipment.type?.name || `Type #${equipment.typeId}`;
+                        const shortTypeName = typeName.length > 30 ? typeName.substring(0, 30) + '...' : typeName;
+                        pdf.text(shortTypeName, margin + 70, yPosition);
+
+                        // Quantité
+                        pdf.text(equipment.quantity.toString(), pageWidth - margin - 15, yPosition);
+
+                        grandTotal += equipment.quantity;
+                        yPosition += 8;
+                        rowIndex++;
+                    });
+                } else {
+                    // POI sans équipement
                     if (yPosition > 270) {
                         pdf.addPage();
                         yPosition = 20;
                     }
-                });
 
-                // Total
-                yPosition += 5;
-                pdf.setDrawColor(138, 51, 166);
-                pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-                yPosition += 8;
+                    if (rowIndex % 2 === 0) {
+                        pdf.setFillColor(248, 249, 250);
+                        pdf.rect(margin - 2, yPosition - 5, pageWidth - 2 * margin + 4, 8, 'F');
+                    }
 
-                const totalQuantity = selectedPoi.equipments.reduce((sum, eq) => sum + eq.quantity, 0);
-                pdf.setFont(undefined, 'bold');
-                pdf.text('Total', margin, yPosition);
-                pdf.text(totalQuantity.toString(), pageWidth - margin - 30, yPosition);
-            } else {
-                pdf.setTextColor(150, 150, 150);
-                pdf.text('Aucun équipement enregistré', margin, yPosition);
-            }
+                    pdf.setTextColor(138, 51, 166);
+                    const poiName = selectedPoi.name.length > 20 ? selectedPoi.name.substring(0, 20) + '...' : selectedPoi.name;
+                    pdf.text(poiName, margin, yPosition);
+                    pdf.setTextColor(150, 150, 150);
+                    pdf.text('Aucun équipement', margin + 70, yPosition);
+                    yPosition += 8;
+                    rowIndex++;
+                }
+
+                // Ligne de séparation entre POIs
+                if (poiIndex < selectedPois.length - 1) {
+                    pdf.setDrawColor(200, 200, 200);
+                    pdf.setLineWidth(0.3);
+                    pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+                    yPosition += 6;
+                }
+            });
+
+            // Total général
+            yPosition += 5;
+            pdf.setDrawColor(138, 51, 166);
+            pdf.setLineWidth(0.8);
+            pdf.line(margin, yPosition, pageWidth - margin, yPosition);
+            yPosition += 8;
+
+            pdf.setFont(undefined, 'bold');
+            pdf.setTextColor(46, 46, 46);
+            pdf.text('Total général', margin, yPosition);
+            pdf.text(grandTotal.toString(), pageWidth - margin - 15, yPosition);
 
             // Pied de page
             const pageCount = pdf.getNumberOfPages();
@@ -186,12 +224,14 @@ export function ExportPDFEquipmentButton() {
             }
 
             // Télécharger
-            const fileName = `equipements_${selectedPoi.name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+            const fileName = selectedPois.length === 1
+                ? `equipements_${selectedPois[0].name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
+                : `equipements_${selectedPois.length}_points_${new Date().toISOString().split('T')[0]}.pdf`;
             pdf.save(fileName);
 
             // Fermer le modal
             setIsModalOpen(false);
-            setSelectedPoiId(null);
+            setSelectedPoiIds([]);
         } catch (error) {
             console.error('Erreur lors de la génération du PDF:', error);
             alert(`Erreur lors de la génération du PDF: ${error instanceof Error ? error.message : 'Erreur inconnue'}`);
@@ -281,7 +321,7 @@ export function ExportPDFEquipmentButton() {
                             zIndex: 10
                         }}>
                             <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
-                                Sélectionner une liste de points à imprimer
+                                Sélectionner les points à imprimer
                             </h2>
                             <button
                                 onClick={() => setIsModalOpen(false)}
@@ -314,17 +354,22 @@ export function ExportPDFEquipmentButton() {
                                                 border: "2px solid #e0e0e0",
                                                 borderRadius: "8px",
                                                 cursor: "pointer",
-                                                backgroundColor: selectedPoiId === poi.id ? "#f3e5f5" : "white",
-                                                borderColor: selectedPoiId === poi.id ? "#C997EA" : "#e0e0e0",
+                                                backgroundColor: selectedPoiIds.includes(poi.id) ? "#f3e5f5" : "white",
+                                                borderColor: selectedPoiIds.includes(poi.id) ? "#C997EA" : "#e0e0e0",
                                                 transition: "all 0.2s ease"
                                             }}
                                         >
                                             <input
-                                                type="radio"
-                                                name="poi"
+                                                type="checkbox"
                                                 value={poi.id}
-                                                checked={selectedPoiId === poi.id}
-                                                onChange={() => setSelectedPoiId(poi.id)}
+                                                checked={selectedPoiIds.includes(poi.id)}
+                                                onChange={(e) => {
+                                                    if (e.target.checked) {
+                                                        setSelectedPoiIds([...selectedPoiIds, poi.id]);
+                                                    } else {
+                                                        setSelectedPoiIds(selectedPoiIds.filter(id => id !== poi.id));
+                                                    }
+                                                }}
                                                 style={{ marginRight: "12px", cursor: "pointer" }}
                                             />
                                             <div style={{ flex: 1 }}>
@@ -377,18 +422,18 @@ export function ExportPDFEquipmentButton() {
                             </button>
                             <button
                                 onClick={generatePDF}
-                                disabled={!selectedPoiId}
+                                disabled={selectedPoiIds.length === 0}
                                 style={{
                                     padding: "10px 20px",
-                                    background: selectedPoiId ? "#C997EA" : "#ccc",
+                                    background: selectedPoiIds.length > 0 ? "#8A33A6" : "#ccc",
                                     color: "#2E2E2E",
                                     border: "none",
                                     borderRadius: "6px",
-                                    cursor: selectedPoiId ? "pointer" : "not-allowed",
+                                    cursor: selectedPoiIds.length > 0 ? "pointer" : "not-allowed",
                                     fontWeight: "bold"
                                 }}
                             >
-                                Générer le PDF
+                                Générer le PDF {selectedPoiIds.length > 0 && `(${selectedPoiIds.length})`}
                             </button>
                         </div>
                     </div>
