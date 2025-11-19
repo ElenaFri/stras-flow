@@ -74,13 +74,29 @@ function closestPointOnLine(lat: number, lon: number, lineCoords: [number, numbe
  */
 export function findNearestAddress(lat: number, lon: number, osmFeatures: OSMFeature[]): string | null {
     let nearestStreet: string | null = null;
-    let minDistance = Infinity;
+    let nearestHouseNumber: string | null = null;
+    let minStreetDistance = Infinity;
+    let minHouseDistance = Infinity;
 
     for (const feature of osmFeatures) {
         const tags = feature.properties?.tags || {};
         const name = feature.properties?.name || tags.name;
 
-        // Ne chercher que les rues nommées
+        // Chercher d'abord les numéros de maison
+        if (tags['addr:housenumber'] && tags['addr:street']) {
+            if (feature.geometry.type === 'Point') {
+                const [pLon, pLat] = feature.geometry.coordinates;
+                const distance = calculateDistance(lat, lon, pLat, pLon);
+
+                if (distance < minHouseDistance && distance < 50) {
+                    minHouseDistance = distance;
+                    nearestHouseNumber = tags['addr:housenumber'];
+                    nearestStreet = tags['addr:street'];
+                }
+            }
+        }
+
+        // Ne chercher que les rues nommées si pas de numéro trouvé
         if (!name || !tags.highway) continue;
 
         // Ignorer les autoroutes et voies principales
@@ -98,10 +114,16 @@ export function findNearestAddress(lat: number, lon: number, osmFeatures: OSMFea
         }
 
         // Si c'est la rue la plus proche jusqu'à présent (et à moins de 100m)
-        if (distance < minDistance && distance < 100) {
-            minDistance = distance;
-            nearestStreet = name;
+        if (distance < minStreetDistance && distance < 100) {
+            minStreetDistance = distance;
+            if (!nearestHouseNumber) { // Ne remplacer que si pas de numéro trouvé
+                nearestStreet = name;
+            }
         }
+    }
+
+    if (nearestHouseNumber && nearestStreet) {
+        return `${nearestHouseNumber} ${nearestStreet}`;
     }
 
     return nearestStreet;
