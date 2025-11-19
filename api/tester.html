@@ -62,25 +62,27 @@ async function updateType()   {
     sizes: typeSizesU.value.split(",")
   });
 }
-async function deleteType()   { await api(`/types/${typeIdDelete.value}`, "DELETE"); }
+async function deleteType() { await api(`/types/${typeIdDelete.value}`, "DELETE"); }
 
 // Placed Equipment
 async function getPlaced()    { await api("/equipments"); }
 async function createPlaced() {
   await api("/equipments", "POST", {
-    typeId: Number(peTypeId.value),
+    typeId: peTypeId.value ? Number(peTypeId.value) : undefined,
+    typeName: peTypeName.value || undefined,
     quantity: Number(peQty.value),
     lat: Number(peLat.value),
     lon: Number(peLon.value),
-    poiId: pePoiId.value ? Number(pePoiId.value) : undefined
+    poiId: Number(pePoiId.value)
   });
 }
 async function updatePlaced() {
   await api(`/equipments/${peIdUpdate.value}`, "PUT", {
-    typeId: Number(peTypeIdU.value),
-    quantity: Number(peQtyU.value),
-    lat: Number(peLatU.value),
-    lon: Number(peLonU.value),
+    typeId: peTypeIdU.value ? Number(peTypeIdU.value) : undefined,
+    typeName: peTypeNameU.value || undefined,
+    quantity: peQtyU.value ? Number(peQtyU.value) : undefined,
+    lat: peLatU.value ? Number(peLatU.value) : undefined,
+    lon: peLonU.value ? Number(peLonU.value) : undefined,
     poiId: pePoiIdU.value ? Number(pePoiIdU.value) : undefined
   });
 }
@@ -91,21 +93,23 @@ async function getPOI() { await api("/points"); }
 async function createPOI() {
   await api("/points", "POST", {
     name: poiName.value,
+    address: poiAddress.value || undefined,
     lat: Number(poiLat.value),
     lon: Number(poiLon.value),
     comment: poiComment.value,
-    photos: poiPhotos.value ? poiPhotos.value.split(",") : [],
+    photos: poiPhotos.value ? poiPhotos.value.split(",").map(x => x.trim()) : [],
     orderIndex: poiOrder.value ? Number(poiOrder.value) : undefined,
-    equipments: poiEquip.value ? poiEquip.value.split(",").map(x => Number(x)) : []
+    equipments: poiEquip.value ? poiEquip.value.split(",").map(Number) : []
   });
 }
 async function updatePOI() {
   await api(`/points/${poiIdUpdate.value}`, "PUT", {
     name: poiNameU.value,
+    address: poiAddressU.value || undefined,
     lat: poiLatU.value ? Number(poiLatU.value) : undefined,
     lon: poiLonU.value ? Number(poiLonU.value) : undefined,
     comment: poiCommentU.value,
-    photos: poiPhotosU.value ? poiPhotosU.value.split(",") : undefined,
+    photos: poiPhotosU.value ? poiPhotosU.value.split(",").map(x => x.trim()) : undefined,
     orderIndex: poiOrderU.value ? Number(poiOrderU.value) : undefined,
     equipments: poiEquipU.value ? poiEquipU.value.split(",").map(Number) : undefined
   });
@@ -150,20 +154,22 @@ async function deletePOI() { await api(`/points/${poiIdDelete.value}`, "DELETE")
   <button onclick="getPlaced()">Get all placed equipment</button>
 
   <h3>Create placed equipment</h3>
-  <input id="peTypeId" placeholder="typeId"><br>
+  <input id="peTypeId" placeholder="typeId (optional)"><br>
+  <input id="peTypeName" placeholder="typeName (optional)"><br>
   <input id="peQty" placeholder="quantity"><br>
   <input id="peLat" placeholder="latitude"><br>
   <input id="peLon" placeholder="longitude"><br>
-  <input id="pePoiId" placeholder="poiId (optional)"><br>
+  <input id="pePoiId" placeholder="poiId"><br>
   <button onclick="createPlaced()">Create</button>
 
   <h3>Update placed equipment</h3>
   <input id="peIdUpdate" placeholder="equipment id"><br>
-  <input id="peTypeIdU" placeholder="new typeId"><br>
+  <input id="peTypeIdU" placeholder="new typeId (optional)"><br>
+  <input id="peTypeNameU" placeholder="new typeName (optional)"><br>
   <input id="peQtyU" placeholder="new qty"><br>
   <input id="peLatU" placeholder="new lat"><br>
   <input id="peLonU" placeholder="new lon"><br>
-  <input id="pePoiIdU" placeholder="new poiId"><br>
+  <input id="pePoiIdU" placeholder="new poiId (forbidden)"><br>
   <button onclick="updatePlaced()">Update</button>
 
   <h3>Delete placed equipment</h3>
@@ -178,6 +184,7 @@ async function deletePOI() { await api(`/points/${poiIdDelete.value}`, "DELETE")
 
   <h3>Create POI</h3>
   <input id="poiName" placeholder="name"><br>
+  <input id="poiAddress" placeholder="address"><br>
   <input id="poiLat" placeholder="lat"><br>
   <input id="poiLon" placeholder="lon"><br>
   <input id="poiComment" placeholder="comment"><br>
@@ -189,6 +196,7 @@ async function deletePOI() { await api(`/points/${poiIdDelete.value}`, "DELETE")
   <h3>Update POI</h3>
   <input id="poiIdUpdate" placeholder="poi id"><br>
   <input id="poiNameU" placeholder="name"><br>
+  <input id="poiAddressU" placeholder="address"><br>
   <input id="poiLatU" placeholder="lat"><br>
   <input id="poiLonU" placeholder="lon"><br>
   <input id="poiCommentU" placeholder="comment"><br>
