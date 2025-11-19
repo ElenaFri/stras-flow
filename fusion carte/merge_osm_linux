@@ -1,0 +1,53 @@
+#!/bin/bash
+
+echo "=== Fusion OSM sous Linux ==="
+echo
+
+# Vérifier Osmosis
+if ! command -v osmosis &> /dev/null; then
+    echo "ERREUR : Osmosis n'est pas installé."
+    echo "Installe-le avec : sudo apt install osmosis"
+    exit 1
+fi
+
+# Détection des fichiers
+FILES=( *.osm )
+
+if [ ${#FILES[@]} -lt 2 ]; then
+    echo "Il faut au moins 2 fichiers .osm dans le dossier."
+    exit 1
+fi
+
+echo "Fichiers détectés :"
+for f in "${FILES[@]}"; do
+    echo "  - $f"
+done
+
+# Construction de la commande Osmosis
+CMD="osmosis"
+
+# Ajout des fichiers en entrée
+for f in "${FILES[@]}"; do
+    CMD="$CMD --read-xml file=$f"
+done
+
+# Ajout des merges
+MERGES=$(( ${#FILES[@]} - 1 ))
+for ((i=0; i<MERGES; i++)); do
+    CMD="$CMD --merge"
+done
+
+# Fichier de sortie
+CMD="$CMD --write-xml merged.osm"
+
+echo
+echo "=== Exécution ==="
+echo "$CMD"
+echo
+
+# Exécution
+eval $CMD
+
+echo
+echo "=== Fusion terminée ==="
+echo "Fichier produit : merged.osm"
