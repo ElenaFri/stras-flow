@@ -18,7 +18,7 @@ if ! grep -q '"test"' package.json; then
     exit 0
 fi
 
-# Vérifier si les fichier test existent
+# Vérifier si les fichiers test existent
 if ! find . -type f \( -name "*.test.*" -o -name "*.spec.*" \) | grep -q . ; then
   echo "Aucun fichier de test trouvé - tests ignorés"
   exit 0
@@ -29,4 +29,4 @@ echo "Exécution des tests avec couverture lcov..."
 CI=true npm test -- --coverage --coverageReporters=text --coverageReporters=lcov
 mkdir -p coverage
 
-echo "Tests terminés avec succès"
+echo "Tests terminés"
