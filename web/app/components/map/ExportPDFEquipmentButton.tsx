@@ -71,162 +71,165 @@ export function ExportPDFEquipmentButton() {
             return;
         }
 
+        setIsLoading(true);
         try {
             const { jsPDF } = await import('jspdf');
             const selectedPois = pois.filter(poi => selectedPoiIds.includes(poi.id));
 
             if (selectedPois.length === 0) {
                 alert('Points d\'intérêt introuvables');
+                setIsLoading(false);
                 return;
             }
 
-            // Créer le PDF en mode portrait (A4)
+            // Créer le PDF en mode paysage (A4)
             const pdf = new jsPDF({
-                orientation: 'portrait',
+                orientation: 'landscape',
                 unit: 'mm',
                 format: 'a4'
             });
 
-            const pageWidth = 210;
-            const margin = 20;
-            let yPosition = 20;
+            const pageWidth = 297;
+            const pageHeight = 210;
+            const margin = 15;
+            let yPosition = margin;
 
-            // Titre principal
+            // Titre
             pdf.setFontSize(18);
-            pdf.setTextColor(46, 46, 46);
-            pdf.text('Liste des équipements', margin, yPosition);
-            yPosition += 12;
+            pdf.setTextColor(0, 0, 0);
+            pdf.text('Carte des équipements - Points sélectionnés', margin, yPosition);
+            yPosition += 3;
 
-            // En-tête du tableau unique
-            pdf.setFontSize(12);
-            pdf.setTextColor(46, 46, 46);
-            pdf.setFont(undefined, 'bold');
-            pdf.text('Point d\'intérêt', margin, yPosition);
-            pdf.text('Type d\'équipement', margin + 70, yPosition);
-            pdf.text('Qté', pageWidth - margin - 15, yPosition);
-            yPosition += 7;
-
-            // Ligne sous l'en-tête
-            pdf.setDrawColor(138, 51, 166);
+            // Ligne sous le titre
+            pdf.setDrawColor(0, 0, 0);
             pdf.setLineWidth(0.5);
             pdf.line(margin, yPosition, pageWidth - margin, yPosition);
             yPosition += 8;
 
-            // Contenu du tableau
-            pdf.setFont(undefined, 'normal');
+            // Date
             pdf.setFontSize(10);
+            pdf.setTextColor(80, 80, 80);
+            const date = new Date().toLocaleDateString('fr-FR', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            pdf.text(`Généré le ${date}`, margin, yPosition);
+            yPosition += 10;
 
-            let rowIndex = 0;
+            // Zone de carte simplifiée (cadre)
+            const mapHeight = 100;
+            pdf.setDrawColor(0, 0, 0);
+            pdf.setLineWidth(0.3);
+            pdf.rect(margin, yPosition, pageWidth - 2 * margin, mapHeight);
+
+            // Dessiner les POIs sur le plan
+            const mapWidth = pageWidth - 2 * margin;
+            const centerX = margin + mapWidth / 2;
+            const centerY = yPosition + mapHeight / 2;
+
+            selectedPois.forEach((poi, index) => {
+                // Disposer les POIs en cercle
+                const angle = (index / selectedPois.length) * 2 * Math.PI;
+                const radius = Math.min(mapWidth, mapHeight) * 0.35;
+                const x = centerX + radius * Math.cos(angle);
+                const y = centerY + radius * Math.sin(angle);
+
+                // Dessiner le marqueur (cercle)
+                pdf.setFillColor(255, 255, 255);
+                pdf.setDrawColor(0, 0, 0);
+                pdf.setLineWidth(0.5);
+                pdf.circle(x, y, 3, 'FD');
+
+                // Numéro du POI
+                pdf.setFontSize(8);
+                pdf.setTextColor(0, 0, 0);
+                pdf.text((index + 1).toString(), x - 1, y + 1);
+            });
+
+            yPosition += mapHeight + 10;
+
+            // Liste des POIs avec équipements
+            pdf.setFontSize(12);
+            pdf.setTextColor(0, 0, 0);
+            pdf.text('Détail des points d\'intérêt:', margin, yPosition);
+            yPosition += 8;
+
+            // Tableau
+            pdf.setFontSize(10);
+            const colWidths = [15, 70, 80, 50, 30];
+            const startX = margin;
+
+            // En-tête
+            pdf.setDrawColor(0, 0, 0);
+            pdf.setLineWidth(0.3);
+            pdf.rect(startX, yPosition - 6, pageWidth - 2 * margin, 8);
+            pdf.text('N°', startX + 2, yPosition);
+            pdf.text('Point d\'intérêt', startX + colWidths[0] + 2, yPosition);
+            pdf.text('Adresse', startX + colWidths[0] + colWidths[1] + 2, yPosition);
+            pdf.text('Équipements', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
+            pdf.text('Total', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+            yPosition += 8;
+
+            // Contenu
             let grandTotal = 0;
+            selectedPois.forEach((poi, index) => {
+                if (yPosition > pageHeight - 20) {
+                    pdf.addPage();
+                    yPosition = margin;
+                }
 
-            // Itérer sur chaque POI sélectionné
-            selectedPois.forEach((selectedPoi, poiIndex) => {
-                if (selectedPoi.equipments && selectedPoi.equipments.length > 0) {
-                    selectedPoi.equipments.forEach((equipment, eqIndex) => {
-                        // Nouvelle page si nécessaire
-                        if (yPosition > 270) {
-                            pdf.addPage();
-                            yPosition = 20;
+                const rowHeight = Math.max(8, poi.equipments.length * 5 + 6);
+                pdf.rect(startX, yPosition - 6, pageWidth - 2 * margin, rowHeight);
 
-                            // Répéter l'en-tête sur la nouvelle page
-                            pdf.setFontSize(12);
-                            pdf.setFont(undefined, 'bold');
-                            pdf.setTextColor(46, 46, 46);
-                            pdf.text('Point d\'intérêt', margin, yPosition);
-                            pdf.text('Type d\'équipement', margin + 70, yPosition);
-                            pdf.text('Qté', pageWidth - margin - 15, yPosition);
-                            yPosition += 7;
-                            pdf.setDrawColor(138, 51, 166);
-                            pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-                            yPosition += 8;
-                            pdf.setFont(undefined, 'normal');
-                            pdf.setFontSize(10);
-                        }
+                // Numéro
+                pdf.text((index + 1).toString(), startX + 2, yPosition);
 
-                        // Alterner la couleur de fond
-                        if (rowIndex % 2 === 0) {
-                            pdf.setFillColor(248, 249, 250);
-                            pdf.rect(margin - 2, yPosition - 5, pageWidth - 2 * margin + 4, 8, 'F');
-                        }
+                // Nom du POI
+                const poiName = poi.name.length > 25 ? poi.name.substring(0, 25) + '...' : poi.name;
+                pdf.text(poiName, startX + colWidths[0] + 2, yPosition);
 
-                        pdf.setTextColor(46, 46, 46);
+                // Adresse
+                const address = poi.address ? (poi.address.length > 30 ? poi.address.substring(0, 30) + '...' : poi.address) : '-';
+                pdf.text(address, startX + colWidths[0] + colWidths[1] + 2, yPosition);
 
-                        // Nom du POI (seulement pour la première ligne de ce POI)
-                        if (eqIndex === 0) {
-                            pdf.setTextColor(138, 51, 166);
-                            const poiName = selectedPoi.name.length > 20 ? selectedPoi.name.substring(0, 20) + '...' : selectedPoi.name;
-                            pdf.text(poiName, margin, yPosition);
-                            pdf.setTextColor(46, 46, 46);
-                        }
-
-                        // Type d'équipement
-                        const typeName = equipment.type?.name || `Type #${equipment.typeId}`;
-                        const shortTypeName = typeName.length > 30 ? typeName.substring(0, 30) + '...' : typeName;
-                        pdf.text(shortTypeName, margin + 70, yPosition);
-
-                        // Quantité
-                        pdf.text(equipment.quantity.toString(), pageWidth - margin - 15, yPosition);
-
-                        grandTotal += equipment.quantity;
-                        yPosition += 8;
-                        rowIndex++;
+                // Équipements
+                let eqY = yPosition;
+                let poiTotal = 0;
+                if (poi.equipments && poi.equipments.length > 0) {
+                    poi.equipments.forEach(eq => {
+                        const typeName = eq.type?.name || `Type #${eq.typeId}`;
+                        const shortName = typeName.length > 20 ? typeName.substring(0, 20) + '...' : typeName;
+                        pdf.setFontSize(8);
+                        pdf.text(`${shortName} (${eq.quantity})`, startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, eqY);
+                        eqY += 4;
+                        poiTotal += eq.quantity;
                     });
+                    pdf.setFontSize(10);
                 } else {
-                    // POI sans équipement
-                    if (yPosition > 270) {
-                        pdf.addPage();
-                        yPosition = 20;
-                    }
-
-                    if (rowIndex % 2 === 0) {
-                        pdf.setFillColor(248, 249, 250);
-                        pdf.rect(margin - 2, yPosition - 5, pageWidth - 2 * margin + 4, 8, 'F');
-                    }
-
-                    pdf.setTextColor(138, 51, 166);
-                    const poiName = selectedPoi.name.length > 20 ? selectedPoi.name.substring(0, 20) + '...' : selectedPoi.name;
-                    pdf.text(poiName, margin, yPosition);
-                    pdf.setTextColor(150, 150, 150);
-                    pdf.text('Aucun équipement', margin + 70, yPosition);
-                    yPosition += 8;
-                    rowIndex++;
+                    pdf.text('-', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
                 }
 
-                // Ligne de séparation entre POIs
-                if (poiIndex < selectedPois.length - 1) {
-                    pdf.setDrawColor(200, 200, 200);
-                    pdf.setLineWidth(0.3);
-                    pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-                    yPosition += 6;
-                }
+                // Total du POI
+                pdf.text(poiTotal.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+                grandTotal += poiTotal;
+
+                yPosition += rowHeight;
             });
 
             // Total général
-            yPosition += 5;
-            pdf.setDrawColor(138, 51, 166);
+            yPosition += 2;
             pdf.setLineWidth(0.8);
             pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-            yPosition += 8;
-
-            pdf.setFont(undefined, 'bold');
-            pdf.setTextColor(46, 46, 46);
-            pdf.text('Total général', margin, yPosition);
-            pdf.text(grandTotal.toString(), pageWidth - margin - 15, yPosition);
-
-            // Pied de page
-            const pageCount = pdf.getNumberOfPages();
-            for (let i = 1; i <= pageCount; i++) {
-                pdf.setPage(i);
-                pdf.setFontSize(8);
-                pdf.setTextColor(150, 150, 150);
-                const date = new Date().toLocaleDateString('fr-FR');
-                pdf.text(`Généré le ${date} - Page ${i}/${pageCount}`, margin, 287);
-            }
-
-            // Télécharger
+            yPosition += 6;
+            pdf.setFontSize(11);
+            pdf.text('TOTAL GÉNÉRAL:', margin + 2, yPosition);
+            pdf.text(grandTotal.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);            // Télécharger
             const fileName = selectedPois.length === 1
-                ? `equipements_${selectedPois[0].name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
-                : `equipements_${selectedPois.length}_points_${new Date().toISOString().split('T')[0]}.pdf`;
+                ? `carte_${selectedPois[0].name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
+                : `carte_${selectedPois.length}_points_${new Date().toISOString().split('T')[0]}.pdf`;
             pdf.save(fileName);
 
             // Fermer le modal
@@ -235,6 +238,8 @@ export function ExportPDFEquipmentButton() {
         } catch (error) {
             console.error('Erreur lors de la génération du PDF:', error);
             alert(`Erreur lors de la génération du PDF: ${error instanceof Error ? error.message : 'Erreur inconnue'}`);
+        } finally {
+            setIsLoading(false);
         }
     };
 

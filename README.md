@@ -171,6 +171,16 @@ cp api/.env.example api/.env
 ./docker.sh clean
 ```
 
+### Image Docker
+
+Description de l'image Docker obtenue :
+
+- Build multi-stage (Node.js 24-alpine)
+- Utilisateur non-root pour la sécurité
+- Taille (API + client lourd) : 822MB
+- Données OSM et tuiles incluses (fonctionnement offline)
+- `tini` pour gérer les signaux
+
 ### Fonctionnalités d'export
 
 #### Export Excel
@@ -181,15 +191,7 @@ Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équ
 
 Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage de la vue actuelle de la carte avec :
 
-- Capture de l'écran complet (carte, marqueurs, boutons)
+- Visualisation des points d'intérêt sélectionnés et des équipements qui y sont associés
 - Titre et date
 - Téléchargement avec boîte de dialogue "Enregistrer sous"
-- Bibliothèques : `html2canvas` + `jsPDF`
-
-Description de l'image Docker obtenue :
-
-- Build multi-stage (Node.js 24-alpine)
-- Utilisateur non-root pour la sécurité
-- Taille (API + client lourd) : 822MB
-- Données OSM et tuiles incluses (fonctionnement offline)
-- `tini` pour gérer les signaux
+- Bibliothèque : `jsPDF`

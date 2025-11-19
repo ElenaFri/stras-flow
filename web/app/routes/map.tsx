@@ -1359,7 +1359,7 @@ function MapClientSide() {
                 </div>
             )}
 
-            <div ref={mapRef} style={{ height: "100%", width: "100%" }} />
+            <div id="map-container" ref={mapRef} style={{ height: "100%", width: "100%" }} />
 
             {/* Indicateur mode placement */}
             {isPlacementMode && (
