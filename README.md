@@ -29,7 +29,8 @@ _test du push --force_
 - `main` : Production - Push direct interdit - Merge requests uniquement
 - `develop` : Intégration - Réservé aux mainteneurs
 - `feature/<ticket_n>-<feature_name>` : Fonctionnalités - Push autorisé par le créateur uniquement
-- `git push --force` est interdit
+- `git push --force` est interdit (sur GitLab)
+- Les _Git hooks_ sont recommandés
 - Les branches `feature/*` sont backupées tous les jours sur un autre dépôt, privé
 
 ### Workflow recommandé
@@ -97,7 +98,7 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 - [x] recherche d'une adresse ou d'un lieu
 - [x] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
 - [x] export possible des informations au format Excel (à définir avec le client)
-- [ ] génération d'un fichier PDF pour impression de la carte avec les informations pertinentes
+- [x] génération d'un fichier PDF pour impression de la carte avec les informations pertinentes
 
 #### Fonctionnalités attendues (application mobile)
 
@@ -170,10 +171,25 @@ cp api/.env.example api/.env
 ./docker.sh clean
 ```
 
+### Fonctionnalités d'export
+
+#### Export Excel
+
+Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équipements au format CSV compatible Excel avec BOM UTF-8.
+
+#### Export PDF
+
+Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage de la vue actuelle de la carte avec :
+
+- Capture de l'écran complet (carte, marqueurs, boutons)
+- Titre et date
+- Téléchargement avec boîte de dialogue "Enregistrer sous"
+- Bibliothèques : `html2canvas` + `jsPDF`
+
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 24-alpine)
 - Utilisateur non-root pour la sécurité
-- Taille (API + client lourd) : 779MB
+- Taille (API + client lourd) : 822MB
 - Données OSM et tuiles incluses (fonctionnement offline)
 - `tini` pour gérer les signaux
