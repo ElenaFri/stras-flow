@@ -209,7 +209,7 @@ function MapClientSide() {
                         iconSize: [24, 24],
                         iconAnchor: [12, 12]
                     })
-                }).addTo(map);
+                }).addTo(map).bindTooltip(poi.name, { permanent: false, direction: 'top' });
 
                 // Rendre le POI cliquable pour ajouter des équipements
                 poiMarker.on('click', () => {
