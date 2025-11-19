@@ -72,6 +72,7 @@ function MapClientSide() {
     const [isPlacementMode, setIsPlacementMode] = useState(false); // Mode placement activé/désactivé
     const equipmentMarkersRef = useRef<any[]>([]); // Marqueurs d'équipements
     const currentPOIMarkerRef = useRef<any>(null); // Marqueur du POI en cours
+    const poiMarkersRef = useRef<any[]>([]); // Marqueurs de tous les POIs enregistrés
     // Refs pour éviter les problèmes de closure
     const isPlacementModeRef = useRef<boolean>(isPlacementMode);
     const equipmentModalRef = useRef<EquipmentModal>(equipmentModal);
@@ -153,6 +154,9 @@ function MapClientSide() {
 
                 setMapInstance(map);
                 setLoading(false);
+
+                // Charger tous les POIs existants
+                loadAllPOIs(map);
             } catch (err) {
                 console.error("Erreur lors du chargement de la carte:", err);
                 setLoading(false);
@@ -174,6 +178,64 @@ function MapClientSide() {
     useEffect(() => {
         currentPOIRef.current = currentPOI;
     }, [currentPOI]);
+
+    // Fonction pour charger et afficher tous les POIs enregistrés
+    const loadAllPOIs = async (map: any) => {
+        try {
+            const L = await import("leaflet");
+            const response = await fetch(`${API_BASE_URL}/points`);
+            if (!response.ok) return;
+
+            const pois = await response.json();
+
+            // Supprimer les anciens marqueurs POI
+            poiMarkersRef.current.forEach(marker => marker.remove());
+            poiMarkersRef.current = [];
+
+            // Créer un marqueur pour chaque POI
+            pois.forEach((poi: any) => {
+                const poiMarker = L.marker([poi.lat, poi.lon], {
+                    icon: L.divIcon({
+                        className: 'poi-marker-permanent',
+                        html: `<div style="
+                            background: #D8B51E;
+                            border-radius: 50%;
+                            width: 24px;
+                            height: 24px;
+                            border: 3px solid white;
+                            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                            cursor: pointer;
+                        "></div>`,
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 12]
+                    })
+                }).addTo(map);
+
+                // Rendre le POI cliquable pour ajouter des équipements
+                poiMarker.on('click', () => {
+                    const poiData: POI = {
+                        id: poi.id,
+                        name: poi.name,
+                        address: poi.address,
+                        lat: poi.lat,
+                        lon: poi.lon
+                    };
+                    setCurrentPOI(poiData);
+                    setEquipmentModal({
+                        isOpen: true,
+                        coordinates: null,
+                        type: "",
+                        quantity: 1,
+                        isWaitingForCoordinates: false
+                    });
+                });
+
+                poiMarkersRef.current.push(poiMarker);
+            });
+        } catch (error) {
+            console.error('Erreur lors du chargement des POIs:', error);
+        }
+    };
 
     // Fonctions helper pour afficher le texte le long des chemins (solution SVG native)
     const addTextAlongPath = (layer: any, text: string, map: any) => {
@@ -1129,9 +1191,9 @@ function MapClientSide() {
     const handleConfirmFinish = () => {
         setShowConfirmationPopup(false);
 
-        // Retirer le marqueur du POI
+        // Garder le marqueur du POI affiché (ne pas le retirer)
         if (currentPOIMarkerRef.current) {
-            currentPOIMarkerRef.current.remove();
+            poiMarkersRef.current.push(currentPOIMarkerRef.current);
             currentPOIMarkerRef.current = null;
         }
 
