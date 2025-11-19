@@ -15,6 +15,11 @@
 
 ![Client lourd - Écran principal](visuals/screenshots/web_main.png)
 
+<p>
+  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="50%" />
+  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="40%" />
+</p>
+
 ## Règles de collaboration Git
 
 ### Branches protégées
@@ -151,7 +156,7 @@ cp api/.env.example api/.env
 6. Accéder à l'application :
 
 - URL: <http://localhost:3000>
-- Réseau: <http://192.168.1.60:3000>
+- Réseau: <http://<IP_locale>:3000>
 
 7. Gestion de l'application :
 
@@ -165,6 +170,6 @@ Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 20-alpine)
 - Utilisateur non-root pour la sécurité
-- Taille : 446MB
+- Taille (API + client lourd) : 779MB
 - Données OSM et tuiles incluses (fonctionnement offline)
 - `tini` pour gérer les signaux
