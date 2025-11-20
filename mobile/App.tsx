@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
+import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image, Touchable } from "react-native";
 import MapView, { Marker, Region, Callout } from "react-native-maps";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,6 +8,8 @@ import Toast from "react-native-toast-message";
 
 export default function App() {
   const mapRef = useRef<MapView>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [textTitre, setTextTitre] = useState("");
@@ -16,6 +18,39 @@ export default function App() {
   const [location, setLocation] = useState<{ latitude: number; longitude: number }>(null);
   const [modalBarVisible, setModalBarVisible] = useState(false);
   const [addPoint, setAddPoint] = useState(false);
+
+  const TOKEN = "cd207865a40129ff08b8af26c463b1ce";
+
+// --- Initialisation WebSocket ---
+useEffect(() => {
+  let ws: WebSocket;
+
+  const connect = () => {
+    // On passe le token dans l'URL comme dans ton HTML
+    ws = new WebSocket(`ws://192.168.1.87:8081?token=${TOKEN}`);
+
+    ws.onopen = () => {
+      console.log("✅ Connecté au WebSocket !");
+      wsRef.current = ws;
+    };
+
+    ws.onmessage = (event) => {
+      console.log("📩 Message reçu :", event.data);
+    };
+
+    ws.onerror = (err) => {
+      console.log("❌ Erreur WebSocket :", err);
+    };
+
+    ws.onclose = () => {
+      console.log("ℹ️ WebSocket fermé");
+    };
+  };
+
+  connect();
+}, []);
+
+
 
   const showToast = () => 
   {
@@ -60,22 +95,43 @@ export default function App() {
   };
 
   const handleValidate = () => {
-    if (!location) return;
+  if (!location) return;
 
-    const newMarker = {
-      coordinate: location,
-      title: textTitre,
-      description : textDescription,
-      imageUri: selectedImage,
-      id: Date.now(),
-    };
-
-    setMarkers([...markers, newMarker]);
-    setTextTitre("");
-    setTextDescription("");
-    setSelectedImage(null);
-    setModalVisible(false);
+  const newMarker = {
+    coordinate: location,
+    title: textTitre,
+    description: textDescription,
+    imageUri: selectedImage,
+    id: Date.now(),
   };
+
+  setMarkers([...markers, newMarker]);
+  setTextTitre("");
+  setTextDescription("");
+  setSelectedImage(null);
+  setModalVisible(false);
+
+  const payload = {
+    operation: "create_poi",
+    poi: {
+      name: newMarker.title,
+      address: "",
+      lat: newMarker.coordinate.latitude,
+      lon: newMarker.coordinate.longitude,
+      comment: newMarker.description,
+      photos: newMarker.imageUri ? [newMarker.imageUri] : [],
+      orderIndex: null,
+    },
+    equipmentTypeId: 1,
+  };
+
+  if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+    wsRef.current.send(JSON.stringify(payload));
+    console.log("📤 Point envoyé :", payload);
+  } else {
+    console.log("⚠️ WebSocket non prêt !");
+  }
+};
 
   async function pickImage() {
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -159,11 +215,13 @@ export default function App() {
       </MapView>
 
       <View style={styles.recenterButton}>
-        <Button title="Recentrer" onPress={recenter} />
+        <TouchableOpacity onPress={recenter}>
+          <Text style={{ color: "black", fontWeight: "bold"}}>Recentrer</Text>
+        </TouchableOpacity>
       </View>
 
       <TouchableOpacity style={styles.plusButton} onPress={handlePlusPress}>
-        <Ionicons name="add-circle" size={60} color="blue" />
+        <Ionicons name="add-circle" size={60} color="#D8B51E" />
       </TouchableOpacity>
 
       <Modal
@@ -209,10 +267,30 @@ export default function App() {
                   }}
                 />
               )}
-            <View style={{ flexDirection: "row", marginTop: 20 }}>
-              <Button title="Annuler" onPress={() => setModalVisible(false)} />
+            <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "flex-end" }}>
+              <TouchableOpacity style={{
+                borderWidth: 0.5,
+                borderColor: "#333",
+                borderRadius: 5,
+                paddingVertical: 8,
+                paddingHorizontal: 15
+              }} 
+              onPress={() => setModalVisible(false)}>
+                <Text style={{ color: "black", fontWeight: "bold" }}>Annuler</Text>
+              </TouchableOpacity>
               <View style={{ width: 20 }} />
-              <Button title="Valider" onPress={handleValidate} />
+              
+              <TouchableOpacity style={{
+                borderWidth: 0.5,
+                backgroundColor: "#8A33A6",
+                borderColor: "#8A33A6",
+                borderRadius: 5,
+                paddingVertical: 8,
+                paddingHorizontal: 15
+              }} 
+              onPress={() => handleValidate()}>
+                <Text style={{ color: "white", fontWeight: "bold" }}>Valider</Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -237,8 +315,8 @@ const styles = StyleSheet.create({
   },
   mapButton: {
     position: "absolute",
-    bottom: 30,      // où tu veux
-    right: 20,       // où tu veux
+    bottom: 30,      
+    right: 20,      
     padding: 12,
   },
   mapBarPoint: {
@@ -253,11 +331,11 @@ const styles = StyleSheet.create({
   },
   recenterButton: {
     position: "absolute",
-    bottom: 40,
+    bottom: 45,
     left: 30,
-    backgroundColor: "white",
+    backgroundColor: "#C997EA",
     borderRadius: 5,
-    padding: 5,
+    padding: 10,
   },
   modalContainer: { 
     flex: 1, 
