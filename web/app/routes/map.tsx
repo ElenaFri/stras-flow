@@ -48,6 +48,7 @@ function MapClientSide() {
     const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
     const localDatabase = useRef<any[]>([]); // Base de données locale créée depuis le fichier OSM
     const osmFeaturesRef = useRef<any[]>([]); // Features OSM complètes pour le reverse geocoding
+    const leafletRef = useRef<any>(null); // Cache Leaflet pour éviter les imports multiples
 
     // États pour la gestion des équipements
     const [, setEquipments] = useState<BackendEquipment[]>([]);
@@ -82,9 +83,13 @@ function MapClientSide() {
     useEffect(() => {
         async function initMap() {
             try {
-                // Importer dynamiquement Leaflet
-                const L = await import("leaflet");
-                await import("leaflet/dist/leaflet.css");
+                // Importer dynamiquement Leaflet une seule fois
+                if (!leafletRef.current) {
+                    const L = await import("leaflet");
+                    await import("leaflet/dist/leaflet.css");
+                    leafletRef.current = L;
+                }
+                const L = leafletRef.current;
 
                 // Créer la carte
                 const map = L.map(mapRef.current!).setView([48.6120, 7.7885], 15);
@@ -116,7 +121,7 @@ function MapClientSide() {
                     if (!isPlacementModeRef.current) return;
 
                     const { lat, lng } = e.latlng;
-                    const L = await import("leaflet");
+                    const L = leafletRef.current;
 
                     // Utiliser les refs pour accéder aux valeurs à jour
                     const currentEquipmentModal = equipmentModalRef.current;
@@ -183,7 +188,7 @@ function MapClientSide() {
     // Fonction pour charger et afficher tous les POIs enregistrés
     const loadAllPOIs = async (map: any) => {
         try {
-            const L = await import("leaflet");
+            const L = leafletRef.current;
             const response = await fetch(`${API_BASE_URL}/points`);
             if (!response.ok) return;
 
@@ -437,7 +442,7 @@ function MapClientSide() {
             console.log(`Chargement: ${geojson.features.length} -> ${filteredFeatures.length} features filtrées`);
 
             // Ajouter les données à la carte avec gestion des niveaux de zoom
-            const L = await import("leaflet");
+            const L = leafletRef.current;
 
             L.geoJSON({
                 type: "FeatureCollection",
@@ -665,7 +670,7 @@ function MapClientSide() {
                 const bestCandidate = candidates[0]; // Prendre le meilleur score
                 console.log(`Meilleur résultat: ${bestCandidate.place.name} (${bestCandidate.matchType}) - Score: ${bestCandidate.score.toFixed(3)}`);
 
-                const L = await import("leaflet");
+                const L = leafletRef.current;
 
                 // Créer l'icône violette
                 const purpleIcon = new L.Icon({
@@ -842,7 +847,7 @@ function MapClientSide() {
 
                 // Afficher les marqueurs sur la carte
                 if (mapInstance) {
-                    const L = await import("leaflet");
+                    const L = leafletRef.current;
 
                     // Effacer les anciens marqueurs
                     equipmentMarkersRef.current.forEach(marker => marker.remove());
@@ -1042,7 +1047,7 @@ function MapClientSide() {
                 });
 
                 // Créer un marqueur jaune rond sans emoji
-                const L = await import("leaflet");
+                const L = leafletRef.current;
                 const poiMarker = L.marker([poi.lat, poi.lon], {
                     icon: L.divIcon({
                         className: 'poi-marker-permanent',
@@ -1059,17 +1064,6 @@ function MapClientSide() {
                         iconAnchor: [12, 12]
                     })
                 }).addTo(mapInstance);
-
-                // Ajouter un popup au marqueur
-                poiMarker.bindPopup(`
-                    <div style="min-width: 200px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
-                        <div style="background: #D8B51E; color: white; padding: 12px; margin: -12px -12px 12px -12px; border-radius: 8px 8px 0 0;">
-                            <h3 style="margin: 0; font-size: 16px; font-weight: 600;">${poi.name}</h3>
-                        </div>
-                        ${poi.address ? `<p style="margin: 8px 0; font-size: 13px; color: #666;">📍 ${poi.address}</p>` : ''}
-                        <p style="margin: 8px 0; font-size: 12px; color: #888;">Cliquez sur ce point pour ajouter des équipements</p>
-                    </div>
-                `);
 
                 // Cliquer sur le marqueur ouvre le modal d'équipement (sans coordonnées)
                 poiMarker.on('click', (e: any) => {

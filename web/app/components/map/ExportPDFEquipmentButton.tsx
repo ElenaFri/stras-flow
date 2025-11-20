@@ -80,6 +80,10 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
         }
 
         setIsLoading(true);
+
+        // Petit délai pour forcer le re-render avec cursor wait
+        await new Promise(resolve => setTimeout(resolve, 50));
+
         try {
             const { jsPDF } = await import('jspdf');
             const selectedPois = pois.filter(poi => selectedPoiIds.includes(poi.id));
@@ -143,8 +147,8 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
             if (mapInstance && selectedPois.length > 0) {
                 const firstPoi = selectedPois[0];
                 if (firstPoi.lat && firstPoi.lon) {
-                    // Recentrer la carte sur le POI avec un zoom approprié
-                    mapInstance.setView([firstPoi.lat, firstPoi.lon], 17, {
+                    // Recentrer la carte sur le POI avec un zoom plus élevé
+                    mapInstance.setView([firstPoi.lat, firstPoi.lon], 18, {
                         animate: false
                     });
                     // Attendre que le rendu soit terminé
@@ -152,7 +156,7 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                 }
             }
 
-            // Capture d'écran de la carte avec modern-screenshot (supporte oklch)
+            // Capture d'écran optimisée de la carte
             const mapContainer = document.querySelector('.leaflet-container') as HTMLElement;
             if (!mapContainer) {
                 alert('Carte non trouvée');
@@ -162,28 +166,21 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
 
             let dataUrl;
             try {
+                // Optimisations : scale réduit à 1, quality à 0.8
                 dataUrl = await domToPng(mapContainer, {
                     backgroundColor: '#ffffff',
-                    scale: 2,
-                    quality: 1
+                    scale: 1,
+                    quality: 0.8
                 });
             } catch (error) {
                 console.error('Erreur modern-screenshot:', error);
                 throw error;
             }
 
-            // Convertir dataUrl en canvas pour jsPDF
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
+            // Conversion directe en Image (pas de canvas intermédiaire)
             const img = new Image();
-
             await new Promise<void>((resolve, reject) => {
-                img.onload = () => {
-                    canvas.width = img.width;
-                    canvas.height = img.height;
-                    ctx?.drawImage(img, 0, 0);
-                    resolve();
-                };
+                img.onload = () => resolve();
                 img.onerror = reject;
                 img.src = dataUrl;
             });
@@ -192,15 +189,8 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
             const mapHeight = 130;
             const mapWidth = pageWidth - 2 * margin;
 
-            // Ajouter l'image de la carte capturée
-            let imgData;
-            try {
-                imgData = canvas.toDataURL('image/png');
-            } catch (error) {
-                console.error('Erreur toDataURL:', error);
-                throw new Error('Impossible de convertir la carte en image');
-            }
-            pdf.addImage(imgData, 'PNG', margin, yPosition, mapWidth, mapHeight);
+            // Ajouter directement le dataUrl (format JPEG pour réduire la taille)
+            pdf.addImage(dataUrl, 'PNG', margin, yPosition, mapWidth, mapHeight);
             yPosition += mapHeight + 5;
 
             // Ajouter numéro de page sur la première page
@@ -405,7 +395,8 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        zIndex: 10000
+                        zIndex: 10000,
+                        cursor: isLoading ? "wait" : "default"
                     }}
                     onClick={() => setIsModalOpen(false)}
                 >
@@ -418,7 +409,8 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                             width: "90%",
                             maxHeight: "80vh",
                             overflow: "auto",
-                            boxShadow: "0 8px 32px rgba(0,0,0,0.3)"
+                            boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+                            cursor: isLoading ? "wait" : "default"
                         }}
                         onClick={(e) => e.stopPropagation()}
                     >
@@ -564,18 +556,18 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                             </button>
                             <button
                                 onClick={generatePDF}
-                                disabled={selectedPoiIds.length === 0}
+                                disabled={selectedPoiIds.length === 0 || isLoading}
                                 style={{
                                     padding: "10px 20px",
-                                    background: selectedPoiIds.length > 0 ? "#8A33A6" : "#ccc",
+                                    background: (selectedPoiIds.length > 0 && !isLoading) ? "#8A33A6" : "#ccc",
                                     color: "#2E2E2E",
                                     border: "none",
                                     borderRadius: "6px",
-                                    cursor: selectedPoiIds.length > 0 ? "pointer" : "not-allowed",
+                                    cursor: isLoading ? "wait" : (selectedPoiIds.length > 0 ? "pointer" : "not-allowed"),
                                     fontWeight: "bold"
                                 }}
                             >
-                                Générer le PDF {selectedPoiIds.length > 0 && `(${selectedPoiIds.length})`}
+                                {isLoading ? "Génération en cours..." : `Générer le PDF ${selectedPoiIds.length > 0 ? `(${selectedPoiIds.length})` : ''}`}
                             </button>
                         </div>
                     </div>
