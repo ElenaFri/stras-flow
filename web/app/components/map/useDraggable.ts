@@ -10,6 +10,11 @@ export function useDraggable(isOpen: boolean) {
 
         const modal = modalRef.current;
 
+        // Préserver la position initiale définie dans le style inline
+        if (!modal.style.left || modal.style.left === '50%') {
+            // Position par défaut centrée déjà définie
+        }
+
         const handleMouseDown = (e: MouseEvent) => {
             const target = e.target as HTMLElement;
             // Vérifier si on clique sur la barre de titre ou un de ses enfants
