@@ -91,8 +91,8 @@ function MapClientSide() {
                 }
                 const L = leafletRef.current;
 
-                // Créer la carte
-                const map = L.map(mapRef.current!).setView([48.6120, 7.7885], 15);
+                // Créer la carte sans les contrôles de zoom
+                const map = L.map(mapRef.current!, { zoomControl: false }).setView([48.6120, 7.7885], 15);
 
                 // Créer un fond vert simple
                 const canvas = document.createElement('canvas');
@@ -160,6 +160,9 @@ function MapClientSide() {
 
                 setMapInstance(map);
                 setLoading(false);
+
+                // Ajouter les contrôles de zoom après le chargement
+                L.control.zoom({ position: 'topleft' }).addTo(map);
 
                 // Charger tous les POIs existants
                 loadAllPOIs(map);
@@ -607,76 +610,28 @@ function MapClientSide() {
             console.log("Terme recherché:", searchTermLower);
             console.log("Base de données:", localDatabase.current.length, "lieux");
 
-            // Calcul des scores simples pour tous les lieux
+            // Recherche simplifiée : juste sur le nom de rue/lieu
             const candidates = localDatabase.current.map((place: any) => {
                 const placeName = place.name || '';
-                const placeType = place.type || '';
-                const placeAddress = place.address || '';
-                const placeCity = place.city || '';
-
-                // Tests de correspondance simple sur différents champs
                 const nameMatch = simpleMultiWordMatch(searchTermLower, [placeName]);
-                const typeMatch = simpleMultiWordMatch(searchTermLower, [placeType]);
-                const addressMatch = simpleMultiWordMatch(searchTermLower, [placeAddress]);
-                const cityMatch = simpleMultiWordMatch(searchTermLower, [placeCity]);
-
-                // Recherche dans l'adresse complète (nom + adresse + ville)
-                const fullInfoMatch = simpleMultiWordMatch(searchTermLower, [placeName, placeAddress, placeCity]);
-
-                // Recherche spéciale pour "nom + rue" (ex: "jean rue" trouvera "rue Jean Jaurès")
-                const nameAddressMatch = simpleMultiWordMatch(searchTermLower, [placeName, placeAddress]);
-
-                // Calcul du score global avec priorités simples
-                let maxScore = 0;
-                let matchType = '';
-
-                if (nameMatch.match && nameMatch.score > maxScore) {
-                    maxScore = nameMatch.score;
-                    matchType = 'nom';
-                }
-                if (fullInfoMatch.match && fullInfoMatch.score * 0.95 > maxScore) {
-                    maxScore = fullInfoMatch.score * 0.95;
-                    matchType = 'informations complètes';
-                }
-                if (nameAddressMatch.match && nameAddressMatch.score * 0.9 > maxScore) {
-                    maxScore = nameAddressMatch.score * 0.9;
-                    matchType = 'nom + adresse';
-                }
-                if (addressMatch.match && addressMatch.score * 0.8 > maxScore) {
-                    maxScore = addressMatch.score * 0.8;
-                    matchType = 'adresse';
-                }
-                if (typeMatch.match && typeMatch.score * 0.7 > maxScore) {
-                    maxScore = typeMatch.score * 0.7;
-                    matchType = 'type';
-                }
-                if (cityMatch.match && cityMatch.score * 0.5 > maxScore) {
-                    maxScore = cityMatch.score * 0.5;
-                    matchType = 'ville';
-                }
 
                 return {
                     place: place,
-                    score: maxScore,
-                    matchType: matchType,
-                    isMatch: maxScore > 0
+                    score: nameMatch.score,
+                    isMatch: nameMatch.match
                 };
             }).filter(candidate => candidate.isMatch)
-                .sort((a, b) => b.score - a.score); // Trier par score décroissant
+                .sort((a, b) => b.score - a.score);
 
-            console.log("=== RÉSULTATS RECHERCHE SIMPLE ===");
+            console.log("=== RÉSULTATS RECHERCHE ===");
             console.log(`${candidates.length} correspondances trouvées`);
 
-            // Afficher les 10 premiers résultats pour debug
             candidates.slice(0, 10).forEach((candidate, index) => {
-                console.log(`${index + 1}. ${candidate.place.name} (${candidate.matchType}) - Score: ${candidate.score.toFixed(3)}`);
+                console.log(`${index + 1}. ${candidate.place.name} - Score: ${candidate.score.toFixed(3)}`);
             });
 
-            // Afficher seulement le meilleur résultat
+            // Afficher tous les résultats
             if (candidates.length > 0) {
-                const bestCandidate = candidates[0]; // Prendre le meilleur score
-                console.log(`Meilleur résultat: ${bestCandidate.place.name} (${bestCandidate.matchType}) - Score: ${bestCandidate.score.toFixed(3)}`);
-
                 const L = leafletRef.current;
 
                 // Créer l'icône violette
@@ -698,83 +653,59 @@ function MapClientSide() {
                     shadowSize: [50, 50]
                 });
 
-                // Fonction pour créer une popup avec informations complètes
-                const formatAddress = (foundPlace: any) => {
-                    const name = foundPlace.name || 'Lieu inconnu';
-                    let popupContent = `<strong>${name}</strong>`;
+                // Créer des marqueurs pour les 10 premiers résultats
+                candidates.slice(0, 10).forEach((candidate) => {
+                    const foundPlace = candidate.place;
+                    const lat = foundPlace.lat;
+                    const lon = foundPlace.lon;
 
-                    // Nom original s'il diffère du nom affiché
-                    if (foundPlace.originalName && foundPlace.originalName !== foundPlace.name && foundPlace.originalName.trim()) {
-                        popupContent += `<br><small>Nom original: ${foundPlace.originalName}</small>`;
+                    // Créer le contenu de la popup
+                    let popupContent = `<strong>${foundPlace.name || 'Lieu inconnu'}</strong>`;
+                    
+                    if (foundPlace.address) {
+                        popupContent += `<br>${foundPlace.address}`;
                     }
+                    if (foundPlace.postcode || foundPlace.city) {
+                        const location = [foundPlace.postcode, foundPlace.city].filter(Boolean).join(' ');
+                        popupContent += `<br>${location}`;
+                    }
+                    
+                    popupContent += `<br><div style="text-align: center; font-size: 24px; cursor: pointer; margin-top: 8px;" title="Ajouter comme point d'intérêt">➕</div>`;
 
-                    // Adresse complète
-                    const addressParts = [];
+                    const marker = L.marker([lat, lon], { icon: purpleIcon })
+                        .addTo(mapInstance)
+                        .bindPopup(popupContent);
 
-                    // Numéro + rue
-                    if (foundPlace.houseNumber && foundPlace.houseNumber.trim()) {
-                        if (foundPlace.address && foundPlace.address.trim()) {
-                            addressParts.push(`${foundPlace.houseNumber} ${foundPlace.address}`);
-                        } else {
-                            addressParts.push(`N° ${foundPlace.houseNumber}`);
+                    // Ajouter un événement au clic sur le bouton +
+                    marker.on('popupopen', () => {
+                        const popupElement = marker.getPopup()?.getElement();
+                        if (popupElement) {
+                            const button = popupElement.querySelector('div[title="Ajouter comme point d\'intérêt"]');
+                            if (button) {
+                                button.onclick = () => {
+                                    const nearestAddress = findNearestAddress(lat, lon, osmFeaturesRef.current);
+                                    setPOIModal({
+                                        isOpen: true,
+                                        coordinates: [lon, lat],
+                                        name: foundPlace.name || "",
+                                        address: nearestAddress || foundPlace.address || "",
+                                        zipCode: foundPlace.postcode || "",
+                                        city: foundPlace.city || "",
+                                        comment: ""
+                                    });
+                                    marker.closePopup();
+                                };
+                            }
                         }
-                    } else if (foundPlace.address && foundPlace.address.trim()) {
-                        addressParts.push(foundPlace.address);
-                    }
+                    });
 
-                    // Code postal + ville
-                    if (foundPlace.postcode && foundPlace.city) {
-                        addressParts.push(`${foundPlace.postcode} ${foundPlace.city}`);
-                    } else if (foundPlace.city) {
-                        addressParts.push(foundPlace.city);
-                    } else if (foundPlace.postcode) {
-                        addressParts.push(`CP: ${foundPlace.postcode}`);
-                    }
+                    searchMarkersRef.current.push(marker);
+                });
 
-                    // Afficher l'adresse
-                    if (addressParts.length > 0) {
-                        addressParts.forEach(part => {
-                            popupContent += `<br>${part}`;
-                        });
-                    }
-
-                    // Coordonnées GPS
-                    const lat = foundPlace.lat ? foundPlace.lat.toFixed(6) : 'N/A';
-                    const lon = foundPlace.lon ? foundPlace.lon.toFixed(6) : 'N/A';
-                    popupContent += `<br>🌐 <strong>${lat}, ${lon}</strong>`;
-
-                    // Informations techniques supplémentaires
-                    if (foundPlace.rawTags) {
-                        const interestingTags = [];
-
-                        // Garder seulement le téléphone
-                        if (foundPlace.rawTags.phone) interestingTags.push(`Tél: ${foundPlace.rawTags.phone}`);
-
-                        if (interestingTags.length > 0) {
-                            popupContent += `<br><hr style="margin:5px 0;"><small>`;
-                            interestingTags.forEach((tag: string) => {
-                                popupContent += `<br>• ${tag}`;
-                            });
-                            popupContent += `</small>`;
-                        }
-                    }
-
-                    return popupContent;
-                };
-
-                // Créer un seul marqueur pour le meilleur résultat
-                const foundPlace = bestCandidate.place;
-                const lat = foundPlace.lat;
-                const lon = foundPlace.lon;
-
-                const marker = L.marker([lat, lon], { icon: purpleIcon })
-                    .addTo(mapInstance)
-                    .bindPopup(formatAddress(foundPlace));
-
-                // Stocker le marqueur
-                searchMarkersRef.current.push(marker);
-
-                // Centrer la carte sur le résultat
+                // Centrer la carte sur le premier résultat
+                const firstPlace = candidates[0].place;
+                const lat = firstPlace.lat;
+                const lon = firstPlace.lon;
                 mapInstance.setView([lat, lon], 15);
 
                 console.log("1 marqueur ajouté à la carte (meilleur résultat)");
@@ -1284,24 +1215,39 @@ function MapClientSide() {
         }
     };
 
+    const handleClearSearch = () => {
+        setSearchTerm("");
+        // Supprimer tous les marqueurs de recherche
+        searchMarkersRef.current.forEach((marker: any) => {
+            if (mapInstance) {
+                mapInstance.removeLayer(marker);
+            }
+        });
+        searchMarkersRef.current = [];
+    };
+
     return (
         <div style={{ height: "100vh", width: "100%", position: "relative" }}>
-            <SearchBar
-                searchTerm={searchTerm}
-                onSearchChange={setSearchTerm}
-                onSubmit={handleSearch}
-            />
+            {!loading && (
+                <SearchBar
+                    searchTerm={searchTerm}
+                    onSearchChange={setSearchTerm}
+                    onSubmit={handleSearch}
+                    onClear={handleClearSearch}
+                />
+            )}
 
             {/* Bouton de basculement mode placement */}
-            <div
-                style={{
-                    position: "absolute",
-                    top: "10px",
-                    right: "10px",
-                    zIndex: 2000,
-                    pointerEvents: "auto"
-                }}
-            >
+            {!loading && (
+                <div
+                    style={{
+                        position: "absolute",
+                        top: "10px",
+                        right: "10px",
+                        zIndex: 2000,
+                        pointerEvents: "auto"
+                    }}
+                >
                 <button
                     onClick={togglePlacementMode}
                     style={{
@@ -1327,6 +1273,7 @@ function MapClientSide() {
                     ➕
                 </button>
             </div>
+            )}
 
             {/* Indicateur de chargement avec progression */}
             {loading && (
@@ -1415,8 +1362,12 @@ function MapClientSide() {
                 onFinish={handleConfirmFinish}
             />
 
-            <ExportPDFEquipmentButton mapInstance={mapInstance} />
-            <ExportButton />
+            {!loading && (
+                <>
+                    <ExportPDFEquipmentButton mapInstance={mapInstance} />
+                    <ExportButton />
+                </>
+            )}
 
             {/* Styles pour les noms de rues le long des chemins */}
             <style>{`

@@ -273,6 +273,12 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                 const photoCount = (poi.photos && poi.photos.length) || 0;
                 pdf.text(photoCount.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
 
+                // Calculer la hauteur nécessaire pour les champs multi-lignes
+                const nameHeight = poiNameLines.length * 4.5;
+                const addressHeight = addressLines.length * 4.5;
+                const commentHeight = commentLines.length * 4.5;
+                const textMaxHeight = Math.max(nameHeight, addressHeight, commentHeight);
+
                 // Équipements et Quantités
                 let eqY = yPosition;
                 let poiTotal = 0;
@@ -299,8 +305,9 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
 
                 grandTotal += poiTotal;
 
-                // Calculer la hauteur de la ligne avec plus d'espace
-                const rowHeight = Math.max(eqY - rowStartY + 4, 10);
+                // Calculer la hauteur de la ligne en tenant compte de tous les éléments
+                const equipmentHeight = eqY - rowStartY;
+                const rowHeight = Math.max(equipmentHeight + 4, textMaxHeight + 6, 10);
 
                 // Dessiner le cadre de la ligne
                 pdf.rect(startX, rowStartY - 6, pageWidth - 2 * margin, rowHeight);
