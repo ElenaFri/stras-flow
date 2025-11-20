@@ -35,6 +35,7 @@ export interface EquipmentModal {
     type: string;
     quantity: number;
     isWaitingForCoordinates?: boolean;
+    poiScreenPosition?: { x: number; y: number };
 }
 
 export interface POI {

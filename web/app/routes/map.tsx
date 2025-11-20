@@ -215,10 +215,12 @@ function MapClientSide() {
                         iconSize: [24, 24],
                         iconAnchor: [12, 12]
                     })
-                }).addTo(map).bindTooltip(poi.name, { permanent: false, direction: 'top' });
+                }).addTo(map).bindTooltip(`${poi.name} (${poi.equipments?.length || 0} équip.)`, { permanent: false, direction: 'top', className: 'poi-tooltip' });
 
                 // Rendre le POI cliquable pour ajouter des équipements
-                poiMarker.on('click', () => {
+                poiMarker.on('click', (e: any) => {
+                    L.DomEvent.stopPropagation(e);
+
                     const poiData: POI = {
                         id: poi.id,
                         name: poi.name,
@@ -227,12 +229,17 @@ function MapClientSide() {
                         lon: poi.lon
                     };
                     setCurrentPOI(poiData);
+
+                    // Calculer la position du POI à l'écran
+                    const point = map.latLngToContainerPoint([poi.lat, poi.lon]);
+
                     setEquipmentModal({
                         isOpen: true,
                         coordinates: null,
                         type: "",
                         quantity: 1,
-                        isWaitingForCoordinates: false
+                        isWaitingForCoordinates: false,
+                        poiScreenPosition: point ? { x: point.x, y: point.y } : undefined
                     });
                 });
 
@@ -1063,18 +1070,23 @@ function MapClientSide() {
                         iconSize: [24, 24],
                         iconAnchor: [12, 12]
                     })
-                }).addTo(mapInstance);
+                }).addTo(mapInstance).bindTooltip(`${poi.name} (0 équip.)`, { permanent: false, direction: 'top', className: 'poi-tooltip' });
 
                 // Cliquer sur le marqueur ouvre le modal d'équipement (sans coordonnées)
                 poiMarker.on('click', (e: any) => {
                     // Empêcher la propagation pour ne pas déclencher le clic sur la carte
                     L.DomEvent.stopPropagation(e);
 
+                    // Calculer la position du POI à l'écran
+                    const point = mapInstance.latLngToContainerPoint([poi.lat, poi.lon]);
+                    console.log('POI clicked, position:', point, 'mapInstance:', mapInstance);
+
                     setEquipmentModal({
                         isOpen: true,
                         coordinates: null, // Pas de coordonnées, l'utilisateur doit cliquer sur la carte
                         type: "",
-                        quantity: 1
+                        quantity: 1,
+                        poiScreenPosition: point ? { x: point.x, y: point.y } : undefined
                     });
                 });
 

@@ -14,7 +14,22 @@ interface EquipmentModalProps {
 export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSubmit, onCancel, onRequestCoordinates }: EquipmentModalProps) {
     const modalRef = useDraggable(modal.isOpen && !modal.isWaitingForCoordinates);
 
-    if (!modal.isOpen || modal.isWaitingForCoordinates) return null; return (
+    if (!modal.isOpen || modal.isWaitingForCoordinates) return null;
+
+    // Calculer la position initiale près du POI
+    const initialPosition = modal.poiScreenPosition ? {
+        left: `${Math.min(modal.poiScreenPosition.x + 50, window.innerWidth - 450)}px`,
+        top: `${Math.max(50, Math.min(modal.poiScreenPosition.y - 100, window.innerHeight - 400))}px`,
+        transform: 'none'
+    } : {
+        left: '50%',
+        top: '50%',
+        transform: 'translate(-50%, -50%)'
+    };
+
+    console.log('EquipmentModal position:', modal.poiScreenPosition, initialPosition);
+
+    return (
         <div style={{
             position: "fixed",
             top: 0,
@@ -22,9 +37,6 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
             width: "100%",
             height: "100%",
             background: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
             zIndex: 3000
         }}>
             <div ref={modalRef} style={{
@@ -34,7 +46,8 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
                 minWidth: "400px",
                 maxWidth: "90%",
                 boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
-                overflow: "hidden"
+                overflow: "hidden",
+                ...initialPosition
             }}>
                 {/* Barre de titre draggable */}
                 <div className="modal-header" style={{
