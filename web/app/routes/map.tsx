@@ -610,76 +610,28 @@ function MapClientSide() {
             console.log("Terme recherché:", searchTermLower);
             console.log("Base de données:", localDatabase.current.length, "lieux");
 
-            // Calcul des scores simples pour tous les lieux
+            // Recherche simplifiée : juste sur le nom de rue/lieu
             const candidates = localDatabase.current.map((place: any) => {
                 const placeName = place.name || '';
-                const placeType = place.type || '';
-                const placeAddress = place.address || '';
-                const placeCity = place.city || '';
-
-                // Tests de correspondance simple sur différents champs
                 const nameMatch = simpleMultiWordMatch(searchTermLower, [placeName]);
-                const typeMatch = simpleMultiWordMatch(searchTermLower, [placeType]);
-                const addressMatch = simpleMultiWordMatch(searchTermLower, [placeAddress]);
-                const cityMatch = simpleMultiWordMatch(searchTermLower, [placeCity]);
-
-                // Recherche dans l'adresse complète (nom + adresse + ville)
-                const fullInfoMatch = simpleMultiWordMatch(searchTermLower, [placeName, placeAddress, placeCity]);
-
-                // Recherche spéciale pour "nom + rue" (ex: "jean rue" trouvera "rue Jean Jaurès")
-                const nameAddressMatch = simpleMultiWordMatch(searchTermLower, [placeName, placeAddress]);
-
-                // Calcul du score global avec priorités simples
-                let maxScore = 0;
-                let matchType = '';
-
-                if (nameMatch.match && nameMatch.score > maxScore) {
-                    maxScore = nameMatch.score;
-                    matchType = 'nom';
-                }
-                if (fullInfoMatch.match && fullInfoMatch.score * 0.95 > maxScore) {
-                    maxScore = fullInfoMatch.score * 0.95;
-                    matchType = 'informations complètes';
-                }
-                if (nameAddressMatch.match && nameAddressMatch.score * 0.9 > maxScore) {
-                    maxScore = nameAddressMatch.score * 0.9;
-                    matchType = 'nom + adresse';
-                }
-                if (addressMatch.match && addressMatch.score * 0.8 > maxScore) {
-                    maxScore = addressMatch.score * 0.8;
-                    matchType = 'adresse';
-                }
-                if (typeMatch.match && typeMatch.score * 0.7 > maxScore) {
-                    maxScore = typeMatch.score * 0.7;
-                    matchType = 'type';
-                }
-                if (cityMatch.match && cityMatch.score * 0.5 > maxScore) {
-                    maxScore = cityMatch.score * 0.5;
-                    matchType = 'ville';
-                }
 
                 return {
                     place: place,
-                    score: maxScore,
-                    matchType: matchType,
-                    isMatch: maxScore > 0
+                    score: nameMatch.score,
+                    isMatch: nameMatch.match
                 };
             }).filter(candidate => candidate.isMatch)
-                .sort((a, b) => b.score - a.score); // Trier par score décroissant
+                .sort((a, b) => b.score - a.score);
 
-            console.log("=== RÉSULTATS RECHERCHE SIMPLE ===");
+            console.log("=== RÉSULTATS RECHERCHE ===");
             console.log(`${candidates.length} correspondances trouvées`);
 
-            // Afficher les 10 premiers résultats pour debug
             candidates.slice(0, 10).forEach((candidate, index) => {
-                console.log(`${index + 1}. ${candidate.place.name} (${candidate.matchType}) - Score: ${candidate.score.toFixed(3)}`);
+                console.log(`${index + 1}. ${candidate.place.name} - Score: ${candidate.score.toFixed(3)}`);
             });
 
-            // Afficher seulement le meilleur résultat
+            // Afficher tous les résultats
             if (candidates.length > 0) {
-                const bestCandidate = candidates[0]; // Prendre le meilleur score
-                console.log(`Meilleur résultat: ${bestCandidate.place.name} (${bestCandidate.matchType}) - Score: ${bestCandidate.score.toFixed(3)}`);
-
                 const L = leafletRef.current;
 
                 // Créer l'icône violette
@@ -765,19 +717,23 @@ function MapClientSide() {
                     return popupContent;
                 };
 
-                // Créer un seul marqueur pour le meilleur résultat
-                const foundPlace = bestCandidate.place;
-                const lat = foundPlace.lat;
-                const lon = foundPlace.lon;
+                // Créer des marqueurs pour les 10 premiers résultats
+                candidates.slice(0, 10).forEach((candidate) => {
+                    const foundPlace = candidate.place;
+                    const lat = foundPlace.lat;
+                    const lon = foundPlace.lon;
 
-                const marker = L.marker([lat, lon], { icon: purpleIcon })
-                    .addTo(mapInstance)
-                    .bindPopup(formatAddress(foundPlace));
+                    const marker = L.marker([lat, lon], { icon: purpleIcon })
+                        .addTo(mapInstance)
+                        .bindPopup(formatAddress(foundPlace));
 
-                // Stocker le marqueur
-                searchMarkersRef.current.push(marker);
+                    searchMarkersRef.current.push(marker);
+                });
 
-                // Centrer la carte sur le résultat
+                // Centrer la carte sur le premier résultat
+                const firstPlace = candidates[0].place;
+                const lat = firstPlace.lat;
+                const lon = firstPlace.lon;
                 mapInstance.setView([lat, lon], 15);
 
                 console.log("1 marqueur ajouté à la carte (meilleur résultat)");
