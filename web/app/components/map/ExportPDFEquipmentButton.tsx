@@ -17,16 +17,19 @@ interface POI {
     id: number;
     name: string;
     address: string;
-    comment: string;
+    zipCode?: string;
+    city?: string;
+    comment?: string;
+    photos?: string[];
     equipments: Equipment[];
 }
 
 export function ExportPDFEquipmentButton() {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [pois, setPois] = useState<POI[]>([]);
-    const [equipmentTypes, setEquipmentTypes] = useState<EquipmentType[]>([]);
     const [selectedPoiIds, setSelectedPoiIds] = useState<number[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [selectedEvent, setSelectedEvent] = useState('');
 
     const openModal = async () => {
         setIsLoading(true);
@@ -43,8 +46,6 @@ export function ExportPDFEquipmentButton() {
 
             const types = await typesResponse.json();
             const poisData = await poisResponse.json();
-
-            setEquipmentTypes(types);
 
             // Associer les types aux équipements
             const poisWithTypes = poisData.map((poi: POI) => ({
@@ -94,21 +95,27 @@ export function ExportPDFEquipmentButton() {
             const margin = 15;
             let yPosition = margin;
 
-            // Titre
-            pdf.setFontSize(18);
+            // Titre de la manifestation
+            pdf.setFontSize(20);
             pdf.setTextColor(0, 0, 0);
-            pdf.text('Carte des équipements - Points sélectionnés', margin, yPosition);
-            yPosition += 3;
+            pdf.text('Courses de Strasbourg', pageWidth / 2, yPosition, { align: 'center' });
+            yPosition += 8;
+
+            // Dates de la manifestation
+            pdf.setFontSize(12);
+            pdf.setTextColor(60, 60, 60);
+            pdf.text('Du 15 au 17 mai 2026', pageWidth / 2, yPosition, { align: 'center' });
+            yPosition += 6;
 
             // Ligne sous le titre
             pdf.setDrawColor(0, 0, 0);
             pdf.setLineWidth(0.5);
             pdf.line(margin, yPosition, pageWidth - margin, yPosition);
-            yPosition += 8;
+            yPosition += 4;
 
-            // Date
-            pdf.setFontSize(10);
-            pdf.setTextColor(80, 80, 80);
+            // Date de génération
+            pdf.setFontSize(9);
+            pdf.setTextColor(100, 100, 100);
             const date = new Date().toLocaleDateString('fr-FR', {
                 year: 'numeric',
                 month: 'long',
@@ -116,11 +123,11 @@ export function ExportPDFEquipmentButton() {
                 hour: '2-digit',
                 minute: '2-digit'
             });
-            pdf.text(`Généré le ${date}`, margin, yPosition);
+            pdf.text(`Document généré le ${date}`, margin, yPosition);
             yPosition += 10;
 
-            // Zone de carte simplifiée (cadre)
-            const mapHeight = 100;
+            // Zone de carte agrandie
+            const mapHeight = 130;
             pdf.setDrawColor(0, 0, 0);
             pdf.setLineWidth(0.3);
             pdf.rect(margin, yPosition, pageWidth - 2 * margin, mapHeight);
@@ -149,84 +156,139 @@ export function ExportPDFEquipmentButton() {
                 pdf.text((index + 1).toString(), x - 1, y + 1);
             });
 
-            yPosition += mapHeight + 10;
+            // Ajouter numéro de page sur la première page
+            pdf.setFontSize(9);
+            pdf.setTextColor(120, 120, 120);
+            pdf.text('Page 1', pageWidth - margin - 15, pageHeight - 10);
 
-            // Liste des POIs avec équipements
-            pdf.setFontSize(12);
+            // Nouvelle page pour le tableau
+            pdf.addPage();
+            yPosition = margin;
+
+            // Tableau des POIs
+            pdf.setFontSize(14);
             pdf.setTextColor(0, 0, 0);
-            pdf.text('Détail des points d\'intérêt:', margin, yPosition);
-            yPosition += 8;
+            pdf.text('Points d\'intérêt', margin, yPosition);
+            yPosition += 15;
 
-            // Tableau
-            pdf.setFontSize(10);
-            const colWidths = [15, 70, 80, 50, 30];
+            // Colonnes du tableau: N° | Nom | Adresse | Équipements | Quantités
+            const colWidths = [15, 55, 60, 80, 30];
             const startX = margin;
 
-            // En-tête
+            // En-tête du tableau
             pdf.setDrawColor(0, 0, 0);
             pdf.setLineWidth(0.3);
-            pdf.rect(startX, yPosition - 6, pageWidth - 2 * margin, 8);
+            pdf.setFillColor(240, 240, 240);
+            pdf.rect(startX, yPosition - 6, pageWidth - 2 * margin, 8, 'FD');
+            pdf.setFontSize(10);
+            pdf.setFont('helvetica', 'bold');
             pdf.text('N°', startX + 2, yPosition);
-            pdf.text('Point d\'intérêt', startX + colWidths[0] + 2, yPosition);
+            pdf.text('Nom du point d\'intérêt', startX + colWidths[0] + 2, yPosition);
             pdf.text('Adresse', startX + colWidths[0] + colWidths[1] + 2, yPosition);
             pdf.text('Équipements', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
-            pdf.text('Total', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+            pdf.text('Quantités', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+            pdf.setFont('helvetica', 'normal');
             yPosition += 8;
 
-            // Contenu
             let grandTotal = 0;
             selectedPois.forEach((poi, index) => {
-                if (yPosition > pageHeight - 20) {
+                // Vérifier si on a assez d'espace
+                const estimatedHeight = Math.max(15, poi.equipments.length * 6 + 12);
+                if (yPosition + estimatedHeight > pageHeight - 20) {
+                    // Ajouter numéro de page avant de changer
+                    const currentPage = pdf.internal.pages.length - 1;
+                    pdf.setFontSize(9);
+                    pdf.setTextColor(120, 120, 120);
+                    pdf.text(`Page ${currentPage}`, pageWidth - margin - 15, pageHeight - 10);
+
                     pdf.addPage();
                     yPosition = margin;
                 }
 
-                const rowHeight = Math.max(8, poi.equipments.length * 5 + 6);
-                pdf.rect(startX, yPosition - 6, pageWidth - 2 * margin, rowHeight);
+                const rowStartY = yPosition;
 
-                // Numéro
+                // N°
+                pdf.setFontSize(9);
                 pdf.text((index + 1).toString(), startX + 2, yPosition);
 
                 // Nom du POI
-                const poiName = poi.name.length > 25 ? poi.name.substring(0, 25) + '...' : poi.name;
-                pdf.text(poiName, startX + colWidths[0] + 2, yPosition);
+                const poiNameLines = pdf.splitTextToSize(poi.name, colWidths[1] - 4);
+                pdf.text(poiNameLines, startX + colWidths[0] + 2, yPosition);
 
-                // Adresse
-                const address = poi.address ? (poi.address.length > 30 ? poi.address.substring(0, 30) + '...' : poi.address) : '-';
-                pdf.text(address, startX + colWidths[0] + colWidths[1] + 2, yPosition);
+                // Adresse complète avec code postal et ville
+                let fullAddress = poi.address || '';
+                if (poi.zipCode || poi.city) {
+                    const locationParts = [poi.zipCode, poi.city].filter(Boolean).join(' ');
+                    fullAddress = fullAddress ? `${fullAddress}, ${locationParts}` : locationParts;
+                }
+                fullAddress = fullAddress || '-';
+                const addressLines = pdf.splitTextToSize(fullAddress, colWidths[2] - 4);
+                pdf.text(addressLines, startX + colWidths[0] + colWidths[1] + 2, yPosition);
 
-                // Équipements
+                // Équipements et Quantités
                 let eqY = yPosition;
                 let poiTotal = 0;
                 if (poi.equipments && poi.equipments.length > 0) {
                     poi.equipments.forEach(eq => {
                         const typeName = eq.type?.name || `Type #${eq.typeId}`;
-                        const shortName = typeName.length > 20 ? typeName.substring(0, 20) + '...' : typeName;
                         pdf.setFontSize(8);
-                        pdf.text(`${shortName} (${eq.quantity})`, startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, eqY);
-                        eqY += 4;
+
+                        // Équipement
+                        const eqLines = pdf.splitTextToSize(typeName, colWidths[3] - 4);
+                        pdf.text(eqLines, startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, eqY);
+
+                        // Quantité
+                        pdf.text(eq.quantity.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, eqY);
+
+                        eqY += Math.max(5, eqLines.length * 4.5);
                         poiTotal += eq.quantity;
                     });
-                    pdf.setFontSize(10);
                 } else {
+                    pdf.setFontSize(8);
                     pdf.text('-', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
+                    pdf.text('-', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
                 }
 
-                // Total du POI
-                pdf.text(poiTotal.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
                 grandTotal += poiTotal;
 
-                yPosition += rowHeight;
+                // Calculer la hauteur de la ligne avec plus d'espace
+                const rowHeight = Math.max(eqY - rowStartY + 4, 10);
+
+                // Dessiner le cadre de la ligne
+                pdf.rect(startX, rowStartY - 6, pageWidth - 2 * margin, rowHeight);
+
+                yPosition = rowStartY + rowHeight;
             });
 
             // Total général
+            if (yPosition > pageHeight - 20) {
+                // Numéroter la page avant d'en ajouter une nouvelle
+                const currentPage = pdf.internal.pages.length - 1;
+                pdf.setFontSize(9);
+                pdf.setTextColor(120, 120, 120);
+                pdf.text(`Page ${currentPage}`, pageWidth - margin - 15, pageHeight - 10);
+
+                pdf.addPage();
+                yPosition = margin;
+            }
             yPosition += 2;
+            pdf.setDrawColor(0, 0, 0);
             pdf.setLineWidth(0.8);
             pdf.line(margin, yPosition, pageWidth - margin, yPosition);
             yPosition += 6;
-            pdf.setFontSize(11);
-            pdf.text('TOTAL GÉNÉRAL:', margin + 2, yPosition);
-            pdf.text(grandTotal.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);            // Télécharger
+            pdf.setFontSize(14);
+            pdf.setTextColor(0, 0, 0);
+            pdf.setFont('helvetica', 'bold');
+            pdf.text(`TOTAL GÉNÉRAL: ${grandTotal} équipements`, margin, yPosition);
+            pdf.setFont('helvetica', 'normal');
+
+            // Numéroter la dernière page
+            const lastPage = pdf.internal.pages.length - 1;
+            pdf.setFontSize(9);
+            pdf.setTextColor(120, 120, 120);
+            pdf.text(`Page ${lastPage}`, pageWidth - margin - 15, pageHeight - 10);
+
+            // Télécharger
             const fileName = selectedPois.length === 1
                 ? `carte_${selectedPois[0].name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
                 : `carte_${selectedPois.length}_points_${new Date().toISOString().split('T')[0]}.pdf`;
@@ -342,6 +404,36 @@ export function ExportPDFEquipmentButton() {
                             >
                                 ×
                             </button>
+                        </div>
+
+                        <div style={{ marginBottom: "20px" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", color: "#2E2E2E" }}>
+                                Événement:
+                            </label>
+                            <select
+                                value={selectedEvent}
+                                onChange={(e) => setSelectedEvent(e.target.value)}
+                                style={{
+                                    width: "100%",
+                                    padding: "10px 12px",
+                                    border: "2px solid #C997EA",
+                                    borderRadius: "8px",
+                                    fontSize: "14px",
+                                    backgroundColor: "white",
+                                    cursor: "pointer",
+                                    appearance: "none",
+                                    backgroundImage: "url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23C997EA%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')",
+                                    backgroundRepeat: "no-repeat",
+                                    backgroundPosition: "right 10px center",
+                                    backgroundSize: "20px",
+                                    paddingRight: "40px",
+                                    color: selectedEvent ? "#2E2E2E" : "#999",
+                                    fontWeight: selectedEvent ? "500" : "normal"
+                                }}
+                            >
+                                <option value="">Sélectionner l'événement</option>
+                                <option value="courses-strasbourg">Courses de Strasbourg - Du 15 au 17 mai 2026</option>
+                            </select>
                         </div>
 
                         <div style={{ marginBottom: "20px" }}>

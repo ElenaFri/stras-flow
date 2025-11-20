@@ -18,8 +18,9 @@ _test du push --force_
 ![Client lourd - Écran principal](visuals/screenshots/web_main.png)
 
 <p>
-  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="50%" />
-  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="40%" />
+  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="30%" />
+  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="30%" />
+  <img src="visuals/screenshots/web_select_to_print.png" alt="Client lourd - Sélection des points à imprimer" width="30%" />  
 </p>
 
 ## Règles de collaboration Git
