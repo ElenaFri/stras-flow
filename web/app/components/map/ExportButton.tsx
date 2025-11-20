@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "./constants";
+import * as XLSX from 'xlsx';
 
 interface ExportButtonProps {
     className?: string;
@@ -12,22 +13,29 @@ export function ExportButton({ className }: ExportButtonProps) {
 
             const pois = await response.json();
 
-            const headers = ['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Quantité'];
-            const rows: string[][] = [];
+            // Préparer les données pour Excel
+            const data: any[][] = [];
 
+            // En-têtes
+            data.push(['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Quantité']);
+
+            // Données
             pois.forEach((poi: any) => {
                 if (poi.equipments && poi.equipments.length > 0) {
                     poi.equipments.forEach((eq: any) => {
-                        rows.push([
+                        const typeName = eq.type?.name || 'N/A';
+                        const quantity = eq.quantity || 0;
+
+                        data.push([
                             poi.name || 'N/A',
                             poi.address || 'N/A',
                             poi.comment || '',
-                            eq.type?.name || 'N/A',
-                            eq.quantity?.toString() || '0'
+                            typeName,
+                            quantity
                         ]);
                     });
                 } else {
-                    rows.push([
+                    data.push([
                         poi.name || 'N/A',
                         poi.address || 'N/A',
                         poi.comment || '',
@@ -37,19 +45,41 @@ export function ExportButton({ className }: ExportButtonProps) {
                 }
             });
 
-            const csvContent = [
-                headers.join(';'),
-                ...rows.map((row: string[]) => row.join(';'))
-            ].join('\n');
+            const dataRowCount = data.length;
 
-            const BOM = '\uFEFF';
-            const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = `points_interet_${new Date().toISOString().split('T')[0]}.csv`;
-            link.click();
-            URL.revokeObjectURL(url);
+            // Ajouter une ligne de total avec formule SOUS.TOTAL
+            data.push(['', '', '', 'TOTAL', { f: `SUBTOTAL(9,E2:E${dataRowCount})` }]);
+
+            // Créer un workbook et une feuille
+            const ws = XLSX.utils.aoa_to_sheet(data);
+
+            // Définir les largeurs de colonnes
+            ws['!cols'] = [
+                { wch: 30 }, // Point d'intérêt
+                { wch: 40 }, // Adresse
+                { wch: 30 }, // Commentaire
+                { wch: 25 }, // Type d'équipement
+                { wch: 10 }  // Quantité
+            ];
+
+            // Convertir en tableau Excel avec filtre automatique
+            ws['!autofilter'] = { ref: `A1:E${dataRowCount}` };
+
+            // Formater la ligne de total en gras
+            const totalRowIndex = dataRowCount + 1;
+            const totalCell = `E${totalRowIndex}`;
+            if (!ws[totalCell]) ws[totalCell] = {};
+            ws[totalCell].s = {
+                font: { bold: true },
+                fill: { fgColor: { rgb: "FFFF00" } }
+            };
+            ws[`D${totalRowIndex}`] = { v: 'TOTAL', t: 's', s: { font: { bold: true } } };
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Points d\'intérêt');
+
+            // Télécharger le fichier
+            XLSX.writeFile(wb, `points_interet_${new Date().toISOString().split('T')[0]}.xlsx`);
         } catch (error) {
             console.error('Erreur lors de l\'export:', error);
             alert('Erreur lors de l\'export des données');

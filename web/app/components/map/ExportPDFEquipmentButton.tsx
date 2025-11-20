@@ -228,9 +228,9 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
             yPosition += 8;
 
             let grandTotal = 0;
-            selectedPois.forEach((poi, index) => {
+            pois.forEach((poi, index) => {
                 // Vérifier si on a assez d'espace
-                const estimatedHeight = Math.max(15, poi.equipments.length * 6 + 12);
+                const estimatedHeight = Math.max(15, (poi.equipments?.length || 0) * 6 + 12);
                 if (yPosition + estimatedHeight > pageHeight - 20) {
                     // Ajouter numéro de page avant de changer
                     const currentPage = pdf.internal.pages.length - 1;

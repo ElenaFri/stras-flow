@@ -19,7 +19,8 @@
     "osmtogeojson": "^2.2.12",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "react-router": "^7.9.2"
+    "react-router": "^7.9.2",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@react-router/dev": "^7.9.2",
