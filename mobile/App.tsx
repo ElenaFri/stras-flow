@@ -1,132 +1,54 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, Alert, Button, Image, TouchableOpacity, Modal, TextInput, Text } from "react-native";
-import MapView, { Marker, Region } from "react-native-maps";
+import MapView, { MapPressEvent, Marker, Region } from "react-native-maps";
 import * as Location from "expo-location";
 import Entypo from '@expo/vector-icons/Entypo';
 import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import Toast from 'react-native-toast-message';
-
-
+import PlusButton from './src/components/PlusButton'
+import Map from './src/components/Map'
+ 
 export default function App() {
-  const mapRef = useRef<MapView>(null);
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [text, setText] = useState("");
-  const [markers, setMarkers] = useState([]);
+  const [location, setLocation] = useState<{ latitude: number; longitude: number }>(null);
+  const [modalBarVisible, setModalBarVisible] = useState(false);
+  const [addPoint, setAddPoint] = useState(false);
 
-  const showToast = () => {
-    Toast.show({
+  const showToast = () => 
+  {
+    setAddPoint(!addPoint)
+    Toast.show(
+    {
       text1: 'Cliquer sur la map pour ajouter un point d`intérêt',
     });
   }
 
-  useEffect(() => {
-    (async () => {
+  useEffect(() => 
+  {
+    async function loadLocation()
+    {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
+      if (status !== "granted") 
+      {
         Alert.alert("Permission refusée", "Impossible d'accéder à la localisation");
         return;
       }
-
-      Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.Highest, distanceInterval: 5 },
-        (loc) => {
-          if (!loc?.coords) return;
-          const { latitude, longitude } = loc.coords;
-          setLocation({ latitude, longitude });
-        }
-      );
-    })();
+      let position = await Location.getCurrentPositionAsync({accuracy: Location.Accuracy.Highest });
+      setLocation(position.coords);
+    }
+    loadLocation();
   }, []);
-
-  const recenter = () => {
-    if (!location || !mapRef.current) return;
-    mapRef.current.animateToRegion(
-      {
-        latitude: location.latitude,
-        longitude: location.longitude,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      },
-      500
-    );
-  };
-
-  const handlePlusPress = () => {
-    setModalVisible(true);
-  };
-
-  const handleValidate = () => {
-    if (!location) return;
-
-    const newMarker = {
-      coordinate: location,
-      title: text,
-      id: Date.now(),
-    };
-
-    setMarkers([...markers, newMarker]);
-    setText("");
-    setModalVisible(false);
-  };
-
-
 
   if (!location) return <View style={styles.center} />;
 
   return (
     <View style={{ flex: 1 }}>
-      <TouchableOpacity style={styles.mapBarPoint}>
+      <TouchableOpacity style={styles.mapBarPoint} onPress={()=>setModalBarVisible(!modalBarVisible)}>
         <FontAwesome6 style={{left: 8}} name="bars" size={35} color="#D9D9D9" />
       </TouchableOpacity>
-      <MapView
-        ref={mapRef}
-        style={styles.mapView}
-        initialRegion={{
-          latitude: location.latitude,
-          longitude: location.longitude,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        }}
-        showsUserLocation={false}
-        onPress={e => {
-          const newCoordinate = { 
-            latitude: e.nativeEvent.coordinate.latitude, 
-            longitude: e.nativeEvent.coordinate.longitude 
-          };
-          setMarkers([...markers, newCoordinate]);
-        }}
-      >
-        
-        <Marker coordinate={location}>
-          <View style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
-            backgroundColor: "blue",
-            borderWidth: 2,
-            borderColor: "white"
-          }} />
-        </Marker>
 
-        {markers.map((coordinate,i)=> <Marker key={i} draggable onDragEnd={e => {coordinate ={ 
-            latitude: e.nativeEvent.coordinate.latitude, 
-            longitude: e.nativeEvent.coordinate.longitude 
-          };}} coordinate={coordinate} >
-            <Image style={styles.markerImage}source={require("./assets/carte.png")}/>
-          </Marker>)}
-
-      </MapView>
-
-      <View style={styles.recenterButton}>
-        <Button title="Recentrer" onPress={recenter} />
-      </View>
-      <TouchableOpacity style={styles.plusButton} onPress={showToast}>
-        <Entypo name="circle-with-plus" size={24} color="blue" />
-      </TouchableOpacity>
-
+      <Map location={location} addPoint={addPoint} setAddPoint={setAddPoint} />
+      <PlusButton onPress={showToast}/>
       <Toast position="bottom"/>
-
     </View>
   );
 }
