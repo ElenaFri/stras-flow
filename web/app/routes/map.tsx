@@ -653,79 +653,51 @@ function MapClientSide() {
                     shadowSize: [50, 50]
                 });
 
-                // Fonction pour créer une popup avec informations complètes
-                const formatAddress = (foundPlace: any) => {
-                    const name = foundPlace.name || 'Lieu inconnu';
-                    let popupContent = `<strong>${name}</strong>`;
-
-                    // Nom original s'il diffère du nom affiché
-                    if (foundPlace.originalName && foundPlace.originalName !== foundPlace.name && foundPlace.originalName.trim()) {
-                        popupContent += `<br><small>Nom original: ${foundPlace.originalName}</small>`;
-                    }
-
-                    // Adresse complète
-                    const addressParts = [];
-
-                    // Numéro + rue
-                    if (foundPlace.houseNumber && foundPlace.houseNumber.trim()) {
-                        if (foundPlace.address && foundPlace.address.trim()) {
-                            addressParts.push(`${foundPlace.houseNumber} ${foundPlace.address}`);
-                        } else {
-                            addressParts.push(`N° ${foundPlace.houseNumber}`);
-                        }
-                    } else if (foundPlace.address && foundPlace.address.trim()) {
-                        addressParts.push(foundPlace.address);
-                    }
-
-                    // Code postal + ville
-                    if (foundPlace.postcode && foundPlace.city) {
-                        addressParts.push(`${foundPlace.postcode} ${foundPlace.city}`);
-                    } else if (foundPlace.city) {
-                        addressParts.push(foundPlace.city);
-                    } else if (foundPlace.postcode) {
-                        addressParts.push(`CP: ${foundPlace.postcode}`);
-                    }
-
-                    // Afficher l'adresse
-                    if (addressParts.length > 0) {
-                        addressParts.forEach(part => {
-                            popupContent += `<br>${part}`;
-                        });
-                    }
-
-                    // Coordonnées GPS
-                    const lat = foundPlace.lat ? foundPlace.lat.toFixed(6) : 'N/A';
-                    const lon = foundPlace.lon ? foundPlace.lon.toFixed(6) : 'N/A';
-                    popupContent += `<br>🌐 <strong>${lat}, ${lon}</strong>`;
-
-                    // Informations techniques supplémentaires
-                    if (foundPlace.rawTags) {
-                        const interestingTags = [];
-
-                        // Garder seulement le téléphone
-                        if (foundPlace.rawTags.phone) interestingTags.push(`Tél: ${foundPlace.rawTags.phone}`);
-
-                        if (interestingTags.length > 0) {
-                            popupContent += `<br><hr style="margin:5px 0;"><small>`;
-                            interestingTags.forEach((tag: string) => {
-                                popupContent += `<br>• ${tag}`;
-                            });
-                            popupContent += `</small>`;
-                        }
-                    }
-
-                    return popupContent;
-                };
-
                 // Créer des marqueurs pour les 10 premiers résultats
                 candidates.slice(0, 10).forEach((candidate) => {
                     const foundPlace = candidate.place;
                     const lat = foundPlace.lat;
                     const lon = foundPlace.lon;
 
+                    // Créer le contenu de la popup
+                    let popupContent = `<strong>${foundPlace.name || 'Lieu inconnu'}</strong>`;
+                    
+                    if (foundPlace.address) {
+                        popupContent += `<br>${foundPlace.address}`;
+                    }
+                    if (foundPlace.postcode || foundPlace.city) {
+                        const location = [foundPlace.postcode, foundPlace.city].filter(Boolean).join(' ');
+                        popupContent += `<br>${location}`;
+                    }
+                    
+                    popupContent += `<br><div style="text-align: center; font-size: 24px; cursor: pointer; margin-top: 8px;" title="Ajouter comme point d'intérêt">➕</div>`;
+
                     const marker = L.marker([lat, lon], { icon: purpleIcon })
                         .addTo(mapInstance)
-                        .bindPopup(formatAddress(foundPlace));
+                        .bindPopup(popupContent);
+
+                    // Ajouter un événement au clic sur le bouton +
+                    marker.on('popupopen', () => {
+                        const popupElement = marker.getPopup()?.getElement();
+                        if (popupElement) {
+                            const button = popupElement.querySelector('div[title="Ajouter comme point d\'intérêt"]');
+                            if (button) {
+                                button.onclick = () => {
+                                    const nearestAddress = findNearestAddress(lat, lon, osmFeaturesRef.current);
+                                    setPOIModal({
+                                        isOpen: true,
+                                        coordinates: [lon, lat],
+                                        name: foundPlace.name || "",
+                                        address: nearestAddress || foundPlace.address || "",
+                                        zipCode: foundPlace.postcode || "",
+                                        city: foundPlace.city || "",
+                                        comment: ""
+                                    });
+                                    marker.closePopup();
+                                };
+                            }
+                        }
+                    });
 
                     searchMarkersRef.current.push(marker);
                 });
