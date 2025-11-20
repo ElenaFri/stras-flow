@@ -4,33 +4,42 @@ import MapView, { Marker, Region, Callout } from "react-native-maps";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import Toast from "react-native-toast-message";
 
 export default function App() {
   const mapRef = useRef<MapView>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [textTitre, setTextTitre] = useState("");
   const [textDescription, setTextDescription] = useState("");
   const [markers, setMarkers] = useState<{ coordinate: { latitude: number; longitude: number }; title: string; description: string; id: number; imageUri: string }[]>([]);
+  const [location, setLocation] = useState<{ latitude: number; longitude: number }>(null);
+  const [modalBarVisible, setModalBarVisible] = useState(false);
+  const [addPoint, setAddPoint] = useState(false);
 
-  useEffect(() => {
-    (async () => {
+  const showToast = () => 
+  {
+    setAddPoint(!addPoint)
+    Toast.show(
+    {
+      text1: 'Cliquer sur la map pour ajouter un point d`intérêt',
+    });
+  }
+
+  useEffect(() => 
+  {
+    async function loadLocation()
+    {
       const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") {
+      if (status !== "granted") 
+      {
         Alert.alert("Permission refusée", "Impossible d'accéder à la localisation");
         return;
       }
-
-      Location.watchPositionAsync(
-        { accuracy: Location.Accuracy.Highest, distanceInterval: 5 },
-        (loc) => {
-          if (!loc?.coords) return;
-          const { latitude, longitude } = loc.coords;
-          setLocation({ latitude, longitude });
-        }
-      );
-    })();
+      let position = await Location.getCurrentPositionAsync({accuracy: Location.Accuracy.Highest });
+      setLocation(position.coords);
+    }
+    loadLocation();
   }, []);
 
   const recenter = () => {
@@ -105,7 +114,7 @@ export default function App() {
     <View style={{ flex: 1 }}>
       <MapView
         ref={mapRef}
-        style={styles.map}
+        style={styles.mapView}
         initialRegion={{
           latitude: location.latitude,
           longitude: location.longitude,
@@ -212,10 +221,31 @@ export default function App() {
   );
 }
 
-
 const styles = StyleSheet.create({
-  map: { flex: 1 },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  container: {
+    flex: 1,
+
+  },
+  mapView: {
+    flex: 1,
+    marginTop: 31,
+    width: "100%"
+  },
+  markerImage: {
+    width: 35,
+    height: 35
+  },
+  mapButton: {
+    position: "absolute",
+    bottom: 30,      // où tu veux
+    right: 20,       // où tu veux
+    padding: 12,
+  },
+  mapBarPoint: {
+    top: 30,
+    backgroundColor: "#847F7F"
+  },
+    center: { flex: 1, justifyContent: "center", alignItems: "center" },
   plusButton: {
     position: "absolute",
     bottom: 40,
