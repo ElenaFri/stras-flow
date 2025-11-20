@@ -91,8 +91,8 @@ function MapClientSide() {
                 }
                 const L = leafletRef.current;
 
-                // Créer la carte
-                const map = L.map(mapRef.current!).setView([48.6120, 7.7885], 15);
+                // Créer la carte sans les contrôles de zoom
+                const map = L.map(mapRef.current!, { zoomControl: false }).setView([48.6120, 7.7885], 15);
 
                 // Créer un fond vert simple
                 const canvas = document.createElement('canvas');
@@ -160,6 +160,9 @@ function MapClientSide() {
 
                 setMapInstance(map);
                 setLoading(false);
+
+                // Ajouter les contrôles de zoom après le chargement
+                L.control.zoom({ position: 'topleft' }).addTo(map);
 
                 // Charger tous les POIs existants
                 loadAllPOIs(map);
@@ -1286,22 +1289,25 @@ function MapClientSide() {
 
     return (
         <div style={{ height: "100vh", width: "100%", position: "relative" }}>
-            <SearchBar
-                searchTerm={searchTerm}
-                onSearchChange={setSearchTerm}
-                onSubmit={handleSearch}
-            />
+            {!loading && (
+                <SearchBar
+                    searchTerm={searchTerm}
+                    onSearchChange={setSearchTerm}
+                    onSubmit={handleSearch}
+                />
+            )}
 
             {/* Bouton de basculement mode placement */}
-            <div
-                style={{
-                    position: "absolute",
-                    top: "10px",
-                    right: "10px",
-                    zIndex: 2000,
-                    pointerEvents: "auto"
-                }}
-            >
+            {!loading && (
+                <div
+                    style={{
+                        position: "absolute",
+                        top: "10px",
+                        right: "10px",
+                        zIndex: 2000,
+                        pointerEvents: "auto"
+                    }}
+                >
                 <button
                     onClick={togglePlacementMode}
                     style={{
@@ -1327,6 +1333,7 @@ function MapClientSide() {
                     ➕
                 </button>
             </div>
+            )}
 
             {/* Indicateur de chargement avec progression */}
             {loading && (
@@ -1415,8 +1422,12 @@ function MapClientSide() {
                 onFinish={handleConfirmFinish}
             />
 
-            <ExportPDFEquipmentButton mapInstance={mapInstance} />
-            <ExportButton />
+            {!loading && (
+                <>
+                    <ExportPDFEquipmentButton mapInstance={mapInstance} />
+                    <ExportButton />
+                </>
+            )}
 
             {/* Styles pour les noms de rues le long des chemins */}
             <style>{`
