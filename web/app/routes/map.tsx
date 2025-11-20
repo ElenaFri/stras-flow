@@ -1409,7 +1409,7 @@ function MapClientSide() {
                 onFinish={handleConfirmFinish}
             />
 
-            <ExportPDFEquipmentButton />
+            <ExportPDFEquipmentButton mapInstance={mapInstance} />
             <ExportButton />
 
             {/* Styles pour les noms de rues le long des chemins */}

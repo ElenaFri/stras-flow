@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { domToPng } from 'modern-screenshot';
 import { API_BASE_URL } from "./constants";
 
 interface EquipmentType {
@@ -22,9 +23,15 @@ interface POI {
     comment?: string;
     photos?: string[];
     equipments: Equipment[];
+    lat?: number;
+    lon?: number;
 }
 
-export function ExportPDFEquipmentButton() {
+interface Props {
+    mapInstance?: any;
+}
+
+export function ExportPDFEquipmentButton({ mapInstance }: Props) {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [pois, setPois] = useState<POI[]>([]);
     const [selectedPoiIds, setSelectedPoiIds] = useState<number[]>([]);
@@ -68,7 +75,7 @@ export function ExportPDFEquipmentButton() {
 
     const generatePDF = async () => {
         if (selectedPoiIds.length === 0) {
-            alert('Veuillez sélectionner au moins un point d\'intérêt');
+            alert('Veuillez sélectionner un point d\'intérêt');
             return;
         }
 
@@ -126,35 +133,75 @@ export function ExportPDFEquipmentButton() {
             pdf.text(`Document généré le ${date}`, margin, yPosition);
             yPosition += 10;
 
-            // Zone de carte agrandie
-            const mapHeight = 130;
-            pdf.setDrawColor(0, 0, 0);
-            pdf.setLineWidth(0.3);
-            pdf.rect(margin, yPosition, pageWidth - 2 * margin, mapHeight);
+            // Fermer le modal avant la capture
+            setIsModalOpen(false);
 
-            // Dessiner les POIs sur le plan
-            const mapWidth = pageWidth - 2 * margin;
-            const centerX = margin + mapWidth / 2;
-            const centerY = yPosition + mapHeight / 2;
+            // Attendre que le modal se ferme
+            await new Promise(resolve => setTimeout(resolve, 100));
 
-            selectedPois.forEach((poi, index) => {
-                // Disposer les POIs en cercle
-                const angle = (index / selectedPois.length) * 2 * Math.PI;
-                const radius = Math.min(mapWidth, mapHeight) * 0.35;
-                const x = centerX + radius * Math.cos(angle);
-                const y = centerY + radius * Math.sin(angle);
+            // Recentrer et zoomer sur le premier POI sélectionné
+            if (mapInstance && selectedPois.length > 0) {
+                const firstPoi = selectedPois[0];
+                if (firstPoi.lat && firstPoi.lon) {
+                    // Recentrer la carte sur le POI avec un zoom approprié
+                    mapInstance.setView([firstPoi.lat, firstPoi.lon], 17, {
+                        animate: false
+                    });
+                    // Attendre que le rendu soit terminé
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                }
+            }
 
-                // Dessiner le marqueur (cercle)
-                pdf.setFillColor(255, 255, 255);
-                pdf.setDrawColor(0, 0, 0);
-                pdf.setLineWidth(0.5);
-                pdf.circle(x, y, 3, 'FD');
+            // Capture d'écran de la carte avec modern-screenshot (supporte oklch)
+            const mapContainer = document.querySelector('.leaflet-container') as HTMLElement;
+            if (!mapContainer) {
+                alert('Carte non trouvée');
+                setIsLoading(false);
+                return;
+            }
 
-                // Numéro du POI
-                pdf.setFontSize(8);
-                pdf.setTextColor(0, 0, 0);
-                pdf.text((index + 1).toString(), x - 1, y + 1);
+            let dataUrl;
+            try {
+                dataUrl = await domToPng(mapContainer, {
+                    backgroundColor: '#ffffff',
+                    scale: 2,
+                    quality: 1
+                });
+            } catch (error) {
+                console.error('Erreur modern-screenshot:', error);
+                throw error;
+            }
+
+            // Convertir dataUrl en canvas pour jsPDF
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            const img = new Image();
+
+            await new Promise<void>((resolve, reject) => {
+                img.onload = () => {
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    ctx?.drawImage(img, 0, 0);
+                    resolve();
+                };
+                img.onerror = reject;
+                img.src = dataUrl;
             });
+
+            // Dimensions de la zone carte dans le PDF
+            const mapHeight = 130;
+            const mapWidth = pageWidth - 2 * margin;
+
+            // Ajouter l'image de la carte capturée
+            let imgData;
+            try {
+                imgData = canvas.toDataURL('image/png');
+            } catch (error) {
+                console.error('Erreur toDataURL:', error);
+                throw new Error('Impossible de convertir la carte en image');
+            }
+            pdf.addImage(imgData, 'PNG', margin, yPosition, mapWidth, mapHeight);
+            yPosition += mapHeight + 5;
 
             // Ajouter numéro de page sur la première page
             pdf.setFontSize(9);
@@ -288,18 +335,19 @@ export function ExportPDFEquipmentButton() {
             pdf.setTextColor(120, 120, 120);
             pdf.text(`Page ${lastPage}`, pageWidth - margin - 15, pageHeight - 10);
 
-            // Télécharger
+            // Charger
             const fileName = selectedPois.length === 1
                 ? `carte_${selectedPois[0].name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
                 : `carte_${selectedPois.length}_points_${new Date().toISOString().split('T')[0]}.pdf`;
             pdf.save(fileName);
 
-            // Fermer le modal
-            setIsModalOpen(false);
+            // Réinitialiser la sélection
             setSelectedPoiIds([]);
         } catch (error) {
             console.error('Erreur lors de la génération du PDF:', error);
-            alert(`Erreur lors de la génération du PDF: ${error instanceof Error ? error.message : 'Erreur inconnue'}`);
+            console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
+            const errorMessage = error instanceof Error ? error.message : JSON.stringify(error);
+            alert(`Erreur lors de la génération du PDF: ${errorMessage}`);
         } finally {
             setIsLoading(false);
         }
@@ -457,15 +505,12 @@ export function ExportPDFEquipmentButton() {
                                             }}
                                         >
                                             <input
-                                                type="checkbox"
+                                                type="radio"
+                                                name="selectedPoi"
                                                 value={poi.id}
                                                 checked={selectedPoiIds.includes(poi.id)}
-                                                onChange={(e) => {
-                                                    if (e.target.checked) {
-                                                        setSelectedPoiIds([...selectedPoiIds, poi.id]);
-                                                    } else {
-                                                        setSelectedPoiIds(selectedPoiIds.filter(id => id !== poi.id));
-                                                    }
+                                                onChange={() => {
+                                                    setSelectedPoiIds([poi.id]);
                                                 }}
                                                 style={{ marginRight: "12px", cursor: "pointer" }}
                                             />
