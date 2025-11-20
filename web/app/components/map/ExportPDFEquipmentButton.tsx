@@ -208,8 +208,8 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
             pdf.text('Points d\'intérêt', margin, yPosition);
             yPosition += 15;
 
-            // Colonnes du tableau: N° | Nom | Adresse | Équipements | Quantités
-            const colWidths = [15, 55, 60, 80, 30];
+            // Colonnes du tableau: N° | Nom | Adresse | Commentaire | Nb Photos | Équipements | Quantités
+            const colWidths = [10, 30, 40, 70, 12, 50, 13];
             const startX = margin;
 
             // En-tête du tableau
@@ -217,13 +217,15 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
             pdf.setLineWidth(0.3);
             pdf.setFillColor(240, 240, 240);
             pdf.rect(startX, yPosition - 6, pageWidth - 2 * margin, 8, 'FD');
-            pdf.setFontSize(10);
+            pdf.setFontSize(9);
             pdf.setFont('helvetica', 'bold');
             pdf.text('N°', startX + 2, yPosition);
-            pdf.text('Nom du point d\'intérêt', startX + colWidths[0] + 2, yPosition);
+            pdf.text('Nom POI', startX + colWidths[0] + 2, yPosition);
             pdf.text('Adresse', startX + colWidths[0] + colWidths[1] + 2, yPosition);
-            pdf.text('Équipements', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
-            pdf.text('Quantités', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+            pdf.text('Commentaire', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
+            pdf.text('Photos', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+            pdf.text('Équipements', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + 2, yPosition);
+            pdf.text('Qté', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + colWidths[5] + 2, yPosition);
             pdf.setFont('helvetica', 'normal');
             yPosition += 8;
 
@@ -262,6 +264,15 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                 const addressLines = pdf.splitTextToSize(fullAddress, colWidths[2] - 4);
                 pdf.text(addressLines, startX + colWidths[0] + colWidths[1] + 2, yPosition);
 
+                // Commentaire
+                const comment = poi.comment || '-';
+                const commentLines = pdf.splitTextToSize(comment, colWidths[3] - 4);
+                pdf.text(commentLines, startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
+
+                // Nombre de photos
+                const photoCount = (poi.photos && poi.photos.length) || 0;
+                pdf.text(photoCount.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+
                 // Équipements et Quantités
                 let eqY = yPosition;
                 let poiTotal = 0;
@@ -271,19 +282,19 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                         pdf.setFontSize(8);
 
                         // Équipement
-                        const eqLines = pdf.splitTextToSize(typeName, colWidths[3] - 4);
-                        pdf.text(eqLines, startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, eqY);
+                        const eqLines = pdf.splitTextToSize(typeName, colWidths[5] - 4);
+                        pdf.text(eqLines, startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + 2, eqY);
 
                         // Quantité
-                        pdf.text(eq.quantity.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, eqY);
+                        pdf.text(eq.quantity.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + colWidths[5] + 2, eqY);
 
                         eqY += Math.max(5, eqLines.length * 4.5);
                         poiTotal += eq.quantity;
                     });
                 } else {
                     pdf.setFontSize(8);
-                    pdf.text('-', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
-                    pdf.text('-', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+                    pdf.text('-', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + 2, yPosition);
+                    pdf.text('-', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + colWidths[5] + 2, yPosition);
                 }
 
                 grandTotal += poiTotal;

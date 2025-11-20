@@ -186,13 +186,22 @@ Description de l'image Docker obtenue :
 
 #### Export Excel
 
-Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équipements au format CSV compatible Excel avec BOM UTF-8.
+Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équipements au format `.xlsx` avec :
+
+- Tableau formaté avec filtres automatiques
+- En-tête aux couleurs de la charte graphique
+- Ligne de total avec formule `SUBTOTAL()` dynamique
+- Bordures et mise en page professionnelle
+- **Bibliothèque utilisée :** `xlsx-js-style` (support complet des styles Excel)
 
 #### Export PDF
 
-Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage de la vue actuelle de la carte avec :
+Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
 
-- Visualisation des points d'intérêt sélectionnés et des équipements qui y sont associés
-- Titre et date
-- Téléchargement avec boîte de dialogue "Enregistrer sous"
-- Bibliothèque : `jsPDF`
+- Page 1 : Capture d'écran de la carte centrée sur le POI sélectionné
+- Page 2+ : Tableau de tous les points d'intérêt avec leurs équipements, commentaires et nombre de photos
+- En-tête avec titre, dates de l'événement et date de génération
+- Numérotation des pages et total général des équipements
+- Bibliothèques utilisées :
+  - `jspdf` : Génération du PDF
+  - `modern-screenshot` : Capture de la carte (support natif des couleurs `oklch()` de Tailwind CSS v4)
