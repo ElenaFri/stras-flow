@@ -1243,6 +1243,17 @@ function MapClientSide() {
         }
     };
 
+    const handleClearSearch = () => {
+        setSearchTerm("");
+        // Supprimer tous les marqueurs de recherche
+        searchMarkersRef.current.forEach((marker: any) => {
+            if (mapInstance) {
+                mapInstance.removeLayer(marker);
+            }
+        });
+        searchMarkersRef.current = [];
+    };
+
     return (
         <div style={{ height: "100vh", width: "100%", position: "relative" }}>
             {!loading && (
@@ -1250,6 +1261,7 @@ function MapClientSide() {
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     onSubmit={handleSearch}
+                    onClear={handleClearSearch}
                 />
             )}
 
