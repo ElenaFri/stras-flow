@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
-import MapView, { Marker, Region } from "react-native-maps";
-import { Picker } from "@react-native-picker/picker";
+import MapView, { Marker, Region, Callout } from "react-native-maps";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
@@ -11,10 +10,9 @@ export default function App() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
-  const [textAdresse, setTextAdresse] = useState("");
   const [textTitre, setTextTitre] = useState("");
   const [textDescription, setTextDescription] = useState("");
-  const [markers, setMarkers] = useState<{ coordinate: { latitude: number; longitude: number }; title: string; id: number }[]>([]);
+  const [markers, setMarkers] = useState<{ coordinate: { latitude: number; longitude: number }; title: string; description: string; id: number; imageUri: string }[]>([]);
 
   useEffect(() => {
     (async () => {
@@ -58,11 +56,12 @@ export default function App() {
     const newMarker = {
       coordinate: location,
       title: textTitre,
+      description : textDescription,
+      imageUri: selectedImage,
       id: Date.now(),
     };
 
     setMarkers([...markers, newMarker]);
-    setTextAdresse("");
     setTextTitre("");
     setTextDescription("");
     setSelectedImage(null);
@@ -94,6 +93,10 @@ export default function App() {
     if (!result.canceled) {
       setSelectedImage(result.assets[0].uri);
     }
+  }
+
+  const handleEditMarker = (id: number) => {
+    Alert.alert("Modifier le point", `Modifier le point avec l'ID : ${id}`);
   }
 
   if (!location) return <View style={styles.center} />;
@@ -129,7 +132,18 @@ export default function App() {
               coordinate={m.coordinate}
               title={m.title}
               pinColor="red"
-            />
+            >
+              <Callout>
+                <View style={{ width: 220, padding: 10 }}>
+                  <Text style={{ fontWeight: "bold", fontSize: 16, marginBottom: 10}}>{m.title}</Text>
+                  <Text style={{ marginLeft: 5, marginBottom: 10}}>{m.coordinate.latitude+", "+m.coordinate.longitude}</Text>
+                  <Text style={{ width: 200, marginLeft: 5, marginBottom: 10 }}>{m.description}</Text>
+                  {m.imageUri && (
+                    <Image source={{ uri: m.imageUri }} style={{ width: 180, height: 100, marginTop: 5, alignSelf:'center', borderRadius: 8 }} />
+                  )}
+                </View>
+              </Callout>
+            </Marker>
           );
         })}
 
@@ -151,13 +165,8 @@ export default function App() {
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
             <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 10 }}>Nouveau point</Text>
-            <Text style={styles.titleModal}>Adresse du point</Text>
-            <TextInput
-              placeholder="Adresse"
-              value={textAdresse}
-              onChangeText={setTextAdresse}
-              style={styles.input}
-            />
+            <Text style={styles.titleModal}>Coordonnées</Text>
+            {/* Afficher les coordonnées du point (où est le clique) */}
             <Text style={styles.titleModal}>Titre</Text>
             <TextInput
               placeholder="Titre"
@@ -179,7 +188,6 @@ export default function App() {
                 <Button title="Caméra" onPress={takePhoto} />
               </View>
 
-              {/* Aperçu de l’image choisie */}
               {selectedImage && (
                 <Image
                   source={{ uri: selectedImage }}
