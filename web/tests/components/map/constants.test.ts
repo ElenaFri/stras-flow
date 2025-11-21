@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { API_BASE_URL } from './constants';
+import { API_BASE_URL } from "../../../app/components/map/constants";
 
 describe('constants', () => {
   it('API_BASE_URL est défini', () => {

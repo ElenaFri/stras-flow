@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <script>
+
+   
+    const TOKEN = "52f1b764b17b814d28681a626c5bcf1b";
+
+    const socket = new WebSocket(`ws://169.254.6.210:8081?token=${TOKEN}`);
+
+    socket.onopen = () => {
+      console.log("Connecté au WebSocket");
+
+      const payload = {
+        operation: "create_poi",
+        poi: {
+          name: "testing with me ",
+          address: "quelque part",
+          lat: 48.55,
+          lon: 7.75,
+          comment: "test",
+          photos: [],
+          orderIndex: null
+        },
+        equipmentTypeId: 1
+      };
+
+      socket.send(JSON.stringify(payload));
+    };
+
+    socket.onmessage = (msg) => {
+      console.log("Réponse du serveur:", msg.data);
+    };
+
+  </script>
+</body>
+</html>

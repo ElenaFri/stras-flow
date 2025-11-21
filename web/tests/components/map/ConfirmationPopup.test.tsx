@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { ConfirmationPopup } from './ConfirmationPopup';
+import { ConfirmationPopup } from "../../../app/components/map/ConfirmationPopup";
 
 describe('ConfirmationPopup', () => {
   it('n\'affiche rien quand isOpen est false', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { SearchBar } from './SearchBar';
+import { SearchBar } from '../../../app/components/map/SearchBar';
 
 describe('SearchBar', () => {
   it('affiche le champ de recherche', () => {
