@@ -5,6 +5,7 @@ import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import Toast from "react-native-toast-message";
+import { connect } from "http2";
 
 export default function App() {
   const mapRef = useRef<MapView>(null);
@@ -19,7 +20,7 @@ export default function App() {
   const [modalBarVisible, setModalBarVisible] = useState(false);
   const [addPoint, setAddPoint] = useState(false);
 
-  const TOKEN = "c2302faf353e516b3e6541596d14747c";
+  const TOKEN = "91e69858b412528f2ab6c315c32b8d56";
 
 // --- Initialisation WebSocket ---
 useEffect(() => {
@@ -27,7 +28,7 @@ useEffect(() => {
 
   const connect = () => {
     // On passe le token dans l'URL comme dans ton HTML
-    ws = new WebSocket(`ws://172.20.10.3:8081?token=${TOKEN}`);
+    ws = new WebSocket(`ws://172.20.10.8:8081?token=${TOKEN}`);
 
     ws.onopen = () => {
       console.log("✅ Connecté au WebSocket !");
@@ -61,21 +62,38 @@ useEffect(() => {
     });
   }
 
-  useEffect(() => 
-  {
-    async function loadLocation()
-    {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== "granted") 
-      {
-        Alert.alert("Permission refusée", "Impossible d'accéder à la localisation");
-        return;
-      }
-      let position = await Location.getCurrentPositionAsync({accuracy: Location.Accuracy.Highest });
-      setLocation(position.coords);
+  useEffect(() => {
+  let subscription: any = null;
+
+  async function startTracking() {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission refusée", "Impossible d'accéder à la localisation");
+      return;
     }
-    loadLocation();
-  }, []);
+
+    subscription = await Location.watchPositionAsync(
+      {
+        accuracy: Location.Accuracy.High,
+        timeInterval: 1000,      // mise à jour toutes les 1s
+        distanceInterval: 1,     // ou tous les 1m de déplacement
+      },
+      (position) => {
+        setLocation({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+        });
+      }
+    );
+  }
+
+  startTracking();
+
+  return () => {
+    if (subscription) subscription.remove();
+  };
+}, []);
+
 
   const recenter = () => {
     if (!location || !mapRef.current) return;
@@ -110,28 +128,35 @@ useEffect(() => {
   setTextDescription("");
   setSelectedImage(null);
   setModalVisible(false);
-
-  const payload = {
-    operation: "create_poi",
-    poi: {
-      name: newMarker.title,
-      address: "",
-      lat: newMarker.coordinate.latitude,
-      lon: newMarker.coordinate.longitude,
-      comment: newMarker.description,
-      photos: newMarker.imageUri ? [newMarker.imageUri] : [],
-      orderIndex: null,
-    },
-    equipmentTypeId: 1,
-  };
-
-  if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-    wsRef.current.send(JSON.stringify(payload));
-    console.log("📤 Point envoyé :", payload);
-  } else {
-    console.log("⚠️ WebSocket non prêt !");
-  }
 };
+
+  const handleConnectionPress = () => {
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      console.log("⚠️ WebSocket non prêt !");
+      return;
+    }
+
+    console.log("📡 Envoi de tous les markers...");
+
+    markers.forEach((m) => {
+      const payload = {
+        operation: "create_poi",
+        poi: {
+          name: m.title,
+          address: "",
+          lat: m.coordinate.latitude,
+          lon: m.coordinate.longitude,
+          comment: m.description,
+          photos: m.imageUri ? [m.imageUri] : [],
+          orderIndex: null,
+        },
+        equipmentTypeId: 1,
+      };
+
+      wsRef.current.send(JSON.stringify(payload));
+      console.log("📤 Point envoyé :", payload);
+    });
+  };
 
   async function pickImage() {
     let result = await ImagePicker.launchImageLibraryAsync({
@@ -222,6 +247,10 @@ useEffect(() => {
 
       <TouchableOpacity style={styles.plusButton} onPress={handlePlusPress}>
         <Ionicons name="add-circle" size={60} color="#D8B51E" />
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.connectionButton} onPress={handleConnectionPress}>
+        <Ionicons name="wifi" size={60} color="#D8B51E" />
       </TouchableOpacity>
 
       <Modal
@@ -327,6 +356,11 @@ const styles = StyleSheet.create({
   plusButton: {
     position: "absolute",
     bottom: 40,
+    right: 30,
+  },
+  connectionButton: {
+    position: "absolute",
+    bottom: 120,
     right: 30,
   },
   recenterButton: {
