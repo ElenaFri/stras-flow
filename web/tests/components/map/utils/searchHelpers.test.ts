@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { simpleMultiWordMatch } from './searchHelpers';
+import { simpleMultiWordMatch } from "../../../../app/components/map/utils/searchHelpers";
 
 describe('searchHelpers', () => {
   describe('simpleMultiWordMatch', () => {

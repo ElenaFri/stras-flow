@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findNearestAddress } from './reverseGeocoding';
+import { findNearestAddress } from "../../../../app/components/map/utils/reverseGeocoding";
 
 describe('reverseGeocoding', () => {
   describe('findNearestAddress', () => {
