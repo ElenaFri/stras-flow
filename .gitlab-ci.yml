@@ -70,7 +70,7 @@ unit-tests:
     - cd web
     - npm ci --legacy-peer-deps
     - npm test -- --coverage
-  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)%/'
+  coverage: '/All files\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*([\d\.]+)/'
   cache:
     key: ${CI_COMMIT_REF_SLUG}-web-tests
     paths:
