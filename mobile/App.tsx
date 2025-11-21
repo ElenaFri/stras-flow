@@ -1,13 +1,14 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
-import MapView, { Marker, Region, Callout } from "react-native-maps";
 import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import Toast from "react-native-toast-message";
+import Map from "./src/components/Map";
+import {FontAwesome6} from "@expo/vector-icons"
+import Entypo from '@expo/vector-icons/Entypo';
 
 export default function App() {
-  const mapRef = useRef<MapView>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [textTitre, setTextTitre] = useState("");
@@ -16,6 +17,7 @@ export default function App() {
   const [location, setLocation] = useState<{ latitude: number; longitude: number }>(null);
   const [modalBarVisible, setModalBarVisible] = useState(false);
   const [addPoint, setAddPoint] = useState(false);
+  const [tempCoordinate, setTempCoordinate] = useState<{latitude: number, longitude: number} | null>(null);
 
   const showToast = () => 
   {
@@ -42,28 +44,15 @@ export default function App() {
     loadLocation();
   }, []);
 
-  const recenter = () => {
-    if (!location || !mapRef.current) return;
-    mapRef.current.animateToRegion(
-      {
-        latitude: location.latitude,
-        longitude: location.longitude,
-        latitudeDelta: 0.01,
-        longitudeDelta: 0.01,
-      },
-      500
-    );
-  };
 
-  const handlePlusPress = () => {
-    setModalVisible(true);
-  };
+
+
 
   const handleValidate = () => {
-    if (!location) return;
+    if (!tempCoordinate) return;
 
     const newMarker = {
-      coordinate: location,
+      coordinate: tempCoordinate,
       title: textTitre,
       description : textDescription,
       imageUri: selectedImage,
@@ -75,6 +64,7 @@ export default function App() {
     setTextDescription("");
     setSelectedImage(null);
     setModalVisible(false);
+    setTempCoordinate(null);
   };
 
   async function pickImage() {
@@ -112,58 +102,31 @@ export default function App() {
 
   return (
     <View style={{ flex: 1 }}>
-      <MapView
-        ref={mapRef}
-        style={styles.mapView}
-        initialRegion={{
-          latitude: location.latitude,
-          longitude: location.longitude,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        }}
-        showsUserLocation={false}
+
+      <Map setTempCoordinate={setTempCoordinate} markers={markers} setMarkers={setMarkers} setModalVisible={setModalVisible} location={location} addPoint={addPoint} setAddPoint={setAddPoint} />
+
+      { !modalBarVisible && 
+        <TouchableOpacity style={styles.mapBarPoint} onPress={()=>setModalBarVisible(true)}>
+          <FontAwesome6 style={{left: 8}} name="bars" size={35} color="#D9D9D9" />
+        </TouchableOpacity>
+      }
+      <Modal
+        visible={modalBarVisible}
+        animationType="slide"
+        transparent={true}
       >
-        <Marker coordinate={location}>
-          <View style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
-            backgroundColor: "blue",
-            borderWidth: 2,
-            borderColor: "white"
-          }} />
-        </Marker>
+        <View style={styles.modalBarContainer}>
+              <TouchableOpacity style={styles.mapBarPoint} onPress={() => setModalBarVisible(false)}>
+                <Entypo style={{ left: 8 }} name="cross" size={35} color="#D9D9D9" />
+              </TouchableOpacity>
+        </View>
+        
 
-       {markers.map((m) => {
-          return (
-            <Marker
-              key={m.id}
-              coordinate={m.coordinate}
-              title={m.title}
-              pinColor="red"
-            >
-              <Callout>
-                <View style={{ width: 220, padding: 10 }}>
-                  <Text style={{ fontWeight: "bold", fontSize: 16, marginBottom: 10}}>{m.title}</Text>
-                  <Text style={{ marginLeft: 5, marginBottom: 10}}>{m.coordinate.latitude+", "+m.coordinate.longitude}</Text>
-                  <Text style={{ width: 200, marginLeft: 5, marginBottom: 10 }}>{m.description}</Text>
-                  {m.imageUri && (
-                    <Image source={{ uri: m.imageUri }} style={{ width: 180, height: 100, marginTop: 5, alignSelf:'center', borderRadius: 8 }} />
-                  )}
-                </View>
-              </Callout>
-            </Marker>
-          );
-        })}
+      </Modal>
 
-      </MapView>
 
-      <View style={styles.recenterButton}>
-        <Button title="Recentrer" onPress={recenter} />
-      </View>
-
-      <TouchableOpacity style={styles.plusButton} onPress={handlePlusPress}>
-        <Ionicons name="add-circle" size={60} color="blue" />
+      <TouchableOpacity style={styles.plusButton} onPress={showToast}>
+        <Ionicons name="add-circle" size={35} color="blue" />
       </TouchableOpacity>
 
       <Modal
@@ -210,13 +173,14 @@ export default function App() {
                 />
               )}
             <View style={{ flexDirection: "row", marginTop: 20 }}>
-              <Button title="Annuler" onPress={() => setModalVisible(false)} />
+              <Button title="Annuler" onPress={() => {setModalVisible(false); setTempCoordinate(null)}} />
               <View style={{ width: 20 }} />
               <Button title="Valider" onPress={handleValidate} />
             </View>
           </View>
         </View>
       </Modal>
+      <Toast/>
     </View>
   );
 }
@@ -243,7 +207,9 @@ const styles = StyleSheet.create({
   },
   mapBarPoint: {
     top: 30,
-    backgroundColor: "#847F7F"
+    backgroundColor: "rgba(132, 127, 127, 1)",
+        position: "absolute",
+        width: "100%"
   },
     center: { flex: 1, justifyContent: "center", alignItems: "center" },
   plusButton: {
@@ -286,6 +252,16 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginLeft: 5,
     marginBottom: 5
+  },
+  modalBarContainer: {
+      top: 80,
+      flex: 1, 
+      justifyContent: "center", 
+      alignItems: "center", 
+      backgroundColor: "rgba(132, 127, 127, 0.5)" ,
+      width: 120, 
+      padding: 20, 
+      borderRadius: 10    
   }
 
 });

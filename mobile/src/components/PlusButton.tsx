@@ -1,4 +1,4 @@
-import { View, StyleSheet, Alert, Button, Image, TouchableOpacity, Modal, TextInput, Text } from "react-native";
+import { StyleSheet, TouchableOpacity } from "react-native";
 import Entypo from '@expo/vector-icons/Entypo';
 
 
