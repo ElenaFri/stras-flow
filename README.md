@@ -3,7 +3,7 @@
 _test du push --force_
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/develop/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/backend-api/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:24--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -103,10 +103,10 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 #### Fonctionnalités attendues (application mobile)
 
-- [ ] affichage de sa position actuelle
-- [ ] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
+- [x] affichage de sa position actuelle
+- [x] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
 - [ ] affichage et ordonnancement de la liste des points d'intérêt
-- [ ] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
+- [x] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
 
 #### Qualité de développement
 
