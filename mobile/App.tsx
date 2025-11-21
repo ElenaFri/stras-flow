@@ -19,7 +19,7 @@ export default function App() {
   const [modalBarVisible, setModalBarVisible] = useState(false);
   const [addPoint, setAddPoint] = useState(false);
 
-  const TOKEN = "cd207865a40129ff08b8af26c463b1ce";
+  const TOKEN = "c2302faf353e516b3e6541596d14747c";
 
 // --- Initialisation WebSocket ---
 useEffect(() => {
@@ -27,7 +27,7 @@ useEffect(() => {
 
   const connect = () => {
     // On passe le token dans l'URL comme dans ton HTML
-    ws = new WebSocket(`ws://192.168.1.87:8081?token=${TOKEN}`);
+    ws = new WebSocket(`ws://172.20.10.3:8081?token=${TOKEN}`);
 
     ws.onopen = () => {
       console.log("✅ Connecté au WebSocket !");
