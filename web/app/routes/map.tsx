@@ -1285,8 +1285,39 @@ function MapClientSide() {
                     zIndex: 1000,
                     fontSize: "18px",
                     fontWeight: "bold",
-                    textAlign: "center"
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "20px"
                 }}>
+                    {/* Logo et nom de l'application */}
+                    <div style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: "15px"
+                    }}>
+                        <img 
+                            src="/icon.png" 
+                            alt="Stras' Flow Logo" 
+                            style={{
+                                width: "100px",
+                                height: "100px",
+                                objectFit: "contain"
+                            }}
+                        />
+                        <h1 style={{
+                            margin: "0",
+                            fontSize: "32px",
+                            fontWeight: "bold",
+                            color: "#2E2E2E",
+                            letterSpacing: "1px"
+                        }}>
+                            Stras' Flow
+                        </h1>
+                    </div>
+                    
                     <div>Chargement de la carte...</div>
                     {loadingProgress > 0 && (
                         <div style={{ marginTop: "10px" }}>
@@ -1379,7 +1410,7 @@ function MapClientSide() {
                     letter-spacing: 0.3px;
                     pointer-events: none; 
                 }
-                    
+
                 
                 /* Masquer temporairement durant les animations de zoom */
                 .leaflet-zoom-anim .leaflet-overlay-pane svg text {
