@@ -1377,8 +1377,9 @@ function MapClientSide() {
                     font-weight: bold;
                     text-shadow: 1px 1px 1px rgba(255,255,255,0.8), -1px -1px 1px rgba(255,255,255,0.8);
                     letter-spacing: 0.3px;
-                    pointer-events: none;
+                    pointer-events: none; 
                 }
+                    
                 
                 /* Masquer temporairement durant les animations de zoom */
                 .leaflet-zoom-anim .leaflet-overlay-pane svg text {
