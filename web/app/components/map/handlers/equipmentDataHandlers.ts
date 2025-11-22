@@ -10,6 +10,7 @@ export interface EquipmentDataHandlersParams {
     equipmentMarkersRef: React.MutableRefObject<any[]>;
     leafletRef: React.MutableRefObject<any>;
     mapInstance: any;
+    currentPOIMarkerRef: React.MutableRefObject<any>;
 }
 
 export const createEquipmentDataHandlers = (params: EquipmentDataHandlersParams) => {
@@ -20,7 +21,8 @@ export const createEquipmentDataHandlers = (params: EquipmentDataHandlersParams)
         setEquipmentModal,
         equipmentMarkersRef,
         leafletRef,
-        mapInstance
+        mapInstance,
+        currentPOIMarkerRef
     } = params;
 
     const loadEquipmentTypes = async () => {
@@ -29,7 +31,7 @@ export const createEquipmentDataHandlers = (params: EquipmentDataHandlersParams)
             if (response.ok) {
                 const types: EquipmentType[] = await response.json();
                 const frontendTypes: FrontendEquipmentType[] = types.map(t => ({
-                    value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
+                    value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/[']/g, '').replace(/[éèê]/g, 'e'),
                     label: t.name,
                     backendId: t.id,
                     backendName: t.name
@@ -55,7 +57,8 @@ export const createEquipmentDataHandlers = (params: EquipmentDataHandlersParams)
             type: typeMapping?.value || (equipmentTypes[0]?.value || ""),
             quantity: be.quantity,
             coordinates: [be.lon, be.lat],
-            timestamp: be.createdAt
+            timestamp: be.createdAt,
+            poiId: be.poiId
         };
     };
 
@@ -241,7 +244,32 @@ export const createEquipmentDataHandlers = (params: EquipmentDataHandlersParams)
             if (response.ok) {
                 const result = await response.json();
                 const newEquipment = mapBackendToFrontend(result);
-                setEquipments(prev => [...prev, newEquipment]);
+                setEquipments(prev => {
+                    const updated = [...prev, newEquipment];
+                    
+                    // Mettre à jour le tooltip du POI avec le nouveau compte
+                    if (currentPOIMarkerRef?.current && currentPOI) {
+                        try {
+                            // Compter les équipements pour ce POI dans le state mis à jour
+                            const equipmentCount = updated.filter(eq => eq.poiId === currentPOI.id).length;
+                            const tooltipContent = `${currentPOI.name} (${equipmentCount} équip.)`;
+                            if (currentPOIMarkerRef.current.setTooltipContent) {
+                                currentPOIMarkerRef.current.setTooltipContent(tooltipContent);
+                            }
+                            // Mettre à jour aussi le popup si ouvert
+                            if (currentPOIMarkerRef.current.getPopup) {
+                                const popup = currentPOIMarkerRef.current.getPopup();
+                                if (popup) {
+                                    popup.setContent(tooltipContent);
+                                }
+                            }
+                        } catch (e) {
+                            // Ignorer les erreurs de mise à jour du tooltip
+                        }
+                    }
+                    
+                    return updated;
+                });
 
                 // Recharger les équipements pour mettre à jour l'affichage
                 await loadEquipments();

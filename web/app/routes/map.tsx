@@ -217,6 +217,7 @@ function MapClientSide() {
     const { loadAllPOIs } = createPOIHandlers({
         leafletRef,
         poiMarkersRef,
+        currentPOIMarkerRef,
         setCurrentPOI,
         setEquipmentModal
     });
@@ -249,14 +250,15 @@ function MapClientSide() {
     // Note: handleSearch et handleClearSearch sont définis via createSearchHandlers ci-dessus
 
     // Créer les handlers de données d'équipement
-    const { loadEquipmentTypes, loadEquipments, saveEquipment: saveEquipmentHandler } = createEquipmentDataHandlers({
+    const { loadEquipmentTypes, loadEquipments, saveEquipment } = createEquipmentDataHandlers({
         equipmentTypes,
         setEquipmentTypes,
         setEquipments,
         setEquipmentModal,
         equipmentMarkersRef,
         leafletRef,
-        mapInstance
+        mapInstance,
+        currentPOIMarkerRef
     });
 
     // Créer les handlers de modaux
@@ -282,37 +284,11 @@ function MapClientSide() {
         isPlacementModeRef,
         leafletRef,
         mapInstance,
-        saveEquipment: (eqModal: any, poi: any) => saveEquipmentHandler(eqModal, poi)
+        saveEquipment: (eqModal: any, poi: any) => saveEquipment(eqModal, poi)
     });
 
     // Wrapper pour handleEquipmentSubmit qui passe currentPOI
     const handleEquipmentSubmit = () => handleEquipmentSubmitBase(currentPOI);
-
-    /* ANCIENNE IMPLEMENTATION - Maintenant dans equipmentDataHandlers.ts et modalHandlers.ts
-    const loadEquipmentTypes = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/types`);
-            if (response.ok) {
-                const types: EquipmentType[] = await response.json();
-                const frontendTypes: FrontendEquipmentType[] = types.map(t => ({
-                    value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
-                    label: t.name,
-                    backendId: t.id,
-                    backendName: t.name
-                }));
-                setEquipmentTypes(frontendTypes);
-
-                // Définir le type par défaut si le modal n'a pas encore de type
-                if (!equipmentModal.type && frontendTypes.length > 0) {
-                    setEquipmentModal(prev => ({ ...prev, type: frontendTypes[0].value }));
-                }
-            }
-        } catch (error) {
-            console.error("Erreur lors du chargement des types d'équipements:", error);
-        }
-    };
-
-    */ // FIN DU CODE COMMENTÉ - Maintenant dans les handlers
 
     // Charger les types d'équipements au démarrage
     useEffect(() => {

@@ -72,7 +72,7 @@ export const createModalHandlers = (params: ModalHandlersParams) => {
                 };
                 setCurrentPOI(poi);
 
-                // Fermer le modal POI
+                // Fermer le modal POI et désactiver le mode placement
                 setPOIModal({
                     isOpen: false,
                     coordinates: null,
@@ -80,6 +80,12 @@ export const createModalHandlers = (params: ModalHandlersParams) => {
                     address: "",
                     comment: ""
                 });
+                setIsPlacementMode(false);
+                isPlacementModeRef.current = false;
+                if (mapInstance) {
+                    const container = mapInstance.getContainer();
+                    container.style.cursor = '';
+                }
 
                 // Créer un marqueur jaune rond sans emoji
                 const L = leafletRef.current;

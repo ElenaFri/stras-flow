@@ -4,6 +4,7 @@ import { API_BASE_URL } from "../constants";
 interface POIHandlersParams {
     leafletRef: React.MutableRefObject<any>;
     poiMarkersRef: React.MutableRefObject<any[]>;
+    currentPOIMarkerRef: React.MutableRefObject<any>;
     setCurrentPOI: (poi: POI | null) => void;
     setEquipmentModal: (modal: any) => void;
 }
@@ -11,6 +12,7 @@ interface POIHandlersParams {
 export function createPOIHandlers({
     leafletRef,
     poiMarkersRef,
+    currentPOIMarkerRef,
     setCurrentPOI,
     setEquipmentModal
 }: POIHandlersParams) {
@@ -57,6 +59,7 @@ export function createPOIHandlers({
                         lon: poi.lon
                     };
                     setCurrentPOI(poiData);
+                    currentPOIMarkerRef.current = poiMarker;
 
                     // Calculer la position du POI à l'écran
                     const point = map.latLngToContainerPoint([poi.lat, poi.lon]);

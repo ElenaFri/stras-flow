@@ -5,6 +5,7 @@ export interface Equipment {
     quantity: number;
     coordinates: [number, number];
     timestamp: string;
+    poiId?: number;
 }
 
 export interface BackendEquipment {
@@ -14,6 +15,7 @@ export interface BackendEquipment {
     lat: number;
     lon: number;
     createdAt: string;
+    poiId?: number;
     type?: {
         id: number;
         name: string;
