@@ -1,4 +1,4 @@
-import { useDraggable } from "./useDraggable";
+import { useDraggable } from "./hooks/useDraggable";
 import type { POIModal as POIModalState } from "./types";
 
 interface POIModalProps {

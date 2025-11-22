@@ -75,6 +75,7 @@ unit-tests:
     key: ${CI_COMMIT_REF_SLUG}-web-tests
     paths:
       - web/node_modules/
+      - mobile/node_modules/
   artifacts:
     when: on_success
     reports:
@@ -106,10 +107,6 @@ unit-tests:
         - "**/tsconfig*.json"
         - "**/*.test.*"
         - "**/*.spec.*"
-  cache:
-    paths:
-      - web/node_modules/
-      - mobile/node_modules/
 
 backup:
   extends: .base-job

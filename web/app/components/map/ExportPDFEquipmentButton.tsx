@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { domToPng } from 'modern-screenshot';
 import { API_BASE_URL } from "./constants";
 

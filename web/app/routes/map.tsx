@@ -1,16 +1,32 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import osmtogeojson from "osmtogeojson";
 import { SearchBar } from "~/components/map/SearchBar";
 import { POIModal as POIModalComponent } from "~/components/map/POIModal";
 import { EquipmentModal as EquipmentModalComponent } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
-import { ExportButton } from "~/components/map/ExportButton";
-import { ExportPDFEquipmentButton } from "~/components/map/ExportPDFEquipmentButton";
-import type { Equipment, BackendEquipment, POIModal, EquipmentModal, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
+import { LoadingScreen } from "~/components/map/LoadingScreen";
+import { PlacementModeButton } from "~/components/map/PlacementModeButton";
+import { MapControls } from "~/components/map/MapControls";
+import type { Equipment, BackendEquipment, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
-import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
 import { findNearestAddress } from "~/components/map/utils/reverseGeocoding";
+import { addTextAlongPath, removeTextFromPath } from "~/components/map/utils/svgHelpers";
+import {
+    useMapInitialization,
+    useOSMData,
+    usePOIManagement,
+    useEquipmentManagement,
+    useSearchFunctionality,
+    usePlacementMode
+} from "~/components/map/hooks";
+import { 
+    createPOIHandlers, 
+    createOSMHandlers, 
+    createSearchHandlers,
+    createEquipmentDataHandlers,
+    createModalHandlers 
+} from "~/components/map/handlers";
 
 export function meta() {
     return [
@@ -38,47 +54,54 @@ export default function MapView() {
 }
 
 function MapClientSide() {
-    const mapRef = useRef<HTMLDivElement>(null);
-    const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [mapInstance, setMapInstance] = useState<any>(null);
-    const [loadingProgress, setLoadingProgress] = useState(0);
-    // const [useLocalTiles, setUseLocalTiles] = useState(true); // Toujours utiliser les tuiles locales - non utilisé
-    const searchMarkersRef = useRef<any[]>([]); // Marqueurs de recherche (plusieurs)
-    const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
-    const localDatabase = useRef<any[]>([]); // Base de données locale créée depuis le fichier OSM
-    const osmFeaturesRef = useRef<any[]>([]); // Features OSM complètes pour le reverse geocoding
-    const leafletRef = useRef<any>(null); // Cache Leaflet pour éviter les imports multiples
-
-    // États pour la gestion des équipements
-    const [, setEquipments] = useState<BackendEquipment[]>([]);
-    const [equipmentTypes, setEquipmentTypes] = useState<FrontendEquipmentType[]>([]);
-
-    // Workflow: 1) Créer POI, 2) Ajouter équipements
-    const [currentPOI, setCurrentPOI] = useState<POI | null>(null); // POI en cours de création
-    const [poiModal, setPOIModal] = useState<POIModal>({
-        isOpen: false,
-        coordinates: null,
-        name: "",
-        address: "",
-        comment: ""
-    });
-    const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
-        isOpen: false,
-        coordinates: null,
-        type: "",
-        quantity: 1,
-        isWaitingForCoordinates: false
-    });
-    const [showConfirmationPopup, setShowConfirmationPopup] = useState(false);
-    const [isPlacementMode, setIsPlacementMode] = useState(false); // Mode placement activé/désactivé
-    const equipmentMarkersRef = useRef<any[]>([]); // Marqueurs d'équipements
-    const currentPOIMarkerRef = useRef<any>(null); // Marqueur du POI en cours
-    const poiMarkersRef = useRef<any[]>([]); // Marqueurs de tous les POIs enregistrés
-    // Refs pour éviter les problèmes de closure
-    const isPlacementModeRef = useRef<boolean>(isPlacementMode);
-    const equipmentModalRef = useRef<EquipmentModal>(equipmentModal);
-    const currentPOIRef = useRef<POI | null>(currentPOI);
+    // Utilisation des hooks personnalisés
+    const { 
+        mapRef, 
+        loading, 
+        setLoading, 
+        loadingProgress, 
+        setLoadingProgress, 
+        mapInstance, 
+        setMapInstance, 
+        leafletRef, 
+        tileLayerRef 
+    } = useMapInitialization();
+    
+    const { localDatabase, osmFeaturesRef } = useOSMData();
+    
+    const {
+        currentPOI,
+        setCurrentPOI,
+        poiModal,
+        setPOIModal,
+        currentPOIRef,
+        currentPOIMarkerRef,
+        poiMarkersRef
+    } = usePOIManagement();
+    
+    const {
+        setEquipments,
+        equipmentTypes,
+        setEquipmentTypes,
+        equipmentModal,
+        setEquipmentModal,
+        showConfirmationPopup,
+        setShowConfirmationPopup,
+        equipmentModalRef,
+        equipmentMarkersRef
+    } = useEquipmentManagement();
+    
+    const { 
+        searchTerm, 
+        setSearchTerm, 
+        searchMarkersRef 
+    } = useSearchFunctionality();
+    
+    const { 
+        isPlacementMode, 
+        setIsPlacementMode, 
+        isPlacementModeRef 
+    } = usePlacementMode();
 
     useEffect(() => {
         async function initMap() {
@@ -121,7 +144,6 @@ function MapClientSide() {
                     if (!isPlacementModeRef.current) return;
 
                     const { lat, lng } = e.latlng;
-                    const L = leafletRef.current;
 
                     // Utiliser les refs pour accéder aux valeurs à jour
                     const currentEquipmentModal = equipmentModalRef.current;
@@ -159,12 +181,14 @@ function MapClientSide() {
                 }
 
                 setMapInstance(map);
-                setLoading(false);
 
                 // Ajouter les contrôles de zoom après le chargement
                 L.control.zoom({ position: 'topleft' }).addTo(map);
 
-                // Charger tous les POIs existants
+                // Masquer l'écran de chargement dès que la carte et OSM sont prêts
+                setLoading(false);
+
+                // Charger tous les POIs existants en arrière-plan
                 loadAllPOIs(map);
             } catch (err) {
                 console.error("Erreur lors du chargement de la carte:", err);
@@ -189,739 +213,87 @@ function MapClientSide() {
     }, [currentPOI]);
 
     // Fonction pour charger et afficher tous les POIs enregistrés
-    const loadAllPOIs = async (map: any) => {
-        try {
-            const L = leafletRef.current;
-            const response = await fetch(`${API_BASE_URL}/points`);
-            if (!response.ok) return;
-
-            const pois = await response.json();
-
-            // Supprimer les anciens marqueurs POI
-            poiMarkersRef.current.forEach(marker => marker.remove());
-            poiMarkersRef.current = [];
-
-            // Créer un marqueur pour chaque POI
-            pois.forEach((poi: any) => {
-                const poiMarker = L.marker([poi.lat, poi.lon], {
-                    icon: L.divIcon({
-                        className: 'poi-marker-permanent',
-                        html: `<div style="
-                            background: #D8B51E;
-                            border-radius: 50%;
-                            width: 24px;
-                            height: 24px;
-                            border: 3px solid white;
-                            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-                            cursor: pointer;
-                        "></div>`,
-                        iconSize: [24, 24],
-                        iconAnchor: [12, 12]
-                    })
-                }).addTo(map).bindTooltip(`${poi.name} (${poi.equipments?.length || 0} équip.)`, { permanent: false, direction: 'top', className: 'poi-tooltip' });
-
-                // Rendre le POI cliquable pour ajouter des équipements
-                poiMarker.on('click', (e: any) => {
-                    L.DomEvent.stopPropagation(e);
-
-                    const poiData: POI = {
-                        id: poi.id,
-                        name: poi.name,
-                        address: poi.address,
-                        lat: poi.lat,
-                        lon: poi.lon
-                    };
-                    setCurrentPOI(poiData);
-
-                    // Calculer la position du POI à l'écran
-                    const point = map.latLngToContainerPoint([poi.lat, poi.lon]);
-
-                    setEquipmentModal({
-                        isOpen: true,
-                        coordinates: null,
-                        type: "",
-                        quantity: 1,
-                        isWaitingForCoordinates: false,
-                        poiScreenPosition: point ? { x: point.x, y: point.y } : undefined
-                    });
-                });
-
-                poiMarkersRef.current.push(poiMarker);
-            });
-        } catch (error) {
-            console.error('Erreur lors du chargement des POIs:', error);
-        }
-    };
+    // Créer les handlers
+    const { loadAllPOIs } = createPOIHandlers({
+        leafletRef,
+        poiMarkersRef,
+        currentPOIMarkerRef,
+        setCurrentPOI,
+        setEquipmentModal
+    });
 
     // Fonctions helper pour afficher le texte le long des chemins (solution SVG native)
-    const addTextAlongPath = (layer: any, text: string, map: any) => {
-        if (!layer._path) return;
-
-        const path = layer._path;
-        const svg = path.closest('svg');
-        if (!svg) return;
-
-        // Créer un élément textPath SVG simple
-        const pathId = `path-${Math.random().toString(36).substr(2, 9)}`;
-
-        // Ajouter un ID au path pour le référencer
-        path.id = pathId;
-
-        // Créer l'élément text avec textPath
-        const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-        textElement.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
-        textElement.style.fontSize = map.getZoom() > 16 ? '12px' : '11px';
-        textElement.style.fontWeight = 'bold';
-        textElement.style.fill = '#2c3e50';
-        textElement.style.stroke = 'rgba(255,255,255,0.9)';
-        textElement.style.strokeWidth = '3px';
-        textElement.style.paintOrder = 'stroke fill';
-        textElement.style.letterSpacing = '0.3px';
-        textElement.style.pointerEvents = 'none';
-
-        const textPath = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
-        textPath.setAttributeNS('http://www.w3.org/1999/xlink', 'href', `#${pathId}`);
-        textPath.setAttribute('startOffset', '50%');
-        textPath.setAttribute('text-anchor', 'middle');
-        textPath.textContent = text;
-
-        textElement.appendChild(textPath);
-        svg.appendChild(textElement);
-
-        // Stocker la référence pour le nettoyage
-        if (!layer._textElements) layer._textElements = [];
-        layer._textElements.push(textElement);
-    }; const removeTextFromPath = (layer: any) => {
-        if (layer._textElements) {
-            layer._textElements.forEach((element: any) => {
-                if (element.parentNode) {
-                    element.parentNode.removeChild(element);
-                }
-            });
-            layer._textElements = [];
-        }
-    };
-
-    // Fonction simplifiée pour charger les données OSM
-    const loadOSMData = async (map: any) => {
-        try {
-            setLoadingProgress(10);
-            const response = await fetch('./map.osm');
-            setLoadingProgress(30);
-            const text = await response.text();
-            setLoadingProgress(60);
-            const xml = new DOMParser().parseFromString(text, "text/xml");
-            setLoadingProgress(80);
-            const geojson = osmtogeojson(xml) as FeatureCollection<Geometry, GeoJsonProperties>;
-            setLoadingProgress(90);
-
-            // Stocker les features OSM pour le reverse geocoding
-            osmFeaturesRef.current = geojson.features;
-
-            // Créer la base de données locale pour la recherche
-            console.log("Création de la base de données locale de recherche...");
-            const searchDatabase: any[] = [];
-
-            geojson.features.forEach((feature: any) => {
-                const props = feature.properties || {};
-                const tags = props.tags || {};
-                const name = props.name || tags.name;
-
-                // Accepter plus de types de lieux et même ceux sans nom mais avec des tags intéressants
-                const hasInterestingTags = tags.amenity || tags.shop || tags.tourism || tags.leisure ||
-                    tags.place || tags.building || tags.highway || tags.landuse || tags.natural ||
-                    tags.office || tags.craft || tags.historic || tags.railway || tags.public_transport;
-
-                // Inclure les rues nommées même sans autres tags, et tous les POI avec nom
-                if ((name && hasInterestingTags) ||
-                    (!name && (tags.amenity || tags.shop || tags.tourism || tags.leisure || tags.place)) ||
-                    (name && tags.highway)) { // Ajouter toutes les rues nommées
-
-                    let lat, lon;
-
-                    // Calculer les coordonnées selon le type de géométrie avec plus de précision
-                    if (feature.geometry.type === 'Point') {
-                        [lon, lat] = feature.geometry.coordinates;
-                    } else if (feature.geometry.type === 'Polygon') {
-                        // Centre du polygone - utiliser le centroïde plus précis
-                        const coords = feature.geometry.coordinates[0];
-                        if (coords && coords.length > 0) {
-                            let sumLat = 0, sumLon = 0;
-                            const validCoords = coords.slice(0, -1); // Enlever le dernier point qui duplique le premier
-                            for (const coord of validCoords) {
-                                sumLon += coord[0];
-                                sumLat += coord[1];
-                            }
-                            lon = sumLon / validCoords.length;
-                            lat = sumLat / validCoords.length;
-                        }
-                    } else if (feature.geometry.type === 'LineString') {
-                        // Point central de la ligne
-                        const coords = feature.geometry.coordinates;
-                        const midIndex = Math.floor(coords.length / 2);
-                        [lon, lat] = coords[midIndex];
-                    } else if (feature.geometry.type === 'MultiPolygon') {
-                        // Prendre le premier polygone du multipolygon
-                        const coords = feature.geometry.coordinates[0][0];
-                        if (coords && coords.length > 0) {
-                            let sumLat = 0, sumLon = 0;
-                            const validCoords = coords.slice(0, -1);
-                            for (const coord of validCoords) {
-                                sumLon += coord[0];
-                                sumLat += coord[1];
-                            }
-                            lon = sumLon / validCoords.length;
-                            lat = sumLat / validCoords.length;
-                        }
-                    }
-
-                    if (lat && lon) {
-                        // Créer un nom de fallback si pas de nom explicite
-                        const displayName = name ||
-                            tags.amenity || tags.shop || tags.tourism || tags.leisure ||
-                            tags.place || tags.building || tags.landuse || 'Lieu sans nom';
-
-                        // Extraction d'adresse améliorée avec plus de tags OSM
-                        const houseNumber = tags['addr:housenumber'] || tags.housenumber || '';
-                        const street = tags['addr:street'] || tags.street || tags['addr:full'] || '';
-                        const city = tags['addr:city'] || tags.city || tags['addr:place'] || 'Strasbourg';
-                        const postcode = tags['addr:postcode'] || tags.postcode || '67000';
-
-                        // Si pas d'adresse directe, essayer d'utiliser le nom de la rue parent (pour les POI sur une rue)
-                        let finalStreet = street;
-                        if (!finalStreet && tags.highway) {
-                            finalStreet = displayName; // Pour les rues elles-mêmes
-                        }
-
-                        console.log(`Lieu: ${displayName} - House: ${houseNumber} - Street: ${finalStreet} - City: ${city}`);
-
-                        searchDatabase.push({
-                            name: displayName,
-                            originalName: name || '',
-                            lat: lat,
-                            lon: lon,
-                            type: tags.amenity || tags.shop || tags.tourism || tags.leisure ||
-                                tags.place || tags.landuse || tags.building || tags.highway || 'other',
-                            address: finalStreet,
-                            houseNumber: houseNumber,
-                            city: city,
-                            postcode: postcode,
-                            tags: Object.keys(tags).map(key => `${key}:${tags[key]}`).join(' '), // Tags plus détaillés
-                            rawTags: tags // Garder les tags originaux pour debug
-                        });
-                    }
-                }
-            });
-
-            // Stocker la base de données locale
-            localDatabase.current = searchDatabase;
-            console.log(`Base de données locale créée avec ${searchDatabase.length} lieux de recherche`);
-
-            // Debug: afficher quelques exemples avec plus de détails
-            console.log("=== EXEMPLES DE LIEUX EXTRAITS ===");
-            searchDatabase.slice(0, 10).forEach((item, index) => {
-                console.log(`${index + 1}. ${item.name}`);
-                console.log(`   Type: ${item.type}`);
-                console.log(`   Coordonnées: ${item.lat.toFixed(6)}, ${item.lon.toFixed(6)}`);
-                console.log(`   Adresse complète: ${item.houseNumber} ${item.address}, ${item.postcode} ${item.city}`);
-                console.log(`   Tags OSM bruts:`, item.rawTags);
-                console.log('---');
-            });
-
-            // Filtrer les données pour l'affichage sur la carte (comme avant)
-            const filteredFeatures = geojson.features.filter((feature: any) => {
-                const tags = feature.properties.tags || {};
-                const geomType = feature.geometry?.type;
-
-                // Exclure complètement tous les points
-                if (geomType === "Point") {
-                    return false;
-                }
-
-                // Garder UNIQUEMENT les éléments explicitement souhaités
-                return (
-                    tags.highway ||           // Routes uniquement
-                    tags.building ||          // Bâtiments uniquement
-                    (tags.landuse === "forest" || tags.landuse === "grass" || tags.landuse === "residential") || // Seulement certains landuse
-                    tags.waterway ||          // Cours d'eau
-                    tags.railway              // Voies ferrées
-                    // Plus de condition générale - tout le reste est exclu !
-                );
-            });
-
-            console.log(`Chargement: ${geojson.features.length} -> ${filteredFeatures.length} features filtrées`);
-
-            // Ajouter les données à la carte avec gestion des niveaux de zoom
-            const L = leafletRef.current;
-
-            L.geoJSON({
-                type: "FeatureCollection",
-                features: filteredFeatures
-            } as any, {
-                style: (feature: any) => {
-                    const tags = feature.properties.tags || {};
-                    const zoom = map.getZoom();
-
-                    // Bâtiments - bien visibles sur fond clair
-                    if (tags.building) {
-                        return {
-                            color: "#8b4513",
-                            weight: zoom > 16 ? 1.5 : 1,
-                            fillColor: "#d2691e",
-                            fillOpacity: zoom > 15 ? 0.8 : 0.6,
-                            fillRule: "nonzero"
-                        } as any;
-                    }
-
-                    // Routes - bien contrastées
-                    if (tags.highway) {
-                        const roadWeight = zoom > 16 ? 4 : zoom > 14 ? 3 : 2;
-                        const roadTypes = {
-                            motorway: "#e892a2",
-                            trunk: "#f9b29c",
-                            primary: "#fdd663",
-                            secondary: "#666666",
-                            tertiary: "#888888",
-                            residential: "#999999"
-                        };
-                        return {
-                            color: roadTypes[tags.highway as keyof typeof roadTypes] || "#666666",
-                            weight: roadWeight,
-                            fillOpacity: 0,
-                            fillRule: "nonzero"
-                        } as any;
-                    }
-
-                    // Cours d'eau - bien visibles
-                    if (tags.waterway || tags.natural === "water") {
-                        return {
-                            color: "#0066cc",
-                            weight: 3,
-                            fillColor: "#4a90e2",
-                            fillOpacity: 0.5,
-                            fillRule: "nonzero"
-                        } as any;
-                    }
-
-                    // Voies ferrées
-                    if (tags.railway) {
-                        return {
-                            color: "#444444",
-                            weight: 3,
-                            fillOpacity: 0,
-                            dashArray: "8, 4"
-                        } as any;
-                    }
-
-                    // Espaces verts - bien contrastés
-                    if (tags.landuse) {
-                        return {
-                            color: "#228b22",
-                            fillColor: "#32cd32",
-                            fillOpacity: zoom > 15 ? 0.6 : 0.4,
-                            weight: zoom > 16 ? 1.5 : 1,
-                            fillRule: "nonzero"
-                        } as any;
-                    }
-
-                    // Polygones non étiquetés - très discrets
-                    const geomType = feature.geometry?.type;
-                    if (geomType === "Polygon" || geomType === "MultiPolygon") {
-                        return {
-                            color: "#cccccc",
-                            weight: 0.5,
-                            fillOpacity: 0.1,
-                            fillRule: "nonzero"
-                        } as any;
-                    }
-
-                    // Lignes par défaut - discrètes
-                    return {
-                        color: "#aaaaaa",
-                        fillOpacity: 0,
-                        weight: 1
-                    } as any;
-                },
-                onEachFeature: (feature: any, layer: any) => {
-                    const tags = feature.properties.tags || {};
-
-                    // Popup pour les éléments nommés (bâtiments seulement)
-                    if (tags.name && tags.building) {
-                        const popupContent = `<strong>${tags.name}</strong><br>Bâtiment: ${tags.building}`;
-                        layer.bindPopup(popupContent);
-                    }
-
-                    // Affichage des noms de rues le long du chemin (solution SVG native)
-                    if (tags.name && tags.highway && map.getZoom() > 14) {
-                        // Ajouter le texte après que la couche soit ajoutée à la carte
-                        setTimeout(() => {
-                            addTextAlongPath(layer, tags.name, map);
-                        }, 100);
-                    }
-
-                    // Gestion dynamique selon le zoom
-                    map.on('zoomend', () => {
-                        const currentZoom = map.getZoom();
-
-                        if (tags.name && tags.highway) {
-                            // Nettoyer les anciens textes
-                            removeTextFromPath(layer);
-
-                            if (currentZoom > 14) {
-                                // Ajouter le texte le long du chemin
-                                setTimeout(() => {
-                                    addTextAlongPath(layer, tags.name, map);
-                                }, 100);
-                            }
-                        }
-                    });                    // Gestion des couches - amener les espaces verts à l'arrière-plan
-                    try {
-                        if (tags.landuse || (!tags.building && !tags.highway && !tags.waterway && !tags.railway)) {
-                            layer.bringToBack && layer.bringToBack();
-                        }
-                    } catch (e) {
-                        // Ignorer les erreurs de couches
-                    }
-                }
-            }).addTo(map);
-
-            setLoadingProgress(100);
-
-        } catch (err) {
-            console.error("Erreur lors du chargement des données OSM:", err);
-        }
-    };
-
-    // Fonction de recherche - un seul résultat
-    const handleSearch = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!searchTerm.trim() || !mapInstance) return;
-
-        try {
-            // Supprimer le marqueur précédent s'il existe
-            searchMarkersRef.current.forEach((marker: any) => {
-                mapInstance.removeLayer(marker);
-            });
-            searchMarkersRef.current = [];
-
-            // Recherche simple dans la base de données locale
-            const searchTermLower = searchTerm.toLowerCase();
-            console.log("=== DÉMARRAGE RECHERCHE SIMPLE MULTI-MOTS ===");
-            console.log("Terme recherché:", searchTermLower);
-            console.log("Base de données:", localDatabase.current.length, "lieux");
-
-            // Recherche simplifiée : juste sur le nom de rue/lieu
-            const candidates = localDatabase.current.map((place: any) => {
-                const placeName = place.name || '';
-                const nameMatch = simpleMultiWordMatch(searchTermLower, [placeName]);
-
-                return {
-                    place: place,
-                    score: nameMatch.score,
-                    isMatch: nameMatch.match
-                };
-            }).filter(candidate => candidate.isMatch)
-                .sort((a, b) => b.score - a.score);
-
-            console.log("=== RÉSULTATS RECHERCHE ===");
-            console.log(`${candidates.length} correspondances trouvées`);
-
-            candidates.slice(0, 10).forEach((candidate, index) => {
-                console.log(`${index + 1}. ${candidate.place.name} - Score: ${candidate.score.toFixed(3)}`);
-            });
-
-            // Afficher tous les résultats
-            if (candidates.length > 0) {
-                const L = leafletRef.current;
-
-                // Créer l'icône violette
-                const purpleIcon = new L.Icon({
-                    iconUrl: `data:image/svg+xml;base64,${btoa(`
-                        <svg width="35" height="57" viewBox="0 0 35 57" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M17.5 0C7.8 0 0 7.8 0 17.5c0 9.6 17.5 39.5 17.5 39.5s17.5-29.9 17.5-39.5C35 7.8 27.2 0 17.5 0z" fill="#8A33A6"/>
-                            <circle cx="17.5" cy="17.5" r="7" fill="white"/>
-                        </svg>
-                    `)}`,
-                    shadowUrl: `data:image/svg+xml;base64,${btoa(`
-                        <svg width="50" height="50" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
-                            <ellipse cx="25" cy="45" rx="15" ry="5" fill="rgba(0,0,0,0.3)"/>
-                        </svg>
-                    `)}`,
-                    iconSize: [35, 57],
-                    iconAnchor: [17, 57],
-                    popupAnchor: [1, -50],
-                    shadowSize: [50, 50]
-                });
-
-                // Créer des marqueurs pour les 10 premiers résultats
-                candidates.slice(0, 10).forEach((candidate) => {
-                    const foundPlace = candidate.place;
-                    const lat = foundPlace.lat;
-                    const lon = foundPlace.lon;
-
-                    // Créer le contenu de la popup
-                    let popupContent = `<strong>${foundPlace.name || 'Lieu inconnu'}</strong>`;
-                    
-                    if (foundPlace.address) {
-                        popupContent += `<br>${foundPlace.address}`;
-                    }
-                    if (foundPlace.postcode || foundPlace.city) {
-                        const location = [foundPlace.postcode, foundPlace.city].filter(Boolean).join(' ');
-                        popupContent += `<br>${location}`;
-                    }
-                    
-                    popupContent += `<br><div style="text-align: center; font-size: 24px; cursor: pointer; margin-top: 8px;" title="Ajouter comme point d'intérêt">➕</div>`;
-
-                    const marker = L.marker([lat, lon], { icon: purpleIcon })
-                        .addTo(mapInstance)
-                        .bindPopup(popupContent);
-
-                    // Ajouter un événement au clic sur le bouton +
-                    marker.on('popupopen', () => {
-                        const popupElement = marker.getPopup()?.getElement();
-                        if (popupElement) {
-                            const button = popupElement.querySelector('div[title="Ajouter comme point d\'intérêt"]');
-                            if (button) {
-                                button.onclick = () => {
-                                    const nearestAddress = findNearestAddress(lat, lon, osmFeaturesRef.current);
-                                    setPOIModal({
-                                        isOpen: true,
-                                        coordinates: [lon, lat],
-                                        name: foundPlace.name || "",
-                                        address: nearestAddress || foundPlace.address || "",
-                                        zipCode: foundPlace.postcode || "",
-                                        city: foundPlace.city || "",
-                                        comment: ""
-                                    });
-                                    marker.closePopup();
-                                };
-                            }
-                        }
-                    });
-
-                    searchMarkersRef.current.push(marker);
-                });
-
-                // Centrer la carte sur le premier résultat
-                const firstPlace = candidates[0].place;
-                const lat = firstPlace.lat;
-                const lon = firstPlace.lon;
-                mapInstance.setView([lat, lon], 15);
-
-                console.log("1 marqueur ajouté à la carte (meilleur résultat)");
-            } else {
-                console.log("=== AUCUN RÉSULTAT TROUVÉ ===");
-                console.log("Terme recherché:", searchTermLower);
-
-                // Afficher quelques exemples pour aider au debug
-                console.log("=== SUGGESTIONS POSSIBLES ===");
-                const suggestions = localDatabase.current
-                    .filter((place: any) => place.address || place.name)
-                    .slice(0, 10)
-                    .map((place: any) => ({
-                        nom: place.name,
-                        adresse: `${place.houseNumber} ${place.address}`.trim(),
-                        ville: place.city,
-                        type: place.type
-                    }));
-                console.table(suggestions);
-
-                alert("Aucun résultat trouvé. Essayez avec des mots-clés simples comme 'pharmacie', 'jean rue', ou 'église'.");
-            }
-
-        } catch (error) {
-            console.error("Erreur lors de la recherche:", error);
-            alert("Erreur lors de la recherche");
-        }
-    };
-
-    // Fonctions de gestion des équipements
-
-    // Charger les types d'équipements depuis l'API
-    const loadEquipmentTypes = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/types`);
-            if (response.ok) {
-                const types: EquipmentType[] = await response.json();
-                const frontendTypes: FrontendEquipmentType[] = types.map(t => ({
-                    value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
-                    label: t.name,
-                    backendId: t.id,
-                    backendName: t.name
-                }));
-                setEquipmentTypes(frontendTypes);
-
-                // Définir le type par défaut si le modal n'a pas encore de type
-                if (!equipmentModal.type && frontendTypes.length > 0) {
-                    setEquipmentModal(prev => ({ ...prev, type: frontendTypes[0].value }));
-                }
-            }
-        } catch (error) {
-            console.error("Erreur lors du chargement des types d'équipements:", error);
-        }
-    };
-
-    // Mapper un équipement backend vers le format frontend
-    const mapBackendToFrontend = (be: BackendEquipment): Equipment => {
-        const typeMapping = equipmentTypes.find(t => t.backendName === be.type?.name);
-        return {
-            id: be.id.toString(),
-            name: be.type?.name || "Équipement",
-            type: typeMapping?.value || (equipmentTypes[0]?.value || ""),
-            quantity: be.quantity,
-            coordinates: [be.lon, be.lat],
-            timestamp: be.createdAt
-        };
-    };
-
-    // Charger les équipements depuis l'API
-    const loadEquipments = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/equipments`);
-            if (response.ok) {
-                const data: BackendEquipment[] = await response.json();
-                const frontendEquipments = data.map(mapBackendToFrontend);
-                setEquipments(frontendEquipments);
-
-                // Afficher les marqueurs sur la carte
-                if (mapInstance) {
-                    const L = leafletRef.current;
-
-                    // Effacer les anciens marqueurs
-                    equipmentMarkersRef.current.forEach(marker => marker.remove());
-                    equipmentMarkersRef.current = [];
-
-                    // Regrouper les équipements par position et type
-                    const grouped = new Map<string, { equipment: Equipment[], totalQuantity: number }>();
-                    frontendEquipments.forEach(equipment => {
-                        const key = `${equipment.coordinates[0].toFixed(6)}_${equipment.coordinates[1].toFixed(6)}_${equipment.type}`;
-                        if (!grouped.has(key)) {
-                            grouped.set(key, { equipment: [], totalQuantity: 0 });
-                        }
-                        const group = grouped.get(key)!;
-                        group.equipment.push(equipment);
-                        group.totalQuantity += equipment.quantity;
-                    });
-
-                    // Créer les marqueurs regroupés
-                    grouped.forEach((group, _key) => {
-                        const firstEquipment = group.equipment[0];
-                        const equipmentLabel = equipmentTypes.find(t => t.value === firstEquipment.type)?.label || firstEquipment.name;
-
-                        const marker = L.marker([firstEquipment.coordinates[1], firstEquipment.coordinates[0]], {
-                            icon: L.divIcon({
-                                className: 'equipment-marker',
-                                html: `<div style="
-                                    background: #8A33A6;
-                                    color: white;
-                                    border-radius: 4px;
-                                    padding: 6px 12px;
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                    font-weight: bold;
-                                    font-size: 12px;
-                                    border: 2px solid white;
-                                    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                                    white-space: nowrap;
-                                ">${equipmentLabel} - ${group.totalQuantity}</div>`,
-                                iconSize: undefined,
-                                iconAnchor: [0, 0]
-                            })
-                        });
-
-                        // Popup avec détails de tous les équipements du groupe
-                        const popupContent = `
-                            <div style="min-width: 280px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
-                                <div style="background: linear-gradient(135deg, #8A33A6 0%, #9B4AB8 100%); color: white; padding: 16px; margin: -12px -12px 16px -12px; border-radius: 8px 8px 0 0;">
-                                    <h3 style="margin: 0 0 8px 0; font-size: 18px; font-weight: 600;">${equipmentLabel}</h3>
-                                    <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; opacity: 0.95;">
-                                        <span style="background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 12px; font-weight: 600;">
-                                            📦 ${group.totalQuantity} unité${group.totalQuantity > 1 ? 's' : ''}
-                                        </span>
-                                    </div>
-                                </div>
-                                
-                                <div style="margin-bottom: 12px;">
-                                    <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
-                                        📍 Localisation
-                                    </p>
-                                    <div style="background: #f8f9fa; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #555;">
-                                        <div style="margin-bottom: 4px;">
-                                            <strong>Latitude:</strong> ${firstEquipment.coordinates[1].toFixed(6)}
-                                        </div>
-                                        <div>
-                                            <strong>Longitude:</strong> ${firstEquipment.coordinates[0].toFixed(6)}
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                ${group.equipment.length > 1 ? `
-                                    <div style="border-top: 2px solid #e9ecef; padding-top: 12px;">
-                                        <p style="margin: 0 0 10px 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
-                                            📋 Historique des placements (${group.equipment.length})
-                                        </p>
-                                        <div style="max-height: 200px; overflow-y: auto; padding-right: 4px;">
-                                            ${group.equipment.map((eq, index) => `
-                                                <div style="margin-bottom: 8px; padding: 10px; background: ${index % 2 === 0 ? '#f8f9fa' : '#ffffff'}; border-radius: 6px; border-left: 3px solid #8A33A6;">
-                                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                                        <span style="font-weight: 600; color: #8A33A6; font-size: 13px;">
-                                                            ${eq.quantity} unité${eq.quantity > 1 ? 's' : ''}
-                                                        </span>
-                                                        <span style="background: #e9ecef; padding: 2px 8px; border-radius: 10px; font-size: 11px; color: #666;">
-                                                            #${eq.id}
-                                                        </span>
-                                                    </div>
-                                                    <div style="font-size: 11px; color: #666;">
-                                                        🕐 ${new Date(eq.timestamp).toLocaleDateString('fr-FR', {
-                            day: '2-digit',
-                            month: 'long',
-                            year: 'numeric'
-                        })} à ${new Date(eq.timestamp).toLocaleTimeString('fr-FR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })}
-                                                    </div>
-                                                    ${eq.name && eq.name !== equipmentLabel ? `
-                                                        <div style="font-size: 11px; color: #888; margin-top: 4px; font-style: italic;">
-                                                            📝 ${eq.name}
-                                                        </div>
-                                                    ` : ''}
-                                                </div>
-                                            `).join('')}
-                                        </div>
-                                    </div>
-                                ` : `
-                                    <div style="border-top: 2px solid #e9ecef; padding-top: 12px;">
-                                        <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
-                                            🕐 Date de placement
-                                        </p>
-                                        <div style="background: #f8f9fa; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #555;">
-                                            ${new Date(firstEquipment.timestamp).toLocaleDateString('fr-FR', {
-                            weekday: 'long',
-                            day: '2-digit',
-                            month: 'long',
-                            year: 'numeric'
-                        })} à ${new Date(firstEquipment.timestamp).toLocaleTimeString('fr-FR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })}
-                                        </div>
-                                    </div>
-                                `}
-                            </div>
-                        `;
-
-                        marker.bindPopup(popupContent);
-                        marker.addTo(mapInstance);
-                        equipmentMarkersRef.current.push(marker);
-                    });
-                }
-            }
-        } catch (error) {
-            console.error("Erreur lors du chargement des équipements:", error);
-        }
-    };
+    // Créer le handler OSM
+    const { loadOSMData } = createOSMHandlers({
+        osmFeaturesRef,
+        localDatabase,
+        leafletRef,
+        setLoadingProgress,
+        addTextAlongPath,
+        removeTextFromPath
+    });
+
+    // Note: addTextAlongPath et removeTextFromPath sont importés depuis utils/svgHelpers
+    // Note: loadOSMData est maintenant défini via createOSMHandlers ci-dessus
+
+    // Créer le handler de recherche
+    const { handleSearch, handleClearSearch } = createSearchHandlers({
+        searchTerm,
+        mapInstance,
+        leafletRef,
+        localDatabase,
+        osmFeaturesRef,
+        searchMarkersRef,
+        setPOIModal
+    });
+
+    // Note: handleSearch et handleClearSearch sont définis via createSearchHandlers ci-dessus
+
+    // Créer les handlers de données d'équipement
+    const { loadEquipmentTypes, loadEquipments, saveEquipment } = createEquipmentDataHandlers({
+        equipmentTypes,
+        setEquipmentTypes,
+        setEquipments,
+        setEquipmentModal,
+        equipmentMarkersRef,
+        leafletRef,
+        mapInstance,
+        currentPOIMarkerRef
+    });
+
+    // Créer les handlers de modaux
+    const {
+        handlePOISubmit,
+        handlePOICancel,
+        handleEquipmentSubmit: handleEquipmentSubmitBase,
+        handleEquipmentCancel,
+        handleConfirmAddAnother,
+        handleConfirmFinish,
+        handleRequestCoordinates,
+        togglePlacementMode
+    } = createModalHandlers({
+        poiModal,
+        setPOIModal,
+        equipmentModal,
+        setEquipmentModal,
+        setCurrentPOI,
+        setShowConfirmationPopup,
+        setIsPlacementMode,
+        currentPOIMarkerRef,
+        poiMarkersRef,
+        isPlacementModeRef,
+        leafletRef,
+        mapInstance,
+        saveEquipment: (eqModal: any, poi: any) => saveEquipment(eqModal, poi)
+    });
+
+    // Wrapper pour handleEquipmentSubmit qui passe currentPOI
+    const handleEquipmentSubmit = () => handleEquipmentSubmitBase(currentPOI);
+
+    // Charger les types d'équipements au démarrage
+    useEffect(() => {
+        loadEquipmentTypes();
+    }, []);
 
     // Charger les types d'équipements au démarrage
     useEffect(() => {
@@ -935,295 +307,10 @@ function MapClientSide() {
         }
     }, [mapInstance, equipmentTypes]);
 
-    // === Workflow Étape 1 : Créer le POI ===
-    const handlePOISubmit = async () => {
-        if (!poiModal.coordinates || !poiModal.name.trim()) return;
-
-        try {
-            const poiData: any = {
-                name: poiModal.name,
-                lat: poiModal.coordinates[1],
-                lon: poiModal.coordinates[0],
-                photos: [],
-                orderIndex: 1,
-            };
-
-            // Ajouter l'adresse si elle existe
-            if (poiModal.address && poiModal.address.trim()) {
-                poiData.address = poiModal.address;
-            }
-
-            // Ajouter le commentaire si il existe
-            if (poiModal.comment && poiModal.comment.trim()) {
-                poiData.comment = poiModal.comment;
-            }
-
-            const response = await fetch(`${API_BASE_URL}/points`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(poiData),
-            });
-
-            if (response.ok) {
-                const poiCreated = await response.json();
-                const poi: POI = {
-                    id: poiCreated.id,
-                    name: poiCreated.name,
-                    address: poiCreated.address,
-                    lat: poiCreated.lat,
-                    lon: poiCreated.lon
-                };
-                setCurrentPOI(poi);
-
-                // Fermer le modal POI
-                setPOIModal({
-                    isOpen: false,
-                    coordinates: null,
-                    name: "",
-                    address: "",
-                    comment: ""
-                });
-
-                // Créer un marqueur jaune rond sans emoji
-                const L = leafletRef.current;
-                const poiMarker = L.marker([poi.lat, poi.lon], {
-                    icon: L.divIcon({
-                        className: 'poi-marker-permanent',
-                        html: `<div style="
-                            background: #D8B51E;
-                            border-radius: 50%;
-                            width: 24px;
-                            height: 24px;
-                            border: 3px solid white;
-                            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                            cursor: pointer;
-                        "></div>`,
-                        iconSize: [24, 24],
-                        iconAnchor: [12, 12]
-                    })
-                }).addTo(mapInstance).bindTooltip(`${poi.name} (0 équip.)`, { permanent: false, direction: 'top', className: 'poi-tooltip' });
-
-                // Cliquer sur le marqueur ouvre le modal d'équipement (sans coordonnées)
-                poiMarker.on('click', (e: any) => {
-                    // Empêcher la propagation pour ne pas déclencher le clic sur la carte
-                    L.DomEvent.stopPropagation(e);
-
-                    // Calculer la position du POI à l'écran
-                    const point = mapInstance.latLngToContainerPoint([poi.lat, poi.lon]);
-                    console.log('POI clicked, position:', point, 'mapInstance:', mapInstance);
-
-                    setEquipmentModal({
-                        isOpen: true,
-                        coordinates: null, // Pas de coordonnées, l'utilisateur doit cliquer sur la carte
-                        type: "",
-                        quantity: 1,
-                        poiScreenPosition: point ? { x: point.x, y: point.y } : undefined
-                    });
-                });
-
-                currentPOIMarkerRef.current = poiMarker;
-
-                console.log('POI créé:', poi);
-            } else {
-                const errorText = await response.text();
-                console.error('Erreur lors de la création du POI:', errorText);
-                alert('Erreur lors de la création du point d\'intérêt');
-            }
-        } catch (error) {
-            console.error('Erreur lors de la création du POI:', error);
-            alert('Erreur lors de la création du point d\'intérêt');
-        }
-    };
-
-    const handlePOICancel = () => {
-        setPOIModal({
-            isOpen: false,
-            coordinates: null,
-            name: "",
-            address: "",
-            comment: ""
-        });
-
-        // Désactiver le mode placement
-        setIsPlacementMode(false);
-        isPlacementModeRef.current = false;
-
-        // Réinitialiser le curseur
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            container.style.cursor = '';
-        }
-    };
-
-    // === Workflow Étape 2 : Ajouter des équipements ===
-    const saveEquipment = async () => {
-        if (!equipmentModal.coordinates || !equipmentModal.type || !currentPOI) return;
-
-        try {
-            // Trouver le type correspondant
-            const equipmentType = equipmentTypes.find(t => t.value === equipmentModal.type);
-            if (!equipmentType) {
-                throw new Error("Type d'équipement inconnu");
-            }
-
-            const backendData: any = {
-                typeName: equipmentType.backendName,
-                quantity: equipmentModal.quantity,
-                lat: equipmentModal.coordinates[1],
-                lon: equipmentModal.coordinates[0],
-                poiId: currentPOI.id
-            };
-
-            // Sauvegarder via l'API backend
-            const response = await fetch(`${API_BASE_URL}/equipments`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(backendData),
-            });
-
-            if (response.ok) {
-                const result = await response.json();
-                const newEquipment = mapBackendToFrontend(result);
-                setEquipments(prev => [...prev, newEquipment]);
-                console.log('Équipement sauvegardé:', result);
-
-                // Recharger les équipements pour mettre à jour l'affichage
-                await loadEquipments();
-            } else {
-                const errorText = await response.text();
-                console.error('Erreur lors de la sauvegarde:', errorText);
-                alert('Erreur lors de l\'ajout de l\'équipement');
-            }
-        } catch (error) {
-            console.error('Erreur lors de la sauvegarde:', error);
-            alert('Erreur lors de l\'ajout de l\'équipement');
-        }
-    };
-
-    // Handler pour sauvegarder un équipement et afficher le popup
-    const handleEquipmentSubmit = async () => {
-        await saveEquipment();
-
-        // Fermer le modal d'équipement
-        setEquipmentModal({
-            isOpen: false,
-            coordinates: null,
-            type: "",
-            quantity: 1,
-            isWaitingForCoordinates: false
-        });
-
-        // Afficher le popup de confirmation
-        setShowConfirmationPopup(true);
-    };
-
-    // Handler pour le bouton "Ajouter un autre" du popup
-    const handleConfirmAddAnother = () => {
-        setShowConfirmationPopup(false);
-        // Réouvrir le modal d'équipement sans coordonnées
-        setEquipmentModal({
-            isOpen: true,
-            coordinates: null,
-            type: "",
-            quantity: 1,
-            isWaitingForCoordinates: false
-        });
-    };
-
-    // Handler pour le bouton "Terminer" du popup
-    const handleConfirmFinish = () => {
-        setShowConfirmationPopup(false);
-
-        // Garder le marqueur du POI affiché (ne pas le retirer)
-        if (currentPOIMarkerRef.current) {
-            poiMarkersRef.current.push(currentPOIMarkerRef.current);
-            currentPOIMarkerRef.current = null;
-        }
-
-        // Réinitialiser le POI courant
-        setCurrentPOI(null);
-
-        // Désactiver le mode placement
-        setIsPlacementMode(false);
-        isPlacementModeRef.current = false;
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            container.style.cursor = '';
-        }
-    };
-
-    // Handler pour demander des coordonnées (quand on clique sur le champ)
-    const handleRequestCoordinates = () => {
-        setEquipmentModal(prev => ({
-            ...prev,
-            isWaitingForCoordinates: true
-        }));
-
-        // Activer automatiquement le mode placement
-        if (!isPlacementMode) {
-            setIsPlacementMode(true);
-            isPlacementModeRef.current = true;
-            if (mapInstance) {
-                const container = mapInstance.getContainer();
-                container.style.cursor = 'crosshair';
-            }
-        }
-    };
-
-    const handleEquipmentCancel = () => {
-        setEquipmentModal({
-            isOpen: false,
-            coordinates: null,
-            type: "",
-            quantity: 1,
-            isWaitingForCoordinates: false
-        });
-
-        // Réinitialiser le POI courant pour permettre d'en sélectionner un autre
-        setCurrentPOI(null);
-
-        // Désactiver le mode placement
-        setIsPlacementMode(false);
-        isPlacementModeRef.current = false;
-
-        // Réinitialiser le curseur
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            container.style.cursor = '';
-        }
-    };
-
-    const togglePlacementMode = () => {
-        setIsPlacementMode(prev => {
-            const next = !prev;
-            // Mettre à jour la ref pour que le handler de clic voie la nouvelle valeur
-            isPlacementModeRef.current = next;
-            return next;
-        });
-
-        // Changer le curseur de la carte
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            if (!isPlacementModeRef.current) {
-                // Si on vient de désactiver, enlever le style
-                container.style.cursor = '';
-            } else {
-                container.style.cursor = 'crosshair';
-            }
-        }
-    };
-
-    const handleClearSearch = () => {
+    // Note: handleClearSearch est défini via createSearchHandlers ci-dessus (avec modifications pour setSearchTerm)
+    const handleClearSearchWithReset = () => {
         setSearchTerm("");
-        // Supprimer tous les marqueurs de recherche
-        searchMarkersRef.current.forEach((marker: any) => {
-            if (mapInstance) {
-                mapInstance.removeLayer(marker);
-            }
-        });
-        searchMarkersRef.current = [];
+        handleClearSearch();
     };
 
     return (
@@ -1233,113 +320,33 @@ function MapClientSide() {
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     onSubmit={handleSearch}
-                    onClear={handleClearSearch}
+                    onClear={handleClearSearchWithReset}
                 />
             )}
 
             {/* Bouton de basculement mode placement */}
             {!loading && (
-                <div
-                    style={{
-                        position: "absolute",
-                        top: "10px",
-                        right: "10px",
-                        zIndex: 2000,
-                        pointerEvents: "auto"
-                    }}
-                >
-                <button
-                    onClick={togglePlacementMode}
-                    style={{
-                        padding: "10px",
-                        background: "#D8B51E",
-                        color: "#2E2E2E",
-                        border: "none",
-                        borderRadius: "50%",
-                        cursor: "pointer",
-                        fontSize: "36px",
-                        fontWeight: "normal",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        width: "60px",
-                        height: "60px",
-                        boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
-                        transition: "all 0.3s ease",
-                        transform: isPlacementMode ? "rotate(45deg)" : "rotate(0deg)"
-                    }}
-                    title={isPlacementMode ? "Désactiver le mode placement" : "Activer le mode placement"}
-                >
-                    ➕
-                </button>
-            </div>
+                <PlacementModeButton 
+                    isPlacementMode={isPlacementMode} 
+                    onToggle={togglePlacementMode} 
+                />
             )}
 
             {/* Indicateur de chargement avec progression */}
             {loading && (
                 <div style={{
                     position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    zIndex: 1000,
-                    fontSize: "18px",
-                    fontWeight: "bold",
-                    textAlign: "center",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: "white",
+                    zIndex: 9999,
                     display: "flex",
-                    flexDirection: "column",
                     alignItems: "center",
-                    gap: "20px"
+                    justifyContent: "center"
                 }}>
-                    {/* Logo et nom de l'application */}
-                    <div style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        gap: "15px"
-                    }}>
-                        <img 
-                            src="/icon.png" 
-                            alt="Stras' Flow Logo" 
-                            style={{
-                                width: "100px",
-                                height: "100px",
-                                objectFit: "contain"
-                            }}
-                        />
-                        <h1 style={{
-                            margin: "0",
-                            fontSize: "32px",
-                            fontWeight: "bold",
-                            color: "#2E2E2E",
-                            letterSpacing: "1px"
-                        }}>
-                            Stras' Flow
-                        </h1>
-                    </div>
-                    
-                    <div>Chargement de la carte...</div>
-                    {loadingProgress > 0 && (
-                        <div style={{ marginTop: "10px" }}>
-                            <div style={{
-                                width: "200px",
-                                height: "6px",
-                                backgroundColor: "#f0f0f0",
-                                borderRadius: "3px",
-                                overflow: "hidden"
-                            }}>
-                                <div style={{
-                                    width: `${loadingProgress}%`,
-                                    height: "100%",
-                                    backgroundColor: "#8A33A6",
-                                    transition: "width 0.3s ease"
-                                }}></div>
-                            </div>
-                            <div style={{ marginTop: "5px", fontSize: "14px" }}>
-                                {loadingProgress}% - Données OSM
-                            </div>
-                        </div>
-                    )}
+                    <LoadingScreen loadingProgress={loadingProgress} />
                 </div>
             )}
 
@@ -1394,10 +401,7 @@ function MapClientSide() {
             />
 
             {!loading && (
-                <>
-                    <ExportPDFEquipmentButton mapInstance={mapInstance} />
-                    <ExportButton />
-                </>
+                <MapControls mapInstance={mapInstance} />
             )}
 
             {/* Styles pour les noms de rues le long des chemins */}
