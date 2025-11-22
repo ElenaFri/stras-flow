@@ -5,12 +5,21 @@ import { SearchBar } from "~/components/map/SearchBar";
 import { POIModal as POIModalComponent } from "~/components/map/POIModal";
 import { EquipmentModal as EquipmentModalComponent } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
-import { ExportButton } from "~/components/map/ExportButton";
-import { ExportPDFEquipmentButton } from "~/components/map/ExportPDFEquipmentButton";
+import { LoadingScreen } from "~/components/map/LoadingScreen";
+import { PlacementModeButton } from "~/components/map/PlacementModeButton";
+import { MapControls } from "~/components/map/MapControls";
 import type { Equipment, BackendEquipment, POIModal, EquipmentModal, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
 import { findNearestAddress } from "~/components/map/utils/reverseGeocoding";
+import {
+    useMapInitialization,
+    useOSMData,
+    usePOIManagement,
+    useEquipmentManagement,
+    useSearchFunctionality,
+    usePlacementMode
+} from "~/components/map/hooks";
 
 export function meta() {
     return [
@@ -38,47 +47,54 @@ export default function MapView() {
 }
 
 function MapClientSide() {
-    const mapRef = useRef<HTMLDivElement>(null);
-    const [loading, setLoading] = useState(true);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [mapInstance, setMapInstance] = useState<any>(null);
-    const [loadingProgress, setLoadingProgress] = useState(0);
-    // const [useLocalTiles, setUseLocalTiles] = useState(true); // Toujours utiliser les tuiles locales - non utilisé
-    const searchMarkersRef = useRef<any[]>([]); // Marqueurs de recherche (plusieurs)
-    const tileLayerRef = useRef<any>(null); // Référence pour la couche de tuiles
-    const localDatabase = useRef<any[]>([]); // Base de données locale créée depuis le fichier OSM
-    const osmFeaturesRef = useRef<any[]>([]); // Features OSM complètes pour le reverse geocoding
-    const leafletRef = useRef<any>(null); // Cache Leaflet pour éviter les imports multiples
-
-    // États pour la gestion des équipements
-    const [, setEquipments] = useState<BackendEquipment[]>([]);
-    const [equipmentTypes, setEquipmentTypes] = useState<FrontendEquipmentType[]>([]);
-
-    // Workflow: 1) Créer POI, 2) Ajouter équipements
-    const [currentPOI, setCurrentPOI] = useState<POI | null>(null); // POI en cours de création
-    const [poiModal, setPOIModal] = useState<POIModal>({
-        isOpen: false,
-        coordinates: null,
-        name: "",
-        address: "",
-        comment: ""
-    });
-    const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
-        isOpen: false,
-        coordinates: null,
-        type: "",
-        quantity: 1,
-        isWaitingForCoordinates: false
-    });
-    const [showConfirmationPopup, setShowConfirmationPopup] = useState(false);
-    const [isPlacementMode, setIsPlacementMode] = useState(false); // Mode placement activé/désactivé
-    const equipmentMarkersRef = useRef<any[]>([]); // Marqueurs d'équipements
-    const currentPOIMarkerRef = useRef<any>(null); // Marqueur du POI en cours
-    const poiMarkersRef = useRef<any[]>([]); // Marqueurs de tous les POIs enregistrés
-    // Refs pour éviter les problèmes de closure
-    const isPlacementModeRef = useRef<boolean>(isPlacementMode);
-    const equipmentModalRef = useRef<EquipmentModal>(equipmentModal);
-    const currentPOIRef = useRef<POI | null>(currentPOI);
+    // Utilisation des hooks personnalisés
+    const { 
+        mapRef, 
+        loading, 
+        setLoading, 
+        loadingProgress, 
+        setLoadingProgress, 
+        mapInstance, 
+        setMapInstance, 
+        leafletRef, 
+        tileLayerRef 
+    } = useMapInitialization();
+    
+    const { localDatabase, osmFeaturesRef } = useOSMData();
+    
+    const {
+        currentPOI,
+        setCurrentPOI,
+        poiModal,
+        setPOIModal,
+        currentPOIRef,
+        currentPOIMarkerRef,
+        poiMarkersRef
+    } = usePOIManagement();
+    
+    const {
+        setEquipments,
+        equipmentTypes,
+        setEquipmentTypes,
+        equipmentModal,
+        setEquipmentModal,
+        showConfirmationPopup,
+        setShowConfirmationPopup,
+        equipmentModalRef,
+        equipmentMarkersRef
+    } = useEquipmentManagement();
+    
+    const { 
+        searchTerm, 
+        setSearchTerm, 
+        searchMarkersRef 
+    } = useSearchFunctionality();
+    
+    const { 
+        isPlacementMode, 
+        setIsPlacementMode, 
+        isPlacementModeRef 
+    } = usePlacementMode();
 
     useEffect(() => {
         async function initMap() {
@@ -1239,109 +1255,14 @@ function MapClientSide() {
 
             {/* Bouton de basculement mode placement */}
             {!loading && (
-                <div
-                    style={{
-                        position: "absolute",
-                        top: "10px",
-                        right: "10px",
-                        zIndex: 2000,
-                        pointerEvents: "auto"
-                    }}
-                >
-                <button
-                    onClick={togglePlacementMode}
-                    style={{
-                        padding: "10px",
-                        background: "#D8B51E",
-                        color: "#2E2E2E",
-                        border: "none",
-                        borderRadius: "50%",
-                        cursor: "pointer",
-                        fontSize: "36px",
-                        fontWeight: "normal",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        width: "60px",
-                        height: "60px",
-                        boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
-                        transition: "all 0.3s ease",
-                        transform: isPlacementMode ? "rotate(45deg)" : "rotate(0deg)"
-                    }}
-                    title={isPlacementMode ? "Désactiver le mode placement" : "Activer le mode placement"}
-                >
-                    ➕
-                </button>
-            </div>
+                <PlacementModeButton 
+                    isPlacementMode={isPlacementMode} 
+                    onToggle={togglePlacementMode} 
+                />
             )}
 
             {/* Indicateur de chargement avec progression */}
-            {loading && (
-                <div style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    zIndex: 1000,
-                    fontSize: "18px",
-                    fontWeight: "bold",
-                    textAlign: "center",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: "20px"
-                }}>
-                    {/* Logo et nom de l'application */}
-                    <div style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        gap: "15px"
-                    }}>
-                        <img 
-                            src="/icon.png" 
-                            alt="Stras' Flow Logo" 
-                            style={{
-                                width: "100px",
-                                height: "100px",
-                                objectFit: "contain"
-                            }}
-                        />
-                        <h1 style={{
-                            margin: "0",
-                            fontSize: "32px",
-                            fontWeight: "bold",
-                            color: "#2E2E2E",
-                            letterSpacing: "1px"
-                        }}>
-                            Stras' Flow
-                        </h1>
-                    </div>
-                    
-                    <div>Chargement de la carte...</div>
-                    {loadingProgress > 0 && (
-                        <div style={{ marginTop: "10px" }}>
-                            <div style={{
-                                width: "200px",
-                                height: "6px",
-                                backgroundColor: "#f0f0f0",
-                                borderRadius: "3px",
-                                overflow: "hidden"
-                            }}>
-                                <div style={{
-                                    width: `${loadingProgress}%`,
-                                    height: "100%",
-                                    backgroundColor: "#8A33A6",
-                                    transition: "width 0.3s ease"
-                                }}></div>
-                            </div>
-                            <div style={{ marginTop: "5px", fontSize: "14px" }}>
-                                {loadingProgress}% - Données OSM
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
+            {loading && <LoadingScreen loadingProgress={loadingProgress} />}
 
             <div id="map-container" ref={mapRef} style={{ height: "100%", width: "100%" }} />
 
@@ -1394,10 +1315,7 @@ function MapClientSide() {
             />
 
             {!loading && (
-                <>
-                    <ExportPDFEquipmentButton mapInstance={mapInstance} />
-                    <ExportButton />
-                </>
+                <MapControls mapInstance={mapInstance} />
             )}
 
             {/* Styles pour les noms de rues le long des chemins */}
