@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
 import osmtogeojson from "osmtogeojson";
 import { SearchBar } from "~/components/map/SearchBar";
@@ -8,7 +8,7 @@ import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { LoadingScreen } from "~/components/map/LoadingScreen";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
 import { MapControls } from "~/components/map/MapControls";
-import type { Equipment, BackendEquipment, POIModal, EquipmentModal, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
+import type { Equipment, BackendEquipment, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { simpleMultiWordMatch } from "~/components/map/utils/searchHelpers";
 import { findNearestAddress } from "~/components/map/utils/reverseGeocoding";
@@ -137,7 +137,6 @@ function MapClientSide() {
                     if (!isPlacementModeRef.current) return;
 
                     const { lat, lng } = e.latlng;
-                    const L = leafletRef.current;
 
                     // Utiliser les refs pour accéder aux valeurs à jour
                     const currentEquipmentModal = equipmentModalRef.current;

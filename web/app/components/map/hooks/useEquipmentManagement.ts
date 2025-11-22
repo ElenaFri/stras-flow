@@ -1,8 +1,8 @@
 import { useState, useRef } from "react";
-import type { BackendEquipment, EquipmentModal, FrontendEquipmentType } from "../types";
+import type { Equipment, EquipmentModal, FrontendEquipmentType } from "../types";
 
 export function useEquipmentManagement() {
-    const [, setEquipments] = useState<BackendEquipment[]>([]);
+    const [, setEquipments] = useState<Equipment[]>([]);
     const [equipmentTypes, setEquipmentTypes] = useState<FrontendEquipmentType[]>([]);
     const [equipmentModal, setEquipmentModal] = useState<EquipmentModal>({
         isOpen: false,

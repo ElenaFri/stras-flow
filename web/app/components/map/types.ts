@@ -26,7 +26,10 @@ export interface POIModal {
     coordinates: [number, number] | null;
     name: string;
     address: string;
+    zipCode?: string;
+    city?: string;
     comment?: string;
+    poiId?: number;
 }
 
 export interface EquipmentModal {

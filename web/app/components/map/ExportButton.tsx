@@ -158,17 +158,8 @@ export function ExportButton({ className }: ExportButtonProps) {
             ws[totalCell].s = { ...totalStyle, alignment: { horizontal: "center", vertical: "center" } };
 
             // Ajouter des filtres prédéfinis sur la colonne "Type d'équipement" (colonne D)
-            if (ws['!autofilter']) {
-                // Liste des types uniques triés par ordre alphabétique
-                const sortedTypes = Array.from(equipmentTypes).sort((a, b) => a.localeCompare(b));
-
-                // Créer un objet de filtre avec les types d'équipement
-                ws['!autofilter'].filterColumn = ws['!autofilter'].filterColumn || {};
-
-                // Configuration du filtre pour la colonne D (index 3, car 0-indexed)
-                // Note: xlsx-js-style supporte les filtres de base via autofilter
-                // Les filtres prédéfinis seront visibles dans Excel avec les valeurs uniques
-            }
+            // Note: xlsx-js-style supporte les filtres de base via autofilter
+            // Les filtres prédéfinis seront visibles dans Excel avec les valeurs uniques
 
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Tous les équipements');
