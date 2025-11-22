@@ -20,7 +20,13 @@ import {
     useSearchFunctionality,
     usePlacementMode
 } from "~/components/map/hooks";
-import { createPOIHandlers, createOSMHandlers, createSearchHandlers } from "~/components/map/handlers";
+import { 
+    createPOIHandlers, 
+    createOSMHandlers, 
+    createSearchHandlers,
+    createEquipmentDataHandlers,
+    createModalHandlers 
+} from "~/components/map/handlers";
 
 export function meta() {
     return [
@@ -175,12 +181,14 @@ function MapClientSide() {
                 }
 
                 setMapInstance(map);
-                setLoading(false);
 
                 // Ajouter les contrôles de zoom après le chargement
                 L.control.zoom({ position: 'topleft' }).addTo(map);
 
-                // Charger tous les POIs existants
+                // Masquer l'écran de chargement dès que la carte et OSM sont prêts
+                setLoading(false);
+
+                // Charger tous les POIs existants en arrière-plan
                 loadAllPOIs(map);
             } catch (err) {
                 console.error("Erreur lors du chargement de la carte:", err);
@@ -240,9 +248,47 @@ function MapClientSide() {
 
     // Note: handleSearch et handleClearSearch sont définis via createSearchHandlers ci-dessus
 
-    // Fonctions de gestion des équipements
+    // Créer les handlers de données d'équipement
+    const { loadEquipmentTypes, loadEquipments, saveEquipment: saveEquipmentHandler } = createEquipmentDataHandlers({
+        equipmentTypes,
+        setEquipmentTypes,
+        setEquipments,
+        setEquipmentModal,
+        equipmentMarkersRef,
+        leafletRef,
+        mapInstance
+    });
 
-    // Charger les types d'équipements depuis l'API
+    // Créer les handlers de modaux
+    const {
+        handlePOISubmit,
+        handlePOICancel,
+        handleEquipmentSubmit: handleEquipmentSubmitBase,
+        handleEquipmentCancel,
+        handleConfirmAddAnother,
+        handleConfirmFinish,
+        handleRequestCoordinates,
+        togglePlacementMode
+    } = createModalHandlers({
+        poiModal,
+        setPOIModal,
+        equipmentModal,
+        setEquipmentModal,
+        setCurrentPOI,
+        setShowConfirmationPopup,
+        setIsPlacementMode,
+        currentPOIMarkerRef,
+        poiMarkersRef,
+        isPlacementModeRef,
+        leafletRef,
+        mapInstance,
+        saveEquipment: (eqModal: any, poi: any) => saveEquipmentHandler(eqModal, poi)
+    });
+
+    // Wrapper pour handleEquipmentSubmit qui passe currentPOI
+    const handleEquipmentSubmit = () => handleEquipmentSubmitBase(currentPOI);
+
+    /* ANCIENNE IMPLEMENTATION - Maintenant dans equipmentDataHandlers.ts et modalHandlers.ts
     const loadEquipmentTypes = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/types`);
@@ -266,167 +312,12 @@ function MapClientSide() {
         }
     };
 
-    // Mapper un équipement backend vers le format frontend
-    const mapBackendToFrontend = (be: BackendEquipment): Equipment => {
-        const typeMapping = equipmentTypes.find(t => t.backendName === be.type?.name);
-        return {
-            id: be.id.toString(),
-            name: be.type?.name || "Équipement",
-            type: typeMapping?.value || (equipmentTypes[0]?.value || ""),
-            quantity: be.quantity,
-            coordinates: [be.lon, be.lat],
-            timestamp: be.createdAt
-        };
-    };
+    */ // FIN DU CODE COMMENTÉ - Maintenant dans les handlers
 
-    // Charger les équipements depuis l'API
-    const loadEquipments = async () => {
-        try {
-            const response = await fetch(`${API_BASE_URL}/equipments`);
-            if (response.ok) {
-                const data: BackendEquipment[] = await response.json();
-                const frontendEquipments = data.map(mapBackendToFrontend);
-                setEquipments(frontendEquipments);
-
-                // Afficher les marqueurs sur la carte
-                if (mapInstance) {
-                    const L = leafletRef.current;
-
-                    // Effacer les anciens marqueurs
-                    equipmentMarkersRef.current.forEach(marker => marker.remove());
-                    equipmentMarkersRef.current = [];
-
-                    // Regrouper les équipements par position et type
-                    const grouped = new Map<string, { equipment: Equipment[], totalQuantity: number }>();
-                    frontendEquipments.forEach(equipment => {
-                        const key = `${equipment.coordinates[0].toFixed(6)}_${equipment.coordinates[1].toFixed(6)}_${equipment.type}`;
-                        if (!grouped.has(key)) {
-                            grouped.set(key, { equipment: [], totalQuantity: 0 });
-                        }
-                        const group = grouped.get(key)!;
-                        group.equipment.push(equipment);
-                        group.totalQuantity += equipment.quantity;
-                    });
-
-                    // Créer les marqueurs regroupés
-                    grouped.forEach((group, _key) => {
-                        const firstEquipment = group.equipment[0];
-                        const equipmentLabel = equipmentTypes.find(t => t.value === firstEquipment.type)?.label || firstEquipment.name;
-
-                        const marker = L.marker([firstEquipment.coordinates[1], firstEquipment.coordinates[0]], {
-                            icon: L.divIcon({
-                                className: 'equipment-marker',
-                                html: `<div style="
-                                    background: #8A33A6;
-                                    color: white;
-                                    border-radius: 4px;
-                                    padding: 6px 12px;
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                    font-weight: bold;
-                                    font-size: 12px;
-                                    border: 2px solid white;
-                                    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                                    white-space: nowrap;
-                                ">${equipmentLabel} - ${group.totalQuantity}</div>`,
-                                iconSize: undefined,
-                                iconAnchor: [0, 0]
-                            })
-                        });
-
-                        // Popup avec détails de tous les équipements du groupe
-                        const popupContent = `
-                            <div style="min-width: 280px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
-                                <div style="background: linear-gradient(135deg, #8A33A6 0%, #9B4AB8 100%); color: white; padding: 16px; margin: -12px -12px 16px -12px; border-radius: 8px 8px 0 0;">
-                                    <h3 style="margin: 0 0 8px 0; font-size: 18px; font-weight: 600;">${equipmentLabel}</h3>
-                                    <div style="display: flex; align-items: center; gap: 8px; font-size: 14px; opacity: 0.95;">
-                                        <span style="background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 12px; font-weight: 600;">
-                                            📦 ${group.totalQuantity} unité${group.totalQuantity > 1 ? 's' : ''}
-                                        </span>
-                                    </div>
-                                </div>
-                                
-                                <div style="margin-bottom: 12px;">
-                                    <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
-                                        📍 Localisation
-                                    </p>
-                                    <div style="background: #f8f9fa; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #555;">
-                                        <div style="margin-bottom: 4px;">
-                                            <strong>Latitude:</strong> ${firstEquipment.coordinates[1].toFixed(6)}
-                                        </div>
-                                        <div>
-                                            <strong>Longitude:</strong> ${firstEquipment.coordinates[0].toFixed(6)}
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                ${group.equipment.length > 1 ? `
-                                    <div style="border-top: 2px solid #e9ecef; padding-top: 12px;">
-                                        <p style="margin: 0 0 10px 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
-                                            📋 Historique des placements (${group.equipment.length})
-                                        </p>
-                                        <div style="max-height: 200px; overflow-y: auto; padding-right: 4px;">
-                                            ${group.equipment.map((eq, index) => `
-                                                <div style="margin-bottom: 8px; padding: 10px; background: ${index % 2 === 0 ? '#f8f9fa' : '#ffffff'}; border-radius: 6px; border-left: 3px solid #8A33A6;">
-                                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                                                        <span style="font-weight: 600; color: #8A33A6; font-size: 13px;">
-                                                            ${eq.quantity} unité${eq.quantity > 1 ? 's' : ''}
-                                                        </span>
-                                                        <span style="background: #e9ecef; padding: 2px 8px; border-radius: 10px; font-size: 11px; color: #666;">
-                                                            #${eq.id}
-                                                        </span>
-                                                    </div>
-                                                    <div style="font-size: 11px; color: #666;">
-                                                        🕐 ${new Date(eq.timestamp).toLocaleDateString('fr-FR', {
-                            day: '2-digit',
-                            month: 'long',
-                            year: 'numeric'
-                        })} à ${new Date(eq.timestamp).toLocaleTimeString('fr-FR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })}
-                                                    </div>
-                                                    ${eq.name && eq.name !== equipmentLabel ? `
-                                                        <div style="font-size: 11px; color: #888; margin-top: 4px; font-style: italic;">
-                                                            📝 ${eq.name}
-                                                        </div>
-                                                    ` : ''}
-                                                </div>
-                                            `).join('')}
-                                        </div>
-                                    </div>
-                                ` : `
-                                    <div style="border-top: 2px solid #e9ecef; padding-top: 12px;">
-                                        <p style="margin: 0 0 8px 0; font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.5px;">
-                                            🕐 Date de placement
-                                        </p>
-                                        <div style="background: #f8f9fa; padding: 10px 12px; border-radius: 6px; font-size: 12px; color: #555;">
-                                            ${new Date(firstEquipment.timestamp).toLocaleDateString('fr-FR', {
-                            weekday: 'long',
-                            day: '2-digit',
-                            month: 'long',
-                            year: 'numeric'
-                        })} à ${new Date(firstEquipment.timestamp).toLocaleTimeString('fr-FR', {
-                            hour: '2-digit',
-                            minute: '2-digit'
-                        })}
-                                        </div>
-                                    </div>
-                                `}
-                            </div>
-                        `;
-
-                        marker.bindPopup(popupContent);
-                        marker.addTo(mapInstance);
-                        equipmentMarkersRef.current.push(marker);
-                    });
-                }
-            }
-        } catch (error) {
-            console.error("Erreur lors du chargement des équipements:", error);
-        }
-    };
+    // Charger les types d'équipements au démarrage
+    useEffect(() => {
+        loadEquipmentTypes();
+    }, []);
 
     // Charger les types d'équipements au démarrage
     useEffect(() => {
@@ -439,286 +330,6 @@ function MapClientSide() {
             loadEquipments();
         }
     }, [mapInstance, equipmentTypes]);
-
-    // === Workflow Étape 1 : Créer le POI ===
-    const handlePOISubmit = async () => {
-        if (!poiModal.coordinates || !poiModal.name.trim()) return;
-
-        try {
-            const poiData: any = {
-                name: poiModal.name,
-                lat: poiModal.coordinates[1],
-                lon: poiModal.coordinates[0],
-                photos: [],
-                orderIndex: 1,
-            };
-
-            // Ajouter l'adresse si elle existe
-            if (poiModal.address && poiModal.address.trim()) {
-                poiData.address = poiModal.address;
-            }
-
-            // Ajouter le commentaire si il existe
-            if (poiModal.comment && poiModal.comment.trim()) {
-                poiData.comment = poiModal.comment;
-            }
-
-            const response = await fetch(`${API_BASE_URL}/points`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(poiData),
-            });
-
-            if (response.ok) {
-                const poiCreated = await response.json();
-                const poi: POI = {
-                    id: poiCreated.id,
-                    name: poiCreated.name,
-                    address: poiCreated.address,
-                    lat: poiCreated.lat,
-                    lon: poiCreated.lon
-                };
-                setCurrentPOI(poi);
-
-                // Fermer le modal POI
-                setPOIModal({
-                    isOpen: false,
-                    coordinates: null,
-                    name: "",
-                    address: "",
-                    comment: ""
-                });
-
-                // Créer un marqueur jaune rond sans emoji
-                const L = leafletRef.current;
-                const poiMarker = L.marker([poi.lat, poi.lon], {
-                    icon: L.divIcon({
-                        className: 'poi-marker-permanent',
-                        html: `<div style="
-                            background: #D8B51E;
-                            border-radius: 50%;
-                            width: 24px;
-                            height: 24px;
-                            border: 3px solid white;
-                            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-                            cursor: pointer;
-                        "></div>`,
-                        iconSize: [24, 24],
-                        iconAnchor: [12, 12]
-                    })
-                }).addTo(mapInstance).bindTooltip(`${poi.name} (0 équip.)`, { permanent: false, direction: 'top', className: 'poi-tooltip' });
-
-                // Cliquer sur le marqueur ouvre le modal d'équipement (sans coordonnées)
-                poiMarker.on('click', (e: any) => {
-                    // Empêcher la propagation pour ne pas déclencher le clic sur la carte
-                    L.DomEvent.stopPropagation(e);
-
-                    // Calculer la position du POI à l'écran
-                    const point = mapInstance.latLngToContainerPoint([poi.lat, poi.lon]);
-                    console.log('POI clicked, position:', point, 'mapInstance:', mapInstance);
-
-                    setEquipmentModal({
-                        isOpen: true,
-                        coordinates: null, // Pas de coordonnées, l'utilisateur doit cliquer sur la carte
-                        type: "",
-                        quantity: 1,
-                        poiScreenPosition: point ? { x: point.x, y: point.y } : undefined
-                    });
-                });
-
-                currentPOIMarkerRef.current = poiMarker;
-
-                console.log('POI créé:', poi);
-            } else {
-                const errorText = await response.text();
-                console.error('Erreur lors de la création du POI:', errorText);
-                alert('Erreur lors de la création du point d\'intérêt');
-            }
-        } catch (error) {
-            console.error('Erreur lors de la création du POI:', error);
-            alert('Erreur lors de la création du point d\'intérêt');
-        }
-    };
-
-    const handlePOICancel = () => {
-        setPOIModal({
-            isOpen: false,
-            coordinates: null,
-            name: "",
-            address: "",
-            comment: ""
-        });
-
-        // Désactiver le mode placement
-        setIsPlacementMode(false);
-        isPlacementModeRef.current = false;
-
-        // Réinitialiser le curseur
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            container.style.cursor = '';
-        }
-    };
-
-    // === Workflow Étape 2 : Ajouter des équipements ===
-    const saveEquipment = async () => {
-        if (!equipmentModal.coordinates || !equipmentModal.type || !currentPOI) return;
-
-        try {
-            // Trouver le type correspondant
-            const equipmentType = equipmentTypes.find(t => t.value === equipmentModal.type);
-            if (!equipmentType) {
-                throw new Error("Type d'équipement inconnu");
-            }
-
-            const backendData: any = {
-                typeName: equipmentType.backendName,
-                quantity: equipmentModal.quantity,
-                lat: equipmentModal.coordinates[1],
-                lon: equipmentModal.coordinates[0],
-                poiId: currentPOI.id
-            };
-
-            // Sauvegarder via l'API backend
-            const response = await fetch(`${API_BASE_URL}/equipments`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(backendData),
-            });
-
-            if (response.ok) {
-                const result = await response.json();
-                const newEquipment = mapBackendToFrontend(result);
-                setEquipments(prev => [...prev, newEquipment]);
-                console.log('Équipement sauvegardé:', result);
-
-                // Recharger les équipements pour mettre à jour l'affichage
-                await loadEquipments();
-            } else {
-                const errorText = await response.text();
-                console.error('Erreur lors de la sauvegarde:', errorText);
-                alert('Erreur lors de l\'ajout de l\'équipement');
-            }
-        } catch (error) {
-            console.error('Erreur lors de la sauvegarde:', error);
-            alert('Erreur lors de l\'ajout de l\'équipement');
-        }
-    };
-
-    // Handler pour sauvegarder un équipement et afficher le popup
-    const handleEquipmentSubmit = async () => {
-        await saveEquipment();
-
-        // Fermer le modal d'équipement
-        setEquipmentModal({
-            isOpen: false,
-            coordinates: null,
-            type: "",
-            quantity: 1,
-            isWaitingForCoordinates: false
-        });
-
-        // Afficher le popup de confirmation
-        setShowConfirmationPopup(true);
-    };
-
-    // Handler pour le bouton "Ajouter un autre" du popup
-    const handleConfirmAddAnother = () => {
-        setShowConfirmationPopup(false);
-        // Réouvrir le modal d'équipement sans coordonnées
-        setEquipmentModal({
-            isOpen: true,
-            coordinates: null,
-            type: "",
-            quantity: 1,
-            isWaitingForCoordinates: false
-        });
-    };
-
-    // Handler pour le bouton "Terminer" du popup
-    const handleConfirmFinish = () => {
-        setShowConfirmationPopup(false);
-
-        // Garder le marqueur du POI affiché (ne pas le retirer)
-        if (currentPOIMarkerRef.current) {
-            poiMarkersRef.current.push(currentPOIMarkerRef.current);
-            currentPOIMarkerRef.current = null;
-        }
-
-        // Réinitialiser le POI courant
-        setCurrentPOI(null);
-
-        // Désactiver le mode placement
-        setIsPlacementMode(false);
-        isPlacementModeRef.current = false;
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            container.style.cursor = '';
-        }
-    };
-
-    // Handler pour demander des coordonnées (quand on clique sur le champ)
-    const handleRequestCoordinates = () => {
-        setEquipmentModal(prev => ({
-            ...prev,
-            isWaitingForCoordinates: true
-        }));
-
-        // Activer automatiquement le mode placement
-        if (!isPlacementMode) {
-            setIsPlacementMode(true);
-            isPlacementModeRef.current = true;
-            if (mapInstance) {
-                const container = mapInstance.getContainer();
-                container.style.cursor = 'crosshair';
-            }
-        }
-    };
-
-    const handleEquipmentCancel = () => {
-        setEquipmentModal({
-            isOpen: false,
-            coordinates: null,
-            type: "",
-            quantity: 1,
-            isWaitingForCoordinates: false
-        });
-
-        // Réinitialiser le POI courant pour permettre d'en sélectionner un autre
-        setCurrentPOI(null);
-
-        // Désactiver le mode placement
-        setIsPlacementMode(false);
-        isPlacementModeRef.current = false;
-
-        // Réinitialiser le curseur
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            container.style.cursor = '';
-        }
-    };
-
-    const togglePlacementMode = () => {
-        setIsPlacementMode(prev => {
-            const next = !prev;
-            // Mettre à jour la ref pour que le handler de clic voie la nouvelle valeur
-            isPlacementModeRef.current = next;
-            return next;
-        });
-
-        // Changer le curseur de la carte
-        if (mapInstance) {
-            const container = mapInstance.getContainer();
-            if (!isPlacementModeRef.current) {
-                // Si on vient de désactiver, enlever le style
-                container.style.cursor = '';
-            } else {
-                container.style.cursor = 'crosshair';
-            }
-        }
-    };
 
     // Note: handleClearSearch est défini via createSearchHandlers ci-dessus (avec modifications pour setSearchTerm)
     const handleClearSearchWithReset = () => {
@@ -746,7 +357,22 @@ function MapClientSide() {
             )}
 
             {/* Indicateur de chargement avec progression */}
-            {loading && <LoadingScreen loadingProgress={loadingProgress} />}
+            {loading && (
+                <div style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backgroundColor: "white",
+                    zIndex: 9999,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center"
+                }}>
+                    <LoadingScreen loadingProgress={loadingProgress} />
+                </div>
+            )}
 
             <div id="map-container" ref={mapRef} style={{ height: "100%", width: "100%" }} />
 

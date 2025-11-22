@@ -6,18 +6,25 @@ export function LoadingScreen({ loadingProgress }: LoadingScreenProps) {
     return (
         <div style={{
             position: "absolute",
-            top: "50%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            zIndex: 1000,
-            fontSize: "18px",
-            fontWeight: "bold",
-            textAlign: "center",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "#58A84C",
+            zIndex: 9999,
             display: "flex",
-            flexDirection: "column",
             alignItems: "center",
-            gap: "20px"
+            justifyContent: "center"
         }}>
+            <div style={{
+                fontSize: "18px",
+                fontWeight: "bold",
+                textAlign: "center",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "20px"
+            }}>
             {/* Logo et nom de l'application */}
             <div style={{
                 display: "flex",
@@ -67,6 +74,7 @@ export function LoadingScreen({ loadingProgress }: LoadingScreenProps) {
                     </div>
                 </div>
             )}
+            </div>
         </div>
     );
 }
