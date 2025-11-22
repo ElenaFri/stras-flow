@@ -1,4 +1,4 @@
-import { useDraggable } from "./useDraggable";
+import { useDraggable } from "./hooks/useDraggable";
 import type { EquipmentModal as EquipmentModalState, FrontendEquipmentType } from "./types";
 
 interface EquipmentModalProps {
