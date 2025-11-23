@@ -14,7 +14,13 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
     equipmentMarkers.forEach(marker => {
         (marker as HTMLElement).style.display = 'none';
     });
-
+    
+    // Masquer les noms de rues (labels SVG text)
+    const streetLabels = document.querySelectorAll('svg text');
+    streetLabels.forEach(label => {
+        (label as SVGElement).style.display = 'none';
+    });
+    
     const poiMarkers = document.querySelectorAll('.poi-marker-permanent');
     poiMarkers.forEach((marker, index) => {
         const poiDiv = marker.querySelector('div') as HTMLElement;
@@ -30,7 +36,7 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
     });
 
     // Attendre le rendu
-    await new Promise(resolve => setTimeout(resolve, 200));
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     // Capture d'écran de la carte
     const mapContainer = document.querySelector('.leaflet-container') as HTMLElement;
@@ -40,8 +46,8 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
 
     const dataUrl = await domToPng(mapContainer, {
         backgroundColor: '#ffffff',
-        scale: 1,
-        quality: 0.8
+        scale: 0.75,
+        quality: 0.65
     });
 
     // Créer le PDF en mode paysage (A4)
@@ -254,15 +260,25 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
     pdf.setTextColor(120, 120, 120);
     pdf.text(`Page ${lastPage}`, pageWidth - margin - 15, pageHeight - 10);
 
+    // Sauvegarder le PDF
+    const fileName = `carte_${selectedEvent.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+    pdf.save(fileName);
+
     // Restaurer l'affichage des équipements
     equipmentMarkers.forEach(marker => {
         (marker as HTMLElement).style.display = '';
     });
 
-    // Restaurer les POI (recharger la page pour retrouver l'état initial)
-    window.location.reload();
+    // Restaurer les noms de rues
+    streetLabels.forEach(label => {
+        (label as SVGElement).style.display = '';
+    });
 
-    // Sauvegarder le PDF
-    const fileName = `carte_${selectedEvent.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
-    pdf.save(fileName);
+    // Restaurer les POI (retirer les numéros)
+    poiMarkers.forEach((marker) => {
+        const poiDiv = marker.querySelector('div') as HTMLElement;
+        if (poiDiv) {
+            poiDiv.textContent = '';
+        }
+    });
 }

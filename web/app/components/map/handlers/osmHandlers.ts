@@ -266,12 +266,18 @@ export function createOSMHandlers({
                         layer.bindPopup(popupContent);
                     }
 
-                    // Affichage des noms de rues le long du chemin (solution SVG native)
-                    if (tags.name && tags.highway && map.getZoom() > 14) {
-                        // Ajouter le texte après que la couche soit ajoutée à la carte
-                        setTimeout(() => {
-                            addTextAlongPath(layer, tags.name, map);
-                        }, 100);
+                    // Affichage des noms de rues selon le niveau de zoom
+                    if (tags.name && tags.highway) {
+                        const currentZoom = map.getZoom();
+                        const isPrimaryRoad = ['motorway', 'trunk', 'primary', 'secondary'].includes(tags.highway);
+                        
+                        // Zoom 15: routes principales uniquement
+                        // Zoom 16+: toutes les routes
+                        if ((currentZoom === 15 && isPrimaryRoad) || currentZoom > 15) {
+                            setTimeout(() => {
+                                addTextAlongPath(layer, tags.name, map);
+                            }, 100);
+                        }
                     }
 
                     // Gestion dynamique selon le zoom
@@ -279,11 +285,14 @@ export function createOSMHandlers({
                         const currentZoom = map.getZoom();
 
                         if (tags.name && tags.highway) {
+                            const isPrimaryRoad = ['motorway', 'trunk', 'primary', 'secondary'].includes(tags.highway);
+                            
                             // Nettoyer les anciens textes
                             removeTextFromPath(layer);
 
-                            if (currentZoom > 14) {
-                                // Ajouter le texte le long du chemin
+                            // Zoom 15: routes principales uniquement
+                            // Zoom 16+: toutes les routes
+                            if ((currentZoom === 15 && isPrimaryRoad) || currentZoom > 15) {
                                 setTimeout(() => {
                                     addTextAlongPath(layer, tags.name, map);
                                 }, 100);

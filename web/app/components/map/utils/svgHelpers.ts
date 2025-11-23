@@ -15,12 +15,12 @@ export function addTextAlongPath(layer: any, text: string, map: any) {
     const textElement = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     textElement.style.fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
     textElement.style.fontSize = map.getZoom() > 16 ? '12px' : '11px';
-    textElement.style.fontWeight = 'bold';
-    textElement.style.fill = '#2c3e50';
-    textElement.style.stroke = 'rgba(255,255,255,0.9)';
-    textElement.style.strokeWidth = '3px';
+    textElement.style.fontWeight = '500';
+    textElement.style.fill = '#000000';
+    textElement.style.stroke = '#ffffff';
+    textElement.style.strokeWidth = '2.5px';
     textElement.style.paintOrder = 'stroke fill';
-    textElement.style.letterSpacing = '0.3px';
+    textElement.style.letterSpacing = '0.2px';
     textElement.style.pointerEvents = 'none';
 
     const textPath = document.createElementNS('http://www.w3.org/2000/svg', 'textPath');
