@@ -193,7 +193,7 @@ cp api/.env.example api/.env
 
 6. Accéder à l'application :
 
-- Client : <http://localhost:3000>s
+- Client : <http://localhost:3000>
 - API : <http://localhost:4000>
 
 7. Gestion de l'application :

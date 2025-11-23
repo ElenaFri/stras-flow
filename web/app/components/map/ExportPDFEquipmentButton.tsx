@@ -242,6 +242,24 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
 
                     pdf.addPage();
                     yPosition = margin;
+
+                    // Redessiner l'en-tête du tableau sur la nouvelle page
+                    pdf.setDrawColor(0, 0, 0);
+                    pdf.setLineWidth(0.3);
+                    pdf.setFillColor(240, 240, 240);
+                    pdf.rect(startX, yPosition - 6, pageWidth - 2 * margin, 8, 'FD');
+                    pdf.setFontSize(9);
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setTextColor(0, 0, 0);
+                    pdf.text('N°', startX + 2, yPosition);
+                    pdf.text('Nom POI', startX + colWidths[0] + 2, yPosition);
+                    pdf.text('Adresse', startX + colWidths[0] + colWidths[1] + 2, yPosition);
+                    pdf.text('Commentaire', startX + colWidths[0] + colWidths[1] + colWidths[2] + 2, yPosition);
+                    pdf.text('Photos', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + 2, yPosition);
+                    pdf.text('Équipements', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + 2, yPosition);
+                    pdf.text('Qté', startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + colWidths[5] + 2, yPosition);
+                    pdf.setFont('helvetica', 'normal');
+                    yPosition += 8;
                 }
 
                 const rowStartY = yPosition;
@@ -309,8 +327,8 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                 const equipmentHeight = eqY - rowStartY;
                 const rowHeight = Math.max(equipmentHeight + 4, textMaxHeight + 6, 10);
 
-                // Dessiner le cadre de la ligne
-                pdf.rect(startX, rowStartY - 6, pageWidth - 2 * margin, rowHeight);
+                // Dessiner le cadre de la ligne (S = Stroke only, pas de remplissage)
+                pdf.rect(startX, rowStartY - 6, pageWidth - 2 * margin, rowHeight, 'S');
 
                 yPosition = rowStartY + rowHeight;
             });
