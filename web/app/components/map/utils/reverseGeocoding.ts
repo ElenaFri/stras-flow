@@ -82,15 +82,17 @@ export function findNearestAddress(lat: number, lon: number, osmFeatures: OSMFea
         const tags = feature.properties?.tags || {};
         const name = feature.properties?.name || tags.name;
 
-        // Chercher d'abord les numéros de maison
-        if (tags['addr:housenumber'] && tags['addr:street']) {
-            if (feature.geometry.type === 'Point') {
-                const [pLon, pLat] = feature.geometry.coordinates;
-                const distance = calculateDistance(lat, lon, pLat, pLon);
+        // Chercher d'abord les numéros de maison (même sans addr:street)
+        const houseNumber = tags['addr:housenumber'] || tags.housenumber;
+        if (houseNumber && feature.geometry.type === 'Point') {
+            const [pLon, pLat] = feature.geometry.coordinates;
+            const distance = calculateDistance(lat, lon, pLat, pLon);
 
-                if (distance < minHouseDistance && distance < 50) {
-                    minHouseDistance = distance;
-                    nearestHouseNumber = tags['addr:housenumber'];
+            if (distance < minHouseDistance && distance < 50) {
+                minHouseDistance = distance;
+                nearestHouseNumber = houseNumber;
+                // Garder le nom de rue si présent
+                if (tags['addr:street']) {
                     nearestStreet = tags['addr:street'];
                 }
             }
