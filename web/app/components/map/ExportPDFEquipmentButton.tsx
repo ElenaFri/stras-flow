@@ -74,8 +74,8 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
     };
 
     const generatePDF = async () => {
-        if (selectedPoiIds.length === 0) {
-            alert('Veuillez sélectionner un point d\'intérêt');
+        if (!selectedEvent) {
+            alert('Veuillez sélectionner un événement');
             return;
         }
 
@@ -86,10 +86,9 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
 
         try {
             const { jsPDF } = await import('jspdf');
-            const selectedPois = pois.filter(poi => selectedPoiIds.includes(poi.id));
 
-            if (selectedPois.length === 0) {
-                alert('Points d\'intérêt introuvables');
+            if (pois.length === 0) {
+                alert('Aucun point d\'intérêt trouvé');
                 setIsLoading(false);
                 return;
             }
@@ -143,20 +142,30 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
             // Attendre que le modal se ferme
             await new Promise(resolve => setTimeout(resolve, 100));
 
-            // Recentrer et zoomer sur le premier POI sélectionné
-            if (mapInstance && selectedPois.length > 0) {
-                const firstPoi = selectedPois[0];
-                if (firstPoi.lat && firstPoi.lon) {
-                    // Recentrer la carte sur le POI avec un zoom plus élevé
-                    mapInstance.setView([firstPoi.lat, firstPoi.lon], 18, {
-                        animate: false
-                    });
-                    // Attendre que le rendu soit terminé
-                    await new Promise(resolve => setTimeout(resolve, 500));
-                }
-            }
+            // Masquer les équipements et ajouter les numéros aux POI
+            const equipmentMarkers = document.querySelectorAll('.equipment-marker');
+            equipmentMarkers.forEach(marker => {
+                (marker as HTMLElement).style.display = 'none';
+            });
 
-            // Capture d'écran optimisée de la carte
+            const poiMarkers = document.querySelectorAll('.poi-marker-permanent');
+            poiMarkers.forEach((marker, index) => {
+                const poiDiv = marker.querySelector('div') as HTMLElement;
+                if (poiDiv) {
+                    poiDiv.textContent = (index + 1).toString();
+                    poiDiv.style.display = 'flex';
+                    poiDiv.style.alignItems = 'center';
+                    poiDiv.style.justifyContent = 'center';
+                    poiDiv.style.fontWeight = 'bold';
+                    poiDiv.style.fontSize = '14px';
+                    poiDiv.style.color = '#2E2E2E';
+                }
+            });
+
+            // Attendre le rendu
+            await new Promise(resolve => setTimeout(resolve, 200));
+
+            // Capture d'écran de la carte
             const mapContainer = document.querySelector('.leaflet-container') as HTMLElement;
             if (!mapContainer) {
                 alert('Carte non trouvée');
@@ -164,32 +173,18 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                 return;
             }
 
-            let dataUrl;
-            try {
-                // Optimisations : scale réduit à 1, quality à 0.8
-                dataUrl = await domToPng(mapContainer, {
-                    backgroundColor: '#ffffff',
-                    scale: 1,
-                    quality: 0.8
-                });
-            } catch (error) {
-                console.error('Erreur modern-screenshot:', error);
-                throw error;
-            }
-
-            // Conversion directe en Image (pas de canvas intermédiaire)
-            const img = new Image();
-            await new Promise<void>((resolve, reject) => {
-                img.onload = () => resolve();
-                img.onerror = reject;
-                img.src = dataUrl;
+            // Capture de la carte avec optimisation
+            const dataUrl = await domToPng(mapContainer, {
+                backgroundColor: '#ffffff',
+                scale: 1,
+                quality: 0.8
             });
 
             // Dimensions de la zone carte dans le PDF
             const mapHeight = 130;
             const mapWidth = pageWidth - 2 * margin;
 
-            // Ajouter directement le dataUrl (format JPEG pour réduire la taille)
+            // Ajouter la capture de carte
             pdf.addImage(dataUrl, 'PNG', margin, yPosition, mapWidth, mapHeight);
             yPosition += mapHeight + 5;
 
@@ -361,14 +356,20 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
             pdf.setTextColor(120, 120, 120);
             pdf.text(`Page ${lastPage}`, pageWidth - margin - 15, pageHeight - 10);
 
-            // Charger
-            const fileName = selectedPois.length === 1
-                ? `carte_${selectedPois[0].name.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`
-                : `carte_${selectedPois.length}_points_${new Date().toISOString().split('T')[0]}.pdf`;
+            // Restaurer l'affichage des équipements
+            equipmentMarkers.forEach(marker => {
+                (marker as HTMLElement).style.display = '';
+            });
+
+            // Restaurer les POI (recharger la page pour retrouver l'état initial)
+            window.location.reload();
+
+            // Sauvegarder le PDF
+            const fileName = `carte_${selectedEvent.replace(/[^a-z0-9]/gi, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
             pdf.save(fileName);
 
             // Réinitialiser la sélection
-            setSelectedPoiIds([]);
+            setSelectedEvent('');
         } catch (error) {
             console.error('Erreur lors de la génération du PDF:', error);
             console.error('Stack trace:', error instanceof Error ? error.stack : 'N/A');
@@ -464,7 +465,7 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                             zIndex: 10
                         }}>
                             <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
-                                Sélectionner les points à imprimer
+                                Générer le PDF
                             </h2>
                             <button
                                 onClick={() => setIsModalOpen(false)}
@@ -512,53 +513,17 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                             </select>
                         </div>
 
-                        <div style={{ marginBottom: "20px" }}>
-                            {pois.length === 0 ? (
-                                <p style={{ textAlign: "center", color: "#999" }}>Aucun point d'intérêt trouvé</p>
-                            ) : (
-                                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                                    {pois.map((poi) => (
-                                        <label
-                                            key={poi.id}
-                                            style={{
-                                                display: "flex",
-                                                alignItems: "center",
-                                                padding: "12px",
-                                                border: "2px solid #e0e0e0",
-                                                borderRadius: "8px",
-                                                cursor: "pointer",
-                                                backgroundColor: selectedPoiIds.includes(poi.id) ? "#f3e5f5" : "white",
-                                                borderColor: selectedPoiIds.includes(poi.id) ? "#C997EA" : "#e0e0e0",
-                                                transition: "all 0.2s ease"
-                                            }}
-                                        >
-                                            <input
-                                                type="radio"
-                                                name="selectedPoi"
-                                                value={poi.id}
-                                                checked={selectedPoiIds.includes(poi.id)}
-                                                onChange={() => {
-                                                    setSelectedPoiIds([poi.id]);
-                                                }}
-                                                style={{ marginRight: "12px", cursor: "pointer" }}
-                                            />
-                                            <div style={{ flex: 1 }}>
-                                                <div style={{ fontWeight: "bold", color: "#2E2E2E", marginBottom: "4px" }}>
-                                                    {poi.name}
-                                                </div>
-                                                <div style={{ fontSize: "13px", color: "#666" }}>
-                                                    {poi.address}
-                                                </div>
-                                                {poi.equipments && poi.equipments.length > 0 && (
-                                                    <div style={{ fontSize: "12px", color: "#8A33A6", marginTop: "4px" }}>
-                                                        {poi.equipments.length} équipement{poi.equipments.length > 1 ? 's' : ''}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        </label>
-                                    ))}
-                                </div>
-                            )}
+                        <div style={{ 
+                            padding: "16px", 
+                            background: "#f8f9fa", 
+                            borderRadius: "8px",
+                            marginBottom: "20px",
+                            textAlign: "center",
+                            color: "#666"
+                        }}>
+                            <p style={{ margin: 0, fontSize: "14px" }}>
+                                📍 {pois.length} point{pois.length > 1 ? 's' : ''} d'intérêt sera{pois.length > 1 ? 'ont' : ''} inclus dans le PDF
+                            </p>
                         </div>
 
                         <div style={{
@@ -592,18 +557,18 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                             </button>
                             <button
                                 onClick={generatePDF}
-                                disabled={selectedPoiIds.length === 0 || isLoading}
+                                disabled={!selectedEvent || isLoading}
                                 style={{
                                     padding: "10px 20px",
-                                    background: (selectedPoiIds.length > 0 && !isLoading) ? "#8A33A6" : "#ccc",
+                                    background: (selectedEvent && !isLoading) ? "#8A33A6" : "#ccc",
                                     color: "#2E2E2E",
                                     border: "none",
                                     borderRadius: "6px",
-                                    cursor: isLoading ? "wait" : (selectedPoiIds.length > 0 ? "pointer" : "not-allowed"),
+                                    cursor: isLoading ? "wait" : (selectedEvent ? "pointer" : "not-allowed"),
                                     fontWeight: "bold"
                                 }}
                             >
-                                {isLoading ? "Génération en cours..." : `Générer le PDF ${selectedPoiIds.length > 0 ? `(${selectedPoiIds.length})` : ''}`}
+                                {isLoading ? "Génération en cours..." : "Générer le PDF"}
                             </button>
                         </div>
                     </div>
