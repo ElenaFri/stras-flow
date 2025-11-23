@@ -2,7 +2,7 @@ export type { Equipment, BackendEquipment, EquipmentModal, EquipmentType } from 
 export { API_BASE_URL } from './constants';
 export { SearchBar } from './SearchBar';
 export { EquipmentModal as EquipmentModalComponent } from './EquipmentModal';
-export { ExportButton } from './ExportButton';
+export { ExportButton } from '../export/ExportButton';
 export { LoadingScreen } from './LoadingScreen';
 export { PlacementModeButton } from './PlacementModeButton';
 export { MapControls } from './MapControls';

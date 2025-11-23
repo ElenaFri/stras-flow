@@ -1,0 +1,173 @@
+import type { POI } from '../map/types';
+
+interface ExportModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    onExport: () => void;
+    pois: POI[];
+    isGenerating: boolean;
+}
+
+export function ExportModal({
+    isOpen,
+    onClose,
+    onExport,
+    pois,
+    isGenerating
+}: ExportModalProps) {
+    if (!isOpen) return null;
+
+    return (
+        <div
+            style={{
+                position: "fixed",
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: "rgba(0, 0, 0, 0.5)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                zIndex: 10000,
+                cursor: isGenerating ? "wait" : "default"
+            }}
+            onClick={onClose}
+        >
+            <div
+                style={{
+                    background: "white",
+                    borderRadius: "12px",
+                    padding: "24px",
+                    maxWidth: "500px",
+                    width: "90%",
+                    maxHeight: "80vh",
+                    overflow: "auto",
+                    boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
+                    cursor: isGenerating ? "wait" : "default"
+                }}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div style={{
+                    background: "#C997EA",
+                    color: "#2E2E2E",
+                    padding: "16px",
+                    margin: "-24px -24px 20px -24px",
+                    borderRadius: "12px 12px 0 0",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    position: "sticky",
+                    top: "-24px",
+                    zIndex: 10
+                }}>
+                    <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
+                        Générer le PDF
+                    </h2>
+                    <button
+                        onClick={onClose}
+                        style={{
+                            background: "none",
+                            border: "none",
+                            fontSize: "24px",
+                            cursor: "pointer",
+                            padding: "0",
+                            color: "#2E2E2E",
+                            lineHeight: "1"
+                        }}
+                    >
+                        ×
+                    </button>
+                </div>
+
+                <div style={{ marginBottom: "20px" }}>
+                    <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", color: "#2E2E2E" }}>
+                        Événement:
+                    </label>
+                    <select
+                        value="courses_strasbourg"
+                        disabled
+                        style={{
+                            width: "100%",
+                            padding: "10px 12px",
+                            border: "2px solid #C997EA",
+                            borderRadius: "8px",
+                            fontSize: "14px",
+                            backgroundColor: "white",
+                            cursor: "not-allowed",
+                            appearance: "none",
+                            backgroundImage: "url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23C997EA%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')",
+                            backgroundRepeat: "no-repeat",
+                            backgroundPosition: "right 10px center",
+                            backgroundSize: "20px",
+                            paddingRight: "40px",
+                            color: "#2E2E2E",
+                            fontWeight: "500"
+                        }}
+                    >
+                        <option value="courses_strasbourg">Courses de Strasbourg - Du 15 au 17 mai 2026</option>
+                    </select>
+                </div>
+
+                <div style={{ 
+                    padding: "16px", 
+                    background: "#f8f9fa", 
+                    borderRadius: "8px",
+                    marginBottom: "20px",
+                    textAlign: "center",
+                    color: "#666"
+                }}>
+                    <p style={{ margin: 0, fontSize: "14px" }}>
+                        📍 {pois.length} point{pois.length > 1 ? 's' : ''} d'intérêt {pois.length > 1 ? 'seront affichés' : 'sera affiché'} dans le PDF
+                    </p>
+                </div>
+
+                <div style={{
+                    display: "flex",
+                    gap: "12px",
+                    justifyContent: "flex-end",
+                    position: "sticky",
+                    bottom: "-24px",
+                    background: "white",
+                    padding: "16px 0 0 0",
+                    margin: "0 -24px -24px -24px",
+                    paddingLeft: "24px",
+                    paddingRight: "24px",
+                    paddingBottom: "24px",
+                    borderTop: "1px solid #e0e0e0",
+                    zIndex: 10
+                }}>
+                    <button
+                        onClick={onClose}
+                        style={{
+                            padding: "10px 20px",
+                            background: "#e0e0e0",
+                            color: "#2E2E2E",
+                            border: "none",
+                            borderRadius: "6px",
+                            cursor: "pointer",
+                            fontWeight: "bold"
+                        }}
+                    >
+                        Annuler
+                    </button>
+                    <button
+                        onClick={onExport}
+                        disabled={isGenerating}
+                        style={{
+                            padding: "10px 20px",
+                            background: isGenerating ? "#ccc" : "#8A33A6",
+                            color: "#2E2E2E",
+                            border: "none",
+                            borderRadius: "6px",
+                            cursor: isGenerating ? "wait" : "pointer",
+                            fontWeight: "bold"
+                        }}
+                    >
+                        {isGenerating ? "Génération en cours..." : "Générer le PDF"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}

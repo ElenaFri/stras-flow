@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "./constants";
+import { API_BASE_URL } from "../map/constants";
 import * as XLSX from 'xlsx-js-style';
 
 interface ExportButtonProps {
