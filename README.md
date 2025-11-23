@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
 [![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/12-amends/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
-![Runner](https://img.shields.io/badge/runner-docker%20node:24--alpine-blue?logo=docker)
+![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
 
@@ -210,7 +210,7 @@ Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 24-alpine)
 - Utilisateur non-root pour la sécurité
-- Taille (API + client lourd) : 822MB
+- Taille (API + client lourd) : 672Mo
 - Données OSM incluses (fonctionnement offline)
 - `tini` pour gérer les signaux
 
@@ -230,7 +230,7 @@ Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équ
 
 Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
 
-- Page 1 : Capture d'écran de la carte centrée sur le POI sélectionné
+- Page 1 : Capture d'écran de la carte
 - Page 2+ : Tableau de tous les points d'intérêt avec leurs équipements, commentaires et nombre de photos
 - En-tête avec titre, dates de l'événement et date de génération
 - Numérotation des pages et total général des équipements

@@ -1,13 +1,13 @@
 # ========================================
 # Stage 1: Build de l'API (Backend)
 # ========================================
-FROM node:20-alpine AS api-builder
+FROM node:22-alpine AS api-builder
 
 WORKDIR /api
 
 # Copier les fichiers de l'API (depuis le contexte racine)
 COPY api/package*.json ./
-RUN npm install
+RUN npm ci
 
 COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
@@ -17,25 +17,32 @@ COPY api/src ./src
 RUN npx prisma generate
 RUN npm run build
 
+# Nettoyer après le build
+RUN npm prune --production && \
+    npm cache clean --force && \
+    rm -rf src tsconfig.json
+
 # ========================================
 # Stage 2: Build du client web (Frontend)
 # ========================================
-FROM node:20-alpine AS web-builder
+FROM node:22-alpine AS web-builder
 
 WORKDIR /web
 
 # Dépendances de développement
 COPY web/package*.json ./
-RUN npm ci --legacy-peer-deps
+RUN npm ci --legacy-peer-deps && \
+    npm cache clean --force
 
 # Build du frontend
 COPY web/ ./
-RUN npm run build
+RUN npm run build && \
+    rm -rf app tests coverage types
 
 # ========================================
 # Stage 3: Image finale (Production)
 # ========================================
-FROM node:20-alpine
+FROM node:22-alpine
 
 # Installer tini et sqlite pour une meilleure gestion des processus et vérification de la base de données
 RUN apk add --no-cache tini sqlite && rm -rf /var/cache/apk/*
@@ -55,9 +62,13 @@ COPY api/.env ./api/.env
 
 # ---- Copier le client web ----
 COPY --from=web-builder /web/package*.json ./web/
-COPY --from=web-builder /web/node_modules ./web/node_modules
-COPY --from=web-builder /web/build ./web/build
-COPY --from=web-builder /web/public ./web/public
+# Installer uniquement les dépendances de production pour le web
+WORKDIR /app/web
+RUN npm ci --omit=dev --legacy-peer-deps && \
+    npm cache clean --force
+COPY --from=web-builder /web/build ./build
+COPY --from=web-builder /web/public ./public
+WORKDIR /app
 
 # Copier le script de démarrage
 COPY web/start.sh /app/start.sh
