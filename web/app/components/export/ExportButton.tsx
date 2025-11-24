@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "./constants";
+import { API_BASE_URL } from "../map/constants";
 import * as XLSX from 'xlsx-js-style';
 
 interface ExportButtonProps {
@@ -19,17 +19,12 @@ export function ExportButton({ className }: ExportButtonProps) {
             // En-têtes
             data.push(['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Quantité']);
 
-            // Collecter tous les types d'équipements uniques pour les filtres prédéfinis
-            const equipmentTypes = new Set<string>();
-
             // Données
             pois.forEach((poi: any) => {
                 if (poi.equipments && poi.equipments.length > 0) {
                     poi.equipments.forEach((eq: any) => {
                         const typeName = eq.type?.name || 'N/A';
                         const quantity = eq.quantity || 0;
-
-                        equipmentTypes.add(typeName);
 
                         data.push([
                             poi.name || 'N/A',
@@ -50,13 +45,21 @@ export function ExportButton({ className }: ExportButtonProps) {
                 }
             });
 
+            // Créer un workbook et une feuille
+            const ws = XLSX.utils.aoa_to_sheet(data);
+
             const dataRowCount = data.length;
 
             // Ajouter une ligne de total avec formule SOUS.TOTAL
-            data.push(['', '', '', 'TOTAL', { f: `SUBTOTAL(9,E2:E${dataRowCount})` }]);
+            const totalRow = dataRowCount + 1;
+            ws[`A${totalRow}`] = { v: '', t: 's' };
+            ws[`B${totalRow}`] = { v: '', t: 's' };
+            ws[`C${totalRow}`] = { v: '', t: 's' };
+            ws[`D${totalRow}`] = { v: 'TOTAL', t: 's' };
+            ws[`E${totalRow}`] = { f: `SUBTOTAL(9,E2:E${dataRowCount})`, t: 'n' };
 
-            // Créer un workbook et une feuille
-            const ws = XLSX.utils.aoa_to_sheet(data);
+            // Mettre à jour le range de la feuille
+            ws['!ref'] = `A1:E${totalRow}`;
 
             // Définir les largeurs de colonnes
             ws['!cols'] = [
@@ -67,7 +70,7 @@ export function ExportButton({ className }: ExportButtonProps) {
                 { wch: 12 }  // Quantité
             ];
 
-            // Convertir en tableau Excel avec filtre automatique
+            // Activer le filtre automatique (icônes de filtre dans l'en-tête)
             ws['!autofilter'] = { ref: `A1:E${dataRowCount}` };
 
             // Couleurs de la charte graphique: #C997EA (violet principal), #8A33A6 (violet foncé)
@@ -127,7 +130,6 @@ export function ExportButton({ className }: ExportButtonProps) {
             }
 
             // Style pour la ligne de total - Violet clair de la charte
-            const totalRowIndex = dataRowCount + 1;
             const totalStyle = {
                 font: { bold: true, sz: 13, color: { rgb: "FFFFFF" } },
                 fill: { fgColor: { rgb: "C997EA" } }, // Violet principal de la charte
@@ -142,97 +144,27 @@ export function ExportButton({ className }: ExportButtonProps) {
 
             // Appliquer le style total à toutes les cellules de la ligne
             ['A', 'B', 'C'].forEach(col => {
-                const cell = `${col}${totalRowIndex}`;
+                const cell = `${col}${totalRow}`;
                 if (!ws[cell]) ws[cell] = { v: '', t: 's' };
                 ws[cell].s = totalStyle;
             });
 
-            ws[`D${totalRowIndex}`] = {
-                v: 'TOTAL',
-                t: 's',
-                s: totalStyle
-            };
-
-            const totalCell = `E${totalRowIndex}`;
-            if (!ws[totalCell]) ws[totalCell] = {};
-            ws[totalCell].s = { ...totalStyle, alignment: { horizontal: "center", vertical: "center" } };
-
-            // Ajouter des filtres prédéfinis sur la colonne "Type d'équipement" (colonne D)
-            // Note: xlsx-js-style supporte les filtres de base via autofilter
-            // Les filtres prédéfinis seront visibles dans Excel avec les valeurs uniques
+            ws[`D${totalRow}`].s = totalStyle;
+            ws[`E${totalRow}`].s = { ...totalStyle, alignment: { horizontal: "center", vertical: "center" } };
 
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Tous les équipements');
+            XLSX.utils.book_append_sheet(wb, ws, 'Équipements');
 
-            // Ajouter une feuille séparée par type d'équipement pour faciliter la consultation
-            const sortedTypes = Array.from(equipmentTypes).sort((a, b) => a.localeCompare(b));
-
-            sortedTypes.forEach(type => {
-                // Créer une feuille par type
-                const typeData: any[][] = [
-                    ['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Quantité']
-                ];
-
-                // Filtrer les données pour ce type
-                pois.forEach((poi: any) => {
-                    if (poi.equipments && poi.equipments.length > 0) {
-                        poi.equipments.forEach((eq: any) => {
-                            const typeName = eq.type?.name || 'N/A';
-                            if (typeName === type) {
-                                typeData.push([
-                                    poi.name || 'N/A',
-                                    poi.address || 'N/A',
-                                    poi.comment || '',
-                                    typeName,
-                                    eq.quantity || 0
-                                ]);
-                            }
-                        });
-                    }
-                });
-
-                // Ajouter le total pour ce type
-                const typeRowCount = typeData.length;
-                typeData.push(['', '', '', 'TOTAL', { f: `SUM(E2:E${typeRowCount})` }]);
-
-                // Créer la feuille
-                const typeWs = XLSX.utils.aoa_to_sheet(typeData);
-
-                // Appliquer les mêmes styles
-                typeWs['!cols'] = ws['!cols'];
-
-                ['A1', 'B1', 'C1', 'D1', 'E1'].forEach(cell => {
-                    if (!typeWs[cell]) typeWs[cell] = {};
-                    typeWs[cell].s = headerStyle;
-                });
-
-                for (let row = 2; row <= typeRowCount; row++) {
-                    const isEven = row % 2 === 0;
-                    const rowStyle = isEven ? evenRowStyle : oddRowStyle;
-                    ['A', 'B', 'C', 'D', 'E'].forEach(col => {
-                        const cell = `${col}${row}`;
-                        if (!typeWs[cell]) typeWs[cell] = { v: '', t: 's' };
-                        typeWs[cell].s = rowStyle;
-                    });
-                }
-
-                const typeTotalRow = typeRowCount + 1;
-                ['A', 'B', 'C'].forEach(col => {
-                    const cell = `${col}${typeTotalRow}`;
-                    if (!typeWs[cell]) typeWs[cell] = { v: '', t: 's' };
-                    typeWs[cell].s = totalStyle;
-                });
-
-                typeWs[`D${typeTotalRow}`] = { v: 'TOTAL', t: 's', s: totalStyle };
-                typeWs[`E${typeTotalRow}`].s = { ...totalStyle, alignment: { horizontal: "center", vertical: "center" } };
-
-                // Limiter le nom de la feuille à 31 caractères (limite Excel)
-                const sheetName = type.substring(0, 31);
-                XLSX.utils.book_append_sheet(wb, typeWs, sheetName);
-            });
+            // Options d'écriture pour forcer l'activation des filtres
+            const writeOptions = {
+                bookType: 'xlsx' as const,
+                bookSST: false,
+                type: 'binary' as const,
+                cellStyles: true
+            };
 
             // Télécharger le fichier
-            XLSX.writeFile(wb, `points_interet_${new Date().toISOString().split('T')[0]}.xlsx`);
+            XLSX.writeFile(wb, `points_interet_${new Date().toISOString().split('T')[0]}.xlsx`, writeOptions);
         } catch (error) {
             console.error('Erreur lors de l\'export:', error);
             alert('Erreur lors de l\'export des données');

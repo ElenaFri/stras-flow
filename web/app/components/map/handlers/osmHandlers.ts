@@ -148,7 +148,7 @@ export function createOSMHandlers({
                 const tags = feature.properties.tags || {};
                 const geomType = feature.geometry?.type;
 
-                // Exclure complètement tous les points
+                // Exclure tous les points
                 if (geomType === "Point") {
                     return false;
                 }
@@ -266,12 +266,20 @@ export function createOSMHandlers({
                         layer.bindPopup(popupContent);
                     }
 
-                    // Affichage des noms de rues le long du chemin (solution SVG native)
-                    if (tags.name && tags.highway && map.getZoom() > 14) {
-                        // Ajouter le texte après que la couche soit ajoutée à la carte
-                        setTimeout(() => {
-                            addTextAlongPath(layer, tags.name, map);
-                        }, 100);
+
+
+                    // Affichage des noms de rues selon le niveau de zoom
+                    if (tags.name && tags.highway) {
+                        const currentZoom = map.getZoom();
+                        const isPrimaryRoad = ['motorway', 'trunk', 'primary', 'secondary'].includes(tags.highway);
+                        
+                        // Zoom 15: routes principales uniquement
+                        // Zoom 16+: toutes les routes
+                        if ((currentZoom === 15 && isPrimaryRoad) || currentZoom > 15) {
+                            setTimeout(() => {
+                                addTextAlongPath(layer, tags.name, map);
+                            }, 100);
+                        }
                     }
 
                     // Gestion dynamique selon le zoom
@@ -279,11 +287,14 @@ export function createOSMHandlers({
                         const currentZoom = map.getZoom();
 
                         if (tags.name && tags.highway) {
+                            const isPrimaryRoad = ['motorway', 'trunk', 'primary', 'secondary'].includes(tags.highway);
+                            
                             // Nettoyer les anciens textes
                             removeTextFromPath(layer);
 
-                            if (currentZoom > 14) {
-                                // Ajouter le texte le long du chemin
+                            // Zoom 15: routes principales uniquement
+                            // Zoom 16+: toutes les routes
+                            if ((currentZoom === 15 && isPrimaryRoad) || currentZoom > 15) {
                                 setTimeout(() => {
                                     addTextAlongPath(layer, tags.name, map);
                                 }, 100);
@@ -299,6 +310,46 @@ export function createOSMHandlers({
                     }
                 }
             }).addTo(map);
+
+            // Créer les marqueurs de numéros de maison (après le chargement de la carte)
+            const houseNumberMarkers: any[] = [];
+            geojson.features.forEach((feature: any) => {
+                const tags = feature.properties.tags || {};
+                const houseNumber = tags['addr:housenumber'] || tags.housenumber;
+                
+                if (houseNumber && feature.geometry.type === 'Point') {
+                    const coords = feature.geometry.coordinates;
+                    const marker = L.marker([coords[1], coords[0]], {
+                        icon: L.divIcon({
+                            html: houseNumber,
+                            className: 'house-number-marker',
+                            iconSize: [20, 20]
+                        }),
+                        interactive: false
+                    });
+                    
+                    if (map.getZoom() >= 17) {
+                        marker.addTo(map);
+                    }
+                    houseNumberMarkers.push(marker);
+                }
+            });
+
+            // Gestion du zoom
+            map.on('zoomend', () => {
+                const currentZoom = map.getZoom();
+                houseNumberMarkers.forEach(marker => {
+                    if (currentZoom >= 17) {
+                        if (!map.hasLayer(marker)) {
+                            marker.addTo(map);
+                        }
+                    } else {
+                        if (map.hasLayer(marker)) {
+                            map.removeLayer(marker);
+                        }
+                    }
+                });
+            });
 
             setLoadingProgress(100);
 

@@ -1,5 +1,5 @@
-import { ExportButton } from "./ExportButton";
-import { ExportPDFEquipmentButton } from "./ExportPDFEquipmentButton";
+import { ExportButton } from "../export/ExportButton";
+import { ExportPDFEquipmentButton } from "../export/ExportPDFEquipmentButton";
 
 interface MapControlsProps {
     mapInstance?: any;

@@ -1,8 +1,8 @@
-# StrasFlow - Version 0 "Hlin"
+# StrasFlow - Version 1 "Frigg"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/13-refactor/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
-![Runner](https://img.shields.io/badge/runner-docker%20node:24--alpine-blue?logo=docker)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/12-amends/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
 
@@ -12,6 +12,8 @@
 - **_Cheffe de projet :_** Elena FRISON
 
 ## Screenshots
+
+![Client lourd - Lancement](visuals/screenshots/web_launch.png)
 
 ![Client lourd - Écran principal](visuals/screenshots/web_main.png)
 
@@ -49,16 +51,17 @@
 ├── .gitlab-ci.yml
 ├── docker-compose.yml
 │
-├── docs/                           # Documentation 
-├── visuals/                        # Maquettes et design
-├── web/                            # Application web (React Router Framework) + backend (Prisma)
+├── api/                            # API
+├── docs/                           # Documentation
+├── mobile/                         # Client mobile
+│   └── tests                       # Tests
+├── scripts/                        # Scripts (notamment pour la CI/CD)
+├── visuals/                        # Maquettes, design, screenshoot
+├── web/                            # Client lourd
+│   ├── public/                     # Données (carte)
+│   ├── tests/                      # Tests
 │   └── Dockerfile
-├── mobile/                         # Application mobile (React Native)
-├── data/                           # Données locales
-│   ├── maps/
-│   ├── equipment/
-│   └── exports/ 
-└── scripts/                        # Scripts (pour la CI/CD)
+└── websocket-server/               # Mini-serveur de synchronisation
 ```
 
 ## Cahier des charges
@@ -84,6 +87,37 @@ Aussi, afin de faciliter les différentes étapes de ce travail, il est proposé
 - Opérations de logistique sur les voies publiques de la ville de Strasbourg (zone pouvant être étendue à l'Eurométropole).
 - Liste des équipements nécessaires pour la logistique (barrières, etc.) : voir le document [ici](https://docs.google.com/document/d/1egM0YkQwXpFQsU0ZBYZg0PJSASqp9LlioGetXlEXbEg/edit).
 
+## Sprint Backlog (du 24 novembre au 5 décembre)
+
+Cette version vient compléter le prototype précédent en ajoutant les fonctionnalités nécessaires pour obtenir une première version exploitable de l'outil. Pour cela, il convient d'ajouter la possibilité de s'authentifier de manière sécurisée, de sauvegarder différents projets d'événements et d'enregistrer les informations chronologiques de pose et dépose des équipements liés aux points à sécuriser.
+
+#### Fonctionnalités attendues (application lourde)
+
+- [ ] Authentification via login/mot de passe sécurisé pour accéder à l'application compte admin créé à l'installation (le mot de passe est demandé lors de l'installation)
+    
+**Gestion des personnels**
+
+- [ ] création, modification, suppression d'une personne (nom, prénom)
+- [ ] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
+    
+**Gestion des projets d'événement**
+
+- [ ] création, modification, suppression d'un projet d'événement, identifié par un nom, une date et un ensemble de géométries permettant de le décrire (zone de couverture, tracé de la course, etc.)
+- [ ] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
+- [ ] sélection et visualisation d'un projet existant
+- [ ] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
+    
+**Gestion des points à sécuriser**
+
+- [ ] ajout d'indications temporelles liée à un point (dates et heures prévues de pose et de dépose)
+- [ ] affichage chronologique (listes) des points à sécuriser (une liste de pose et une liste de dépose)
+
+#### Fonctionnalités attendues (application mobile)
+
+- [ ] Affectation du mobile à un projet d'événement via QRCode sur l'application lourde (transfert des informations globales sur le projet)
+- [ ] Visualisation des géométries liés au projet courant
+- [x] Fonctionnalités de la v0 : saisie de points, géolocalistation, transfert vers l'application lourde
+
 ## Sprint Backlog (du 12 au 21 novembre 2025)
 
 Cette version constituera un prototype permettant de valider les choix technologiques (notamment sur les outils de cartographie et d'export des fichiers Excel).
@@ -101,10 +135,10 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 #### Fonctionnalités attendues (application mobile)
 
-- [ ] affichage de sa position actuelle
-- [ ] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
+- [x] affichage de sa position actuelle
+- [x] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
 - [ ] affichage et ordonnancement de la liste des points d'intérêt
-- [ ] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
+- [x] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
 
 #### Qualité de développement
 
@@ -159,8 +193,8 @@ cp api/.env.example api/.env
 
 6. Accéder à l'application :
 
-- URL: <http://localhost:3000>
-- Réseau: <http://<IP_locale>:3000>
+- Client : <http://localhost:3000>
+- API : <http://localhost:4000>
 
 7. Gestion de l'application :
 
@@ -176,7 +210,7 @@ Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 24-alpine)
 - Utilisateur non-root pour la sécurité
-- Taille (API + client lourd) : 822MB
+- Taille (API + client lourd) : 672Mo
 - Données OSM incluses (fonctionnement offline)
 - `tini` pour gérer les signaux
 
@@ -196,7 +230,7 @@ Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équ
 
 Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
 
-- Page 1 : Capture d'écran de la carte centrée sur le POI sélectionné
+- Page 1 : Capture d'écran de la carte
 - Page 2+ : Tableau de tous les points d'intérêt avec leurs équipements, commentaires et nombre de photos
 - En-tête avec titre, dates de l'événement et date de génération
 - Numérotation des pages et total général des équipements

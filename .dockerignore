@@ -1,0 +1,48 @@
+# Node modules
+node_modules
+**/node_modules
+npm-debug.log
+
+# Build outputs
+build
+dist
+.react-router
+**/build
+**/.react-router
+
+# Tests
+coverage
+**/coverage
+**/*.test.*
+**/*.spec.*
+tests
+
+# Development files
+README.md
+*.md
+.git
+.gitignore
+**/.git
+
+# IDE
+.vscode
+.idea
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Environment
+.env.local
+.env.development
+.env.test
+
+# Visuals et documentation
+visuals/
+fusion carte/
+
+# Scripts de développement
+scripts/
