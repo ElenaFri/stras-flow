@@ -13,7 +13,7 @@ console.log("⏳ Valide jusqu’à :", new Date(TOKEN_EXPIRES_AT).toLocaleString
 // ------------------------------------------------------
 // 2) IP du PC (serveur local hors ligne)
 // ------------------------------------------------------
-const HOST = "192.168.1.87";
+const HOST = "172.20.10.8";
 const PORT = 8081;
 
 // ------------------------------------------------------
