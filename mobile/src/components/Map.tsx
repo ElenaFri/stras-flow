@@ -41,6 +41,7 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
 {
   const mapRef = useRef<MapView>(null);
   const [routeCoordinates, setRouteCoordinates] = useState<{ latitude: number; longitude: number }[]>([]);
+  const [remainingRoute, setRemainingRoute] = useState<{latitude:number, longitude:number}[]>([]);
   const visitedMarkersRef = useRef<Set<number>>(new Set());
 
   const fetchRoute = async (points: { latitude: number; longitude: number }[]) => 
@@ -72,6 +73,7 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
         }));
 
         setRouteCoordinates(formattedCoords);
+        setRemainingRoute(formattedCoords); // Initialise la route restante
       }
     } 
     catch (error) 
@@ -101,11 +103,26 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
     fetchRoute(allPoints);
   };
   useEffect(() => {
-    if (!location) return; // pas de position → rien faire
-    if (markers.length === 0) return; // pas de markers → rien faire
+    if (!location || remainingRoute.length === 0) return;
 
-    handleTraceAll(); // réutilise ta fonction existante
-  }, [location]); // se déclenche à chaque mise à jour de la position
+    // On cherche le premier point de la route restante proche de l'utilisateur
+    const threshold = 10; // mètre de tolérance
+    let indexToKeep = 0;
+    for (let i = 0; i < remainingRoute.length; i++) {
+      const point = remainingRoute[i];
+      const distance = getDistanceFromLatLonInMeters(
+        location.latitude, location.longitude,
+        point.latitude, point.longitude
+      );
+      if (distance > threshold) {
+        indexToKeep = i;
+        break;
+      }
+    }
+
+    setRemainingRoute(prev => prev.slice(indexToKeep)); // on enlève les points déjà passés
+  }, [location]);
+
 
   useEffect(() => {
     if (!location) return;
@@ -180,14 +197,14 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
             borderColor: "white"
           }} />
         </Marker>
-{routeCoordinates.length > 0 && (
-    <Polyline
-      coordinates={routeCoordinates} // Le tableau rempli par OSRM
-      strokeColor="#0000FF"          // Couleur du trait (Bleu)
-      strokeWidth={6}                // Épaisseur du trait
-    />
-  )}
-        {markers.map((marker)=> 
+          {remainingRoute.length > 0 && (
+              <Polyline
+                coordinates={remainingRoute} // Le tableau rempli par OSRM
+                strokeColor="#0000FF"          // Couleur du trait (Bleu)
+                strokeWidth={6}                // Épaisseur du trait
+              />
+            )}
+          {markers.map((marker)=> 
           <Marker image={require("../../assets/carte.png")} key={marker.id} draggable onDragEnd={(e) => {
       const newCoord = {
         latitude: e.nativeEvent.coordinate.latitude,

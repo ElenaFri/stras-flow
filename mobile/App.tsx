@@ -78,8 +78,8 @@ useEffect(() => {
     subscription = await Location.watchPositionAsync(
       {
         accuracy: Location.Accuracy.High,
-        timeInterval: 1000,      // mise à jour toutes les 1s
-        distanceInterval: 1,     // ou tous les 1m de déplacement
+        timeInterval: 3000,      // mise à jour toutes les 1s
+        distanceInterval: 3,     // ou tous les 1m de déplacement
       },
       (position) => {
         setLocation({
