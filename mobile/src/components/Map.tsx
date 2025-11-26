@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from "react";
 import { View, StyleSheet, Alert, Button, Image, TouchableOpacity, Modal, TextInput, Text } from "react-native";
 import MapView, { MapPressEvent, Marker, Callout, Polyline } from "react-native-maps";
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import Toast from "react-native-toast-message";
 
 type MarkerType = {
   coordinate: { latitude: number; longitude: number };
@@ -22,10 +23,26 @@ interface MapProps
     setTempCoordinate(value: {latitude: number, longitude: number} | null): void;
 }
 
+function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const R = 6371000; // rayon de la Terre en mètres
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = 
+    Math.sin(dLat/2) * Math.sin(dLat/2) +
+    Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+    Math.sin(dLon/2) * Math.sin(dLon/2)
+  ;
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  const d = R * c;
+  return d;
+}
+
 const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisible, markers, setMarkers}: MapProps) => 
 {
   const mapRef = useRef<MapView>(null);
   const [routeCoordinates, setRouteCoordinates] = useState<{ latitude: number; longitude: number }[]>([]);
+  const visitedMarkersRef = useRef<Set<number>>(new Set());
+
   const fetchRoute = async (points: { latitude: number; longitude: number }[]) => 
   {
     if (points.length < 2) return; // Il faut au moins 2 points pour faire une route
@@ -78,11 +95,43 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
 
     // On construit le tableau : [Ma Position, Marker 1, Marker 2, Marker 3...]
     // L'ordre est important : la route ira du 1er au dernier élément du tableau
-    const allPoints = [...markers.map(m => m.coordinate) // Tous les marqueurs ajoutés
+    const allPoints = [location, ...markers.map(m => m.coordinate) // Tous les marqueurs ajoutés
     ];
 
     fetchRoute(allPoints);
   };
+  useEffect(() => {
+    if (!location) return; // pas de position → rien faire
+    if (markers.length === 0) return; // pas de markers → rien faire
+
+    handleTraceAll(); // réutilise ta fonction existante
+  }, [location]); // se déclenche à chaque mise à jour de la position
+
+  useEffect(() => {
+    if (!location) return;
+
+    markers.forEach(marker => {
+      if (visitedMarkersRef.current.has(marker.id)) return;
+
+      const distance = getDistanceFromLatLonInMeters(
+        location.latitude,
+        location.longitude,
+        marker.coordinate.latitude,
+        marker.coordinate.longitude
+      );
+
+      const threshold = 20; // distance en mètres
+      if (distance < threshold) {
+        visitedMarkersRef.current.add(marker.id);
+        Toast.show({
+          text1: `Vous êtes arrivé au point "${marker.title}" !`,
+        });
+      }
+    });
+  }, [location, markers]);
+
+
+
     const recenter = () => {
       if (!location || !mapRef.current) return;
       mapRef.current.animateToRegion(
