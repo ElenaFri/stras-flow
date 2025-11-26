@@ -1,58 +1,31 @@
 import React, { useEffect, useRef, useState } from "react";
 import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
 import MapView, { Marker, Region, Callout } from "react-native-maps";
-import * as Location from "expo-location";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import Toast from "react-native-toast-message";
-import { connect } from "http2";
 import Map from "./src/components/Map";
-import {FontAwesome6} from "@expo/vector-icons"
+import { FontAwesome6 } from "@expo/vector-icons";
+import { useLocationTracking } from "./src/hooks/useLocationTracking";
+import { useWebSocket } from "./src/hooks/useWebSocket";
+import type { MarkerType } from "./src/types";
 
 
 export default function App() {
-  const mapRef = useRef<MapView>(null);
-  const wsRef = useRef<WebSocket | null>(null);
+  const mapRef = useRef<MapView | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [textTitre, setTextTitre] = useState("");
   const [textDescription, setTextDescription] = useState("");
-  const [markers, setMarkers] = useState<{ coordinate: { latitude: number; longitude: number }; title: string; description: string; id: number; imageUri: string }[]>([]);
-  const [location, setLocation] = useState<{ latitude: number; longitude: number }>(null);
+  const [markers, setMarkers] = useState<MarkerType[]>([]);
+  const { location } = useLocationTracking();
   const [modalBarVisible, setModalBarVisible] = useState(false);
   const [addPoint, setAddPoint] = useState(false);
   const [tempCoordinate, setTempCoordinate] = useState<{latitude: number, longitude: number} | null>(null);
+  const [connectionModalVisible, setConnectionModalVisible] = useState(false);
+  const [tokenInput, setTokenInput] = useState("bded4878bb9f7caf7af62bc0382eb090");
 
-  const TOKEN = "b3b22c78e0a0e8482964df5f0e544fb2";
-
-// --- Initialisation WebSocket ---
-useEffect(() => {
-  let ws: WebSocket;
-
-  const connect = () => {
-    // On passe le token dans l'URL comme dans ton HTML
-    ws = new WebSocket(`ws://172.20.10.14:8081?token=${TOKEN}`);
-
-    ws.onopen = () => {
-      console.log("✅ Connecté au WebSocket !");
-      wsRef.current = ws;
-    };
-
-    ws.onmessage = (event) => {
-      console.log("📩 Message reçu :", event.data);
-    };
-
-    ws.onerror = (err) => {
-      console.log("❌ Erreur WebSocket :", err);
-    };
-
-    ws.onclose = () => {
-      console.log("ℹ️ WebSocket fermé");
-    };
-  };
-
-  connect();
-}, []);
+  const { send: wsSend, connected: wsConnected } = useWebSocket("ws://172.20.10.8:8081", tokenInput);
 
 
 
@@ -65,37 +38,11 @@ useEffect(() => {
     });
   }
 
+  // location is provided by useLocationTracking
   useEffect(() => {
-  let subscription: any = null;
-
-  async function startTracking() {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission refusée", "Impossible d'accéder à la localisation");
-      return;
-    }
-
-    subscription = await Location.watchPositionAsync(
-      {
-        accuracy: Location.Accuracy.High,
-        timeInterval: 3000,      // mise à jour toutes les 1s
-        distanceInterval: 3,     // ou tous les 1m de déplacement
-      },
-      (position) => {
-        setLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-      }
-    );
-  }
-
-  startTracking();
-
-  return () => {
-    if (subscription) subscription.remove();
-  };
-}, []);
+    if (!location) return;
+    // placeholder: any logic that should run when location becomes available
+  }, [location]);
 
 
 
@@ -103,9 +50,9 @@ useEffect(() => {
 
 
   const handleValidate = () => {
-  if (!location) return;
+  if (!location || !tempCoordinate) return;
 
-  const newMarker = {
+  const newMarker: MarkerType = {
     coordinate: tempCoordinate,
     title: textTitre,
     description: textDescription,
@@ -113,7 +60,7 @@ useEffect(() => {
     id: Date.now(),
   };
 
-  setMarkers([...markers, newMarker]);
+  setMarkers(prev => [...prev, newMarker]);
   setTextTitre("");
   setTextDescription("");
   setSelectedImage(null);
@@ -121,8 +68,17 @@ useEffect(() => {
 };
 
   const handleConnectionPress = () => {
-    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-      console.log("⚠️ WebSocket non prêt !");
+    setConnectionModalVisible(true);
+  };
+
+  const handleSendData = () => {
+    if (!wsConnected) {
+      Alert.alert("⚠️ Erreur", "WebSocket non connecté. Vérifiez votre réseau et votre token.");
+      return;
+    }
+
+    if (markers.length === 0) {
+      Alert.alert("ℹ️ Info", "Aucun point d'intérêt à envoyer.");
       return;
     }
 
@@ -143,8 +99,13 @@ useEffect(() => {
         equipmentTypeId: 1,
       };
 
-      wsRef.current.send(JSON.stringify(payload));
+      wsSend(payload);
       console.log("📤 Point envoyé :", payload);
+    });
+
+    setConnectionModalVisible(false);
+    Toast.show({
+      text1: "✅ Points envoyés avec succès !",
     });
   };
 
@@ -184,7 +145,17 @@ useEffect(() => {
   return (
     <View style={{ flex: 1 }}>
 
-      <Map setTempCoordinate={setTempCoordinate} markers={markers} setMarkers={setMarkers} setModalVisible={setModalVisible} location={location} addPoint={addPoint} setAddPoint={setAddPoint} />
+      <Map
+        setTempCoordinate={setTempCoordinate}
+        markers={markers}
+        setMarkers={setMarkers}
+        setModalVisible={setModalVisible}
+        location={location}
+        addPoint={addPoint}
+        setAddPoint={setAddPoint}
+        onSendMarkers={handleConnectionPress}
+        onToggleAddPoint={showToast}
+      />
 
       { !modalBarVisible && 
         <TouchableOpacity style={styles.mapBarPoint} onPress={()=>setModalBarVisible(true)}>
@@ -193,12 +164,7 @@ useEffect(() => {
       }
       
 
-      <TouchableOpacity style={styles.connectionButton} onPress={handleConnectionPress}>
-        <Ionicons name="wifi" size={60} color="#D8B51E" />
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.plusButton} onPress={showToast}>
-        <Ionicons name="add-circle" size={60} color="#D8B51E" />
-      </TouchableOpacity>
+      {/* connection and add buttons moved inside Map component */}
 
       <Modal
         visible={modalVisible}
@@ -271,6 +237,70 @@ useEffect(() => {
           </View>
         </View>
       </Modal>
+      <Modal
+        visible={connectionModalVisible}
+        animationType="slide"
+        transparent={true}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 15 }}>Connexion au serveur</Text>
+            
+            <Text style={styles.titleModal}>Instructions</Text>
+            <Text style={{ marginLeft: 5, marginBottom: 10, color: "#555" }}>
+              Vous devez être connecté au bon réseau Wi-Fi pour envoyer les données au serveur.
+            </Text>
+
+            <Text style={styles.titleModal}>Token de connexion</Text>
+            <TextInput
+              placeholder="Entrez votre token"
+              value={tokenInput}
+              onChangeText={setTokenInput}
+              style={styles.input}
+            />
+
+            <View style={{ marginTop: 15, padding: 10, backgroundColor: "#F0F0F0", borderRadius: 5 }}>
+              <Text style={{ fontSize: 12, color: "#555" }}>
+                <Text style={{ fontWeight: "bold" }}>État:</Text> {wsConnected ? "🟢 Connecté" : "🔴 Déconnecté"}
+              </Text>
+              <Text style={{ fontSize: 12, color: "#555", marginTop: 5 }}>
+                <Text style={{ fontWeight: "bold" }}>Points à envoyer:</Text> {markers.length}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "flex-end" }}>
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  borderColor: "#333",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={() => setConnectionModalVisible(false)}
+              >
+                <Text style={{ color: "black", fontWeight: "bold" }}>Annuler</Text>
+              </TouchableOpacity>
+              <View style={{ width: 20 }} />
+
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  backgroundColor: wsConnected ? "#8A33A6" : "#CCC",
+                  borderColor: wsConnected ? "#8A33A6" : "#CCC",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={handleSendData}
+                disabled={!wsConnected}
+              >
+                <Text style={{ color: "white", fontWeight: "bold" }}>Envoyer</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <Toast/>
     </View>
   );
@@ -303,16 +333,7 @@ const styles = StyleSheet.create({
         width: "100%"
   },
     center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  plusButton: {
-    position: "absolute",
-    bottom: 40,
-    right: 30,
-  },
-  connectionButton: {
-    position: "absolute",
-    bottom: 120,
-    right: 30,
-  },
+  
   recenterButton: {
     position: "absolute",
     bottom: 45,

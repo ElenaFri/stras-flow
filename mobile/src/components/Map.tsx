@@ -2,26 +2,9 @@ import { useRef, useState, useEffect } from "react";
 import { View, StyleSheet, Alert, Button, Image, TouchableOpacity, Modal, TextInput, Text } from "react-native";
 import MapView, { MapPressEvent, Marker, Callout, Polyline } from "react-native-maps";
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Ionicons } from '@expo/vector-icons';
 import Toast from "react-native-toast-message";
-
-type MarkerType = {
-  coordinate: { latitude: number; longitude: number };
-  title: string;
-  description: string;
-  id: number;
-  imageUri: string;
-};
-
-interface MapProps
-{
-    location: { latitude: number; longitude: number },
-    addPoint: boolean,
-    markers: MarkerType[]
-    setAddPoint(value: boolean): void,
-    setModalVisible(value: boolean): void,
-    setMarkers(value: MarkerType[]) : void
-    setTempCoordinate(value: {latitude: number, longitude: number} | null): void;
-}
+import type { MarkerType, MapProps } from "../types";
 
 function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371000; // rayon de la Terre en mètres
@@ -37,7 +20,7 @@ function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number,
   return d;
 }
 
-const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisible, markers, setMarkers}: MapProps) => 
+const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisible, markers, setMarkers, onSendMarkers, onToggleAddPoint }: MapProps) => 
 {
   const mapRef = useRef<MapView>(null);
   const [routeCoordinates, setRouteCoordinates] = useState<{ latitude: number; longitude: number }[]>([]);
@@ -235,6 +218,13 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
             <TouchableOpacity style={styles.routesButton} onPress={handleTraceAll}>
               <MaterialCommunityIcons name="routes" size={60} color="#D8B51E" />
             </TouchableOpacity>
+            {/* Connection and Add buttons moved here so the Map component owns map-specific controls */}
+            <TouchableOpacity style={styles.connectionButton} onPress={() => onSendMarkers?.()}>
+              <Ionicons name="wifi" size={60} color="#D8B51E" />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.plusButton} onPress={() => onToggleAddPoint?.()}>
+              <Ionicons name="add-circle" size={60} color="#D8B51E" />
+            </TouchableOpacity>
      </> 
      )
 }
@@ -261,6 +251,16 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 47,
     right: 90,
+  },
+  plusButton: {
+    position: "absolute",
+    bottom: 40,
+    right: 30,
+  },
+  connectionButton: {
+    position: "absolute",
+    bottom: 120,
+    right: 30,
   },
 })
 
