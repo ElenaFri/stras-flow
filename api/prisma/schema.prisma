@@ -41,12 +41,12 @@ model PointOfInterest {
 model PlacedEquipment {
   id        Int      @id @default(autoincrement())
   typeId    Int
-  poiId     Int?
+  poiId     Int      // obligatoire 
   quantity  Int      @default(1)
   lat       Float
   lon       Float
   createdAt DateTime @default(now())
 
   type EquipmentType    @relation(fields: [typeId], references: [id])
-  poi  PointOfInterest? @relation(fields: [poiId], references: [id])
+  poi  PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
 }

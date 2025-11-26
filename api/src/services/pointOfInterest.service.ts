@@ -15,7 +15,6 @@ export const getAllPoints = async () => {
   });
 };
 
-
 export const createPointInteret = async (data: POICreateInput) => {
   const { equipments, ...rest } = data;
 
@@ -33,7 +32,7 @@ export const createPointInteret = async (data: POICreateInput) => {
     const alreadyAssigned = await prisma.placedEquipment.findMany({
       where: {
         id: { in: equipments },
-        poiId: { not: null },
+        poiId: { gt: 0 },
       },
     });
 
@@ -78,7 +77,7 @@ export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
       where: {
         id: { in: equipments },
         AND: [
-          { poiId: { not: null } },
+          { poiId: { gt: 0 } },
           { poiId: { not: id } },
         ],
       },

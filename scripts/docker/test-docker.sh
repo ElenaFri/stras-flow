@@ -11,7 +11,10 @@ docker rm ${CONTAINER_NAME} 2>/dev/null || true
 docker rmi ${IMAGE_NAME}:${TAG} 2>/dev/null || true
 
 echo "Construction de l'image Docker..."
-cd ..
+cd "$(dirname "$0")/../.."
+PROJECT_ROOT=$(pwd)
+echo "Projet racine: $PROJECT_ROOT"
+
 docker build -f web/Dockerfile -t ${IMAGE_NAME}:${TAG} . --no-cache
 
 if [ $? -eq 0 ]; then

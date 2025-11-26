@@ -5,6 +5,7 @@ export interface Equipment {
     quantity: number;
     coordinates: [number, number];
     timestamp: string;
+    poiId?: number;
 }
 
 export interface BackendEquipment {
@@ -14,6 +15,7 @@ export interface BackendEquipment {
     lat: number;
     lon: number;
     createdAt: string;
+    poiId?: number;
     type?: {
         id: number;
         name: string;
@@ -26,7 +28,10 @@ export interface POIModal {
     coordinates: [number, number] | null;
     name: string;
     address: string;
+    zipCode?: string;
+    city?: string;
     comment?: string;
+    poiId?: number;
 }
 
 export interface EquipmentModal {
@@ -35,6 +40,7 @@ export interface EquipmentModal {
     type: string;
     quantity: number;
     isWaitingForCoordinates?: boolean;
+    poiScreenPosition?: { x: number; y: number };
 }
 
 export interface POI {
