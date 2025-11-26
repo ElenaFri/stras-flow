@@ -106,7 +106,7 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
     if (!location || remainingRoute.length === 0) return;
 
     // On cherche le premier point de la route restante proche de l'utilisateur
-    const threshold = 10; // mètre de tolérance
+    const threshold = 1; // mètre de tolérance
     let indexToKeep = 0;
     for (let i = 0; i < remainingRoute.length; i++) {
       const point = remainingRoute[i];
@@ -120,7 +120,7 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
       }
     }
 
-    setRemainingRoute(prev => prev.slice(indexToKeep)); // on enlève les points déjà passés
+    setRemainingRoute(prev => [...prev.slice(indexToKeep)]); // on enlève les points déjà passés
   }, [location]);
 
 
@@ -137,7 +137,7 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
         marker.coordinate.longitude
       );
 
-      const threshold = 20; // distance en mètres
+      const threshold = 10; // distance en mètres
       if (distance < threshold) {
         visitedMarkersRef.current.add(marker.id);
         Toast.show({
