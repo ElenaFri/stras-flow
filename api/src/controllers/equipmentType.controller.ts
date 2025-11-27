@@ -37,10 +37,14 @@ export const createEquipmentType = async (req: Request, res: Response) => {
   try {
     const created = await createType(req.body);
     return res.status(201).json(created);
-  } catch (e) {
+  } catch (e: any) {
+    if (e.code === "P2002") {
+      return res.status(400).json({ error: "Name already exists" });
+    }
     return res.status(400).json({ error: "Could not create equipment type" });
   }
 };
+
 
 export const updateEquipmentType = async (req: Request, res: Response) => {
   const id = Number(req.params.id);

@@ -13,49 +13,21 @@ export const getAllEquip = () =>
   });
 
 export const createEquip = async (data: PlacedEquipmentCreateInput) => {
-  let typeId = data.typeId;
-
-  // Si typeName est fourni, trouver le type correspondant
-  if (data.typeName && !typeId) {
-    const type = await prisma.equipmentType.findUnique({
-      where: { name: data.typeName },
-    });
-    if (!type) {
-      throw new Error(`Equipment type '${data.typeName}' not found`);
-    }
-    typeId = type.id;
-  }
-
-  if (!typeId) {
-    throw new Error("Either typeId or typeName must be provided");
-  }
-
-  // poiId est obligatoire
-  if (!data.poiId) {
-    throw new Error("poiId is required");
-  }
-
-  // Vérifier que le typeId  existe
   const type = await prisma.equipmentType.findUnique({
-    where: { id: typeId },
+    where: { id: data.typeId },
   });
   if (!type) throw new Error("Equipment type not found");
 
-  // Vérifier que le POI existe
   const poi = await prisma.pointOfInterest.findUnique({
     where: { id: data.poiId },
+    include: { geometry: { include: { project: true } } },
   });
   if (!poi) throw new Error("Point of interest not found");
+  if (!poi.geometry) throw new Error("POI must belong to a geometry");
+  if (!poi.geometry.project) throw new Error("POI must belong to a project");
 
-  // Création de l'équipement placé
   return prisma.placedEquipment.create({
-    data: {
-      typeId,
-      poiId: data.poiId,
-      quantity: data.quantity,
-      lat: data.lat,
-      lon: data.lon,
-    },
+    data,
     include: { type: true, poi: true },
   });
 };
@@ -64,17 +36,15 @@ export const updateEquip = async (
   id: number,
   data: PlacedEquipmentUpdateInput
 ) => {
-  const exists = await prisma.placedEquipment.findUnique({ where: { id } });
+  const exists = await prisma.placedEquipment.findUnique({
+    where: { id },
+    include: { poi: true },
+  });
   if (!exists) throw new Error("Placed equipment not found");
 
-  //  Interdiction de changer le point d'intérêt
-  if (data.poiId !== undefined && data.poiId !== exists.poiId) {
-    throw new Error(
-      "Changing the point of interest of a placed equipment is not allowed"
-    );
-  }
+  if ("poiId" in data)
+    throw new Error("Changing the POI of a placed equipment is not allowed");
 
-  // Si on modifie le type
   if (data.typeId) {
     const type = await prisma.equipmentType.findUnique({
       where: { id: data.typeId },

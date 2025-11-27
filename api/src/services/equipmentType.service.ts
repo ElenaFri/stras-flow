@@ -24,7 +24,7 @@ export const createType = (data: EquipmentTypeCreateInput) => {
     data: {
       name: data.name,
       description: data.description ?? null,
-      sizes: data.sizes ?? [], 
+      sizes: data.sizes ?? [],
     },
   });
 };

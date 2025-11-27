@@ -1,69 +1,208 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, PointOfInterest } from "@prisma/client";
+
 import bcrypt from "bcrypt";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  // 1) Types d'équipements
-  const types = [
+  console.log("🌱 Seeding database (Robertsau)...");
+
+  await prisma.placedEquipment.deleteMany({});
+  await prisma.pointOfInterest.deleteMany({});
+  await prisma.geometry.deleteMany({});
+  await prisma.project.deleteMany({});
+  await prisma.team.deleteMany({});
+  await prisma.user.deleteMany({});
+  await prisma.equipmentType.deleteMany({});
+  await prisma.$executeRawUnsafe(`DELETE FROM sqlite_sequence;`);
+
+
+  const equipmentTypesData = [
     {
       name: "Glissières béton armé",
       description: "60 cm de large – Longueur de 2 mètres ou 1 mètre",
-      sizes: ["2m", "1m"]   
+      sizes: ["2m", "1m"],
     },
     {
       name: "Blocs de béton",
       description: "0,6m x 0,6m x 1m ou 0,6m x 0,6m x 2,5m",
-      sizes: ["0.6x0.6x1m", "0.6x0.6x2.5m"]
+      sizes: ["0.6x0.6x1m", "0.6x0.6x2.5m"],
     },
     {
       name: "Barrières Vauban",
       description: "Barrières de 2 mètres",
-      sizes: ["2m"]
+      sizes: ["2m"],
     },
     {
       name: "Barrières Héras",
       description: "Barrières de 3,5 mètres — avec voile d'occultation",
-      sizes: ["3.5m"]
+      sizes: ["3.5m"],
     },
     {
       name: "Obstacles",
       description: "Largeur : 0,95m à 1,05m",
-      sizes: ["0.95m", "1.05m"]
+      sizes: ["0.95m", "1.05m"],
     },
     {
       name: "Engins de blocage",
       description: "Longueurs : 8m / 9,35m / 9,5m / 11m / 16m",
-      sizes: ["8m", "9.35m", "9.5m", "11m", "16m"]
-    }
+      sizes: ["8m", "9.35m", "9.5m", "11m", "16m"],
+    },
   ];
 
-  for (const t of types) {
-    await prisma.equipmentType.upsert({
-      where: { name: t.name },
-      update: {},
-      create: t
-    });
-  }
+  await prisma.equipmentType.createMany({ data: equipmentTypesData });
 
-  // 2) Utilisateur admin
-  const hashedPass = await bcrypt.hash("admin123", 10);
-
-  await prisma.user.upsert({
-    where: { username: "admin" },
-    update: {},
-    create: {
-      username: "admin",
-      password: hashedPass,
-      isAdmin: true
+  const equipmentTypes = await prisma.equipmentType.findMany();
+  const getTypeId = (name: string) => {
+    const t = equipmentTypes.find((et) => et.name === name);
+    if (!t) {
+      throw new Error(`EquipmentType not found: ${name}`);
     }
+    return t.id;
+  };
+
+  const adminPwd = await bcrypt.hash("admin123", 10);
+  const userPwd = await bcrypt.hash("user123", 10);
+
+  const admin = await prisma.user.create({
+    data: {
+      username: "admin",
+      password: adminPwd,
+      isAdmin: true,
+      firstName: "Super",
+      lastName: "Admin",
+    },
   });
 
-  // 3) Nettoyage et création des points d'intérêt de la Robertsau
-  await prisma.placedEquipment.deleteMany({});
-  await prisma.pointOfInterest.deleteMany({});
-  
-  const pois = [
+  const alice = await prisma.user.create({
+    data: {
+      username: "alice",
+      password: userPwd,
+      firstName: "Alice",
+      lastName: "Leroy",
+    },
+  });
+
+  const bob = await prisma.user.create({
+    data: {
+      username: "bob",
+      password: userPwd,
+      firstName: "Bob",
+      lastName: "Martin",
+    },
+  });
+
+  const charlie = await prisma.user.create({
+    data: {
+      username: "charlie",
+      password: userPwd,
+      firstName: "Charlie",
+      lastName: "Dupont",
+    },
+  });
+
+  const dave = await prisma.user.create({
+    data: {
+      username: "dave",
+      password: userPwd,
+      firstName: "Dave",
+      lastName: "Vide",
+    },
+  });
+
+  const teamNord = await prisma.team.create({
+    data: {
+      number: 101,
+      name: "Sécurité Nord",
+      members: { connect: [{ id: alice.id }, { id: bob.id }] },
+    },
+  });
+
+  const teamSud = await prisma.team.create({
+    data: {
+      number: 102,
+      name: "Sécurité Sud",
+      members: { connect: [{ id: charlie.id }] },
+    },
+  });
+
+  const teamLogistique = await prisma.team.create({
+    data: {
+      number: 103,
+      name: "Logistique",
+      members: { connect: [{ id: dave.id }] },
+    },
+  });
+
+
+  const robertsauProject = await prisma.project.create({
+    data: {
+      name: "Sécurisation Robertsau",
+      date: new Date("2025-09-01"),
+      teams: {
+        connect: [{ id: teamNord.id }, { id: teamSud.id }, { id: teamLogistique.id }],
+      },
+    },
+  });
+
+  const geoNord = await prisma.geometry.create({
+    data: {
+      projectId: robertsauProject.id,
+      type: "polygon",
+      data: {
+        label: "Secteur Nord (Parc / Forêt)",
+        coords: [
+          [48.6205, 7.79],
+          [48.623, 7.79],
+          [48.623, 7.805],
+          [48.6205, 7.805],
+        ],
+      },
+    },
+  });
+
+  const geoCentre = await prisma.geometry.create({
+    data: {
+      projectId: robertsauProject.id,
+      type: "polygon",
+      data: {
+        label: "Centre Robertsau",
+        coords: [
+          [48.596, 7.787],
+          [48.605, 7.787],
+          [48.605, 7.797],
+          [48.596, 7.797],
+        ],
+      },
+    },
+  });
+
+  const geoSud = await prisma.geometry.create({
+    data: {
+      projectId: robertsauProject.id,
+      type: "polygon",
+      data: {
+        label: "Zone Sud / Port / Rhin",
+        coords: [
+          [48.599, 7.798],
+          [48.611, 7.798],
+          [48.611, 7.815],
+          [48.599, 7.815],
+        ],
+      },
+    },
+  });
+
+  type PoiSeed = {
+    name: string;
+    address: string;
+    lat: number;
+    lon: number;
+    comment: string;
+    orderIndex: number;
+  };
+
+  const poisData: PoiSeed[] = [
     {
       name: "Parc de Pourtalès",
       address: "161 Rue Mélanie, 67000 Strasbourg",
@@ -146,128 +285,197 @@ async function main() {
     },
   ];
 
-  const createdPois = [];
-  for (const poiData of pois) {
+  // petite fonction pour décider dans quelle géométrie tombe le POI
+  function getGeometryForPoi(poi: PoiSeed) {
+    if (
+      poi.name === "Parc de Pourtalès" ||
+      poi.name === "Forêt de la Robertsau"
+    ) {
+      return geoNord;
+    }
+
+    if (
+      poi.name === "Port Autonome de Strasbourg" ||
+      poi.name === "Jardin des 2 Rives" ||
+      poi.name === "Piscine de la Kibitzenau"
+    ) {
+      return geoSud;
+    }
+
+    // tout le reste au centre
+    return geoCentre;
+  }
+
+  const createdPois: PointOfInterest[] = [];
+  const now = new Date();
+
+  for (const poiData of poisData) {
+    const geometry = getGeometryForPoi(poiData);
+
     const poi = await prisma.pointOfInterest.create({
       data: {
-        ...poiData,
+        name: poiData.name,
+        address: poiData.address,
+        lat: poiData.lat,
+        lon: poiData.lon,
+        comment: poiData.comment,
+        orderIndex: poiData.orderIndex,
         photos: [],
+        geometryId: geometry.id,
+        expectedInstall: new Date(now.getTime() + poiData.orderIndex * 15 * 60 * 1000), // +15min par ordre
+        expectedRemove: new Date(
+          now.getTime() + (poiData.orderIndex * 15 + 120) * 60 * 1000
+        ), // +2h après install
       },
     });
+
     createdPois.push(poi);
   }
 
-  // 4) Création d'équipements pour certains POI
-  // Parc de Pourtalès - Barrières pour sécuriser l'entrée
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 3, // Barrières Vauban
-      quantity: 8,
-      lat: createdPois[0].lat,
-      lon: createdPois[0].lon,
-      poiId: createdPois[0].id,
-    },
-  });
+  // helper pour retrouver un POI par son nom
+  const getPoi = (name: string) => {
+    const poi = createdPois.find((p) => p.name === name);
+    if (!poi) throw new Error(`POI not found: ${name}`);
+    return poi;
+  };
+  
 
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 2, // Blocs de béton
-      quantity: 4,
-      lat: createdPois[0].lat + 0.0001,
-      lon: createdPois[0].lon + 0.0001,
-      poiId: createdPois[0].id,
-    },
-  });
+  // Parc de Pourtalès - Barrières Vauban + Blocs de béton
+  {
+    const poi = getPoi("Parc de Pourtalès");
 
-  // Centre commercial Auchan - Protection du parking
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 1, // Glissières béton armé
-      quantity: 12,
-      lat: createdPois[3].lat,
-      lon: createdPois[3].lon,
-      poiId: createdPois[3].id,
-    },
-  });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Vauban"),
+        quantity: 8,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
 
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 4, // Barrières Héras
-      quantity: 6,
-      lat: createdPois[3].lat + 0.0002,
-      lon: createdPois[3].lon - 0.0001,
-      poiId: createdPois[3].id,
-    },
-  });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Blocs de béton"),
+        quantity: 4,
+        lat: poi.lat + 0.0001,
+        lon: poi.lon + 0.0001,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  // Arrêt de tram Boecklin - Sécurisation de la zone
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 5, // Obstacles
-      quantity: 10,
-      lat: createdPois[4].lat,
-      lon: createdPois[4].lon,
-      poiId: createdPois[4].id,
-    },
-  });
+  // Centre commercial Auchan - Glissières + Barrières Héras
+  {
+    const poi = getPoi("Centre commercial Auchan Robertsau");
 
-  // Jardin des 2 Rives - Contrôle d'accès
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 3, // Barrières Vauban
-      quantity: 5,
-      lat: createdPois[5].lat,
-      lon: createdPois[5].lon,
-      poiId: createdPois[5].id,
-    },
-  });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Glissières béton armé"),
+        quantity: 12,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
 
-  // École élémentaire Rousseau - Protection des enfants
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 4, // Barrières Héras
-      quantity: 15,
-      lat: createdPois[2].lat,
-      lon: createdPois[2].lon,
-      poiId: createdPois[2].id,
-    },
-  });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Héras"),
+        quantity: 6,
+        lat: poi.lat + 0.0002,
+        lon: poi.lon - 0.0001,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 2, // Blocs de béton
-      quantity: 6,
-      lat: createdPois[2].lat + 0.0001,
-      lon: createdPois[2].lon - 0.0001,
-      poiId: createdPois[2].id,
-    },
-  });
+  // Arrêt de tram Boecklin - Obstacles
+  {
+    const poi = getPoi("Arrêt de tram Boecklin");
 
-  // Port Autonome - Zone industrielle sécurisée
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 6, // Engins de blocage
-      quantity: 2,
-      lat: createdPois[9].lat,
-      lon: createdPois[9].lon,
-      poiId: createdPois[9].id,
-    },
-  });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Obstacles"),
+        quantity: 10,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 1, // Glissières béton armé
-      quantity: 20,
-      lat: createdPois[9].lat + 0.0003,
-      lon: createdPois[9].lon + 0.0002,
-      poiId: createdPois[9].id,
-    },
-  });
+  // Jardin des 2 Rives - Barrières Vauban
+  {
+    const poi = getPoi("Jardin des 2 Rives");
+
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Vauban"),
+        quantity: 5,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+  }
+
+  // École élémentaire Rousseau - Barrières Héras + Blocs de béton
+  {
+    const poi = getPoi("École élémentaire Rousseau");
+
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Héras"),
+        quantity: 15,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Blocs de béton"),
+        quantity: 6,
+        lat: poi.lat + 0.0001,
+        lon: poi.lon - 0.0001,
+        poiId: poi.id,
+      },
+    });
+  }
+
+  // Port Autonome - Engins de blocage + Glissières béton armé
+  {
+    const poi = getPoi("Port Autonome de Strasbourg");
+
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Engins de blocage"),
+        quantity: 2,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Glissières béton armé"),
+        quantity: 20,
+        lat: poi.lat + 0.0003,
+        lon: poi.lon + 0.0002,
+        poiId: poi.id,
+      },
+    });
+  }
+
+  console.log("✅ Seed Robertsau DONE!");
 }
 
 main()
   .catch((e) => {
-    console.error("Seed error:", e);
+    console.error("❌ Seed error:", e);
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());

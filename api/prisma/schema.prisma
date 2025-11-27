@@ -1,3 +1,4 @@
+
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
@@ -8,10 +9,68 @@ generator client {
 }
 
 model User {
-  id       Int     @id @default(autoincrement())
-  username String  @unique
-  password String
-  isAdmin  Boolean @default(true)
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  isAdmin   Boolean  @default(false)
+
+  firstName String?
+  lastName  String?
+
+  // Relation M:N avec Team
+  teams     Team[]   @relation("TeamMembers")
+}
+
+model Team {
+  id       Int        @id @default(autoincrement())
+  number   Int        @unique
+  name     String
+
+  members  User[]     @relation("TeamMembers")
+  projects Project[]  @relation("ProjectTeams")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Project {
+  id        Int         @id @default(autoincrement())
+  name      String
+  date      DateTime
+
+  teams     Team[]      @relation("ProjectTeams")
+
+  geometries Geometry[]
+}
+
+model Geometry {
+  id        Int      @id @default(autoincrement())
+  type      String
+  data      Json
+  projectId Int
+
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  points    PointOfInterest[]
+}
+
+model PointOfInterest {
+  id         Int      @id @default(autoincrement())
+  name       String
+  address    String?
+  lat        Float
+  lon        Float
+  comment    String?
+  photos     Json?
+  orderIndex Int?
+
+  expectedInstall DateTime?
+  expectedRemove  DateTime?
+
+  geometryId Int
+  geometry   Geometry @relation(fields: [geometryId], references: [id], onDelete: Cascade)
+
+  equipments PlacedEquipment[]
 }
 
 model EquipmentType {
@@ -24,29 +83,15 @@ model EquipmentType {
   equipments PlacedEquipment[]
 }
 
-model PointOfInterest {
-  id         Int      @id @default(autoincrement())
-  name       String
-  address    String?
-  lat        Float
-  lon        Float
-  comment    String?
-  photos     Json?
-  orderIndex Int?
-  createdAt  DateTime @default(now())
-
-  equipments PlacedEquipment[]
-}
-
 model PlacedEquipment {
   id        Int      @id @default(autoincrement())
   typeId    Int
-  poiId     Int      // obligatoire 
+  poiId     Int
   quantity  Int      @default(1)
   lat       Float
   lon       Float
   createdAt DateTime @default(now())
 
-  type EquipmentType    @relation(fields: [typeId], references: [id])
+  type EquipmentType   @relation(fields: [typeId], references: [id])
   poi  PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
 }
