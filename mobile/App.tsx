@@ -1,55 +1,34 @@
-import React, { useEffect, useRef, useState } from "react";
-import { FlatList,View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
-import * as Location from "expo-location";
-import { Entypo, Ionicons } from "@expo/vector-icons";
+import React, { useEffect, useState } from "react";
+import { FlatList, View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
+import { Entypo } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import Toast from "react-native-toast-message";
 import Map from "./src/components/Map";
-import {FontAwesome6} from "@expo/vector-icons"
+import { FontAwesome6 } from "@expo/vector-icons";
+import { useLocationTracking } from "./src/hooks/useLocationTracking";
+import { useWebSocket } from "./src/hooks/useWebSocket";
+import type { MarkerType } from "./src/types";
 
 
 export default function App() {
-  const wsRef = useRef<WebSocket | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [textTitre, setTextTitre] = useState("");
   const [textDescription, setTextDescription] = useState("");
-  const [markers, setMarkers] = useState<{ coordinate: { latitude: number; longitude: number }; title: string; description: string; id: number; imageUri: string }[]>([]);
-  const [location, setLocation] = useState<{ latitude: number; longitude: number }>(null);
+  const [markers, setMarkers] = useState<MarkerType[]>([]);
+  const { location } = useLocationTracking();
   const [modalBarVisible, setModalBarVisible] = useState(false);
   const [addPoint, setAddPoint] = useState(false);
   const [tempCoordinate, setTempCoordinate] = useState<{latitude: number, longitude: number} | null>(null);
+  const [connectionModalVisible, setConnectionModalVisible] = useState(false);
+  const [tokenInput, setTokenInput] = useState("");
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editingMarkerId, setEditingMarkerId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editImage, setEditImage] = useState<string | null>(null);
 
-  const TOKEN = "b3b22c78e0a0e8482964df5f0e544fb2";
-
-// --- Initialisation WebSocket ---
-useEffect(() => {
-  let ws: WebSocket;
-
-  const connect = () => {
-    // On passe le token dans l'URL comme dans ton HTML
-    ws = new WebSocket(`ws://172.20.10.14:8081?token=${TOKEN}`);
-
-    ws.onopen = () => {
-      console.log("✅ Connecté au WebSocket !");
-      wsRef.current = ws;
-    };
-
-    ws.onmessage = (event) => {
-      console.log("📩 Message reçu :", event.data);
-    };
-
-    ws.onerror = (err) => {
-      console.log("❌ Erreur WebSocket :", err);
-    };
-
-    ws.onclose = () => {
-      console.log("ℹ️ WebSocket fermé");
-    };
-  };
-
-  connect();
-}, []);
+  const { send: wsSend, connected: wsConnected } = useWebSocket("ws://172.20.10.8:8081", tokenInput);
 
 
 
@@ -62,37 +41,11 @@ useEffect(() => {
     });
   }
 
+  // location is provided by useLocationTracking
   useEffect(() => {
-  let subscription: any = null;
-
-  async function startTracking() {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert("Permission refusée", "Impossible d'accéder à la localisation");
-      return;
-    }
-
-    subscription = await Location.watchPositionAsync(
-      {
-        accuracy: Location.Accuracy.High,
-        timeInterval: 1000,      // mise à jour toutes les 1s
-        distanceInterval: 1,     // ou tous les 1m de déplacement
-      },
-      (position) => {
-        setLocation({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-      }
-    );
-  }
-
-  startTracking();
-
-  return () => {
-    if (subscription) subscription.remove();
-  };
-}, []);
+    if (!location) return;
+    // placeholder: any logic that should run when location becomes available
+  }, [location]);
 
 
 
@@ -100,9 +53,9 @@ useEffect(() => {
 
 
   const handleValidate = () => {
-  if (!location) return;
+  if (!location || !tempCoordinate) return;
 
-  const newMarker = {
+  const newMarker: MarkerType = {
     coordinate: tempCoordinate,
     title: textTitre,
     description: textDescription,
@@ -110,7 +63,7 @@ useEffect(() => {
     id: Date.now(),
   };
 
-  setMarkers([...markers, newMarker]);
+  setMarkers(prev => [...prev, newMarker]);
   setTextTitre("");
   setTextDescription("");
   setSelectedImage(null);
@@ -118,8 +71,17 @@ useEffect(() => {
 };
 
   const handleConnectionPress = () => {
-    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-      console.log("⚠️ WebSocket non prêt !");
+    setConnectionModalVisible(true);
+  };
+
+  const handleSendData = () => {
+    if (!wsConnected) {
+      Alert.alert("⚠️ Erreur", "WebSocket non connecté. Vérifiez votre réseau et votre token.");
+      return;
+    }
+
+    if (markers.length === 0) {
+      Alert.alert("ℹ️ Info", "Aucun point d'intérêt à envoyer.");
       return;
     }
 
@@ -140,8 +102,13 @@ useEffect(() => {
         equipmentTypeId: 1,
       };
 
-      wsRef.current.send(JSON.stringify(payload));
+      wsSend(payload);
       console.log("📤 Point envoyé :", payload);
+    });
+
+    setConnectionModalVisible(false);
+    Toast.show({
+      text1: "✅ Points envoyés avec succès !",
     });
   };
 
@@ -172,16 +139,76 @@ useEffect(() => {
     }
   }
 
-  const handleEditMarker = (id: number) => {
-    Alert.alert("Modifier le point", `Modifier le point avec l'ID : ${id}`);
-  }
+  const openEditModal = (markerId: number) => {
+    const marker = markers.find(m => m.id === markerId);
+    if (marker) {
+      setEditingMarkerId(markerId);
+      setEditTitle(marker.title);
+      setEditDescription(marker.description);
+      setEditImage(marker.imageUri);
+      setEditModalVisible(true);
+    }
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingMarkerId) return;
+
+    setMarkers(prev =>
+      prev.map(m =>
+        m.id === editingMarkerId
+          ? { ...m, title: editTitle, description: editDescription, imageUri: editImage }
+          : m
+      )
+    );
+
+    setEditModalVisible(false);
+    setEditingMarkerId(null);
+    setEditTitle("");
+    setEditDescription("");
+    setEditImage(null);
+    Toast.show({
+      text1: "✅ Point modifié avec succès !",
+    });
+  };
+
+  const handleDeleteMarker = (markerId: number) => {
+    Alert.alert(
+      "Supprimer le point",
+      "Êtes-vous sûr de vouloir supprimer ce point ?",
+      [
+        { text: "Annuler", onPress: () => {} },
+        {
+          text: "Supprimer",
+          onPress: () => {
+            setMarkers(prev => prev.filter(m => m.id !== markerId));
+            Toast.show({
+              text1: "🗑️ Point supprimé",
+            });
+          },
+          style: "destructive",
+        },
+      ]
+    );
+  };
 
   if (!location) return <View style={styles.center} />;
 
   return (
     <View style={{ flex: 1 }}>
 
-      <Map setTempCoordinate={setTempCoordinate} markers={markers} setMarkers={setMarkers} setModalVisible={setModalVisible} location={location} addPoint={addPoint} setAddPoint={setAddPoint} />
+      <Map
+        setTempCoordinate={setTempCoordinate}
+        markers={markers}
+        setMarkers={setMarkers}
+        setModalVisible={setModalVisible}
+        location={location}
+        addPoint={addPoint}
+        setAddPoint={setAddPoint}
+        onSendMarkers={handleConnectionPress}
+        onToggleAddPoint={showToast}
+        onEditMarker={openEditModal}
+        onDeleteMarker={handleDeleteMarker}
+      />
       <Modal visible={modalBarVisible} 
              animationType="slide" 
              transparent={true} > 
@@ -209,12 +236,7 @@ useEffect(() => {
         </TouchableOpacity> 
       }
 
-      <TouchableOpacity style={styles.connectionButton} onPress={handleConnectionPress}>
-        <Ionicons name="wifi" size={60} color="#D8B51E" />
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.plusButton} onPress={showToast}>
-        <Ionicons name="add-circle" size={60} color="#D8B51E" />
-      </TouchableOpacity>
+      {/* connection and add buttons moved inside Map component */}
 
       <Modal
         visible={modalVisible}
@@ -224,8 +246,8 @@ useEffect(() => {
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
             <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 10 }}>Nouveau point</Text>
-            <Text style={styles.titleModal}>Coordonnées</Text>
             {/* Afficher les coordonnées du point (où est le clique) */}
+            <Text>{tempCoordinate ? `${tempCoordinate.latitude}, ${tempCoordinate.longitude}` : ""}</Text>
             <Text style={styles.titleModal}>Titre</Text>
             <TextInput
               placeholder="Titre"
@@ -287,6 +309,152 @@ useEffect(() => {
           </View>
         </View>
       </Modal>
+      <Modal
+        visible={connectionModalVisible}
+        animationType="slide"
+        transparent={true}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 15 }}>Connexion au serveur</Text>
+            
+            <Text style={styles.titleModal}>Instructions</Text>
+            <Text style={{ marginLeft: 5, marginBottom: 10, color: "#555" }}>
+              Vous devez être connecté au bon réseau Wi-Fi pour envoyer les données au serveur.
+            </Text>
+
+            <Text style={styles.titleModal}>Token de connexion</Text>
+            <TextInput
+              placeholder="Entrez votre token"
+              value={tokenInput}
+              onChangeText={setTokenInput}
+              style={styles.input}
+            />
+
+            <View style={{ marginTop: 15, padding: 10, backgroundColor: "#F0F0F0", borderRadius: 5 }}>
+              <Text style={{ fontSize: 12, color: "#555" }}>
+                <Text style={{ fontWeight: "bold" }}>État:</Text> {wsConnected ? "🟢 Connecté" : "🔴 Déconnecté"}
+              </Text>
+              <Text style={{ fontSize: 12, color: "#555", marginTop: 5 }}>
+                <Text style={{ fontWeight: "bold" }}>Points à envoyer:</Text> {markers.length}
+              </Text>
+            </View>
+
+            <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "flex-end" }}>
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  borderColor: "#333",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={() => setConnectionModalVisible(false)}
+              >
+                <Text style={{ color: "black", fontWeight: "bold" }}>Annuler</Text>
+              </TouchableOpacity>
+              <View style={{ width: 20 }} />
+
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  backgroundColor: wsConnected ? "#8A33A6" : "#CCC",
+                  borderColor: wsConnected ? "#8A33A6" : "#CCC",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={handleSendData}
+                disabled={!wsConnected}
+              >
+                <Text style={{ color: "white", fontWeight: "bold" }}>Envoyer</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={editModalVisible}
+        animationType="slide"
+        transparent={true}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 10 }}>Modifier le point</Text>
+            
+            <Text style={styles.titleModal}>Titre</Text>
+            <TextInput
+              placeholder="Titre"
+              value={editTitle}
+              onChangeText={setEditTitle}
+              style={styles.input}
+            />
+            
+            <Text style={styles.titleModal}>Description</Text>
+            <TextInput
+              placeholder="Description"
+              value={editDescription}
+              onChangeText={setEditDescription}
+              style={styles.input}
+            />
+            
+            <Text style={styles.titleModal}>Photo</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Button title="Galerie" onPress={pickImage} />
+              <Button title="Caméra" onPress={takePhoto} />
+            </View>
+
+            {editImage && (
+              <Image
+                source={{ uri: editImage }}
+                style={{
+                  width: 120,
+                  height: 120,
+                  marginTop: 15,
+                  alignSelf: "center",
+                  borderRadius: 10,
+                }}
+              />
+            )}
+
+            <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "flex-end" }}>
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  borderColor: "#333",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={() => {
+                  setEditModalVisible(false);
+                  setEditingMarkerId(null);
+                  setEditTitle("");
+                  setEditDescription("");
+                  setEditImage(null);
+                }}
+              >
+                <Text style={{ color: "black", fontWeight: "bold" }}>Annuler</Text>
+              </TouchableOpacity>
+              <View style={{ width: 20 }} />
+
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  backgroundColor: "#8A33A6",
+                  borderColor: "#8A33A6",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={handleSaveEdit}
+              >
+                <Text style={{ color: "white", fontWeight: "bold" }}>Enregistrer</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <Toast/>
     </View>
   );
@@ -319,16 +487,7 @@ const styles = StyleSheet.create({
     width: "100%"
   },
     center: { flex: 1, justifyContent: "center", alignItems: "center" },
-  plusButton: {
-    position: "absolute",
-    bottom: 40,
-    right: 30,
-  },
-  connectionButton: {
-    position: "absolute",
-    bottom: 120,
-    right: 30,
-  },
+  
   recenterButton: {
     position: "absolute",
     bottom: 45,
