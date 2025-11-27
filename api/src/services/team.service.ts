@@ -5,17 +5,21 @@ const prisma = new PrismaClient();
 export const getAllTeams = () => {
   return prisma.team.findMany({
     include: {
-      members: true,
-      projects: true,
+      users: true,       
+      projects: true,    
     },
   });
 };
 
-export const getTeamById = (id: number) =>
-  prisma.team.findUnique({
+export const getTeamById = (id: number) => {
+  return prisma.team.findUnique({
     where: { id },
-    include: { members: true, projects: true },
+    include: {
+      users: true,
+      projects: true,
+    },
   });
+};
 
 export const createTeam = (data: { number: number; name: string }) => {
   return prisma.team.create({
@@ -26,7 +30,7 @@ export const createTeam = (data: { number: number; name: string }) => {
   });
 };
 
-export const updateTeam = (id: number, data: any) => {
+export const updateTeam = (id: number, data: { number?: number; name?: string }) => {
   return prisma.team.update({
     where: { id },
     data,
@@ -46,11 +50,10 @@ export const addMemberToTeam = async (teamId: number, userId: number) => {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new Error("User not found");
 
-  // Déjà membre ?
   const exists = await prisma.team.findFirst({
     where: {
       id: teamId,
-      members: { some: { id: userId } },
+      users: { some: { id: userId } },
     },
   });
 
@@ -58,8 +61,10 @@ export const addMemberToTeam = async (teamId: number, userId: number) => {
 
   return prisma.team.update({
     where: { id: teamId },
-    data: { members: { connect: { id: userId } } },
-    include: { members: true },
+    data: {
+      users: { connect: { id: userId } },
+    },
+    include: { users: true },
   });
 };
 
@@ -67,10 +72,8 @@ export const removeMemberFromTeam = async (teamId: number, userId: number) => {
   return prisma.team.update({
     where: { id: teamId },
     data: {
-      members: {
-        disconnect: { id: userId },
-      },
+      users: { disconnect: { id: userId } },
     },
-    include: { members: true },
+    include: { users: true },
   });
 };

@@ -6,7 +6,6 @@ import {
 
 const prisma = new PrismaClient();
 
-
 export const getAllPoints = () => {
   return prisma.pointOfInterest.findMany({
     include: {
@@ -28,7 +27,14 @@ export const createPointInteret = async (data: POICreateInput) => {
 
   return prisma.pointOfInterest.create({
     data: {
-      ...data,
+      name: data.name,
+      address: data.address ?? null,
+      lat: data.lat,
+      lon: data.lon,
+      comment: data.comment ?? null,
+      photos: data.photos ?? [],
+      orderIndex: data.orderIndex ?? null,
+      geometryId: data.geometryId,
       expectedInstall: data.expectedInstall ? new Date(data.expectedInstall) : null,
       expectedRemove: data.expectedRemove ? new Date(data.expectedRemove) : null,
     },
@@ -38,19 +44,16 @@ export const createPointInteret = async (data: POICreateInput) => {
     },
   });
 };
-
-
 export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
   const existing = await prisma.pointOfInterest.findUnique({
     where: { id },
-    include: {
-      geometry: true,
-    },
+    include: { geometry: true },
   });
 
   if (!existing) throw new Error("Point of interest not found.");
 
-  if (data.geometryId && data.geometryId !== existing.geometryId) {
+  // Changement de geometry → vérifier règles métier
+  if (data.geometryId !== undefined && data.geometryId !== existing.geometryId) {
     const newGeo = await prisma.geometry.findUnique({
       where: { id: data.geometryId },
       include: { project: true },
@@ -65,17 +68,32 @@ export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
   return prisma.pointOfInterest.update({
     where: { id },
     data: {
-      ...data,
-      expectedInstall: data.expectedInstall ? new Date(data.expectedInstall) : undefined,
-      expectedRemove: data.expectedRemove ? new Date(data.expectedRemove) : undefined,
+      ...(data.name !== undefined && { name: data.name }),
+      ...(data.address !== undefined && { address: data.address }),
+      ...(data.lat !== undefined && { lat: data.lat }),
+      ...(data.lon !== undefined && { lon: data.lon }),
+      ...(data.comment !== undefined && { comment: data.comment }),
+      ...(data.photos !== undefined && { photos: data.photos }),
+      ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
+      ...(data.geometryId !== undefined && { geometryId: data.geometryId }),
+
+      ...(data.expectedInstall !== undefined && {
+        expectedInstall: data.expectedInstall
+          ? new Date(data.expectedInstall)
+          : null,
+      }),
+      ...(data.expectedRemove !== undefined && {
+        expectedRemove: data.expectedRemove
+          ? new Date(data.expectedRemove)
+          : null,
+      }),
     },
     include: {
-      equipments: true,
+      equipments: { include: { type: true } },
       geometry: { include: { project: true } },
     },
   });
 };
-
 
 export const getInstallOrder = () => {
   return prisma.pointOfInterest.findMany({
@@ -92,7 +110,6 @@ export const getRemoveOrder = () => {
     include: { equipments: { include: { type: true } } },
   });
 };
-
 
 export const removePointInteret = async (id: number) => {
   const exists = await prisma.pointOfInterest.findUnique({ where: { id } });

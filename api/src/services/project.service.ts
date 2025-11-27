@@ -1,5 +1,4 @@
 import { PrismaClient } from "@prisma/client";
-import { AuthRequest } from "../middleware/auth";
 import {
   ProjectCreateInput,
   ProjectUpdateInput,
@@ -7,24 +6,8 @@ import {
 
 const prisma = new PrismaClient();
 
-export const getAllProjects = (user: NonNullable<AuthRequest["user"]>) => {
-  if (user.isAdmin) {
-    return prisma.project.findMany({
-      orderBy: { date: "asc" },
-      include: { teams: true },
-    });
-  }
-
+export const getAllProjects = () => {
   return prisma.project.findMany({
-    where: {
-      teams: {
-        some: {
-          members: {
-            some: { id: user.id },
-          },
-        },
-      },
-    },
     orderBy: { date: "asc" },
     include: { teams: true },
   });
@@ -49,7 +32,10 @@ export const createProject = (data: ProjectCreateInput) => {
       },
     });
 
-    return project;
+    return tx.project.findUnique({
+      where: { id: project.id },
+      include: { teams: true, geometries: true },
+    });
   });
 };
 
@@ -87,7 +73,6 @@ export const deleteProject = (id: number) => {
     where: { id },
   });
 };
-
 export const assignTeamsToProject = async (
   projectId: number,
   teamIds: number[]

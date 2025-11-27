@@ -1,7 +1,4 @@
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
-const prisma = new PrismaClient();
-
 import {
   createProject,
   getProjectById,
@@ -11,71 +8,60 @@ import {
   removeTeamFromProject
 } from "../services/project.service";
 
-import { userCanAccessProject } from "../middleware/access";
+import { PrismaClient } from "@prisma/client";
+const prisma = new PrismaClient();
 
 export const listProjects = async (req: Request, res: Response) => {
-  const user = req.user!;
-
-  if (user.isAdmin) {
-    return res.json(
-      await prisma.project.findMany({
-        include: { teams: true },
-      })
-    );
+  try {
+    const projects = await prisma.project.findMany({
+      include: { teams: true },
+    });
+    return res.json(projects);
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to fetch projects" });
   }
-
-  const projects = await prisma.project.findMany({
-    where: {
-      teams: {
-        some: {
-          members: { some: { id: user.id } },
-        },
-      },
-    },
-    include: { teams: true },
-  });
-
-  return res.json(projects);
 };
 
 export const createNewProject = async (req: Request, res: Response) => {
   try {
     const project = await createProject(req.body);
-    res.status(201).json(project);
+    return res.status(201).json(project);
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to create project",
     });
   }
 };
 
 export const getOneProject = async (req: Request, res: Response) => {
-  const user = req.user!;
-  const id = Number(req.params.id);
-
-
-  if (!user.isAdmin) {
-    const allowed = await userCanAccessProject(user.id, id);
-    if (!allowed) {
-      return res.status(403).json({ error: "Forbidden" });
+  try {
+    const id = Number(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid project ID" });
     }
-  }
 
-  const project = await getProjectById(id);
-  if (!project) {
-    return res.status(404).json({ error: "Project not found" });
-  }
+    const project = await getProjectById(id);
+    if (!project) {
+      return res.status(404).json({ error: "Project not found" });
+    }
 
-  res.json(project);
+    return res.json(project);
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to fetch project" });
+  }
 };
 
 export const updateOneProject = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid project ID" });
+    }
+
     const updated = await updateProject(id, req.body);
-    res.json(updated);
+    return res.json(updated);
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to update project",
     });
   }
@@ -85,9 +71,9 @@ export const deleteOneProject = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
     await deleteProject(id);
-    res.json({ message: "Project deleted" });
+    return res.json({ message: "Project deleted" });
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to delete project",
     });
   }
@@ -99,9 +85,9 @@ export const addTeams = async (req: Request, res: Response) => {
     const teamIds = req.body.teams;
 
     const updated = await assignTeamsToProject(projectId, teamIds);
-    res.json(updated);
+    return res.json(updated);
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to assign teams",
     });
   }
@@ -113,9 +99,9 @@ export const removeTeam = async (req: Request, res: Response) => {
     const teamId = Number(req.params.teamId);
 
     const updated = await removeTeamFromProject(projectId, teamId);
-    res.json(updated);
+    return res.json(updated);
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to remove team",
     });
   }

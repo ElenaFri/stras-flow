@@ -8,13 +8,7 @@ import {
   getRemoveList,
 } from "../controllers/pointOfInterest.controller";
 
-import {
-  canAccessGeometry,
-  canAccessPoi,
-} from "../middleware/access";
-
 import { validate } from "../middleware/validate";
-import { authGuard } from "../middleware/auth";
 
 import {
   poiCreateSchema,
@@ -23,31 +17,22 @@ import {
 
 const router = Router();
 
-router.get("/", authGuard, getPoints);
-router.get("/install-order", authGuard, getInstallList);
-router.get("/remove-order", authGuard, getRemoveList);
+router.get("/", getPoints);
+router.get("/install-order", getInstallList);
+router.get("/remove-order", getRemoveList);
 
 router.post(
   "/",
-  authGuard,
-  canAccessGeometry,
   validate(poiCreateSchema),
   createPoint
 );
 
 router.put(
   "/:id",
-  authGuard,
-  canAccessPoi,
   validate(poiUpdateSchema),
   updatePoint
 );
 
-router.delete(
-  "/:id",
-  authGuard,
-  canAccessPoi,
-  deletePoint
-);
+router.delete("/:id", deletePoint);
 
 export default router;

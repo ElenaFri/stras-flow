@@ -1,11 +1,10 @@
 -- CreateTable
 CREATE TABLE "User" (
     "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
-    "username" TEXT NOT NULL,
-    "password" TEXT NOT NULL,
-    "isAdmin" BOOLEAN NOT NULL DEFAULT false,
-    "firstName" TEXT,
-    "lastName" TEXT
+    "firstName" TEXT NOT NULL,
+    "lastName" TEXT NOT NULL,
+    "phone" TEXT,
+    "address" TEXT
 );
 
 -- CreateTable
@@ -72,11 +71,11 @@ CREATE TABLE "PlacedEquipment" (
 );
 
 -- CreateTable
-CREATE TABLE "_TeamMembers" (
+CREATE TABLE "_UserTeams" (
     "A" INTEGER NOT NULL,
     "B" INTEGER NOT NULL,
-    CONSTRAINT "_TeamMembers_A_fkey" FOREIGN KEY ("A") REFERENCES "Team" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT "_TeamMembers_B_fkey" FOREIGN KEY ("B") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+    CONSTRAINT "_UserTeams_A_fkey" FOREIGN KEY ("A") REFERENCES "Team" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "_UserTeams_B_fkey" FOREIGN KEY ("B") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -88,19 +87,16 @@ CREATE TABLE "_ProjectTeams" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_username_key" ON "User"("username");
-
--- CreateIndex
 CREATE UNIQUE INDEX "Team_number_key" ON "Team"("number");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "EquipmentType_name_key" ON "EquipmentType"("name");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "_TeamMembers_AB_unique" ON "_TeamMembers"("A", "B");
+CREATE UNIQUE INDEX "_UserTeams_AB_unique" ON "_UserTeams"("A", "B");
 
 -- CreateIndex
-CREATE INDEX "_TeamMembers_B_index" ON "_TeamMembers"("B");
+CREATE INDEX "_UserTeams_B_index" ON "_UserTeams"("B");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "_ProjectTeams_AB_unique" ON "_ProjectTeams"("A", "B");

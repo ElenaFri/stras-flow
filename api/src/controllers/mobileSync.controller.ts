@@ -1,17 +1,11 @@
 import { Request, Response } from "express";
 import { syncPoiFromMobile, getProjectDataForMobile } from "../services/mobileSync.service";
-import { userCanAccessProject } from "../middleware/access";
 
 export const getProjectForMobile = async (req: any, res: Response) => {
   const user = req.user;
   const id = Number(req.params.projectId);
 
-  // Admin = accès total
-  if (!user.isAdmin) {
-    const allowed = await userCanAccessProject(user.id, id);
-    if (!allowed) return res.status(403).json({ error: "Forbidden" });
-  }
-
+  
   res.json(await getProjectDataForMobile(id));
 };
 

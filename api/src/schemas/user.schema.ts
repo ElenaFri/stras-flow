@@ -1,11 +1,10 @@
 import { z } from "zod";
 
 export const userCreateSchema = z.object({
-  username: z.string().min(3),
-  password: z.string().min(3),
-  firstName: z.string().optional(),
-  lastName: z.string().optional(),
-  isAdmin: z.boolean().optional(),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  phone: z.string().optional(),
+  address: z.string().optional(),
 });
 
 export const userUpdateSchema = userCreateSchema.partial();

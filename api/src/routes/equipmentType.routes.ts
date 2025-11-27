@@ -7,8 +7,8 @@ import {
   updateEquipmentType,
   deleteEquipmentType,
 } from "../controllers/equipmentType.controller";
+
 import { validate } from "../middleware/validate";
-import { authGuard, adminGuard } from "../middleware/auth";
 import {
   equipmentTypeCreateSchema,
   equipmentTypeUpdateSchema,
@@ -16,13 +16,12 @@ import {
 
 const router = Router();
 
-router.get("/", authGuard, getAllTypes);
-router.get("/:id", authGuard, getOneType);
-router.get("/name/:name", authGuard, getTypeByNameController);
+router.get("/", getAllTypes);
+router.get("/:id", getOneType);
+router.get("/name/:name", getTypeByNameController);
 
-router.post("/", authGuard, adminGuard, validate(equipmentTypeCreateSchema), createEquipmentType);
-router.put("/:id", authGuard, adminGuard, validate(equipmentTypeUpdateSchema), updateEquipmentType);
-router.delete("/:id", authGuard, adminGuard, deleteEquipmentType);
-
+router.post("/", validate(equipmentTypeCreateSchema), createEquipmentType);
+router.put("/:id", validate(equipmentTypeUpdateSchema), updateEquipmentType);
+router.delete("/:id", deleteEquipmentType);
 
 export default router;

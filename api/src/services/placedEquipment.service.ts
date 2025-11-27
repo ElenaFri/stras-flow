@@ -24,10 +24,17 @@ export const createEquip = async (data: PlacedEquipmentCreateInput) => {
   });
   if (!poi) throw new Error("Point of interest not found");
   if (!poi.geometry) throw new Error("POI must belong to a geometry");
-  if (!poi.geometry.project) throw new Error("POI must belong to a project");
+  if (!poi.geometry.project)
+    throw new Error("POI must belong to a project");
 
   return prisma.placedEquipment.create({
-    data,
+    data: {
+      typeId: data.typeId,
+      poiId: data.poiId,
+      quantity: data.quantity,
+      lat: data.lat,
+      lon: data.lon,
+    },
     include: { type: true, poi: true },
   });
 };
@@ -40,12 +47,16 @@ export const updateEquip = async (
     where: { id },
     include: { poi: true },
   });
+
   if (!exists) throw new Error("Placed equipment not found");
 
-  if ("poiId" in data)
+  // Interdit de changer le POI
+  if (data.poiId !== undefined) {
     throw new Error("Changing the POI of a placed equipment is not allowed");
+  }
 
-  if (data.typeId) {
+  // Vérifier type si modifié
+  if (data.typeId !== undefined) {
     const type = await prisma.equipmentType.findUnique({
       where: { id: data.typeId },
     });
@@ -54,7 +65,13 @@ export const updateEquip = async (
 
   return prisma.placedEquipment.update({
     where: { id },
-    data,
+    data: {
+      ...(data.typeId !== undefined && { typeId: data.typeId }),
+      ...(data.quantity !== undefined && { quantity: data.quantity }),
+      ...(data.lat !== undefined && { lat: data.lat }),
+      ...(data.lon !== undefined && { lon: data.lon }),
+    },
+    include: { type: true, poi: true },
   });
 };
 

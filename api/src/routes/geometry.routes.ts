@@ -12,43 +12,22 @@ import {
   geometryUpdateSchema
 } from "../schemas/geometry.schema";
 
-import { authGuard, adminGuard } from "../middleware/auth";
-import { canAccessProject } from "../middleware/access";
-
 const router = Router();
 
-
-router.get(
-  "/:projectId",
-  authGuard,
-  canAccessProject,
-  listGeometries
-);
-
+router.get("/:projectId", listGeometries);
 
 router.post(
   "/",
-  authGuard,
-  adminGuard,
   validate(geometryCreateSchema),
   createGeometry
 );
 
-
 router.put(
   "/:id",
-  authGuard,
-  adminGuard,
   validate(geometryUpdateSchema),
   updateGeometry
 );
 
-
-router.delete(
-  "/:id",
-  authGuard,
-  adminGuard,
-  deleteGeometry
-);
+router.delete("/:id", deleteGeometry);
 
 export default router;

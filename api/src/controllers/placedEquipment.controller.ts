@@ -1,85 +1,54 @@
-
-
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
 import {
   getAllEquip,
   createEquip,
   updateEquip,
   removeEquip,
 } from "../services/placedEquipment.service";
-import { AuthRequest } from "../middleware/auth";
-import { userCanAccessPoi } from "../middleware/access";
 
-const prisma = new PrismaClient();
-
-
-export const getEquipements = async (req: AuthRequest, res: Response) => {
-  const user = req.user!;
-
-  if (user.isAdmin) {
-    return res.json(await getAllEquip());
-  }
-
-  const equips = await prisma.placedEquipment.findMany({
-    where: {
-      poi: {
-        geometry: {
-          project: {
-            teams: {
-              some: { members: { some: { id: user.id } } }
-            }
-          }
-        }
-      }
-    },
-    include: {
-      type: true,
-      poi: {
-        include: {
-          geometry: { include: { project: true } }
-        }
-      }
-    }
-  });
-
+export const getEquipements = async (req: Request, res: Response) => {
+  const equips = await getAllEquip();
   return res.json(equips);
 };
 
-
-export const createEquipement = async (req: AuthRequest, res: Response) => {
-  const user = req.user!;
-  const poiId = req.body.poiId;
-
-  if (!user.isAdmin) {
-    const allowed = await userCanAccessPoi(user.id, poiId);
-    if (!allowed) return res.status(403).json({ error: "Forbidden" });
+export const createEquipement = async (req: Request, res: Response) => {
+  try {
+    const equip = await createEquip(req.body);
+    return res.status(201).json(equip);
+  } catch (err) {
+    return res.status(400).json({
+      error: err instanceof Error ? err.message : "Failed to create equipment",
+    });
   }
-
-  const result = await createEquip(req.body);
-  return res.status(201).json(result);
 };
 
-export const updateEquipement = async (req: AuthRequest, res: Response) => {
+export const updateEquipement = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid equipment ID" });
+    }
+
     const equip = await updateEquip(id, req.body);
-    res.json(equip);
+    return res.json(equip);
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to update equipment",
     });
   }
 };
 
-
-export const deleteEquipement = async (req: AuthRequest, res: Response) => {
+export const deleteEquipement = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid equipment ID" });
+    }
+
     await removeEquip(id);
-    res.json({ message: "Equipment deleted" });
+    return res.json({ message: "Equipment deleted" });
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to delete equipment",
     });
   }

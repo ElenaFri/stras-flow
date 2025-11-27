@@ -15,21 +15,21 @@ export const getAllTypes = async (req: Request, res: Response) => {
 
 export const getOneType = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
 
   const type = await getTypeById(id);
-  if (!type) {
-    return res.status(404).json({ error: "Equipment type not found" });
-  }
+  if (!type) return res.status(404).json({ error: "Equipment type not found" });
+
   return res.json(type);
 };
 
 export const getTypeByNameController = async (req: Request, res: Response) => {
   const name = req.params.name;
+  if (!name) return res.status(400).json({ error: "Missing name" });
 
   const type = await getTypeByName(name);
-  if (!type) {
-    return res.status(404).json({ error: "Equipment type not found" });
-  }
+  if (!type) return res.status(404).json({ error: "Equipment type not found" });
+
   return res.json(type);
 };
 
@@ -45,9 +45,9 @@ export const createEquipmentType = async (req: Request, res: Response) => {
   }
 };
 
-
 export const updateEquipmentType = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
 
   try {
     const updated = await updateType(id, req.body);
@@ -59,11 +59,13 @@ export const updateEquipmentType = async (req: Request, res: Response) => {
 
 export const deleteEquipmentType = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid ID" });
 
   try {
     await deleteType(id);
     return res.json({ message: "Equipment type deleted" });
-  } catch (e) {
-    return res.status(404).json({ error: "Equipment type not found" });
+  } catch (e:any) {
+    return res.status(400).json({ error: e.message });
   }
+  
 };

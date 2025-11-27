@@ -1,7 +1,4 @@
-// src/controllers/geometry.controller.ts
 import { Request, Response } from "express";
-import { PrismaClient } from "@prisma/client";
-
 import {
   getGeometriesByProject,
   createNewGeometry,
@@ -9,38 +6,18 @@ import {
   deleteOneGeometry
 } from "../services/geometry.service";
 
-import { AuthRequest } from "../middleware/auth";
-import {
-  userCanAccessProject,
-  userCanAccessGeometry
-} from "../middleware/access";
-
-const prisma = new PrismaClient();
-
-export const listGeometries = async (req: AuthRequest, res: Response) => {
-  const user = req.user!;
+export const listGeometries = async (req: Request, res: Response) => {
   const projectId = Number(req.params.projectId);
 
-  if (user.isAdmin) {
-    const all = await prisma.geometry.findMany({
-      where: { projectId },
-      include: { project: true }
-    });
-    return res.json(all);
+  if (isNaN(projectId)) {
+    return res.status(400).json({ error: "Invalid project ID" });
   }
 
-  const allowed = await userCanAccessProject(user.id, projectId);
-  if (!allowed) return res.status(403).json({ error: "Forbidden project" });
-
-  const geometries = await prisma.geometry.findMany({
-    where: { projectId },
-    include: { project: true }
-  });
-
+  const geometries = await getGeometriesByProject(projectId);
   return res.json(geometries);
 };
 
-export const createGeometry = async (req: AuthRequest, res: Response) => {
+export const createGeometry = async (req: Request, res: Response) => {
   try {
     const geometry = await createNewGeometry(req.body);
     return res.status(201).json(geometry);
@@ -51,9 +28,13 @@ export const createGeometry = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export const updateGeometry = async (req: AuthRequest, res: Response) => {
+export const updateGeometry = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid geometry ID" });
+    }
+
     const updated = await updateOneGeometry(id, req.body);
     return res.json(updated);
   } catch (err) {
@@ -63,9 +44,13 @@ export const updateGeometry = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export const deleteGeometry = async (req: AuthRequest, res: Response) => {
+export const deleteGeometry = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid geometry ID" });
+    }
+
     await deleteOneGeometry(id);
     return res.json({ message: "Geometry deleted" });
   } catch (err) {

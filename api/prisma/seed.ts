@@ -1,21 +1,19 @@
 import { PrismaClient, PointOfInterest } from "@prisma/client";
 
-import bcrypt from "bcrypt";
-
 const prisma = new PrismaClient();
 
 async function main() {
   console.log("🌱 Seeding database (Robertsau)...");
 
+  // Reset DB
   await prisma.placedEquipment.deleteMany({});
   await prisma.pointOfInterest.deleteMany({});
   await prisma.geometry.deleteMany({});
   await prisma.project.deleteMany({});
-  await prisma.team.deleteMany({});
   await prisma.user.deleteMany({});
+  await prisma.team.deleteMany({});
   await prisma.equipmentType.deleteMany({});
   await prisma.$executeRawUnsafe(`DELETE FROM sqlite_sequence;`);
-
 
   const equipmentTypesData = [
     {
@@ -53,68 +51,13 @@ async function main() {
   await prisma.equipmentType.createMany({ data: equipmentTypesData });
 
   const equipmentTypes = await prisma.equipmentType.findMany();
-  const getTypeId = (name: string) => {
-    const t = equipmentTypes.find((et) => et.name === name);
-    if (!t) {
-      throw new Error(`EquipmentType not found: ${name}`);
-    }
-    return t.id;
-  };
-
-  const adminPwd = await bcrypt.hash("admin123", 10);
-  const userPwd = await bcrypt.hash("user123", 10);
-
-  const admin = await prisma.user.create({
-    data: {
-      username: "admin",
-      password: adminPwd,
-      isAdmin: true,
-      firstName: "Super",
-      lastName: "Admin",
-    },
-  });
-
-  const alice = await prisma.user.create({
-    data: {
-      username: "alice",
-      password: userPwd,
-      firstName: "Alice",
-      lastName: "Leroy",
-    },
-  });
-
-  const bob = await prisma.user.create({
-    data: {
-      username: "bob",
-      password: userPwd,
-      firstName: "Bob",
-      lastName: "Martin",
-    },
-  });
-
-  const charlie = await prisma.user.create({
-    data: {
-      username: "charlie",
-      password: userPwd,
-      firstName: "Charlie",
-      lastName: "Dupont",
-    },
-  });
-
-  const dave = await prisma.user.create({
-    data: {
-      username: "dave",
-      password: userPwd,
-      firstName: "Dave",
-      lastName: "Vide",
-    },
-  });
+  const getTypeId = (name: string) =>
+    equipmentTypes.find((et) => et.name === name)!.id;
 
   const teamNord = await prisma.team.create({
     data: {
       number: 101,
       name: "Sécurité Nord",
-      members: { connect: [{ id: alice.id }, { id: bob.id }] },
     },
   });
 
@@ -122,7 +65,6 @@ async function main() {
     data: {
       number: 102,
       name: "Sécurité Sud",
-      members: { connect: [{ id: charlie.id }] },
     },
   });
 
@@ -130,17 +72,69 @@ async function main() {
     data: {
       number: 103,
       name: "Logistique",
-      members: { connect: [{ id: dave.id }] },
     },
   });
 
 
+  const alice = await prisma.user.create({
+    data: {
+      firstName: "Alice",
+      lastName: "Leroy",
+      phone: "0601020304",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamNord.id }],
+      },
+    },
+  });
+
+  const bob = await prisma.user.create({
+    data: {
+      firstName: "Bob",
+      lastName: "Martin",
+      phone: "0605060708",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamNord.id }],
+      },
+    },
+  });
+
+  const charlie = await prisma.user.create({
+    data: {
+      firstName: "Charlie",
+      lastName: "Dupont",
+      phone: "0611223344",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamSud.id }],
+      },
+    },
+  });
+
+  const dave = await prisma.user.create({
+    data: {
+      firstName: "Dave",
+      lastName: "Vide",
+      phone: "0655443322",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamLogistique.id }],
+      },
+    },
+  });
+
+  
   const robertsauProject = await prisma.project.create({
     data: {
       name: "Sécurisation Robertsau",
       date: new Date("2025-09-01"),
       teams: {
-        connect: [{ id: teamNord.id }, { id: teamSud.id }, { id: teamLogistique.id }],
+        connect: [
+          { id: teamNord.id },
+          { id: teamSud.id },
+          { id: teamLogistique.id },
+        ],
       },
     },
   });
@@ -203,106 +197,21 @@ async function main() {
   };
 
   const poisData: PoiSeed[] = [
-    {
-      name: "Parc de Pourtalès",
-      address: "161 Rue Mélanie, 67000 Strasbourg",
-      lat: 48.6217,
-      lon: 7.7939,
-      comment: "Grand parc historique avec château",
-      orderIndex: 1,
-    },
-    {
-      name: "Église Saint-Louis de la Robertsau",
-      address: "2 Rue de la Carpe Haute, 67000 Strasbourg",
-      lat: 48.5988,
-      lon: 7.7901,
-      comment: "Église néo-gothique construite en 1900",
-      orderIndex: 2,
-    },
-    {
-      name: "École élémentaire Rousseau",
-      address: "162 Route de la Wantzenau, 67000 Strasbourg",
-      lat: 48.6034,
-      lon: 7.7856,
-      comment: "Établissement scolaire du quartier",
-      orderIndex: 3,
-    },
-    {
-      name: "Centre commercial Auchan Robertsau",
-      address: "5 Rue Boecklin, 67000 Strasbourg",
-      lat: 48.5975,
-      lon: 7.7935,
-      comment: "Centre commercial principal du quartier",
-      orderIndex: 4,
-    },
-    {
-      name: "Arrêt de tram Boecklin",
-      address: "Avenue Boecklin, 67000 Strasbourg",
-      lat: 48.5982,
-      lon: 7.7920,
-      comment: "Terminus de la ligne E",
-      orderIndex: 5,
-    },
-    {
-      name: "Jardin des 2 Rives",
-      address: "Rue du Rhin Napoléon, 67100 Strasbourg",
-      lat: 48.6045,
-      lon: 7.8021,
-      comment: "Parc transfrontalier France-Allemagne",
-      orderIndex: 6,
-    },
-    {
-      name: "Piscine de la Kibitzenau",
-      address: "7 Rue de la Plaine des Bouchers, 67000 Strasbourg",
-      lat: 48.6011,
-      lon: 7.7992,
-      comment: "Complexe aquatique du quartier",
-      orderIndex: 7,
-    },
-    {
-      name: "Maison de la Robertsau",
-      address: "1 Rue de la Carpe Haute, 67000 Strasbourg",
-      lat: 48.5990,
-      lon: 7.7898,
-      comment: "Centre socioculturel du quartier",
-      orderIndex: 8,
-    },
-    {
-      name: "Forêt de la Robertsau",
-      address: "Rue Mélanie, 67000 Strasbourg",
-      lat: 48.6195,
-      lon: 7.8021,
-      comment: "Forêt urbaine le long du Rhin",
-      orderIndex: 9,
-    },
-    {
-      name: "Port Autonome de Strasbourg",
-      address: "Rue du Havre, 67100 Strasbourg",
-      lat: 48.6089,
-      lon: 7.8102,
-      comment: "Zone portuaire et industrielle",
-      orderIndex: 10,
-    },
+    { name: "Parc de Pourtalès", address: "161 Rue Mélanie, 67000 Strasbourg", lat: 48.6217, lon: 7.7939, comment: "Grand parc historique avec château", orderIndex: 1 },
+    { name: "Église Saint-Louis de la Robertsau", address: "2 Rue de la Carpe Haute, 67000 Strasbourg", lat: 48.5988, lon: 7.7901, comment: "Église néo-gothique construite en 1900", orderIndex: 2 },
+    { name: "École élémentaire Rousseau", address: "162 Route de la Wantzenau, 67000 Strasbourg", lat: 48.6034, lon: 7.7856, comment: "Établissement scolaire du quartier", orderIndex: 3 },
+    { name: "Centre commercial Auchan Robertsau", address: "5 Rue Boecklin, 67000 Strasbourg", lat: 48.5975, lon: 7.7935, comment: "Centre commercial du quartier", orderIndex: 4 },
+    { name: "Arrêt de tram Boecklin", address: "Avenue Boecklin, 67000 Strasbourg", lat: 48.5982, lon: 7.792, comment: "Terminus de la ligne E", orderIndex: 5 },
+    { name: "Jardin des 2 Rives", address: "Rue du Rhin Napoléon", lat: 48.6045, lon: 7.8021, comment: "Parc transfrontalier", orderIndex: 6 },
+    { name: "Piscine de la Kibitzenau", address: "7 Rue Plaine des Bouchers", lat: 48.6011, lon: 7.7992, comment: "Piscine du quartier", orderIndex: 7 },
+    { name: "Maison de la Robertsau", address: "1 Rue de la Carpe Haute", lat: 48.599, lon: 7.7898, comment: "Centre socioculturel", orderIndex: 8 },
+    { name: "Forêt de la Robertsau", address: "Rue Mélanie", lat: 48.6195, lon: 7.8021, comment: "Forêt urbaine", orderIndex: 9 },
+    { name: "Port Autonome de Strasbourg", address: "Rue du Havre", lat: 48.6089, lon: 7.8102, comment: "Zone portuaire", orderIndex: 10 },
   ];
 
-  // petite fonction pour décider dans quelle géométrie tombe le POI
   function getGeometryForPoi(poi: PoiSeed) {
-    if (
-      poi.name === "Parc de Pourtalès" ||
-      poi.name === "Forêt de la Robertsau"
-    ) {
-      return geoNord;
-    }
-
-    if (
-      poi.name === "Port Autonome de Strasbourg" ||
-      poi.name === "Jardin des 2 Rives" ||
-      poi.name === "Piscine de la Kibitzenau"
-    ) {
-      return geoSud;
-    }
-
-    // tout le reste au centre
+    if (["Parc de Pourtalès", "Forêt de la Robertsau"].includes(poi.name)) return geoNord;
+    if (["Port Autonome de Strasbourg", "Jardin des 2 Rives", "Piscine de la Kibitzenau"].includes(poi.name)) return geoSud;
     return geoCentre;
   }
 
@@ -314,36 +223,22 @@ async function main() {
 
     const poi = await prisma.pointOfInterest.create({
       data: {
-        name: poiData.name,
-        address: poiData.address,
-        lat: poiData.lat,
-        lon: poiData.lon,
-        comment: poiData.comment,
-        orderIndex: poiData.orderIndex,
+        ...poiData,
         photos: [],
         geometryId: geometry.id,
-        expectedInstall: new Date(now.getTime() + poiData.orderIndex * 15 * 60 * 1000), // +15min par ordre
-        expectedRemove: new Date(
-          now.getTime() + (poiData.orderIndex * 15 + 120) * 60 * 1000
-        ), // +2h après install
+        expectedInstall: new Date(now.getTime() + poiData.orderIndex * 15 * 60 * 1000),
+        expectedRemove: new Date(now.getTime() + (poiData.orderIndex * 15 + 120) * 60 * 1000),
       },
     });
 
     createdPois.push(poi);
   }
 
-  // helper pour retrouver un POI par son nom
-  const getPoi = (name: string) => {
-    const poi = createdPois.find((p) => p.name === name);
-    if (!poi) throw new Error(`POI not found: ${name}`);
-    return poi;
-  };
-  
+  const getPoi = (name: string) =>
+    createdPois.find((p) => p.name === name)!;
 
-  // Parc de Pourtalès - Barrières Vauban + Blocs de béton
   {
     const poi = getPoi("Parc de Pourtalès");
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Barrières Vauban"),
@@ -353,7 +248,6 @@ async function main() {
         poiId: poi.id,
       },
     });
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Blocs de béton"),
@@ -365,10 +259,8 @@ async function main() {
     });
   }
 
-  // Centre commercial Auchan - Glissières + Barrières Héras
   {
     const poi = getPoi("Centre commercial Auchan Robertsau");
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Glissières béton armé"),
@@ -378,7 +270,6 @@ async function main() {
         poiId: poi.id,
       },
     });
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Barrières Héras"),
@@ -390,10 +281,8 @@ async function main() {
     });
   }
 
-  // Arrêt de tram Boecklin - Obstacles
   {
     const poi = getPoi("Arrêt de tram Boecklin");
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Obstacles"),
@@ -405,10 +294,8 @@ async function main() {
     });
   }
 
-  // Jardin des 2 Rives - Barrières Vauban
   {
     const poi = getPoi("Jardin des 2 Rives");
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Barrières Vauban"),
@@ -420,10 +307,8 @@ async function main() {
     });
   }
 
-  // École élémentaire Rousseau - Barrières Héras + Blocs de béton
   {
     const poi = getPoi("École élémentaire Rousseau");
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Barrières Héras"),
@@ -433,7 +318,6 @@ async function main() {
         poiId: poi.id,
       },
     });
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Blocs de béton"),
@@ -445,10 +329,8 @@ async function main() {
     });
   }
 
-  // Port Autonome - Engins de blocage + Glissières béton armé
   {
     const poi = getPoi("Port Autonome de Strasbourg");
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Engins de blocage"),
@@ -458,7 +340,6 @@ async function main() {
         poiId: poi.id,
       },
     });
-
     await prisma.placedEquipment.create({
       data: {
         typeId: getTypeId("Glissières béton armé"),

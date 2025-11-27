@@ -7,33 +7,49 @@ import {
 } from "../services/user.service";
 
 export const listUsers = async (req: Request, res: Response) => {
-  res.json(await getAllUsers());
+  try {
+    const users = await getAllUsers();
+    return res.json(users);
+  } catch (err) {
+    return res.status(500).json({ error: "Failed to fetch users" });
+  }
 };
 
 export const createNewUser = async (req: Request, res: Response) => {
   try {
     const user = await createUser(req.body);
-    res.status(201).json(user);
-  } catch (e: any) {
-    if (e.code === "P2002") return res.status(400).json({ error: "Username already exists" });
-    res.status(400).json({ error: "Failed to create user" });
+    return res.status(201).json(user);
+  } catch (err: any) {
+    return res.status(400).json({
+      error: err instanceof Error ? err.message : "Failed to create user"
+    });
   }
 };
 
 export const updateOneUser = async (req: Request, res: Response) => {
   try {
-    const user = await updateUser(Number(req.params.id), req.body);
-    res.json(user);
-  } catch (e) {
-    res.status(400).json({ error: "Failed to update user" });
+    const id = Number(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid user ID" });
+
+    const updated = await updateUser(id, req.body);
+    return res.json(updated);
+  } catch (err) {
+    return res.status(400).json({
+      error: err instanceof Error ? err.message : "Failed to update user"
+    });
   }
 };
 
 export const deleteOneUser = async (req: Request, res: Response) => {
   try {
-    await deleteUser(Number(req.params.id));
-    res.json({ message: "User deleted" });
-  } catch (e: any) {
-    res.status(400).json({ error: e.message ?? "Failed to delete user" });
+    const id = Number(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ error: "Invalid user ID" });
+
+    await deleteUser(id);
+    return res.json({ message: "User deleted" });
+  } catch (err: any) {
+    return res.status(400).json({
+      error: err instanceof Error ? err.message : "Failed to delete user"
+    });
   }
 };

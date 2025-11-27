@@ -10,7 +10,6 @@ import {
 } from "../controllers/project.controller";
 
 import { validate } from "../middleware/validate";
-import { authGuard, adminGuard } from "../middleware/auth";
 import { 
   projectCreateSchema, 
   projectUpdateSchema, 
@@ -19,28 +18,24 @@ import {
 
 const router = Router();
 
-router.get("/", authGuard, listProjects);
+router.get("/", listProjects);
 
-router.post("/", authGuard, adminGuard, validate(projectCreateSchema), createNewProject);
+router.post("/", validate(projectCreateSchema), createNewProject);
 
-router.get("/:id", authGuard, getOneProject);
+router.get("/:id", getOneProject);
 
-router.put("/:id", authGuard, adminGuard, validate(projectUpdateSchema), updateOneProject);
+router.put("/:id", validate(projectUpdateSchema), updateOneProject);
 
-router.delete("/:id", authGuard, adminGuard, deleteOneProject);
+router.delete("/:id", deleteOneProject);
 
 router.post(
   "/:projectId/teams",
-  authGuard,
-  adminGuard,
   validate(projectAssignTeamsSchema),
   addTeams
 );
 
 router.delete(
   "/:projectId/teams/:teamId",
-  authGuard,
-  adminGuard,
   removeTeam
 );
 
