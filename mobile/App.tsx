@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
-import MapView, { Marker, Region, Callout } from "react-native-maps";
-import { Ionicons } from "@expo/vector-icons";
+import React, { useEffect, useState } from "react";
+import { FlatList, View, StyleSheet, Alert, Button, TouchableOpacity, Modal, TextInput, Text, Image } from "react-native";
+import { Entypo } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import Toast from "react-native-toast-message";
 import Map from "./src/components/Map";
@@ -12,7 +11,6 @@ import type { MarkerType } from "./src/types";
 
 
 export default function App() {
-  const mapRef = useRef<MapView | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [textTitre, setTextTitre] = useState("");
@@ -211,13 +209,32 @@ export default function App() {
         onEditMarker={openEditModal}
         onDeleteMarker={handleDeleteMarker}
       />
+      <Modal visible={modalBarVisible} 
+             animationType="slide" 
+             transparent={true} > 
+             <View style={styles.modalBarContainer}>
+              <TouchableOpacity style={styles.mapCloseButton} onPress={()=>setModalBarVisible(false)}> 
+                <Entypo style={{left: 8}} name="cross" size={35} color="#D9D9D9" /> 
+              </TouchableOpacity>
+              <FlatList              
+                data = {markers}
+                keyExtractor={marker => marker.id.toString()}
+                renderItem={({item}) => (
+                  <View style={styles.item}>
+                        <Text style={{ fontWeight: 'bold' }}>{item.title}</Text>
+                  </View>)}
+                  ItemSeparatorComponent={() => (
+                    <View style={{borderBottomWidth: 1, }} />
+                  )}
+              />
+             </View>           
+      </Modal>
 
       { !modalBarVisible && 
         <TouchableOpacity style={styles.mapBarPoint} onPress={()=>setModalBarVisible(true)}>
           <FontAwesome6 style={{left: 8}} name="bars" size={35} color="#D9D9D9" />
-        </TouchableOpacity>
+        </TouchableOpacity> 
       }
-      
 
       {/* connection and add buttons moved inside Map component */}
 
@@ -466,8 +483,8 @@ const styles = StyleSheet.create({
   mapBarPoint: {
     top: 30,
     backgroundColor: "rgba(132, 127, 127, 1)",
-        position: "absolute",
-        width: "100%"
+    position: "absolute",
+    width: "100%"
   },
     center: { flex: 1, justifyContent: "center", alignItems: "center" },
   
@@ -508,14 +525,24 @@ const styles = StyleSheet.create({
     marginBottom: 5
   },
   modalBarContainer: {
-      top: 80,
-      flex: 1, 
+      top: 50,
       justifyContent: "center", 
       alignItems: "center", 
-      backgroundColor: "rgba(132, 127, 127, 0.5)" ,
+      backgroundColor: "rgba(132, 127, 127, 0.8)" ,
       width: 120, 
+      height: "90%",
       padding: 20, 
       borderRadius: 10    
+  },
+  item: {
+    padding: 10,
+    alignItems: 'center',
+  },
+  mapCloseButton: {
+    top: -52,
+    left: 0,
+    width: 360,
+    backgroundColor: "rgba(132, 127, 127, 1)",
+    position: "absolute",
   }
-
 });
