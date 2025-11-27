@@ -229,8 +229,8 @@ export default function App() {
         <View style={styles.modalContainer}>
           <View style={styles.modalContent}>
             <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 10 }}>Nouveau point</Text>
-            <Text style={styles.titleModal}>Coordonnées</Text>
             {/* Afficher les coordonnées du point (où est le clique) */}
+            <Text>{tempCoordinate ? `${tempCoordinate.latitude}, ${tempCoordinate.longitude}` : ""}</Text>
             <Text style={styles.titleModal}>Titre</Text>
             <TextInput
               placeholder="Titre"
