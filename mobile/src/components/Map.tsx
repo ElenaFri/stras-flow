@@ -20,12 +20,13 @@ function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number,
   return d;
 }
 
-const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisible, markers, setMarkers, onSendMarkers, onToggleAddPoint }: MapProps) => 
+const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisible, markers, setMarkers, onSendMarkers, onToggleAddPoint, onEditMarker, onDeleteMarker }: MapProps) => 
 {
   const mapRef = useRef<MapView>(null);
   const [routeCoordinates, setRouteCoordinates] = useState<{ latitude: number; longitude: number }[]>([]);
   const [remainingRoute, setRemainingRoute] = useState<{latitude:number, longitude:number}[]>([]);
   const visitedMarkersRef = useRef<Set<number>>(new Set());
+  const [selectedMarkerId, setSelectedMarkerId] = useState<number | null>(null);
 
   const fetchRoute = async (points: { latitude: number; longitude: number }[]) => 
   {
@@ -197,18 +198,7 @@ const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisib
         m.id === marker.id ? { ...m, coordinate: newCoord } : m
       );     
       setMarkers(newMarkers );
-    }} coordinate={marker.coordinate} >
-
-              <Callout>
-                <View style={{ width: 220, padding: 10 }}>
-                  <Text style={{ fontWeight: "bold", fontSize: 16, marginBottom: 10}}>{marker.title}</Text>
-                  <Text style={{ marginLeft: 5, marginBottom: 10}}>{marker.coordinate.latitude+", "+marker.coordinate.longitude}</Text>
-                  <Text style={{ width: 200, marginLeft: 5, marginBottom: 10 }}>{marker.description}</Text>
-                  {marker.imageUri && (
-                    <Image source={{ uri: marker.imageUri }} style={{ width: 180, height: 100, marginTop: 5, alignSelf:'center', borderRadius: 8 }} />
-                  )}
-                </View>
-              </Callout>
+    }} coordinate={marker.coordinate} onPress={() => setSelectedMarkerId(marker.id)} >
           </Marker>)}
 
       </MapView>
@@ -225,8 +215,95 @@ const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisib
             <TouchableOpacity style={styles.plusButton} onPress={() => onToggleAddPoint?.()}>
               <Ionicons name="add-circle" size={60} color="#D8B51E" />
             </TouchableOpacity>
+
+            {/* Modal pour afficher les détails du marker et les actions */}
+            {selectedMarkerId !== null && (
+              <Modal
+                visible={selectedMarkerId !== null}
+                animationType="slide"
+                transparent={true}
+              >
+                <View style={styles.modalContainer}>
+                  <View style={styles.markerModalContent}>
+                    {/* Croix de fermeture en haut à droite */}
+                    <TouchableOpacity
+                      style={styles.closeButton}
+                      onPress={() => setSelectedMarkerId(null)}
+                    >
+                      <Ionicons name="close" size={28} color="#333" />
+                    </TouchableOpacity>
+
+                    {markers.find(m => m.id === selectedMarkerId) && (
+                      <>
+                        <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 15 }}>
+                          {markers.find(m => m.id === selectedMarkerId)?.title}
+                        </Text>
+                        
+                        <Text style={styles.titleModal}>Coordonnées</Text>
+                        <Text style={{ marginLeft: 5, marginBottom: 10, fontSize: 12 }}>
+                          {markers.find(m => m.id === selectedMarkerId)?.coordinate.latitude.toFixed(6)}, {markers.find(m => m.id === selectedMarkerId)?.coordinate.longitude.toFixed(6)}
+                        </Text>
+
+                        <Text style={styles.titleModal}>Description</Text>
+                        <Text style={{ marginLeft: 5, marginBottom: 10 }}>
+                          {markers.find(m => m.id === selectedMarkerId)?.description}
+                        </Text>
+
+                        {markers.find(m => m.id === selectedMarkerId)?.imageUri && (
+                          <>
+                            <Text style={styles.titleModal}>Photo</Text>
+                            <Image
+                              source={{ uri: markers.find(m => m.id === selectedMarkerId)?.imageUri || "" }}
+                              style={{
+                                width: 150,
+                                height: 100,
+                                marginTop: 5,
+                                alignSelf: "center",
+                                borderRadius: 8,
+                              }}
+                            />
+                          </>
+                        )}
+
+                        <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "space-around" }}>
+                          <TouchableOpacity
+                            style={{
+                              backgroundColor: "#8A33A6",
+                              paddingVertical: 10,
+                              paddingHorizontal: 20,
+                              borderRadius: 5,
+                            }}
+                            onPress={() => {
+                              onEditMarker?.(selectedMarkerId);
+                              setSelectedMarkerId(null);
+                            }}
+                          >
+                            <Text style={{ color: "white", fontWeight: "bold" }}>Modifier</Text>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={{
+                              backgroundColor: "#D9534F",
+                              paddingVertical: 10,
+                              paddingHorizontal: 20,
+                              borderRadius: 5,
+                            }}
+                            onPress={() => {
+                              onDeleteMarker?.(selectedMarkerId);
+                              setSelectedMarkerId(null);
+                            }}
+                          >
+                            <Text style={{ color: "white", fontWeight: "bold" }}>Supprimer</Text>
+                          </TouchableOpacity>
+                        </View>
+                      </>
+                    )}
+                  </View>
+                </View>
+              </Modal>
+            )}
      </> 
-     )
+     );
 }
 
 const styles = StyleSheet.create({
@@ -262,6 +339,31 @@ const styles = StyleSheet.create({
     bottom: 120,
     right: 30,
   },
-})
+  modalContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+  markerModalContent: {
+    width: 300,
+    backgroundColor: "white",
+    padding: 20,
+    borderRadius: 10,
+  },
+  titleModal: {
+    fontWeight: "bold",
+    fontSize: 14,
+    marginTop: 10,
+    marginBottom: 5,
+  },
+  closeButton: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    padding: 15, 
+    borderRadius: 20,
+  },
+});
 
 export default Map;

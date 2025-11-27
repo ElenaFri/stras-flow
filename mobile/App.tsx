@@ -23,7 +23,12 @@ export default function App() {
   const [addPoint, setAddPoint] = useState(false);
   const [tempCoordinate, setTempCoordinate] = useState<{latitude: number, longitude: number} | null>(null);
   const [connectionModalVisible, setConnectionModalVisible] = useState(false);
-  const [tokenInput, setTokenInput] = useState("bded4878bb9f7caf7af62bc0382eb090");
+  const [tokenInput, setTokenInput] = useState("");
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editingMarkerId, setEditingMarkerId] = useState<number | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
+  const [editImage, setEditImage] = useState<string | null>(null);
 
   const { send: wsSend, connected: wsConnected } = useWebSocket("ws://172.20.10.8:8081", tokenInput);
 
@@ -136,9 +141,57 @@ export default function App() {
     }
   }
 
-  const handleEditMarker = (id: number) => {
-    Alert.alert("Modifier le point", `Modifier le point avec l'ID : ${id}`);
-  }
+  const openEditModal = (markerId: number) => {
+    const marker = markers.find(m => m.id === markerId);
+    if (marker) {
+      setEditingMarkerId(markerId);
+      setEditTitle(marker.title);
+      setEditDescription(marker.description);
+      setEditImage(marker.imageUri);
+      setEditModalVisible(true);
+    }
+  };
+
+  const handleSaveEdit = () => {
+    if (!editingMarkerId) return;
+
+    setMarkers(prev =>
+      prev.map(m =>
+        m.id === editingMarkerId
+          ? { ...m, title: editTitle, description: editDescription, imageUri: editImage }
+          : m
+      )
+    );
+
+    setEditModalVisible(false);
+    setEditingMarkerId(null);
+    setEditTitle("");
+    setEditDescription("");
+    setEditImage(null);
+    Toast.show({
+      text1: "✅ Point modifié avec succès !",
+    });
+  };
+
+  const handleDeleteMarker = (markerId: number) => {
+    Alert.alert(
+      "Supprimer le point",
+      "Êtes-vous sûr de vouloir supprimer ce point ?",
+      [
+        { text: "Annuler", onPress: () => {} },
+        {
+          text: "Supprimer",
+          onPress: () => {
+            setMarkers(prev => prev.filter(m => m.id !== markerId));
+            Toast.show({
+              text1: "🗑️ Point supprimé",
+            });
+          },
+          style: "destructive",
+        },
+      ]
+    );
+  };
 
   if (!location) return <View style={styles.center} />;
 
@@ -155,6 +208,8 @@ export default function App() {
         setAddPoint={setAddPoint}
         onSendMarkers={handleConnectionPress}
         onToggleAddPoint={showToast}
+        onEditMarker={openEditModal}
+        onDeleteMarker={handleDeleteMarker}
       />
 
       { !modalBarVisible && 
@@ -296,6 +351,88 @@ export default function App() {
                 disabled={!wsConnected}
               >
                 <Text style={{ color: "white", fontWeight: "bold" }}>Envoyer</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={editModalVisible}
+        animationType="slide"
+        transparent={true}
+      >
+        <View style={styles.modalContainer}>
+          <View style={styles.modalContent}>
+            <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 10 }}>Modifier le point</Text>
+            
+            <Text style={styles.titleModal}>Titre</Text>
+            <TextInput
+              placeholder="Titre"
+              value={editTitle}
+              onChangeText={setEditTitle}
+              style={styles.input}
+            />
+            
+            <Text style={styles.titleModal}>Description</Text>
+            <TextInput
+              placeholder="Description"
+              value={editDescription}
+              onChangeText={setEditDescription}
+              style={styles.input}
+            />
+            
+            <Text style={styles.titleModal}>Photo</Text>
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <Button title="Galerie" onPress={pickImage} />
+              <Button title="Caméra" onPress={takePhoto} />
+            </View>
+
+            {editImage && (
+              <Image
+                source={{ uri: editImage }}
+                style={{
+                  width: 120,
+                  height: 120,
+                  marginTop: 15,
+                  alignSelf: "center",
+                  borderRadius: 10,
+                }}
+              />
+            )}
+
+            <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "flex-end" }}>
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  borderColor: "#333",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={() => {
+                  setEditModalVisible(false);
+                  setEditingMarkerId(null);
+                  setEditTitle("");
+                  setEditDescription("");
+                  setEditImage(null);
+                }}
+              >
+                <Text style={{ color: "black", fontWeight: "bold" }}>Annuler</Text>
+              </TouchableOpacity>
+              <View style={{ width: 20 }} />
+
+              <TouchableOpacity
+                style={{
+                  borderWidth: 0.5,
+                  backgroundColor: "#8A33A6",
+                  borderColor: "#8A33A6",
+                  borderRadius: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 15,
+                }}
+                onPress={handleSaveEdit}
+              >
+                <Text style={{ color: "white", fontWeight: "bold" }}>Enregistrer</Text>
               </TouchableOpacity>
             </View>
           </View>

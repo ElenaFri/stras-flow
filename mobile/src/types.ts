@@ -18,4 +18,6 @@ export interface MapProps {
   setTempCoordinate(value: LatLng | null): void;
   onSendMarkers?(): void;
   onToggleAddPoint?(): void;
+  onEditMarker?(markerId: number): void;
+  onDeleteMarker?(markerId: number): void;
 }
