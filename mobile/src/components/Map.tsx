@@ -5,6 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from "react-native-toast-message";
 import type { MarkerType, MapProps } from "../types";
+import { ScannQrCode } from "./ScannerQrCode";
 
 function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371000; // rayon de la Terre en mètres
@@ -215,7 +216,7 @@ const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisib
             <TouchableOpacity style={styles.plusButton} onPress={() => onToggleAddPoint?.()}>
               <Ionicons name="add-circle" size={60} color="#D8B51E" />
             </TouchableOpacity>
-
+            <ScannQrCode/>
             {/* Modal pour afficher les détails du marker et les actions */}
             {selectedMarkerId !== null && (
               <Modal
@@ -327,7 +328,7 @@ const styles = StyleSheet.create({
   routesButton: {
     position: "absolute",
     bottom: 47,
-    right: 90,
+    right: 100,
   },
   plusButton: {
     position: "absolute",
