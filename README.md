@@ -1,7 +1,7 @@
 # StrasFlow - Version 1 "Frigg"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/12-amends/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/refactore/web-service/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement

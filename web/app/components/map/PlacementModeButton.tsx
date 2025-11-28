@@ -1,15 +1,17 @@
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 export function PlacementModeButton() {
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
     const isPlacementMode = searchParams.get("mode") === "placement";
 
-    const handleToggle = () => {
-        const params = new URLSearchParams(searchParams);
-        if (isPlacementMode) params.delete("mode");
-        else params.set("mode", "placement");
-        setSearchParams(params);
-    };
+    // Construire la nouvelle URL
+    const newParams = new URLSearchParams(searchParams);
+    if (isPlacementMode) {
+        newParams.delete("mode");
+    } else {
+        newParams.set("mode", "placement");
+    }
+    const newSearch = newParams.toString() ? `?${newParams}` : "";
 
     return (
         <div
@@ -21,8 +23,8 @@ export function PlacementModeButton() {
                 pointerEvents: "auto"
             }}
         >
-            <button
-                onClick={handleToggle}
+            <Link
+                to={`/map${newSearch}`}
                 style={{
                     padding: "10px",
                     background: "#D8B51E",
@@ -39,12 +41,13 @@ export function PlacementModeButton() {
                     height: "60px",
                     boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
                     transition: "all 0.3s ease",
-                    transform: isPlacementMode ? "rotate(45deg)" : "rotate(0deg)"
+                    transform: isPlacementMode ? "rotate(45deg)" : "rotate(0deg)",
+                    textDecoration: "none"
                 }}
                 title={isPlacementMode ? "Désactiver le mode placement" : "Activer le mode placement"}
             >
                 ➕
-            </button>
+            </Link>
         </div>
     );
 }

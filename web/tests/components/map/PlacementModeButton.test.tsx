@@ -39,15 +39,15 @@ describe('PlacementModeButton', () => {
         expect(button.textContent).toBe('➕');
     });
 
-    it('est positionné en haut à gauche', () => {
+    it('est positionné en haut à droite', () => {
         const { container } = render(
             <BrowserRouter>
                 <PlacementModeButton />
             </BrowserRouter>
         );
         
-        const button = container.querySelector('button');
-        const style = window.getComputedStyle(button!.parentElement!);
+        const link = container.querySelector('a');
+        const style = window.getComputedStyle(link!.parentElement!);
         
         expect(style.position).toBe('absolute');
     });

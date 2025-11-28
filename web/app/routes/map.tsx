@@ -1,13 +1,12 @@
 import { useState, useEffect } from "react";
-import { useLoaderData, useFetcher, useSearchParams, redirect } from "react-router";
+import { useLoaderData, useSearchParams, useNavigate, redirect } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SearchBar } from "~/components/map/SearchBar";
-import { POIModal } from "~/routes/POIModal";
+import { POIModal } from "~/components/map/POIModal";
 import { EquipmentModal } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
-import { LoadingScreen } from "~/components/map/LoadingScreen";
 import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
 import { PlacementIndicator } from "~/components/map/PlacementIndicator";
@@ -50,8 +49,8 @@ export async function action({ request }: ActionFunctionArgs) {
 
     if (intent === "search") {
         const searchTerm = formData.get("search") as string;
-        url.searchParams.set("searchTerm", searchTerm);
-        url.searchParams.set("searchTrigger", Date.now().toString());
+        url.searchParams.set("search", searchTerm);
+        url.searchParams.delete("searchResults"); // Supprimer les anciens résultats
         return redirect(url.pathname + url.search);
     }
 
@@ -124,7 +123,7 @@ export async function action({ request }: ActionFunctionArgs) {
         const lon = parseFloat(formData.get("lon") as string);
 
         const params = new URLSearchParams(url.searchParams);
-        params.set("modal", "poi");
+        params.set("poiModal", "true");
         params.set("poiLat", lat.toString());
         params.set("poiLon", lon.toString());
         params.set("poiAddress", "");
@@ -164,17 +163,34 @@ export const ssr = false;
 
 export default function MapView() {
     const { equipmentTypes, pois, equipments } = useLoaderData<typeof clientLoader>();
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
 
     // État Leaflet (nécessaire pour DOM)
     const [map, setMap] = useState<any>(null);
     const [osmFeatures, setOsmFeatures] = useState<any>(null);
 
-    const [modal, setModal] = useState(false);
-
     // État depuis URL
     const isPlacementMode = searchParams.get("mode") === "placement";
     const searchTerm = searchParams.get("search") || "";
+
+    // Calculer les résultats de recherche (dérivé de l'état)
+    const searchResults = searchTerm && osmFeatures ? (() => {
+        const results = osmFeatures.features.filter((f: any) => {
+            const name = f.properties?.name?.toLowerCase() || '';
+            const addr = f.properties?.['addr:street']?.toLowerCase() || '';
+            const housenumber = f.properties?.['addr:housenumber'] || '';
+            const fullAddress = `${housenumber} ${addr}`.toLowerCase();
+            const search = searchTerm.toLowerCase();
+            
+            return name.includes(search) || fullAddress.includes(search) || addr.includes(search);
+        });
+
+        return results.map((r: any) => ({
+            lat: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][1] : r.geometry.coordinates[1],
+            lon: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][0] : r.geometry.coordinates[0],
+            name: r.properties?.name || r.properties?.['addr:street'] || 'Résultat'
+        }));
+    })() : [];
 
     // Types frontend
     const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
@@ -184,23 +200,13 @@ export default function MapView() {
         backendName: t.name
     }));
 
-    // useEffect qui réagit aux résultats de recherche
+    // useEffect pour centrer la carte sur le premier résultat de recherche
     useEffect(() => {
-        const searchResult = searchParams.get("searchResult");
-        if (!searchResult || !searchTerm.trim() || !osmFeatures || !map) return;
-
-        const results = osmFeatures.features.filter((f: any) =>
-            f.properties?.name?.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-
-        if (results.length > 0) {
-            const coords = results[0].geometry.type === 'Point'
-                ? results[0].geometry.coordinates
-                : results[0].geometry.coordinates[0];
-            const [lon, lat] = Array.isArray(coords[0]) ? coords[0] : coords;
-            map.setView([lat, lon], 17);
+        if (searchResults.length > 0 && map) {
+            const firstResult = searchResults[0];
+            map.setView([firstResult.lat, firstResult.lon], 17);
         }
-    }, [searchParams.get("searchTrigger"), map, osmFeatures]);
+    }, [searchResults, map]);
 
     return (
         <div style={{
@@ -222,17 +228,12 @@ export default function MapView() {
                 equipments={equipments}
                 frontendTypes={frontendTypes}
                 osmFeatures={osmFeatures}
-                searchResults={searchParams.get("searchResults")}
+                searchResults={JSON.stringify(searchResults)}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
             />
 
-            <POIModal
-                modal={pois}
-                onUpdate={() => setModal(true)}
-                onSubmit={() => { }}
-                onCancel={() => { }}
-            />
+            <POIModal osmFeatures={osmFeatures} />
             <EquipmentModal />
             <ConfirmationPopup />
             <ExportModal />
@@ -240,32 +241,4 @@ export default function MapView() {
             <MapControls mapInstance={map} />
         </div>
     );
-}
-
-// Helper
-function findNearestAddress(lat: number, lon: number, osmFeatures: any): string | null {
-    if (!osmFeatures?.features) return null;
-
-    const roads = osmFeatures.features.filter((f: any) =>
-        f.properties?.highway && f.properties?.name
-    );
-
-    let nearest = null;
-    let minDist = Infinity;
-
-    roads.forEach((road: any) => {
-        const coords = road.geometry.coordinates;
-        const firstPoint = Array.isArray(coords[0][0]) ? coords[0][0] : coords[0];
-        const [roadLon, roadLat] = firstPoint;
-        const dist = Math.sqrt(
-            Math.pow(lat - roadLat, 2) + Math.pow(lon - roadLon, 2)
-        );
-
-        if (dist < minDist) {
-            minDist = dist;
-            nearest = road.properties.name;
-        }
-    });
-
-    return nearest;
 }

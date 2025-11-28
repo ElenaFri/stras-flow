@@ -1,4 +1,5 @@
 import { Form, useSearchParams, useLoaderData } from "react-router";
+import { useState, useEffect } from "react";
 import type { FrontendEquipmentType } from "./types";
 
 export function EquipmentModal() {
@@ -6,7 +7,7 @@ export function EquipmentModal() {
     const { equipmentTypes: rawTypes, pois } = useLoaderData() as any;
     
     const isOpen = searchParams.get("modal") === "equipment";
-    if (!isOpen) return null;
+    const poiId = searchParams.get("poiId");
 
     const equipmentTypes: FrontendEquipmentType[] = rawTypes.map((t: any) => ({
         value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
@@ -15,31 +16,31 @@ export function EquipmentModal() {
         backendName: t.name
     }));
 
-    const poiId = searchParams.get("poiId");
     const currentPOI = poiId ? pois.find((p: any) => p.id === parseInt(poiId)) : null;
     const poiName = currentPOI?.name || "";
-    
-    const type = searchParams.get("eqType") || equipmentTypes[0]?.value || "";
-    const quantity = parseInt(searchParams.get("eqQty") || "1");
     const coordinates: [number, number] = currentPOI ? [currentPOI.lon, currentPOI.lat] : [0, 0];
+
+    // État local pour les champs du formulaire
+    const [type, setType] = useState(equipmentTypes[0]?.value || "");
+    const [quantity, setQuantity] = useState(1);
+
+    // Réinitialiser le formulaire à la fermeture
+    useEffect(() => {
+        if (!isOpen) {
+            setType(equipmentTypes[0]?.value || "");
+            setQuantity(1);
+        }
+    }, [isOpen, equipmentTypes]);
     
     // Si le POI n'existe pas, ne pas afficher le modal (en attente de rechargement)
-    if (poiId && !currentPOI) {
+    if (!isOpen || (poiId && !currentPOI)) {
         return null;
     }
-
-    const handleUpdate = (field: string, value: string) => {
-        const params = new URLSearchParams(searchParams);
-        params.set(field, value);
-        setSearchParams(params);
-    };
 
     const handleCancel = () => {
         const params = new URLSearchParams(searchParams);
         params.delete("modal");
         params.delete("poiId");
-        params.delete("eqType");
-        params.delete("eqQty");
         setSearchParams(params);
     };
 
@@ -165,7 +166,7 @@ export function EquipmentModal() {
                         <select
                             name="type"
                             value={type}
-                            onChange={(e) => handleUpdate("eqType", e.target.value)}
+                            onChange={(e) => setType(e.target.value)}
                             style={{
                                 width: "100%",
                                 padding: "10px",
@@ -204,7 +205,7 @@ export function EquipmentModal() {
                             min="1"
                             max="999"
                             value={quantity}
-                            onChange={(e) => handleUpdate("eqQty", e.target.value)}
+                            onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
                             style={{
                                 width: "100%",
                                 padding: "10px",

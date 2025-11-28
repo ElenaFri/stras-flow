@@ -13,12 +13,12 @@ describe('map.tsx - action', () => {
         });
     });
 
-    it('gère intent="search" en ajoutant searchResult timestamp', async () => {
+    it('gère intent="search" en redirigeant avec le terme de recherche', async () => {
         const formData = new URLSearchParams();
         formData.append('intent', 'search');
         formData.append('search', 'pharmacie');
 
-        const request = new Request('http://localhost:3000/map?search=pharmacie', {
+        const request = new Request('http://localhost:3000/map', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: formData
@@ -29,8 +29,8 @@ describe('map.tsx - action', () => {
         expect(response).toBeDefined();
         expect(response?.status).toBe(302); // redirect
         const location = response?.headers.get('Location');
-        expect(location).toContain('searchTerm=');
-        expect(location).toContain('searchTrigger=');
+        expect(location).toContain('search=pharmacie');
+        expect(location).not.toContain('searchResults'); // Pas de résultats pré-calculés dans l'URL
     });
 
     it('gère intent="create-poi" en créant un POI via API', async () => {
@@ -123,7 +123,7 @@ describe('map.tsx - action', () => {
 
         expect(response?.status).toBe(302);
         const location = response?.headers.get('Location');
-        expect(location).toContain('modal=poi');
+        expect(location).toContain('poiModal=true');
         expect(location).toContain('poiLat=48.5734');
         expect(location).toContain('poiLon=7.7521');
     });

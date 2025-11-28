@@ -1,21 +1,13 @@
 import { Form, useSearchParams } from "react-router";
+import { useState } from "react";
 
 export function SearchBar() {
-    const [searchParams, setSearchParams] = useSearchParams();
-    const searchTerm = searchParams.get("search") || "";
-
-    const handleSearchChange = (value: string) => {
-        const params = new URLSearchParams(searchParams);
-        if (value) params.set("search", value);
-        else params.delete("search");
-        setSearchParams(params);
-    };
+    const [searchParams] = useSearchParams();
+    const initialSearch = searchParams.get("search") || "";
+    const [searchTerm, setSearchTerm] = useState(initialSearch);
 
     const handleClear = () => {
-        const params = new URLSearchParams(searchParams);
-        params.delete("search");
-        params.delete("searchResult");
-        setSearchParams(params);
+        setSearchTerm("");
     };
 
     return (
@@ -40,7 +32,7 @@ export function SearchBar() {
                         name="search"
                         placeholder="Recherche : 'pharmacie', 'jean rue', 'église'..."
                         value={searchTerm}
-                        onChange={(e) => handleSearchChange(e.target.value)}
+                        onChange={(e) => setSearchTerm(e.target.value)}
                         onFocus={(e) => e.target.select()}
                         autoComplete="off"
                         style={{
