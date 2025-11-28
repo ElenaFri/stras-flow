@@ -4,7 +4,7 @@ import type { ActionFunctionArgs } from "react-router";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SearchBar } from "~/components/map/SearchBar";
-import { POIModal } from "~/components/map/POIModal";
+import { POIModal } from "~/routes/POIModal";
 import { EquipmentModal } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { LoadingScreen } from "~/components/map/LoadingScreen";
@@ -61,7 +61,7 @@ export async function action({ request }: ActionFunctionArgs) {
             })
         });
         const newPOI = await response.json();
-        
+
         const params = new URLSearchParams(url.searchParams);
         params.set("modal", "equipment");
         params.set("poiId", newPOI.id.toString());
@@ -71,7 +71,7 @@ export async function action({ request }: ActionFunctionArgs) {
         params.delete("poiName");
         params.delete("poiAddress");
         params.delete("poiComment");
-        
+
         return redirect(`/map?${params}`);
     }
 
@@ -87,13 +87,13 @@ export async function action({ request }: ActionFunctionArgs) {
                 lon: parseFloat(formData.get("lon") as string)
             })
         });
-        
+
         const params = new URLSearchParams(url.searchParams);
         params.set("modal", "confirm");
         params.delete("poiId");
         params.delete("eqType");
         params.delete("eqQty");
-        
+
         return redirect(`/map?${params}`);
     }
 
@@ -102,20 +102,20 @@ export async function action({ request }: ActionFunctionArgs) {
         await fetch(`${API_BASE_URL}/points/${poiId}`, {
             method: "DELETE"
         });
-        
+
         const params = new URLSearchParams(url.searchParams);
         params.delete("modal");
         params.delete("poiId");
         params.delete("eqType");
         params.delete("eqQty");
-        
+
         return redirect(`/map?${params}`);
     }
 
     if (intent === "map-click") {
         const lat = parseFloat(formData.get("lat") as string);
         const lon = parseFloat(formData.get("lon") as string);
-        
+
         const params = new URLSearchParams(url.searchParams);
         params.set("modal", "poi");
         params.set("poiLat", lat.toString());
@@ -123,7 +123,7 @@ export async function action({ request }: ActionFunctionArgs) {
         params.set("poiAddress", "");
         params.set("poiName", "");
         params.set("poiComment", "");
-        
+
         return redirect(`/map?${params}`);
     }
 
@@ -138,7 +138,7 @@ export async function action({ request }: ActionFunctionArgs) {
         if (!params.has("eqQty")) {
             params.set("eqQty", "1");
         }
-        
+
         return redirect(`/map?${params}`);
     }
 
@@ -158,15 +158,17 @@ export const ssr = false;
 export default function MapView() {
     const { equipmentTypes, pois, equipments } = useLoaderData<typeof clientLoader>();
     const [searchParams, setSearchParams] = useSearchParams();
-    
+
     // État Leaflet (nécessaire pour DOM)
     const [map, setMap] = useState<any>(null);
     const [osmFeatures, setOsmFeatures] = useState<any>(null);
 
+    const [modal, setModal] = useState(false);
+
     // État depuis URL
     const isPlacementMode = searchParams.get("mode") === "placement";
     const searchTerm = searchParams.get("search") || "";
-    
+
     // Types frontend
     const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
         value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
@@ -179,11 +181,11 @@ export default function MapView() {
     useEffect(() => {
         const searchResult = searchParams.get("searchResult");
         if (!searchResult || !searchTerm.trim() || !osmFeatures || !map) return;
-        
+
         const results = osmFeatures.features.filter((f: any) =>
             f.properties?.name?.toLowerCase().includes(searchTerm.toLowerCase())
         );
-        
+
         if (results.length > 0) {
             const coords = results[0].geometry.type === 'Point'
                 ? results[0].geometry.coordinates
@@ -194,10 +196,10 @@ export default function MapView() {
     }, [searchParams.get("searchResult"), map, osmFeatures, searchTerm]);
 
     return (
-        <div style={{ 
-            height: "100vh", 
-            width: "100%", 
-            position: "relative", 
+        <div style={{
+            height: "100vh",
+            width: "100%",
+            position: "relative",
             backgroundColor: "#58A84C",
             overflow: "hidden"
         }}>
@@ -217,7 +219,12 @@ export default function MapView() {
                 onOsmFeaturesLoad={setOsmFeatures}
             />
 
-            <POIModal />
+            <POIModal
+                modal={pois}
+                onUpdate={() => setModal(true)}
+                onSubmit={() => { }}
+                onCancel={() => { }}
+            />
             <EquipmentModal />
             <ConfirmationPopup />
             <ExportModal />
@@ -230,14 +237,14 @@ export default function MapView() {
 // Helper
 function findNearestAddress(lat: number, lon: number, osmFeatures: any): string | null {
     if (!osmFeatures?.features) return null;
-    
-    const roads = osmFeatures.features.filter((f: any) => 
+
+    const roads = osmFeatures.features.filter((f: any) =>
         f.properties?.highway && f.properties?.name
     );
-    
+
     let nearest = null;
     let minDist = Infinity;
-    
+
     roads.forEach((road: any) => {
         const coords = road.geometry.coordinates;
         const firstPoint = Array.isArray(coords[0][0]) ? coords[0][0] : coords[0];
@@ -245,12 +252,12 @@ function findNearestAddress(lat: number, lon: number, osmFeatures: any): string 
         const dist = Math.sqrt(
             Math.pow(lat - roadLat, 2) + Math.pow(lon - roadLon, 2)
         );
-        
+
         if (dist < minDist) {
             minDist = dist;
             nearest = road.properties.name;
         }
     });
-    
+
     return nearest;
 }
