@@ -22,6 +22,11 @@ export function EquipmentModal() {
     const type = searchParams.get("eqType") || equipmentTypes[0]?.value || "";
     const quantity = parseInt(searchParams.get("eqQty") || "1");
     const coordinates: [number, number] = currentPOI ? [currentPOI.lon, currentPOI.lat] : [0, 0];
+    
+    // Si le POI n'existe pas, ne pas afficher le modal (en attente de rechargement)
+    if (poiId && !currentPOI) {
+        return null;
+    }
 
     const handleUpdate = (field: string, value: string) => {
         const params = new URLSearchParams(searchParams);

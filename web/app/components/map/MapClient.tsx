@@ -30,18 +30,42 @@ export function MapClient({
 
             if (!mounted) return;
 
-            // Créer la carte centrée sur Strasbourg
-            mapInstance = L.map("map", { zoomControl: false }).setView([48.5734, 7.7521], 14);
+            // Créer la carte centrée sur Strasbourg avec limites de zoom
+            const bounds = L.latLngBounds(
+                L.latLng(48.50, 7.65),  // Sud-Ouest
+                L.latLng(48.65, 7.85)   // Nord-Est
+            );
+            
+            mapInstance = L.map("map", { 
+                zoomControl: false,
+                maxBounds: bounds,
+                maxBoundsViscosity: 1.0
+            }).setView([48.5734, 7.7521], 14);
 
             // Utiliser tiles OSM locales
             L.tileLayer('/tiles/{z}/{x}/{y}.png', {
                 maxZoom: 18,
                 minZoom: 13,
-                attribution: '© OSM - Strasbourg'
+                attribution: '© OSM - Strasbourg',
+                bounds: bounds
             }).addTo(mapInstance);
 
             // Contrôles de zoom
             L.control.zoom({ position: 'topleft' }).addTo(mapInstance);
+
+            // Empêcher le dézoome si les bords ne touchent plus l'écran (largeur ou hauteur)
+            mapInstance.on('zoom', () => {
+                const mapBounds = mapInstance.getBounds();
+                const mapWidth = mapBounds.getEast() - mapBounds.getWest();
+                const mapHeight = mapBounds.getNorth() - mapBounds.getSouth();
+                const boundsWidth = bounds.getEast() - bounds.getWest();
+                const boundsHeight = bounds.getNorth() - bounds.getSouth();
+                
+                // Si la carte affiche toute la largeur OU toute la hauteur, on est au zoom minimum
+                if (mapWidth >= boundsWidth || mapHeight >= boundsHeight) {
+                    mapInstance.setMinZoom(mapInstance.getZoom());
+                }
+            });
             
             // Handler de clic qui soumet vers l'action
             mapInstance.on('click', (e: any) => {
@@ -185,12 +209,12 @@ export function MapClient({
                 }
             });
 
-            // Ajouter POIs
+            // Ajouter POIs (toujours visibles, même avec équipements)
             pois.forEach((poi: POI) => {
                 const marker = L.marker([poi.lat, poi.lon], {
                     icon: L.divIcon({
                         className: 'poi-marker',
-                        html: `<div style="background: #D8B51E; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                        html: `<div style="background: #D8B51E; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: relative; z-index: 10;"></div>`,
                         iconSize: [24, 24],
                         iconAnchor: [12, 12]
                     })
@@ -218,19 +242,41 @@ export function MapClient({
                 });
             });
 
-            // Ajouter équipements
-            equipments.forEach((eq: BackendEquipment) => {
+            // Ajouter équipements (décalés légèrement pour ne pas cacher le POI)
+            const equipmentMarkers: L.Marker[] = [];
+            equipments.forEach((eq: BackendEquipment, index: number) => {
                 const type = frontendTypes.find((t: FrontendEquipmentType) => t.backendId === eq.typeId);
-                const typeIcon = type?.label?.charAt(0).toUpperCase() || '?';
-                L.marker([eq.lat, eq.lon], {
+                const typeLabel = type?.label || 'Équipement';
+                
+                // Décalage léger en fonction de l'index pour empiler les équipements
+                const latOffset = 0.0001 * (index + 1);
+                
+                const marker = L.marker([eq.lat + latOffset, eq.lon], {
                     icon: L.divIcon({
                         className: 'equipment-marker',
-                        html: `<div style="background: #8A33A6; width: 30px; height: 30px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;"><span style="color: white; font-size: 14px; font-weight: bold;">${typeIcon}</span></div>`,
-                        iconSize: [30, 30],
-                        iconAnchor: [15, 15]
+                        html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.quantity}</div>`,
+                        iconSize: [150, 24],
+                        iconAnchor: [75, 24]
                     })
-                }).addTo(map).bindPopup(`<strong>${type?.label || 'Équipment'}</strong><br>Quantité: ${eq.quantity}`);
+                }).addTo(map).bindPopup(`<strong>${typeLabel}</strong><br>Quantité: ${eq.quantity}`);
+                
+                equipmentMarkers.push(marker);
             });
+            
+            // Gérer la visibilité des équipements selon le zoom
+            const updateEquipmentVisibility = () => {
+                const zoom = map.getZoom();
+                equipmentMarkers.forEach(marker => {
+                    if (zoom < 16) {
+                        marker.remove();
+                    } else if (!map.hasLayer(marker)) {
+                        marker.addTo(map);
+                    }
+                });
+            };
+            
+            map.on('zoomend', updateEquipmentVisibility);
+            updateEquipmentVisibility();
         });
     }, [map, pois, equipments, frontendTypes]);
 
