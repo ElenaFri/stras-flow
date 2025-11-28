@@ -8,6 +8,8 @@ echo "Démarrage de StrasFlow (API + Web)..."
 cd /app/api
 echo "Application des migrations..."
 npx prisma migrate deploy
+echo "Exécution du seed..."
+npx prisma db seed || echo "Seed failed (non-blocking)"
 echo "Base de données à jour"
 
 # Lancer l'API en arrière-plan

@@ -5,5 +5,5 @@ export { EquipmentModal as EquipmentModalComponent } from './EquipmentModal';
 export { ExportButton } from '../export/ExportButton';
 export { LoadingScreen } from './LoadingScreen';
 export { PlacementModeButton } from './PlacementModeButton';
+export { PlacementIndicator } from './PlacementIndicator';
 export { MapControls } from './MapControls';
-export * from './hooks';

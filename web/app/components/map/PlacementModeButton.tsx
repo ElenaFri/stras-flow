@@ -1,9 +1,16 @@
-interface PlacementModeButtonProps {
-    isPlacementMode: boolean;
-    onToggle: () => void;
-}
+import { useSearchParams } from "react-router";
 
-export function PlacementModeButton({ isPlacementMode, onToggle }: PlacementModeButtonProps) {
+export function PlacementModeButton() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const isPlacementMode = searchParams.get("mode") === "placement";
+
+    const handleToggle = () => {
+        const params = new URLSearchParams(searchParams);
+        if (isPlacementMode) params.delete("mode");
+        else params.set("mode", "placement");
+        setSearchParams(params);
+    };
+
     return (
         <div
             style={{
@@ -15,7 +22,7 @@ export function PlacementModeButton({ isPlacementMode, onToggle }: PlacementMode
             }}
         >
             <button
-                onClick={onToggle}
+                onClick={handleToggle}
                 style={{
                     padding: "10px",
                     background: "#D8B51E",

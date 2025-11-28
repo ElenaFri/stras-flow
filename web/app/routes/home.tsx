@@ -1,5 +1,5 @@
 import type { Route } from "./+types/home";
-import MapView from "./map";
+import { redirect } from "react-router";
 
 export function meta(_args: Route.MetaArgs) {
   return [
@@ -8,6 +8,10 @@ export function meta(_args: Route.MetaArgs) {
   ];
 }
 
+export async function loader() {
+  return redirect("/map");
+}
+
 export default function Home() {
-  return <MapView />;
+  return null;
 }

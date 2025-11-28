@@ -1,13 +1,23 @@
-import type { FormEvent } from "react";
+import { Form, useSearchParams } from "react-router";
 
-interface SearchBarProps {
-    searchTerm: string;
-    onSearchChange: (value: string) => void;
-    onSubmit: (e: FormEvent) => void;
-    onClear: () => void;
-}
+export function SearchBar() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const searchTerm = searchParams.get("search") || "";
 
-export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: SearchBarProps) {
+    const handleSearchChange = (value: string) => {
+        const params = new URLSearchParams(searchParams);
+        if (value) params.set("search", value);
+        else params.delete("search");
+        setSearchParams(params);
+    };
+
+    const handleClear = () => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("search");
+        params.delete("searchResult");
+        setSearchParams(params);
+    };
+
     return (
         <div
             className="search-container"
@@ -23,13 +33,14 @@ export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: Sea
                 pointerEvents: "auto"
             }}
         >
-            <form onSubmit={onSubmit} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <Form method="POST" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                     <input
                         type="text"
+                        name="search"
                         placeholder="Recherche : 'pharmacie', 'jean rue', 'église'..."
                         value={searchTerm}
-                        onChange={(e) => onSearchChange(e.target.value)}
+                        onChange={(e) => handleSearchChange(e.target.value)}
                         onFocus={(e) => e.target.select()}
                         autoComplete="off"
                         style={{
@@ -47,7 +58,7 @@ export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: Sea
                     {searchTerm && (
                         <button
                             type="button"
-                            onClick={onClear}
+                            onClick={handleClear}
                             style={{
                                 position: "absolute",
                                 right: "6px",
@@ -85,7 +96,8 @@ export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: Sea
                 >
                     🔍
                 </button>
-            </form>
+                <input type="hidden" name="intent" value="search" />
+            </Form>
         </div>
     );
 }

@@ -7,7 +7,7 @@ WORKDIR /api
 
 # Copier les fichiers de l'API (depuis le contexte racine)
 COPY api/package*.json ./
-RUN npm ci
+RUN npm install
 
 COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
@@ -16,11 +16,6 @@ COPY api/src ./src
 # Générer Prisma client et builder
 RUN npx prisma generate
 RUN npm run build
-
-# Nettoyer après le build
-RUN npm prune --production && \
-    npm cache clean --force && \
-    rm -rf src tsconfig.json
 
 # ========================================
 # Stage 2: Build du client web (Frontend)
@@ -31,13 +26,11 @@ WORKDIR /web
 
 # Dépendances de développement
 COPY web/package*.json ./
-RUN npm ci --legacy-peer-deps && \
-    npm cache clean --force
+RUN npm ci --legacy-peer-deps
 
 # Build du frontend
 COPY web/ ./
-RUN npm run build && \
-    rm -rf app tests coverage types
+RUN npm run build
 
 # ========================================
 # Stage 3: Image finale (Production)
@@ -62,20 +55,17 @@ COPY api/.env ./api/.env
 
 # ---- Copier le client web ----
 COPY --from=web-builder /web/package*.json ./web/
-# Installer uniquement les dépendances de production pour le web
-WORKDIR /app/web
-RUN npm ci --omit=dev --legacy-peer-deps && \
-    npm cache clean --force
-COPY --from=web-builder /web/build ./build
-COPY --from=web-builder /web/public ./public
-WORKDIR /app
+COPY --from=web-builder /web/node_modules ./web/node_modules
+COPY --from=web-builder /web/build ./web/build
+COPY --from=web-builder /web/public ./web/public
+COPY --from=web-builder /web/server.js ./web/server.js
 
 # Copier le script de démarrage
 COPY web/start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 
 # Changer de propriétaire (sélectif pour éviter de traiter node_modules)
-RUN chown -R appuser:nodejs /app/api/dist /app/api/prisma /app/web/build /app/start.sh && \
+RUN chown -R appuser:nodejs /app/api/dist /app/api/prisma /app/web/build /app/web/server.js /app/start.sh && \
     chown appuser:nodejs /app/api/.env
 USER appuser
 

@@ -1,17 +1,35 @@
-import { useDraggable } from "./hooks/useDraggable";
-import type { POIModal as POIModalState } from "./types";
+import { Form, useSearchParams } from "react-router";
 
-interface POIModalProps {
-    modal: POIModalState;
-    onUpdate: (updater: (prev: POIModalState) => POIModalState) => void;
-    onSubmit: () => void;
-    onCancel: () => void;
-}
+export function POIModal() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const isOpen = searchParams.get("modal") === "poi";
+    
+    if (!isOpen) return null;
 
-export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps) {
-    const modalRef = useDraggable(modal.isOpen);
+    const coordinates: [number, number] = [
+        parseFloat(searchParams.get("poiLon") || "0"),
+        parseFloat(searchParams.get("poiLat") || "0")
+    ];
+    const name = searchParams.get("poiName") || "";
+    const address = searchParams.get("poiAddress") || "";
+    const comment = searchParams.get("poiComment") || "";
 
-    if (!modal.isOpen) return null;
+    const handleUpdate = (field: string, value: string) => {
+        const params = new URLSearchParams(searchParams);
+        params.set(field, value);
+        setSearchParams(params);
+    };
+
+    const handleCancel = () => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("modal");
+        params.delete("poiLat");
+        params.delete("poiLon");
+        params.delete("poiName");
+        params.delete("poiAddress");
+        params.delete("poiComment");
+        setSearchParams(params);
+    };
 
     return (
         <div style={{
@@ -26,8 +44,8 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
             justifyContent: "center",
             zIndex: 3000
         }}>
-            <div ref={modalRef} style={{
-                position: "absolute",
+            <div style={{
+                position: "relative",
                 background: "white",
                 borderRadius: "8px",
                 minWidth: "400px",
@@ -52,10 +70,10 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                         fontSize: "18px",
                         fontWeight: "600"
                     }}>
-                        {modal.poiId ? "Modifier le point d'intérêt" : "Créer un point d'intérêt"}
+                        Créer un point d'intérêt
                     </h2>
                     <button
-                        onClick={onCancel}
+                        onClick={handleCancel}
                         style={{
                             background: "transparent",
                             border: "none",
@@ -82,7 +100,7 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                 <div style={{ padding: "24px" }}>
 
                     {/* Affichage des coordonnées */}
-                    {modal.coordinates && (
+                    {coordinates && (
                         <div style={{
                             marginBottom: "16px",
                             padding: "12px",
@@ -104,7 +122,7 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                                 color: "#495057",
                                 fontFamily: "monospace"
                             }}>
-                                Lat: {modal.coordinates[1].toFixed(6)}, Lon: {modal.coordinates[0].toFixed(6)}
+                                Lat: {coordinates[1].toFixed(6)}, Lon: {coordinates[0].toFixed(6)}
                             </div>
                         </div>
                     )}
@@ -120,8 +138,9 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                         </label>
                         <input
                             type="text"
-                            value={modal.name}
-                            onChange={(e) => onUpdate(prev => ({ ...prev, name: e.target.value }))}
+                            name="name"
+                            value={name}
+                            onChange={(e) => handleUpdate("poiName", e.target.value)}
                             placeholder="Ex: Place Kléber"
                             style={{
                                 width: "100%",
@@ -148,8 +167,9 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                         </label>
                         <input
                             type="text"
-                            value={modal.address}
-                            onChange={(e) => onUpdate(prev => ({ ...prev, address: e.target.value }))}
+                            name="address"
+                            value={address}
+                            onChange={(e) => handleUpdate("poiAddress", e.target.value)}
                             placeholder="Rue détectée automatiquement"
                             style={{
                                 width: "100%",
@@ -158,9 +178,9 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                                 borderRadius: "4px",
                                 fontSize: "14px",
                                 color: "#2E2E2E",
-                                backgroundColor: modal.address ? "white" : "#f8f9fa",
+                                backgroundColor: address ? "white" : "#f8f9fa",
                                 boxSizing: "border-box",
-                                fontStyle: modal.address ? "normal" : "italic"
+                                fontStyle: address ? "normal" : "italic"
                             }}
                         />
                     </div>
@@ -175,8 +195,9 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                             Commentaire (optionnel) :
                         </label>
                         <textarea
-                            value={modal.comment || ""}
-                            onChange={(e) => onUpdate(prev => ({ ...prev, comment: e.target.value }))}
+                            name="comment"
+                            value={comment}
+                            onChange={(e) => handleUpdate("poiComment", e.target.value)}
                             placeholder="Informations supplémentaires..."
                             rows={3}
                             style={{
@@ -194,43 +215,53 @@ export function POIModal({ modal, onUpdate, onSubmit, onCancel }: POIModalProps)
                         />
                     </div>
 
-                    <div style={{
-                        display: "flex",
-                        gap: "12px",
-                        justifyContent: "flex-end"
-                    }}>
-                        <button
-                            onClick={onCancel}
-                            style={{
-                                padding: "10px 20px",
-                                border: "1px solid #ddd",
-                                background: "white",
-                                color: "#2E2E2E",
-                                borderRadius: "4px",
-                                cursor: "pointer",
-                                fontSize: "14px",
-                                fontWeight: "bold"
-                            }}
-                        >
-                            Annuler
-                        </button>
-                        <button
-                            onClick={onSubmit}
-                            disabled={!modal.name.trim()}
-                            style={{
-                                padding: "10px 20px",
-                                border: "none",
-                                background: modal.name.trim() ? "#8A33A6" : "#ccc",
-                                color: "white",
-                                borderRadius: "4px",
-                                cursor: modal.name.trim() ? "pointer" : "not-allowed",
-                                fontSize: "14px",
-                                fontWeight: "bold"
-                            }}
-                        >
-                            {modal.poiId ? "Enregistrer" : "Créer le point d'intérêt"}
-                        </button>
-                    </div>
+                    <Form method="POST">
+                        <input type="hidden" name="intent" value="create-poi" />
+                        <input type="hidden" name="lat" value={coordinates[1]} />
+                        <input type="hidden" name="lon" value={coordinates[0]} />
+                        <input type="hidden" name="name" value={name} />
+                        <input type="hidden" name="address" value={address} />
+                        <input type="hidden" name="comment" value={comment} />
+                        
+                        <div style={{
+                            display: "flex",
+                            gap: "12px",
+                            justifyContent: "flex-end"
+                        }}>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "1px solid #ddd",
+                                    background: "white",
+                                    color: "#2E2E2E",
+                                    borderRadius: "4px",
+                                    cursor: "pointer",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={!name.trim()}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "none",
+                                    background: name.trim() ? "#8A33A6" : "#ccc",
+                                    color: "white",
+                                    borderRadius: "4px",
+                                    cursor: name.trim() ? "pointer" : "not-allowed",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Créer le point d'intérêt
+                            </button>
+                        </div>
+                    </Form>
                 </div>
             </div>
         </div>

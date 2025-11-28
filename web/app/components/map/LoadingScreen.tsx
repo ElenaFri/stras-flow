@@ -53,27 +53,27 @@ export function LoadingScreen({ loadingProgress }: LoadingScreenProps) {
             </div>
             
             <div>Chargement de la carte...</div>
-            {loadingProgress > 0 && (
-                <div style={{ marginTop: "10px" }}>
+            <div style={{ marginTop: "10px" }}>
+                <div style={{
+                    width: "200px",
+                    height: "6px",
+                    backgroundColor: "#f0f0f0",
+                    borderRadius: "3px",
+                    overflow: "hidden"
+                }}>
                     <div style={{
-                        width: "200px",
-                        height: "6px",
-                        backgroundColor: "#f0f0f0",
-                        borderRadius: "3px",
-                        overflow: "hidden"
-                    }}>
-                        <div style={{
-                            width: `${loadingProgress}%`,
-                            height: "100%",
-                            backgroundColor: "#8A33A6",
-                            transition: "width 0.3s ease"
-                        }}></div>
-                    </div>
+                        width: `${loadingProgress}%`,
+                        height: "100%",
+                        backgroundColor: "#8A33A6",
+                        transition: "width 0.3s ease"
+                    }}></div>
+                </div>
+                {loadingProgress > 0 && (
                     <div style={{ marginTop: "5px", fontSize: "14px" }}>
                         {loadingProgress}% - Données OSM
                     </div>
-                </div>
-            )}
+                )}
+            </div>
             </div>
         </div>
     );

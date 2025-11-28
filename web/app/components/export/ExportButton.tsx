@@ -5,7 +5,7 @@ interface ExportButtonProps {
     className?: string;
 }
 
-export function ExportButton({ className }: ExportButtonProps) {
+export function ExportButton({ className = "" }: ExportButtonProps) {
     const exportToExcel = async () => {
         try {
             const response = await fetch(`${API_BASE_URL}/points`);
@@ -174,7 +174,6 @@ export function ExportButton({ className }: ExportButtonProps) {
     return (
         <button
             onClick={exportToExcel}
-            className={className}
             style={{
                 position: "absolute",
                 bottom: "80px",

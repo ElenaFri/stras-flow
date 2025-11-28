@@ -96,7 +96,7 @@ export function ExportPDFEquipmentButton({ mapInstance }: Props) {
                 style={{
                     position: "absolute",
                     bottom: "80px",
-                    right: "240px",
+                    right: "220px",
                     zIndex: 2000,
                     padding: "12px 20px",
                     background: "#C997EA",
