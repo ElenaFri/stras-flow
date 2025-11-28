@@ -93,7 +93,7 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
 
 #### Fonctionnalités attendues (application lourde)
 
-- [ ] Authentification via login/mot de passe sécurisé pour accéder à l'application compte admin créé à l'installation (le mot de passe est demandé lors de l'installation)
+- [x] Authentification via login/mot de passe sécurisé pour accéder à l'application compte admin créé à l'installation (le mot de passe est demandé lors de l'installation)
     
 **Gestion des personnels**
 
@@ -137,7 +137,7 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 - [x] affichage de sa position actuelle
 - [x] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
-- [ ] affichage et ordonnancement de la liste des points d'intérêt
+- [x] affichage et ordonnancement de la liste des points d'intérêt
 - [x] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
 
 #### Qualité de développement
@@ -208,8 +208,7 @@ cp api/.env.example api/.env
 
 Description de l'image Docker obtenue :
 
-- Build multi-stage (Node.js 24-alpine)
-- Utilisateur non-root pour la sécurité
+- Build multi-stage (Node.js 22-alpine)
 - Taille (API + client lourd) : 672Mo
 - Données OSM incluses (fonctionnement offline)
 - `tini` pour gérer les signaux

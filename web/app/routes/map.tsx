@@ -24,6 +24,11 @@ export function meta() {
 
 // Loader
 export async function clientLoader() {
+    // Vérifier l'authentification
+    if (sessionStorage.getItem('authenticated') !== 'true') {
+        throw redirect("/");
+    }
+
     const [typesRes, poisRes, equipmentsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/types`),
         fetch(`${API_BASE_URL}/points`),
