@@ -43,8 +43,9 @@ export async function action({ request }: ActionFunctionArgs) {
     const url = new URL(request.url);
 
     if (intent === "search") {
-        const searchTerm = formData.get("search");
-        url.searchParams.set("searchResult", Date.now().toString());
+        const searchTerm = formData.get("search") as string;
+        url.searchParams.set("searchTerm", searchTerm);
+        url.searchParams.set("searchTrigger", Date.now().toString());
         return redirect(url.pathname + url.search);
     }
 
@@ -177,21 +178,39 @@ export default function MapView() {
 
     // useEffect qui réagit aux résultats de recherche
     useEffect(() => {
-        const searchResult = searchParams.get("searchResult");
-        if (!searchResult || !searchTerm.trim() || !osmFeatures || !map) return;
+        const searchTrigger = searchParams.get("searchTrigger");
+        const searchTerm = searchParams.get("searchTerm");
+        if (!searchTrigger || !searchTerm?.trim() || !osmFeatures || !map) return;
         
-        const results = osmFeatures.features.filter((f: any) =>
-            f.properties?.name?.toLowerCase().includes(searchTerm.toLowerCase())
-        );
+        const results = osmFeatures.features.filter((f: any) => {
+            const name = f.properties?.name?.toLowerCase() || '';
+            const addr = f.properties?.['addr:street']?.toLowerCase() || '';
+            const housenumber = f.properties?.['addr:housenumber'] || '';
+            const fullAddress = `${housenumber} ${addr}`.toLowerCase();
+            const search = searchTerm.toLowerCase();
+            
+            return name.includes(search) || fullAddress.includes(search) || addr.includes(search);
+        });
         
         if (results.length > 0) {
             const coords = results[0].geometry.type === 'Point'
                 ? results[0].geometry.coordinates
                 : results[0].geometry.coordinates[0];
             const [lon, lat] = Array.isArray(coords[0]) ? coords[0] : coords;
+            
+            // Centrer sur le résultat
             map.setView([lat, lon], 17);
+            
+            // Passer les résultats au MapClient via URL
+            const params = new URLSearchParams(searchParams);
+            params.set("searchResults", JSON.stringify(results.map((r: any) => ({
+                lat: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][1] : r.geometry.coordinates[1],
+                lon: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][0] : r.geometry.coordinates[0],
+                name: r.properties?.name || r.properties?.['addr:street'] || 'Résultat'
+            }))));
+            setSearchParams(params);
         }
-    }, [searchParams.get("searchResult"), map, osmFeatures, searchTerm]);
+    }, [searchParams.get("searchTrigger"), map, osmFeatures]);
 
     return (
         <div style={{ 
@@ -213,6 +232,7 @@ export default function MapView() {
                 equipments={equipments}
                 frontendTypes={frontendTypes}
                 osmFeatures={osmFeatures}
+                searchResults={searchParams.get("searchResults")}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
             />

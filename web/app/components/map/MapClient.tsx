@@ -6,6 +6,7 @@ export interface MapClientProps {
     equipments: BackendEquipment[];
     frontendTypes: FrontendEquipmentType[];
     osmFeatures: any;
+    searchResults?: string | null;
     onMapReady: (map: any) => void;
     onOsmFeaturesLoad: (features: any) => void;
 }
@@ -15,6 +16,7 @@ export function MapClient({
     equipments,
     frontendTypes,
     osmFeatures,
+    searchResults,
     onMapReady,
     onOsmFeaturesLoad
 }: MapClientProps) {
@@ -279,6 +281,107 @@ export function MapClient({
             updateEquipmentVisibility();
         });
     }, [map, pois, equipments, frontendTypes]);
+
+    // useEffect pour afficher les résultats de recherche avec épingles violettes
+    useEffect(() => {
+        if (!map || !searchResults) return;
+
+        async function addSearchMarkers() {
+            const L = await import("leaflet");
+            
+            // Supprimer les anciens markers de recherche
+            map.eachLayer((layer: any) => {
+                if (layer.options?.className === 'search-result-marker') {
+                    map.removeLayer(layer);
+                }
+            });
+
+            try {
+                const results = JSON.parse(searchResults!);
+                
+                // Créer l'icône violette en forme d'épingle (design original)
+                const purpleIcon = new L.Icon({
+                    iconUrl: `data:image/svg+xml;base64,${btoa(`
+                        <svg width="35" height="57" viewBox="0 0 35 57" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M17.5 0C7.8 0 0 7.8 0 17.5c0 9.6 17.5 39.5 17.5 39.5s17.5-29.9 17.5-39.5C35 7.8 27.2 0 17.5 0z" fill="#8A33A6"/>
+                            <circle cx="17.5" cy="17.5" r="7" fill="white"/>
+                        </svg>
+                    `)}`,
+                    shadowUrl: `data:image/svg+xml;base64,${btoa(`
+                        <svg width="50" height="50" viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+                            <ellipse cx="25" cy="45" rx="15" ry="5" fill="rgba(0,0,0,0.3)"/>
+                        </svg>
+                    `)}`,
+                    iconSize: [35, 57],
+                    iconAnchor: [17, 57],
+                    popupAnchor: [1, -57],
+                    shadowSize: [50, 50],
+                    shadowAnchor: [25, 50]
+                });
+                
+                results.forEach((result: any, index: number) => {
+                    // Marqueur temporaire violet pour le résultat
+                    const marker = L.marker([result.lat, result.lon], {
+                        icon: purpleIcon,
+                        className: 'search-result-marker'
+                    }).addTo(map);
+                    
+                    // Popup avec emoji + pour ajouter comme POI (design original)
+                    let popupContent = `<strong>${result.name}</strong>`;
+                    if (result.address) {
+                        popupContent += `<br>${result.address}`;
+                    }
+                    popupContent += `<br><div style="text-align: center; font-size: 24px; cursor: pointer; margin-top: 8px;" title="Ajouter comme point d'intérêt">➕</div>`;
+                    
+                    marker.bindPopup(popupContent);
+                    
+                    // Ajouter un événement au clic sur le bouton +
+                    marker.on('popupopen', () => {
+                        const popupElement = marker.getPopup()?.getElement();
+                        if (popupElement) {
+                            const button = popupElement.querySelector('div[title="Ajouter comme point d\'intérêt"]');
+                            if (button) {
+                                (button as HTMLElement).onclick = () => {
+                                    const form = document.createElement('form');
+                                    form.method = 'POST';
+                                    form.action = '/map';
+                                    form.style.display = 'none';
+                                    
+                                    const intentInput = document.createElement('input');
+                                    intentInput.type = 'hidden';
+                                    intentInput.name = 'intent';
+                                    intentInput.value = 'map-click';
+                                    form.appendChild(intentInput);
+                                    
+                                    const latInput = document.createElement('input');
+                                    latInput.type = 'hidden';
+                                    latInput.name = 'lat';
+                                    latInput.value = result.lat.toString();
+                                    form.appendChild(latInput);
+                                    
+                                    const lonInput = document.createElement('input');
+                                    lonInput.type = 'hidden';
+                                    lonInput.name = 'lon';
+                                    lonInput.value = result.lon.toString();
+                                    form.appendChild(lonInput);
+                                    
+                                    document.body.appendChild(form);
+                                    form.requestSubmit();
+                                    document.body.removeChild(form);
+                                };
+                            }
+                        }
+                    });
+                    
+                    if (index === 0) marker.openPopup();
+                });
+            } catch (e) {
+                console.error('Erreur parsing search results:', e);
+            }
+        }
+
+        addSearchMarkers();
+    }, [map, searchResults]);
 
     return (
         <div 
