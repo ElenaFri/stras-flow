@@ -8,6 +8,7 @@ import { POIModal } from "~/components/map/POIModal";
 import { EquipmentModal } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { LoadingScreen } from "~/components/map/LoadingScreen";
+import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
 import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
@@ -182,33 +183,19 @@ export default function MapView() {
         const searchTerm = searchParams.get("searchTerm");
         if (!searchTrigger || !searchTerm?.trim() || !osmFeatures || !map) return;
         
-        const results = osmFeatures.features.filter((f: any) => {
-            const name = f.properties?.name?.toLowerCase() || '';
-            const addr = f.properties?.['addr:street']?.toLowerCase() || '';
-            const housenumber = f.properties?.['addr:housenumber'] || '';
-            const fullAddress = `${housenumber} ${addr}`.toLowerCase();
-            const search = searchTerm.toLowerCase();
+        try {
+            const results = searchOSMFeatures(searchTerm, osmFeatures);
             
-            return name.includes(search) || fullAddress.includes(search) || addr.includes(search);
-        });
-        
-        if (results.length > 0) {
-            const coords = results[0].geometry.type === 'Point'
-                ? results[0].geometry.coordinates
-                : results[0].geometry.coordinates[0];
-            const [lon, lat] = Array.isArray(coords[0]) ? coords[0] : coords;
-            
-            // Centrer sur le résultat
-            map.setView([lat, lon], 17);
-            
-            // Passer les résultats au MapClient via URL
-            const params = new URLSearchParams(searchParams);
-            params.set("searchResults", JSON.stringify(results.map((r: any) => ({
-                lat: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][1] : r.geometry.coordinates[1],
-                lon: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][0] : r.geometry.coordinates[0],
-                name: r.properties?.name || r.properties?.['addr:street'] || 'Résultat'
-            }))));
-            setSearchParams(params);
+            if (results.length > 0) {
+                const [lat, lon] = extractCoordinates(results[0]);
+                map.setView([lat, lon], 17);
+                
+                const params = new URLSearchParams(searchParams);
+                params.set("searchResults", JSON.stringify(formatSearchResults(results)));
+                setSearchParams(params);
+            }
+        } catch (error) {
+            console.error('Erreur lors de la recherche:', error);
         }
     }, [searchParams.get("searchTrigger"), map, osmFeatures]);
 
