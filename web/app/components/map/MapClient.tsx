@@ -8,7 +8,6 @@ export interface MapClientProps {
     osmFeatures: any;
     onMapReady: (map: any) => void;
     onOsmFeaturesLoad: (features: any) => void;
-    onPOIClick: (poi: POI) => void;
 }
 
 export function MapClient({
@@ -17,8 +16,7 @@ export function MapClient({
     frontendTypes,
     osmFeatures,
     onMapReady,
-    onOsmFeaturesLoad,
-    onPOIClick
+    onOsmFeaturesLoad
 }: MapClientProps) {
     const [map, setMap] = useState<any>(null);
 
@@ -41,35 +39,6 @@ export function MapClient({
                 minZoom: 13,
                 attribution: '© OSM - Strasbourg'
             }).addTo(mapInstance);
-ss
-            // Ajouter POIs
-            pois.forEach((poi: POI) => {
-                const marker = L.marker([poi.lat, poi.lon], {
-                    icon: L.divIcon({
-                        className: 'poi-marker',
-                        html: `<div style="background: #D8B51E; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
-                        iconSize: [24, 24],
-                        iconAnchor: [12, 12]
-                    })
-                }).addTo(mapInstance);
-                
-                marker.bindPopup(`<strong>${poi.name}</strong><br>${poi.address || ''}`);
-                marker.on('click', () => onPOIClick(poi));
-            });
-
-            // Ajouter équipements
-            equipments.forEach((eq: BackendEquipment) => {
-                const type = frontendTypes.find((t: FrontendEquipmentType) => t.backendId === eq.typeId);
-                const typeIcon = type?.label?.charAt(0).toUpperCase() || '?';
-                L.marker([eq.lat, eq.lon], {
-                    icon: L.divIcon({
-                        className: 'equipment-marker',
-                        html: `<div style="background: #8A33A6; width: 30px; height: 30px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;"><span style="color: white; font-size: 14px; font-weight: bold;">${typeIcon}</span></div>`,
-                        iconSize: [30, 30],
-                        iconAnchor: [15, 15]
-                    })
-                }).addTo(mapInstance).bindPopup(`<strong>${type?.label || 'Équipment'}</strong><br>Quantité: ${eq.quantity}`);
-            });
 
             // Contrôles de zoom
             L.control.zoom({ position: 'topleft' }).addTo(mapInstance);
@@ -203,5 +172,78 @@ ss
         };
     }, []);
 
-    return <div id="map" style={{ height: "100%", width: "100%", backgroundColor: "#58A84C" }} />;
+    // useEffect séparé pour ajouter POIs et équipements quand les données changent
+    useEffect(() => {
+        if (!map) return;
+
+        // Import dynamique de Leaflet
+        import("leaflet").then((L) => {
+            // Supprimer tous les markers existants (sauf les tiles)
+            map.eachLayer((layer: any) => {
+                if (layer instanceof L.Marker) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            // Ajouter POIs
+            pois.forEach((poi: POI) => {
+                const marker = L.marker([poi.lat, poi.lon], {
+                    icon: L.divIcon({
+                        className: 'poi-marker',
+                        html: `<div style="background: #D8B51E; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 12]
+                    })
+                }).addTo(map);
+                
+                marker.bindPopup(`<strong>${poi.name}</strong><br>${poi.address || ''}`);
+                marker.on('click', () => {
+                    const form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '/map';
+                    form.style.display = 'none';
+                    
+                    const intentInput = document.createElement('input');
+                    intentInput.name = 'intent';
+                    intentInput.value = 'poi-click';
+                    form.appendChild(intentInput);
+                    
+                    const poiIdInput = document.createElement('input');
+                    poiIdInput.name = 'poiId';
+                    poiIdInput.value = poi.id.toString();
+                    form.appendChild(poiIdInput);
+                    
+                    document.body.appendChild(form);
+                    form.submit();
+                });
+            });
+
+            // Ajouter équipements
+            equipments.forEach((eq: BackendEquipment) => {
+                const type = frontendTypes.find((t: FrontendEquipmentType) => t.backendId === eq.typeId);
+                const typeIcon = type?.label?.charAt(0).toUpperCase() || '?';
+                L.marker([eq.lat, eq.lon], {
+                    icon: L.divIcon({
+                        className: 'equipment-marker',
+                        html: `<div style="background: #8A33A6; width: 30px; height: 30px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center;"><span style="color: white; font-size: 14px; font-weight: bold;">${typeIcon}</span></div>`,
+                        iconSize: [30, 30],
+                        iconAnchor: [15, 15]
+                    })
+                }).addTo(map).bindPopup(`<strong>${type?.label || 'Équipment'}</strong><br>Quantité: ${eq.quantity}`);
+            });
+        });
+    }, [map, pois, equipments, frontendTypes]);
+
+    return (
+        <div 
+            id="map" 
+            style={{ 
+                height: "100%", 
+                width: "100%", 
+                backgroundColor: "#58A84C",
+                position: "relative",
+                zIndex: 1
+            }} 
+        />
+    );
 }

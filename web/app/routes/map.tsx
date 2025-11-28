@@ -12,6 +12,7 @@ import { PlacementModeButton } from "~/components/map/PlacementModeButton";
 import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
 import { MapControls } from "~/components/map/MapControls";
+import { ExportModal } from "~/components/export/ExportModal";
 
 export function meta() {
     return [
@@ -115,17 +116,37 @@ export async function action({ request }: ActionFunctionArgs) {
         const lat = parseFloat(formData.get("lat") as string);
         const lon = parseFloat(formData.get("lon") as string);
         
-        // Trouver adresse proche (simplifiée côté serveur)
-        const nearestAddress = "";
-        
         const params = new URLSearchParams(url.searchParams);
         params.set("modal", "poi");
         params.set("poiLat", lat.toString());
         params.set("poiLon", lon.toString());
-        params.set("poiAddress", nearestAddress);
+        params.set("poiAddress", "");
         params.set("poiName", "");
         params.set("poiComment", "");
         
+        return redirect(`/map?${params}`);
+    }
+
+    if (intent === "poi-click") {
+        const poiId = formData.get("poiId");
+        const params = new URLSearchParams(url.searchParams);
+        params.set("modal", "equipment");
+        params.set("poiId", poiId as string);
+        if (!params.has("eqType")) {
+            params.set("eqType", "banc");
+        }
+        if (!params.has("eqQty")) {
+            params.set("eqQty", "1");
+        }
+        
+        return redirect(`/map?${params}`);
+    }
+
+    if (intent === "generate-pdf") {
+        // La génération PDF se fait côté client
+        // On ajoute juste un flag dans l'URL pour indiquer la génération
+        const params = new URLSearchParams(url.searchParams);
+        params.set("pdfGenerating", "true");
         return redirect(`/map?${params}`);
     }
 
@@ -154,20 +175,6 @@ export default function MapView() {
         backendName: t.name
     }));
 
-    // Handler POI click
-    const handlePOIClick = (poi: POI) => {
-        const params = new URLSearchParams(searchParams);
-        params.set("modal", "equipment");
-        params.set("poiId", poi.id.toString());
-        if (!params.has("eqType") && frontendTypes.length > 0) {
-            params.set("eqType", frontendTypes[0].value);
-        }
-        if (!params.has("eqQty")) {
-            params.set("eqQty", "1");
-        }
-        setSearchParams(params);
-    };
-
     // useEffect qui réagit aux résultats de recherche
     useEffect(() => {
         const searchResult = searchParams.get("searchResult");
@@ -187,7 +194,13 @@ export default function MapView() {
     }, [searchParams.get("searchResult"), map, osmFeatures, searchTerm]);
 
     return (
-        <div style={{ height: "100vh", width: "100%", position: "relative", backgroundColor: "#58A84C" }}>
+        <div style={{ 
+            height: "100vh", 
+            width: "100%", 
+            position: "relative", 
+            backgroundColor: "#58A84C",
+            overflow: "hidden"
+        }}>
             <SearchBar />
             <PlacementModeButton />
 
@@ -202,12 +215,12 @@ export default function MapView() {
                 osmFeatures={osmFeatures}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
-                onPOIClick={handlePOIClick}
             />
 
             <POIModal />
             <EquipmentModal />
             <ConfirmationPopup />
+            <ExportModal />
 
             <MapControls mapInstance={map} />
         </div>

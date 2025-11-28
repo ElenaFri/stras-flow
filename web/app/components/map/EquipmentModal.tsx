@@ -38,21 +38,9 @@ export function EquipmentModal() {
         setSearchParams(params);
     };
 
-    const handleDelete = () => {
-        if (confirm(`Supprimer le point d'intérêt "${poiName}" et tous ses équipements ?`)) {
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = '/map';
-            const intentInput = document.createElement('input');
-            intentInput.name = 'intent';
-            intentInput.value = 'delete-poi';
-            form.appendChild(intentInput);
-            const poiIdInput = document.createElement('input');
-            poiIdInput.name = 'poiId';
-            poiIdInput.value = poiId || '';
-            form.appendChild(poiIdInput);
-            document.body.appendChild(form);
-            form.submit();
+    const handleDelete = (e: React.FormEvent) => {
+        if (!confirm(`Supprimer le point d'intérêt "${poiName}" et tous ses équipements ?`)) {
+            e.preventDefault();
         }
     };
 
@@ -240,25 +228,28 @@ export function EquipmentModal() {
                             alignItems: "center"
                         }}>
                             {currentPOI && (
-                                <button
-                                    type="button"
-                                    onClick={handleDelete}
-                                    style={{
-                                        padding: "10px 20px",
-                                        border: "none",
-                                        background: "#dc3545",
-                                        color: "white",
-                                        borderRadius: "4px",
-                                        cursor: "pointer",
-                                        fontSize: "14px",
-                                        fontWeight: "bold",
-                                        transition: "background 0.2s"
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.background = "#c82333"}
-                                    onMouseLeave={(e) => e.currentTarget.style.background = "#dc3545"}
-                                >
-                                    🗑️ Supprimer le POI
-                                </button>
+                                <Form method="POST" onSubmit={handleDelete}>
+                                    <input type="hidden" name="intent" value="delete-poi" />
+                                    <input type="hidden" name="poiId" value={poiId || ""} />
+                                    <button
+                                        type="submit"
+                                        style={{
+                                            padding: "10px 20px",
+                                            border: "none",
+                                            background: "#dc3545",
+                                            color: "white",
+                                            borderRadius: "4px",
+                                            cursor: "pointer",
+                                            fontSize: "14px",
+                                            fontWeight: "bold",
+                                            transition: "background 0.2s"
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.background = "#c82333"}
+                                        onMouseLeave={(e) => e.currentTarget.style.background = "#dc3545"}
+                                    >
+                                        🗑️ Supprimer le POI
+                                    </button>
+                                </Form>
                             )}
                             <div style={{ display: "flex", gap: "12px", marginLeft: "auto" }}>
                                 <button

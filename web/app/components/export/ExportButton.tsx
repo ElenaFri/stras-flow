@@ -1,17 +1,16 @@
-import { API_BASE_URL } from "../map/constants";
+import { useLoaderData } from "react-router";
 import * as XLSX from 'xlsx-js-style';
+import type { POI } from '../map/types';
 
 interface ExportButtonProps {
     className?: string;
 }
 
 export function ExportButton({ className = "" }: ExportButtonProps) {
+    const { pois } = useLoaderData() as { pois: POI[] };
+
     const exportToExcel = async () => {
         try {
-            const response = await fetch(`${API_BASE_URL}/points`);
-            if (!response.ok) throw new Error('Erreur lors de la récupération des données');
-
-            const pois = await response.json();
 
             // Préparer les données pour Excel
             const data: any[][] = [];

@@ -1,21 +1,21 @@
+import { useSearchParams, useLoaderData, Form } from "react-router";
 import type { POI } from '../map/types';
 
-interface ExportModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onExport: () => void;
-    pois: POI[];
-    isGenerating: boolean;
-}
-
-export function ExportModal({
-    isOpen,
-    onClose,
-    onExport,
-    pois,
-    isGenerating
-}: ExportModalProps) {
+export function ExportModal() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const { pois } = useLoaderData() as { pois: POI[] };
+    
+    const isOpen = searchParams.get("exportModal") === "pdf";
+    const isGenerating = searchParams.get("pdfGenerating") === "true";
+    
     if (!isOpen) return null;
+
+    const handleClose = () => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("exportModal");
+        params.delete("pdfGenerating");
+        setSearchParams(params);
+    };
 
     return (
         <div
@@ -32,7 +32,7 @@ export function ExportModal({
                 zIndex: 10000,
                 cursor: isGenerating ? "wait" : "default"
             }}
-            onClick={onClose}
+            onClick={handleClose}
         >
             <div
                 style={{
@@ -65,7 +65,7 @@ export function ExportModal({
                         Générer le PDF
                     </h2>
                     <button
-                        onClick={onClose}
+                        onClick={handleClose}
                         style={{
                             background: "none",
                             border: "none",
@@ -138,7 +138,7 @@ export function ExportModal({
                     zIndex: 10
                 }}>
                     <button
-                        onClick={onClose}
+                        onClick={handleClose}
                         style={{
                             padding: "10px 20px",
                             background: "#e0e0e0",
@@ -151,21 +151,24 @@ export function ExportModal({
                     >
                         Annuler
                     </button>
-                    <button
-                        onClick={onExport}
-                        disabled={isGenerating}
-                        style={{
-                            padding: "10px 20px",
-                            background: isGenerating ? "#ccc" : "#8A33A6",
-                            color: "#2E2E2E",
-                            border: "none",
-                            borderRadius: "6px",
-                            cursor: isGenerating ? "wait" : "pointer",
-                            fontWeight: "bold"
-                        }}
-                    >
-                        {isGenerating ? "Génération en cours..." : "Générer le PDF"}
-                    </button>
+                    <Form method="POST">
+                        <input type="hidden" name="intent" value="generate-pdf" />
+                        <button
+                            type="submit"
+                            disabled={isGenerating}
+                            style={{
+                                padding: "10px 20px",
+                                background: isGenerating ? "#ccc" : "#8A33A6",
+                                color: "#2E2E2E",
+                                border: "none",
+                                borderRadius: "6px",
+                                cursor: isGenerating ? "wait" : "pointer",
+                                fontWeight: "bold"
+                            }}
+                        >
+                            {isGenerating ? "Génération en cours..." : "Générer le PDF"}
+                        </button>
+                    </Form>
                 </div>
             </div>
         </div>
