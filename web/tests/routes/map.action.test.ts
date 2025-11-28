@@ -29,7 +29,8 @@ describe('map.tsx - action', () => {
         expect(response).toBeDefined();
         expect(response?.status).toBe(302); // redirect
         const location = response?.headers.get('Location');
-        expect(location).toContain('searchResult=');
+        expect(location).toContain('searchTerm=');
+        expect(location).toContain('searchTrigger=');
     });
 
     it('gère intent="create-poi" en créant un POI via API', async () => {

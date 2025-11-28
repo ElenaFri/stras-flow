@@ -8,6 +8,7 @@ import { POIModal } from "~/routes/POIModal";
 import { EquipmentModal } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { LoadingScreen } from "~/components/map/LoadingScreen";
+import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
 import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
@@ -43,8 +44,9 @@ export async function action({ request }: ActionFunctionArgs) {
     const url = new URL(request.url);
 
     if (intent === "search") {
-        const searchTerm = formData.get("search");
-        url.searchParams.set("searchResult", Date.now().toString());
+        const searchTerm = formData.get("search") as string;
+        url.searchParams.set("searchTerm", searchTerm);
+        url.searchParams.set("searchTrigger", Date.now().toString());
         return redirect(url.pathname + url.search);
     }
 
@@ -193,7 +195,7 @@ export default function MapView() {
             const [lon, lat] = Array.isArray(coords[0]) ? coords[0] : coords;
             map.setView([lat, lon], 17);
         }
-    }, [searchParams.get("searchResult"), map, osmFeatures, searchTerm]);
+    }, [searchParams.get("searchTrigger"), map, osmFeatures]);
 
     return (
         <div style={{
@@ -215,6 +217,7 @@ export default function MapView() {
                 equipments={equipments}
                 frontendTypes={frontendTypes}
                 osmFeatures={osmFeatures}
+                searchResults={searchParams.get("searchResults")}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
             />
