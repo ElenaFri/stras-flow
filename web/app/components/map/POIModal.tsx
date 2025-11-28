@@ -1,30 +1,58 @@
-import type { Route } from "./+types/POIModal";
-import type { POIModal as POIModalState } from "../components/map/types";
-import { Form } from "react-router";
-import { API_BASE_URL } from "../components/map/constants";
-
-async function Action({ request }: Route.ActionArgs) {
-    const formData = await request.formData();
-    const { intent, ...data } = Object.fromEntries(formData);
-    if (intent === "save") {
-        const responce = await fetch(`${API_BASE_URL}/point/${data.poiId}`)
-        if (!responce.ok) {
-            throw new Error("Failed to save POI");
-        }
-    }
-}
+import { Form, useSearchParams } from "react-router";
+import { useState, useEffect, useMemo } from "react";
+import { findNearestAddress } from "./utils/reverseGeocoding";
 
 interface POIModalProps {
-    modal: POIModalState;
-    onUpdate: (updater: (prev: POIModalState) => POIModalState) => void;
-    onSubmit: () => void;
-    onCancel: () => void;
+    osmFeatures: any;
 }
 
+export function POIModal({ osmFeatures }: POIModalProps) {
+    const [searchParams, setSearchParams] = useSearchParams();
+    
+    const isOpen = searchParams.get("poiModal") === "true";
+    const poiLat = searchParams.get("poiLat");
+    const poiLon = searchParams.get("poiLon");
+    
+    // Calculer l'adresse détectée (état dérivé)
+    const detectedAddress = useMemo(() => {
+        if (poiLat && poiLon && osmFeatures?.features) {
+            const lat = parseFloat(poiLat);
+            const lon = parseFloat(poiLon);
+            return findNearestAddress(lat, lon, osmFeatures.features);
+        }
+        return "";
+    }, [poiLat, poiLon, osmFeatures]);
 
-export function POIModal({ modal }: POIModalProps) {
+    // État local pour les champs du formulaire
+    const [name, setName] = useState("");
+    const [address, setAddress] = useState("");
+    const [comment, setComment] = useState("");
 
-    if (!modal.isOpen) return null;
+    // Initialiser l'adresse avec la détection au montage
+    useEffect(() => {
+        if (isOpen && detectedAddress && !address) {
+            setAddress(detectedAddress);
+        }
+    }, [isOpen, detectedAddress]);
+
+    // Réinitialiser le formulaire à la fermeture
+    useEffect(() => {
+        if (!isOpen) {
+            setName("");
+            setAddress("");
+            setComment("");
+        }
+    }, [isOpen]);
+
+    const handleCancel = () => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("poiModal");
+        params.delete("poiLat");
+        params.delete("poiLon");
+        setSearchParams(params);
+    };
+
+    if (!isOpen) return null;
 
     return (
         <div style={{
@@ -68,6 +96,8 @@ export function POIModal({ modal }: POIModalProps) {
                         Créer un point d'intérêt
                     </h2>
                     <button
+                        onClick={handleCancel}
+                        type="button"
                         style={{
                             background: "transparent",
                             border: "none",
@@ -92,9 +122,9 @@ export function POIModal({ modal }: POIModalProps) {
 
                 {/* Contenu du modal */}
                 <div style={{ padding: "24px" }}>
-                    <Form method="post">
+                    <Form method="POST">
                         {/* Affichage des coordonnées */}
-                        {modal.coordinates && (
+                        {poiLat && poiLon && (
                             <div style={{
                                 marginBottom: "16px",
                                 padding: "12px",
@@ -116,7 +146,7 @@ export function POIModal({ modal }: POIModalProps) {
                                     color: "#495057",
                                     fontFamily: "monospace"
                                 }}>
-                                    Lat: {modal.coordinates[1].toFixed(6)}, Lon: {modal.coordinates[0].toFixed(6)}
+                                    Lat: {parseFloat(poiLat).toFixed(6)}, Lon: {parseFloat(poiLon).toFixed(6)}
                                 </div>
                             </div>
                         )}
@@ -133,7 +163,8 @@ export function POIModal({ modal }: POIModalProps) {
                             <input
                                 type="text"
                                 name="name"
-                                value={modal.name}
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
                                 placeholder="Ex: Place Kléber"
                                 style={{
                                     width: "100%",
@@ -161,7 +192,8 @@ export function POIModal({ modal }: POIModalProps) {
                             <input
                                 type="text"
                                 name="address"
-                                value={modal.address}
+                                value={address}
+                                onChange={(e) => setAddress(e.target.value)}
                                 placeholder="Rue détectée automatiquement"
                                 style={{
                                     width: "100%",
@@ -170,9 +202,9 @@ export function POIModal({ modal }: POIModalProps) {
                                     borderRadius: "4px",
                                     fontSize: "14px",
                                     color: "#2E2E2E",
-                                    backgroundColor: modal.address ? "white" : "#f8f9fa",
+                                    backgroundColor: address ? "white" : "#f8f9fa",
                                     boxSizing: "border-box",
-                                    fontStyle: modal.address ? "normal" : "italic"
+                                    fontStyle: address ? "normal" : "italic"
                                 }}
                             />
                         </div>
@@ -188,7 +220,8 @@ export function POIModal({ modal }: POIModalProps) {
                             </label>
                             <textarea
                                 name="comment"
-                                value={modal.comment}
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
                                 placeholder="Informations supplémentaires..."
                                 rows={3}
                                 style={{
@@ -206,13 +239,17 @@ export function POIModal({ modal }: POIModalProps) {
                             />
                         </div>
 
+                        <input type="hidden" name="lat" value={poiLat || ""} />
+                        <input type="hidden" name="lon" value={poiLon || ""} />
+                        
                         <div style={{
                             display: "flex",
                             gap: "12px",
                             justifyContent: "flex-end"
                         }}>
                             <button
-                                //onClick={}
+                                type="button"
+                                onClick={handleCancel}
                                 style={{
                                     padding: "10px 20px",
                                     border: "1px solid #ddd",
@@ -226,9 +263,22 @@ export function POIModal({ modal }: POIModalProps) {
                             >
                                 Annuler
                             </button>
-                            <input type="hidden" name="poiId" value={modal.poiId || ""} />
-                            <button name="intent" value="save">
-                                {modal.poiId ? "Enregistrer" : "Créer le point d'intérêt"}
+                            <button
+                                type="submit"
+                                name="intent"
+                                value="create-poi"
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "none",
+                                    background: "#8A33A6",
+                                    color: "white",
+                                    borderRadius: "4px",
+                                    cursor: "pointer",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Créer le point d'intérêt
                             </button>
                         </div>
                     </Form>

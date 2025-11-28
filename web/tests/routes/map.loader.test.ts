@@ -4,9 +4,22 @@ import { clientLoader } from '../../app/routes/map';
 // Mock fetch global
 global.fetch = vi.fn();
 
+// Mock sessionStorage
+const sessionStorageMock = (() => {
+    let store: Record<string, string> = {};
+    return {
+        getItem: (key: string) => store[key] || null,
+        setItem: (key: string, value: string) => { store[key] = value; },
+        removeItem: (key: string) => { delete store[key]; },
+        clear: () => { store = {}; }
+    };
+})();
+Object.defineProperty(window, 'sessionStorage', { value: sessionStorageMock });
+
 describe('map.tsx - clientLoader', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        sessionStorageMock.setItem('authenticated', 'true');
     });
 
     it('charge les types d\'équipement depuis l\'API', async () => {
