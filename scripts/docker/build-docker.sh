@@ -19,7 +19,7 @@ echo "Construction de l'image avec api/Dockerfile..."
 # Le Dockerfile api/Dockerfile contient le build multi-stage (API + Web)
 cd "$PROJECT_ROOT"
 
-docker build -f api/Dockerfile -t ${IMAGE_NAME}:${TAG} .
+docker build -f api/Dockerfile -t ${IMAGE_NAME}:${TAG} . --progress=plain 2>&1 | grep -E "^Step|^Successfully|^ERROR|RUN |COPY " || docker build -f api/Dockerfile -t ${IMAGE_NAME}:${TAG} .
 
 if [ $? -eq 0 ]; then
     echo "Image Docker construite avec succès !"
