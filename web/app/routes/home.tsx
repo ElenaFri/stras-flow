@@ -137,7 +137,8 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
                   fontSize: '16px',
                   outline: 'none',
                   transition: 'border-color 0.2s',
-                  boxSizing: 'border-box'
+                  boxSizing: 'border-box',
+                  color: '#2c3e50'
                 }}
                 onFocus={(e) => e.target.style.borderColor = '#58A84C'}
                 onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
@@ -158,7 +159,7 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
                 }}
                 title={showPassword ? 'Masquer' : 'Afficher'}
               >
-                {showPassword ? '😑' : '👁️'}
+                {showPassword ? '🙈' : '👁️'}
               </button>
             </div>
           </div>
