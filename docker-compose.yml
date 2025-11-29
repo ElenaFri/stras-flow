@@ -10,12 +10,13 @@ services:
       - "3000:3000"
       - "4000:4000"
     volumes:
-      - ./api/prisma:/app/api/prisma
+      - ./api/prisma/dev.db:/app/api/prisma/dev.db
       - ./outputs:/app/outputs
     restart: unless-stopped
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - API_PORT=4000
       - DATABASE_URL=file:./dev.db
       - JWT_SECRET=your-secret-key-change-this-in-production
       - API_URL=http://localhost:4000/api

@@ -12,6 +12,7 @@ RUN npm install
 COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
 COPY api/src ./src
+COPY api/public ./public
 
 # Générer Prisma client et builder
 RUN npx prisma generate
@@ -52,6 +53,7 @@ COPY --from=api-builder /api/node_modules ./api/node_modules
 COPY --from=api-builder /api/dist ./api/dist
 COPY --from=api-builder /api/prisma ./api/prisma
 COPY api/.env ./api/.env
+COPY api/public ./api/public
 
 # ---- Copier le client web ----
 COPY --from=web-builder /web/package*.json ./web/
