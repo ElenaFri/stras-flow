@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Schéma de la géométrie initiale obligatoire lors de la création
+//  la geo initiale obligatoire lors de la création
 const firstGeometrySchema = z.object({
   type: z.enum(["polygon", "polyline", "point"]),
   data: z.any(), 
@@ -11,7 +11,7 @@ export const projectCreateSchema = z.object({
   name: z.string().min(2),
   date: z.coerce.date(),
 
-  // un projet doit avoir AU MOINS une géométrie initiale
+  // un projet doit avoir au moins  une géométrie initiale
   firstGeometry: firstGeometrySchema,
 });
 

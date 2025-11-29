@@ -3,7 +3,7 @@ import { PrismaClient, PointOfInterest } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("🌱 Seeding database (Robertsau)...");
+
 
   // Reset DB
   await prisma.placedEquipment.deleteMany({});

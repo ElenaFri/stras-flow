@@ -50,12 +50,12 @@ export const updateEquip = async (
 
   if (!exists) throw new Error("Placed equipment not found");
 
-  // Interdit de changer le POI
+  // interdit  de changer le POI
   if (data.poiId !== undefined) {
     throw new Error("Changing the POI of a placed equipment is not allowed");
   }
 
-  // Vérifier type si modifié
+  //check type si modifié
   if (data.typeId !== undefined) {
     const type = await prisma.equipmentType.findUnique({
       where: { id: data.typeId },

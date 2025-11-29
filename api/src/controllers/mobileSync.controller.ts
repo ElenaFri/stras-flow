@@ -1,20 +1,30 @@
 import { Request, Response } from "express";
-import { syncPoiFromMobile, getProjectDataForMobile } from "../services/mobileSync.service";
+import {
+  getProjectDataForMobile,
+  syncFromMobile
+} from "../services/mobileSync.service";
 
-export const getProjectForMobile = async (req: any, res: Response) => {
-  const user = req.user;
-  const id = Number(req.params.projectId);
+export const getProjectForMobile = async (req: Request, res: Response) => {
+  try {
+    const id = Number(req.params.projectId);
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid project ID" });
+    }
 
-  
-  res.json(await getProjectDataForMobile(id));
+    const project = await getProjectDataForMobile(id);
+    return res.json(project);
+  } catch (err: any) {
+    console.error(err);
+    return res.status(400).json({ error: err.message });
+  }
 };
 
-export const syncMobilePoi = async (req: Request, res: Response) => {
+export const syncMobile = async (req: Request, res: Response) => {
   try {
-    res.json(await syncPoiFromMobile(req.body));
-  } catch (err) {
-    res.status(400).json({
-      error: err instanceof Error ? err.message : "Unknown error"
-    });
+    const result = await syncFromMobile(req.body);
+    return res.json(result);
+  } catch (err: any) {
+    console.error(err);
+    return res.status(400).json({ error: err.message });
   }
 };

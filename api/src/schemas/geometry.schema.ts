@@ -3,7 +3,7 @@ import { z } from "zod";
 export const geometryCreateSchema = z.object({
   projectId: z.coerce.number().int().positive(),
   type: z.enum(["polygon", "polyline", "point"]),
-  data: z.any(), // GeoJSON / points / etc.
+  data: z.any(), 
 });
 
 export const geometryUpdateSchema = geometryCreateSchema.partial();

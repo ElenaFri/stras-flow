@@ -44,7 +44,7 @@ export const updateOneGeometry = async (
     throw new Error("Geometry not found");
   }
 
-  // si projectId change ,vérifier que le nouveau projet existe
+  // si projectId change verf que le nouveau projet existe
   if (data.projectId && data.projectId !== existing.projectId) {
     const newProject = await prisma.project.findUnique({
       where: { id: data.projectId },

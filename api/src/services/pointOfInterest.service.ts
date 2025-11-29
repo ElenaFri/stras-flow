@@ -52,7 +52,7 @@ export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
 
   if (!existing) throw new Error("Point of interest not found.");
 
-  // Changement de geometry → vérifier règles métier
+  // Changement de geometry 
   if (data.geometryId !== undefined && data.geometryId !== existing.geometryId) {
     const newGeo = await prisma.geometry.findUnique({
       where: { id: data.geometryId },

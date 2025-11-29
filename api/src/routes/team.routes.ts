@@ -18,7 +18,6 @@ import {
 
 const router = Router();
 
-// 👉 Plus d'auth, API ouverte
 router.get("/", listTeams);
 
 router.get("/:id", getOneTeam);

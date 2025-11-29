@@ -7,7 +7,6 @@ import mobileSyncRoutes from "./mobileSync.routes";
 import projectRoutes from "./project.routes";
 import userRoutes from "./user.routes";
 import teamRoutes from "./team.routes";
-import globalAuthRoutes from "./globalAuth.routes";
 import geometryRoutes from "./geometry.routes";
 
 const router = Router();
@@ -17,7 +16,7 @@ router.get("/", (req, res) => {
     res.sendFile("api-doc.html", { root: "public" });
 });
 
-router.use("/auth", globalAuthRoutes);
+
 
 router.use("/types", equipmentTypeRoutes);
 router.use("/equipments", placedEquipmentRoutes);

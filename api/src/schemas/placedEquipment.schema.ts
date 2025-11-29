@@ -14,7 +14,6 @@ export const placedEquipmentUpdateSchema = z.object({
   lat: z.coerce.number().min(-90).max(90).optional(),
   lon: z.coerce.number().min(-180).max(180).optional(),
 
-  // Mise à jour du POI interdite
   poiId: z.never({
     message: "Changing the POI of a placed equipment is not allowed",
   }).optional(),
