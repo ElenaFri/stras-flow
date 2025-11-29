@@ -2,15 +2,14 @@ version: '3.8'
 
 services:
   stras-flow-container:
-    build:
-      context: .
-      dockerfile: ./api/Dockerfile
+    image: stras-flow-map:latest
     container_name: stras-flow-container
     ports:
       - "3000:3000"
       - "4000:4000"
     volumes:
-      - ./api/prisma/dev.db:/app/api/prisma/dev.db
+      # La base de données est seedée dans l'image Docker
+      # Pas de volume mount pour dev.db pour utiliser la base pré-remplie
       - ./outputs:/app/outputs
     restart: unless-stopped
     environment:

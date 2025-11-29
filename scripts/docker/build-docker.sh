@@ -15,11 +15,11 @@ echo "Projet racine: $PROJECT_ROOT"
 # Créer un contexte de build temporaire
 BUILD_CONTEXT="$PROJECT_ROOT/web"
 
-echo "Copie de l'API dans le contexte de build..."
-# Le Dockerfile utilisera COPY ../api, donc on doit builder depuis la racine
+echo "Construction de l'image avec api/Dockerfile..."
+# Le Dockerfile api/Dockerfile contient le build multi-stage (API + Web)
 cd "$PROJECT_ROOT"
 
-docker build -f web/Dockerfile -t ${IMAGE_NAME}:${TAG} .
+docker build -f api/Dockerfile -t ${IMAGE_NAME}:${TAG} .
 
 if [ $? -eq 0 ]; then
     echo "Image Docker construite avec succès !"

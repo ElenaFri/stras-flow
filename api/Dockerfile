@@ -3,6 +3,9 @@
 # ========================================
 FROM node:22-alpine AS api-builder
 
+# Installer sqlite pour vérifier le seed
+RUN apk add --no-cache sqlite
+
 WORKDIR /api
 
 # Copier les fichiers de l'API (depuis le contexte racine)
@@ -13,10 +16,21 @@ COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
 COPY api/src ./src
 COPY api/public ./public
+COPY api/.env ./.env
 
-# Générer Prisma client et builder
+# Générer Prisma client
 RUN npx prisma generate
+
+# Builder l'application d'abord (avant le seed pour éviter les conflits)
 RUN npm run build
+
+# Créer la base de données et exécuter les migrations
+RUN npx prisma migrate deploy
+
+# Exécuter le seed pour peupler la base de données
+RUN npx prisma db seed && \
+    echo "Vérification du seed..." && \
+    sqlite3 prisma/dev.db "SELECT COUNT(*) as 'Equipment Types' FROM EquipmentType; SELECT COUNT(*) as 'Points of Interest' FROM PointOfInterest;"
 
 # ========================================
 # Stage 2: Build du client web (Frontend)
@@ -52,8 +66,8 @@ COPY --from=api-builder /api/package*.json ./api/
 COPY --from=api-builder /api/node_modules ./api/node_modules
 COPY --from=api-builder /api/dist ./api/dist
 COPY --from=api-builder /api/prisma ./api/prisma
-COPY api/.env ./api/.env
-COPY api/public ./api/public
+COPY --from=api-builder /api/.env ./api/.env
+COPY --from=api-builder /api/public ./api/public
 
 # ---- Copier le client web ----
 COPY --from=web-builder /web/package*.json ./web/

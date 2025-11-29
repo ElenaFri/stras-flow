@@ -1,4 +1,5 @@
-import { PrismaClient, PointOfInterest } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
+import type { PointOfInterest } from "@prisma/client";
 
 const prisma = new PrismaClient();
 

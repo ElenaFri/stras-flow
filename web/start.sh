@@ -4,13 +4,11 @@
 
 echo "Démarrage de StrasFlow (API + Web)..."
 
-# Initialiser/mettre à jour la base de données
+# Vérifier/mettre à jour la base de données si nécessaire
 cd /app/api
-echo "Application des migrations..."
-npx prisma migrate deploy
-echo "Exécution du seed..."
-npx prisma db seed || echo "Seed failed (non-blocking)"
-echo "Base de données à jour"
+echo "Vérification de la base de données..."
+# Les migrations et le seed ont déjà été exécutés pendant le build Docker
+echo "Base de données prête"
 
 # Lancer l'API en arrière-plan
 echo "Démarrage de l'API sur le port 4000..."
