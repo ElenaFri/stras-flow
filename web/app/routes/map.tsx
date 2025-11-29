@@ -4,7 +4,7 @@ import type { ActionFunctionArgs } from "react-router";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SearchBar } from "~/components/map/SearchBar";
-import { POIModal } from "~/routes/POIModal";
+import { POIModal } from "~/components/map/POIModal";
 import { EquipmentModal } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
@@ -50,7 +50,7 @@ export async function action({ request }: ActionFunctionArgs) {
     if (intent === "search") {
         const searchTerm = formData.get("search") as string;
         url.searchParams.set("search", searchTerm);
-        url.searchParams.delete("searchResults"); // Supprimer les anciens résultats
+        url.searchParams.set("searchTrigger", Date.now().toString());
         return redirect(url.pathname + url.search);
     }
 
@@ -173,24 +173,23 @@ export default function MapView() {
     const isPlacementMode = searchParams.get("mode") === "placement";
     const searchTerm = searchParams.get("search") || "";
 
-    // Calculer les résultats de recherche (dérivé de l'état)
-    const searchResults = searchTerm && osmFeatures ? (() => {
-        const results = osmFeatures.features.filter((f: any) => {
-            const name = f.properties?.name?.toLowerCase() || '';
-            const addr = f.properties?.['addr:street']?.toLowerCase() || '';
-            const housenumber = f.properties?.['addr:housenumber'] || '';
-            const fullAddress = `${housenumber} ${addr}`.toLowerCase();
-            const search = searchTerm.toLowerCase();
+    // useEffect qui réagit au searchTrigger pour calculer et afficher les résultats
+    const [searchResults, setSearchResults] = useState<Array<{ lat: number; lon: number; name: string; address?: string }>>([]);
 
-            return name.includes(search) || fullAddress.includes(search) || addr.includes(search);
-        });
+    useEffect(() => {
+        const searchTrigger = searchParams.get("searchTrigger");
+        if (!searchTrigger || !searchTerm || !osmFeatures || !map) {
+            setSearchResults([]);
+            return;
+        }
 
-        return results.map((r: any) => ({
-            lat: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][1] : r.geometry.coordinates[1],
-            lon: Array.isArray(r.geometry.coordinates[0]) ? r.geometry.coordinates[0][0] : r.geometry.coordinates[0],
-            name: r.properties?.name || r.properties?.['addr:street'] || 'Résultat'
-        }));
-    })() : [];
+        const results = formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
+        setSearchResults(results);
+
+        if (results.length > 0) {
+            map.setView([results[0].lat, results[0].lon], 17);
+        }
+    }, [searchParams.get("searchTrigger"), searchTerm, osmFeatures, map]);
 
     // Types frontend
     const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
@@ -199,14 +198,6 @@ export default function MapView() {
         backendId: t.id,
         backendName: t.name
     }));
-
-    // useEffect pour centrer la carte sur le premier résultat de recherche
-    useEffect(() => {
-        if (searchResults.length > 0 && map) {
-            const firstResult = searchResults[0];
-            map.setView([firstResult.lat, firstResult.lon], 17);
-        }
-    }, [searchResults, map]);
 
     return (
         <div style={{
@@ -228,7 +219,7 @@ export default function MapView() {
                 equipments={equipments}
                 frontendTypes={frontendTypes}
                 osmFeatures={osmFeatures}
-                searchResults={JSON.stringify(searchResults)}
+                searchResults={searchResults}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
             />

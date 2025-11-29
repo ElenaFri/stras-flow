@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
+import type { SearchResult } from "./utils/searchHelpers";
 
 export interface MapClientProps {
     pois: POI[];
     equipments: BackendEquipment[];
     frontendTypes: FrontendEquipmentType[];
     osmFeatures: any;
-    searchResults?: string | null;
+    searchResults?: SearchResult[];
     onMapReady: (map: any) => void;
     onOsmFeaturesLoad: (features: any) => void;
 }
@@ -284,7 +285,7 @@ export function MapClient({
 
     // useEffect pour afficher les résultats de recherche avec épingles violettes
     useEffect(() => {
-        if (!map || !searchResults) return;
+        if (!map || !searchResults || searchResults.length === 0) return;
 
         async function addSearchMarkers() {
             const L = await import("leaflet");
@@ -296,8 +297,11 @@ export function MapClient({
                 }
             });
 
+            // Type guard: searchResults is guaranteed to exist here
+            if (!searchResults) return;
+
             try {
-                const results = JSON.parse(searchResults!);
+                const results = searchResults;
                 
                 // Créer l'icône violette en forme d'épingle (design original)
                 const purpleIcon = new L.Icon({
@@ -319,12 +323,14 @@ export function MapClient({
                     shadowAnchor: [25, 50]
                 });
                 
-                results.forEach((result: any, index: number) => {
+                results.forEach((result, index: number) => {
                     // Marqueur temporaire violet pour le résultat
                     const marker = L.marker([result.lat, result.lon], {
-                        icon: purpleIcon,
-                        className: 'search-result-marker'
-                    }).addTo(map);
+                        icon: purpleIcon
+                    } as any).addTo(map);
+                    
+                    // Stocker la classe comme propriété custom
+                    (marker.options as any).className = 'search-result-marker';
                     
                     // Popup avec emoji + pour ajouter comme POI (design original)
                     let popupContent = `<strong>${result.name}</strong>`;

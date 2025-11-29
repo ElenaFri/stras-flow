@@ -158,7 +158,7 @@ export default function Home({ loaderData, actionData }: Route.ComponentProps) {
                 }}
                 title={showPassword ? 'Masquer' : 'Afficher'}
               >
-                {showPassword ? '🙈' : '👁️'}
+                {showPassword ? '😑' : '👁️'}
               </button>
             </div>
           </div>
