@@ -1,18 +1,39 @@
 import { Form, useSearchParams } from "react-router";
 import { useState, useEffect, useMemo } from "react";
-import { findNearestAddress } from "./utils/reverseGeocoding";
+import { findNearestAddress } from "../components/map/utils/reverseGeocoding";
+import type { Route } from "./+types/POIModal"
+import { API_BASE_URL } from "../components/map/constants";
 
 interface POIModalProps {
     osmFeatures: any;
 }
 
+async function Action({ request }: Route.ActionFunctionArgs) {
+    const formData = await request.formData();
+    const { intent, ...data } = Object.fromEntries(formData);
+    if (intent === "create-poi") {
+        const response = await fetch(`${API_BASE_URL}/points`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                name: data.name,
+                lat: parseFloat(data.lat),
+                lon: parseFloat(data.lon),
+                address: data.address || "",
+                comment: data.comment || ""
+            })
+        });
+    }
+
+}
+
 export function POIModal({ osmFeatures }: POIModalProps) {
     const [searchParams, setSearchParams] = useSearchParams();
-    
+
     const isOpen = searchParams.get("poiModal") === "true";
     const poiLat = searchParams.get("poiLat");
     const poiLon = searchParams.get("poiLon");
-    
+
     // Calculer l'adresse détectée (état dérivé)
     const detectedAddress = useMemo(() => {
         if (poiLat && poiLon && osmFeatures?.features) {
@@ -241,7 +262,7 @@ export function POIModal({ osmFeatures }: POIModalProps) {
 
                         <input type="hidden" name="lat" value={poiLat || ""} />
                         <input type="hidden" name="lon" value={poiLon || ""} />
-                        
+
                         <div style={{
                             display: "flex",
                             gap: "12px",

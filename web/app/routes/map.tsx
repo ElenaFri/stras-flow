@@ -4,7 +4,7 @@ import type { ActionFunctionArgs } from "react-router";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SearchBar } from "~/components/map/SearchBar";
-import { POIModal } from "~/components/map/POIModal";
+import { POIModal } from "~/routes/POIModal";
 import { EquipmentModal } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
@@ -181,7 +181,7 @@ export default function MapView() {
             const housenumber = f.properties?.['addr:housenumber'] || '';
             const fullAddress = `${housenumber} ${addr}`.toLowerCase();
             const search = searchTerm.toLowerCase();
-            
+
             return name.includes(search) || fullAddress.includes(search) || addr.includes(search);
         });
 
