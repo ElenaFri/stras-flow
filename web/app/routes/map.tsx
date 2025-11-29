@@ -227,7 +227,7 @@ export default function MapView() {
             <POIModal osmFeatures={osmFeatures} />
             <EquipmentModal />
             <ConfirmationPopup />
-            <ExportModal />
+            <ExportModal mapInstance={map} />
 
             <MapControls mapInstance={map} />
         </div>

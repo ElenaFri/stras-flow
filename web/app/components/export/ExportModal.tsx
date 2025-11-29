@@ -1,20 +1,64 @@
 import { useSearchParams, useLoaderData, Form } from "react-router";
+import { useEffect, useState, useRef } from "react";
 import type { POI } from '../map/types';
+import { generatePOIPDF } from './generatePOIPDF';
 
-export function ExportModal() {
+interface ExportModalProps {
+    mapInstance?: any;
+}
+
+export function ExportModal({ mapInstance }: ExportModalProps) {
     const [searchParams, setSearchParams] = useSearchParams();
     const { pois } = useLoaderData() as { pois: POI[] };
+    const [isGenerating, setIsGenerating] = useState(false);
+    const hasGenerated = useRef(false);
     
     const isOpen = searchParams.get("exportModal") === "pdf";
-    const isGenerating = searchParams.get("pdfGenerating") === "true";
+    const shouldGenerate = searchParams.get("pdfGenerating") === "true";
+    
+    // Générer le PDF quand le flag est activé
+    useEffect(() => {
+        if (shouldGenerate && !hasGenerated.current && mapInstance) {
+            hasGenerated.current = true;
+            setIsGenerating(true);
+            
+            generatePOIPDF({
+                pois,
+                selectedEvent: "Courses de Strasbourg",
+                mapInstance
+            })
+                .then(() => {
+                    // Succès - fermer le modal
+                    const params = new URLSearchParams(searchParams);
+                    params.delete("exportModal");
+                    params.delete("pdfGenerating");
+                    setSearchParams(params);
+                    hasGenerated.current = false;
+                })
+                .catch((error) => {
+                    console.error("Erreur lors de la génération du PDF:", error);
+                    alert("Erreur lors de la génération du PDF. Veuillez réessayer.");
+                    // Réinitialiser les flags
+                    const params = new URLSearchParams(searchParams);
+                    params.delete("pdfGenerating");
+                    setSearchParams(params);
+                    hasGenerated.current = false;
+                })
+                .finally(() => {
+                    setIsGenerating(false);
+                });
+        }
+    }, [shouldGenerate, mapInstance, pois, searchParams, setSearchParams]);
     
     if (!isOpen) return null;
 
     const handleClose = () => {
+        if (isGenerating) return; // Ne pas fermer pendant la génération
         const params = new URLSearchParams(searchParams);
         params.delete("exportModal");
         params.delete("pdfGenerating");
         setSearchParams(params);
+        hasGenerated.current = false;
     };
 
     return (
@@ -151,22 +195,27 @@ export function ExportModal() {
                     >
                         Annuler
                     </button>
-                    <Form method="POST">
+                    <Form method="POST" onSubmit={(e) => {
+                        if (!mapInstance) {
+                            e.preventDefault();
+                            alert("La carte n'est pas encore chargée. Veuillez patienter.");
+                        }
+                    }}>
                         <input type="hidden" name="intent" value="generate-pdf" />
                         <button
                             type="submit"
-                            disabled={isGenerating}
+                            disabled={isGenerating || !mapInstance}
                             style={{
                                 padding: "10px 20px",
-                                background: isGenerating ? "#ccc" : "#8A33A6",
+                                background: isGenerating || !mapInstance ? "#ccc" : "#8A33A6",
                                 color: "#2E2E2E",
                                 border: "none",
                                 borderRadius: "6px",
-                                cursor: isGenerating ? "wait" : "pointer",
+                                cursor: isGenerating || !mapInstance ? "wait" : "pointer",
                                 fontWeight: "bold"
                             }}
                         >
-                            {isGenerating ? "Génération en cours..." : "Générer le PDF"}
+                            {isGenerating ? "Génération en cours..." : !mapInstance ? "Chargement..." : "Générer le PDF"}
                         </button>
                     </Form>
                 </div>
