@@ -24,7 +24,7 @@ export const createType = (data: EquipmentTypeCreateInput) => {
     data: {
       name: data.name,
       description: data.description ?? null,
-      sizes: data.sizes ?? [], 
+      sizes: data.sizes ?? [],
     },
   });
 };
@@ -33,14 +33,21 @@ export const updateType = (id: number, data: EquipmentTypeUpdateInput) => {
   return prisma.equipmentType.update({
     where: { id },
     data: {
-      name: data.name,
-      description: data.description,
-      sizes: data.sizes, 
+      ...(data.name !== undefined && { name: data.name }),
+      ...(data.description !== undefined && { description: data.description }),
+      ...(data.sizes !== undefined && { sizes: data.sizes }),
     },
   });
 };
-
-export const deleteType = (id: number) =>
-  prisma.equipmentType.delete({
-    where: { id },
+export const deleteType = async (id: number) => {
+  const usageCount = await prisma.placedEquipment.count({
+    where: { typeId: id }
   });
+
+  if (usageCount > 0) {
+    throw new Error("Equipment type is in use and cannot be deleted");
+  }
+
+  return prisma.equipmentType.delete({ where: { id } });
+};
+

@@ -1,4 +1,3 @@
-// src/controllers/placedEquipment.controller.ts
 import { Request, Response } from "express";
 import {
   getAllEquip,
@@ -8,18 +7,16 @@ import {
 } from "../services/placedEquipment.service";
 
 export const getEquipements = async (req: Request, res: Response) => {
-  try {
-    res.json(await getAllEquip());
-  } catch (err) {
-    res.status(500).json({ error: "Failed to fetch placed equipment" });
-  }
+  const equips = await getAllEquip();
+  return res.json(equips);
 };
 
 export const createEquipement = async (req: Request, res: Response) => {
   try {
-    res.json(await createEquip(req.body));
+    const equip = await createEquip(req.body);
+    return res.status(201).json(equip);
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to create equipment",
     });
   }
@@ -28,9 +25,14 @@ export const createEquipement = async (req: Request, res: Response) => {
 export const updateEquipement = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
-    res.json(await updateEquip(id, req.body));
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid equipment ID" });
+    }
+
+    const equip = await updateEquip(id, req.body);
+    return res.json(equip);
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to update equipment",
     });
   }
@@ -39,9 +41,14 @@ export const updateEquipement = async (req: Request, res: Response) => {
 export const deleteEquipement = async (req: Request, res: Response) => {
   try {
     const id = Number(req.params.id);
-    res.json(await removeEquip(id));
+    if (isNaN(id)) {
+      return res.status(400).json({ error: "Invalid equipment ID" });
+    }
+
+    await removeEquip(id);
+    return res.json({ message: "Equipment deleted" });
   } catch (err) {
-    res.status(400).json({
+    return res.status(400).json({
       error: err instanceof Error ? err.message : "Failed to delete equipment",
     });
   }

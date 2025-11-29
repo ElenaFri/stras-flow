@@ -1,273 +1,362 @@
-import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcrypt";
+import { PrismaClient, PointOfInterest } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  // 1) Types d'équipements
-  const types = [
+
+
+  // Reset DB
+  await prisma.placedEquipment.deleteMany({});
+  await prisma.pointOfInterest.deleteMany({});
+  await prisma.geometry.deleteMany({});
+  await prisma.project.deleteMany({});
+  await prisma.user.deleteMany({});
+  await prisma.team.deleteMany({});
+  await prisma.equipmentType.deleteMany({});
+  await prisma.$executeRawUnsafe(`DELETE FROM sqlite_sequence;`);
+
+  const equipmentTypesData = [
     {
       name: "Glissières béton armé",
       description: "60 cm de large – Longueur de 2 mètres ou 1 mètre",
-      sizes: ["2m", "1m"]   
+      sizes: ["2m", "1m"],
     },
     {
       name: "Blocs de béton",
       description: "0,6m x 0,6m x 1m ou 0,6m x 0,6m x 2,5m",
-      sizes: ["0.6x0.6x1m", "0.6x0.6x2.5m"]
+      sizes: ["0.6x0.6x1m", "0.6x0.6x2.5m"],
     },
     {
       name: "Barrières Vauban",
       description: "Barrières de 2 mètres",
-      sizes: ["2m"]
+      sizes: ["2m"],
     },
     {
       name: "Barrières Héras",
       description: "Barrières de 3,5 mètres — avec voile d'occultation",
-      sizes: ["3.5m"]
+      sizes: ["3.5m"],
     },
     {
       name: "Obstacles",
       description: "Largeur : 0,95m à 1,05m",
-      sizes: ["0.95m", "1.05m"]
+      sizes: ["0.95m", "1.05m"],
     },
     {
       name: "Engins de blocage",
       description: "Longueurs : 8m / 9,35m / 9,5m / 11m / 16m",
-      sizes: ["8m", "9.35m", "9.5m", "11m", "16m"]
-    }
+      sizes: ["8m", "9.35m", "9.5m", "11m", "16m"],
+    },
   ];
 
-  for (const t of types) {
-    await prisma.equipmentType.upsert({
-      where: { name: t.name },
-      update: {},
-      create: t
-    });
-  }
+  await prisma.equipmentType.createMany({ data: equipmentTypesData });
 
-  // 2) Utilisateur admin
-  const hashedPass = await bcrypt.hash("admin123", 10);
+  const equipmentTypes = await prisma.equipmentType.findMany();
+  const getTypeId = (name: string) =>
+    equipmentTypes.find((et) => et.name === name)!.id;
 
-  await prisma.user.upsert({
-    where: { username: "admin" },
-    update: {},
-    create: {
-      username: "admin",
-      password: hashedPass,
-      isAdmin: true
-    }
+  const teamNord = await prisma.team.create({
+    data: {
+      number: 101,
+      name: "Sécurité Nord",
+    },
   });
 
-  // 3) Nettoyage et création des points d'intérêt du centre-ville de Strasbourg
-  await prisma.placedEquipment.deleteMany({});
-  await prisma.pointOfInterest.deleteMany({});
+  const teamSud = await prisma.team.create({
+    data: {
+      number: 102,
+      name: "Sécurité Sud",
+    },
+  });
+
+  const teamLogistique = await prisma.team.create({
+    data: {
+      number: 103,
+      name: "Logistique",
+    },
+  });
+
+
+  const alice = await prisma.user.create({
+    data: {
+      firstName: "Alice",
+      lastName: "Leroy",
+      phone: "0601020304",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamNord.id }],
+      },
+    },
+  });
+
+  const bob = await prisma.user.create({
+    data: {
+      firstName: "Bob",
+      lastName: "Martin",
+      phone: "0605060708",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamNord.id }],
+      },
+    },
+  });
+
+  const charlie = await prisma.user.create({
+    data: {
+      firstName: "Charlie",
+      lastName: "Dupont",
+      phone: "0611223344",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamSud.id }],
+      },
+    },
+  });
+
+  const dave = await prisma.user.create({
+    data: {
+      firstName: "Dave",
+      lastName: "Vide",
+      phone: "0655443322",
+      address: "Strasbourg",
+      teams: {
+        connect: [{ id: teamLogistique.id }],
+      },
+    },
+  });
+
   
-  const pois = [
-    {
-      name: "Place Kléber",
-      address: "Place Kléber, 67000 Strasbourg",
-      lat: 48.5839,
-      lon: 7.7455,
-      comment: "Place principale du centre-ville, marché de Noël",
-      orderIndex: 1,
+  const robertsauProject = await prisma.project.create({
+    data: {
+      name: "Sécurisation Robertsau",
+      date: new Date("2025-09-01"),
+      teams: {
+        connect: [
+          { id: teamNord.id },
+          { id: teamSud.id },
+          { id: teamLogistique.id },
+        ],
+      },
     },
-    {
-      name: "Cathédrale Notre-Dame",
-      address: "Place de la Cathédrale, 67000 Strasbourg",
-      lat: 48.5816,
-      lon: 7.7507,
-      comment: "Monument emblématique de Strasbourg",
-      orderIndex: 2,
+  });
+
+  const geoNord = await prisma.geometry.create({
+    data: {
+      projectId: robertsauProject.id,
+      type: "polygon",
+      data: {
+        label: "Secteur Nord (Parc / Forêt)",
+        coords: [
+          [48.6205, 7.79],
+          [48.623, 7.79],
+          [48.623, 7.805],
+          [48.6205, 7.805],
+        ],
+      },
     },
-    {
-      name: "Place Broglie",
-      address: "Place Broglie, 67000 Strasbourg",
-      lat: 48.5847,
-      lon: 7.7502,
-      comment: "Place avec l'Opéra et l'Hôtel de Ville",
-      orderIndex: 3,
+  });
+
+  const geoCentre = await prisma.geometry.create({
+    data: {
+      projectId: robertsauProject.id,
+      type: "polygon",
+      data: {
+        label: "Centre Robertsau",
+        coords: [
+          [48.596, 7.787],
+          [48.605, 7.787],
+          [48.605, 7.797],
+          [48.596, 7.797],
+        ],
+      },
     },
-    {
-      name: "Palais Rohan",
-      address: "2 Place du Château, 67000 Strasbourg",
-      lat: 48.5806,
-      lon: 7.7525,
-      comment: "Musée des Beaux-Arts, Arts décoratifs et Archéologie",
-      orderIndex: 4,
+  });
+
+  const geoSud = await prisma.geometry.create({
+    data: {
+      projectId: robertsauProject.id,
+      type: "polygon",
+      data: {
+        label: "Zone Sud / Port / Rhin",
+        coords: [
+          [48.599, 7.798],
+          [48.611, 7.798],
+          [48.611, 7.815],
+          [48.599, 7.815],
+        ],
+      },
     },
-    {
-      name: "Place Gutenberg",
-      address: "Place Gutenberg, 67000 Strasbourg",
-      lat: 48.5827,
-      lon: 7.7481,
-      comment: "Place avec statue de Gutenberg",
-      orderIndex: 5,
-    },
-    {
-      name: "Petite France",
-      address: "Petite France, 67000 Strasbourg",
-      lat: 48.5794,
-      lon: 7.7398,
-      comment: "Quartier historique pittoresque",
-      orderIndex: 6,
-    },
-    {
-      name: "Place de la République",
-      address: "Place de la République, 67000 Strasbourg",
-      lat: 48.5848,
-      lon: 7.7571,
-      comment: "Grande place avec le Palais du Rhin",
-      orderIndex: 7,
-    },
-    {
-      name: "Rue du Vieux-Marché-aux-Poissons",
-      address: "Rue du Vieux-Marché-aux-Poissons, 67000 Strasbourg",
-      lat: 48.5803,
-      lon: 7.7447,
-      comment: "Rue commerçante du centre historique",
-      orderIndex: 8,
-    },
-    {
-      name: "Place Saint-Étienne",
-      address: "Place Saint-Étienne, 67000 Strasbourg",
-      lat: 48.5823,
-      lon: 7.7528,
-      comment: "Place calme près de la Cathédrale",
-      orderIndex: 9,
-    },
-    {
-      name: "Ponts Couverts",
-      address: "Ponts Couverts, 67000 Strasbourg",
-      lat: 48.5792,
-      lon: 7.7362,
-      comment: "Anciens ponts fortifiés avec tours médiévales",
-      orderIndex: 10,
-    },
+  });
+
+  type PoiSeed = {
+    name: string;
+    address: string;
+    lat: number;
+    lon: number;
+    comment: string;
+    orderIndex: number;
+  };
+
+  const poisData: PoiSeed[] = [
+    { name: "Parc de Pourtalès", address: "161 Rue Mélanie, 67000 Strasbourg", lat: 48.6217, lon: 7.7939, comment: "Grand parc historique avec château", orderIndex: 1 },
+    { name: "Église Saint-Louis de la Robertsau", address: "2 Rue de la Carpe Haute, 67000 Strasbourg", lat: 48.5988, lon: 7.7901, comment: "Église néo-gothique construite en 1900", orderIndex: 2 },
+    { name: "École élémentaire Rousseau", address: "162 Route de la Wantzenau, 67000 Strasbourg", lat: 48.6034, lon: 7.7856, comment: "Établissement scolaire du quartier", orderIndex: 3 },
+    { name: "Centre commercial Auchan Robertsau", address: "5 Rue Boecklin, 67000 Strasbourg", lat: 48.5975, lon: 7.7935, comment: "Centre commercial du quartier", orderIndex: 4 },
+    { name: "Arrêt de tram Boecklin", address: "Avenue Boecklin, 67000 Strasbourg", lat: 48.5982, lon: 7.792, comment: "Terminus de la ligne E", orderIndex: 5 },
+    { name: "Jardin des 2 Rives", address: "Rue du Rhin Napoléon", lat: 48.6045, lon: 7.8021, comment: "Parc transfrontalier", orderIndex: 6 },
+    { name: "Piscine de la Kibitzenau", address: "7 Rue Plaine des Bouchers", lat: 48.6011, lon: 7.7992, comment: "Piscine du quartier", orderIndex: 7 },
+    { name: "Maison de la Robertsau", address: "1 Rue de la Carpe Haute", lat: 48.599, lon: 7.7898, comment: "Centre socioculturel", orderIndex: 8 },
+    { name: "Forêt de la Robertsau", address: "Rue Mélanie", lat: 48.6195, lon: 7.8021, comment: "Forêt urbaine", orderIndex: 9 },
+    { name: "Port Autonome de Strasbourg", address: "Rue du Havre", lat: 48.6089, lon: 7.8102, comment: "Zone portuaire", orderIndex: 10 },
   ];
 
-  const createdPois = [];
-  for (const poiData of pois) {
+  function getGeometryForPoi(poi: PoiSeed) {
+    if (["Parc de Pourtalès", "Forêt de la Robertsau"].includes(poi.name)) return geoNord;
+    if (["Port Autonome de Strasbourg", "Jardin des 2 Rives", "Piscine de la Kibitzenau"].includes(poi.name)) return geoSud;
+    return geoCentre;
+  }
+
+  const createdPois: PointOfInterest[] = [];
+  const now = new Date();
+
+  for (const poiData of poisData) {
+    const geometry = getGeometryForPoi(poiData);
+
     const poi = await prisma.pointOfInterest.create({
       data: {
         ...poiData,
         photos: [],
+        geometryId: geometry.id,
+        expectedInstall: new Date(now.getTime() + poiData.orderIndex * 15 * 60 * 1000),
+        expectedRemove: new Date(now.getTime() + (poiData.orderIndex * 15 + 120) * 60 * 1000),
       },
     });
+
     createdPois.push(poi);
   }
 
-  // 4) Création d'équipements pour certains POI
-  // Parc de Pourtalès - Barrières pour sécuriser l'entrée
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 3, // Barrières Vauban
-      quantity: 8,
-      lat: createdPois[0].lat,
-      lon: createdPois[0].lon,
-      poiId: createdPois[0].id,
-    },
-  });
+  const getPoi = (name: string) =>
+    createdPois.find((p) => p.name === name)!;
 
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 2, // Blocs de béton
-      quantity: 4,
-      lat: createdPois[0].lat + 0.0001,
-      lon: createdPois[0].lon + 0.0001,
-      poiId: createdPois[0].id,
-    },
-  });
+  {
+    const poi = getPoi("Parc de Pourtalès");
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Vauban"),
+        quantity: 8,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Blocs de béton"),
+        quantity: 4,
+        lat: poi.lat + 0.0001,
+        lon: poi.lon + 0.0001,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  // Centre commercial Auchan - Protection du parking
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 1, // Glissières béton armé
-      quantity: 12,
-      lat: createdPois[3].lat,
-      lon: createdPois[3].lon,
-      poiId: createdPois[3].id,
-    },
-  });
+  {
+    const poi = getPoi("Centre commercial Auchan Robertsau");
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Glissières béton armé"),
+        quantity: 12,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Héras"),
+        quantity: 6,
+        lat: poi.lat + 0.0002,
+        lon: poi.lon - 0.0001,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 4, // Barrières Héras
-      quantity: 6,
-      lat: createdPois[3].lat + 0.0002,
-      lon: createdPois[3].lon - 0.0001,
-      poiId: createdPois[3].id,
-    },
-  });
+  {
+    const poi = getPoi("Arrêt de tram Boecklin");
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Obstacles"),
+        quantity: 10,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  // Arrêt de tram Boecklin - Sécurisation de la zone
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 5, // Obstacles
-      quantity: 10,
-      lat: createdPois[4].lat,
-      lon: createdPois[4].lon,
-      poiId: createdPois[4].id,
-    },
-  });
+  {
+    const poi = getPoi("Jardin des 2 Rives");
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Vauban"),
+        quantity: 5,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  // Jardin des 2 Rives - Contrôle d'accès
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 3, // Barrières Vauban
-      quantity: 5,
-      lat: createdPois[5].lat,
-      lon: createdPois[5].lon,
-      poiId: createdPois[5].id,
-    },
-  });
+  {
+    const poi = getPoi("École élémentaire Rousseau");
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Barrières Héras"),
+        quantity: 15,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Blocs de béton"),
+        quantity: 6,
+        lat: poi.lat + 0.0001,
+        lon: poi.lon - 0.0001,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  // École élémentaire Rousseau - Protection des enfants
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 4, // Barrières Héras
-      quantity: 15,
-      lat: createdPois[2].lat,
-      lon: createdPois[2].lon,
-      poiId: createdPois[2].id,
-    },
-  });
+  {
+    const poi = getPoi("Port Autonome de Strasbourg");
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Engins de blocage"),
+        quantity: 2,
+        lat: poi.lat,
+        lon: poi.lon,
+        poiId: poi.id,
+      },
+    });
+    await prisma.placedEquipment.create({
+      data: {
+        typeId: getTypeId("Glissières béton armé"),
+        quantity: 20,
+        lat: poi.lat + 0.0003,
+        lon: poi.lon + 0.0002,
+        poiId: poi.id,
+      },
+    });
+  }
 
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 2, // Blocs de béton
-      quantity: 6,
-      lat: createdPois[2].lat + 0.0001,
-      lon: createdPois[2].lon - 0.0001,
-      poiId: createdPois[2].id,
-    },
-  });
-
-  // Port Autonome - Zone industrielle sécurisée
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 6, // Engins de blocage
-      quantity: 2,
-      lat: createdPois[9].lat,
-      lon: createdPois[9].lon,
-      poiId: createdPois[9].id,
-    },
-  });
-
-  await prisma.placedEquipment.create({
-    data: {
-      typeId: 1, // Glissières béton armé
-      quantity: 20,
-      lat: createdPois[9].lat + 0.0003,
-      lon: createdPois[9].lon + 0.0002,
-      poiId: createdPois[9].id,
-    },
-  });
+  console.log("✅ Seed Robertsau DONE!");
 }
 
 main()
   .catch((e) => {
-    console.error("Seed error:", e);
+    console.error("❌ Seed error:", e);
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());

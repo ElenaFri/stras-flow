@@ -7,6 +7,7 @@ import {
   updateEquipmentType,
   deleteEquipmentType,
 } from "../controllers/equipmentType.controller";
+
 import { validate } from "../middleware/validate";
 import {
   equipmentTypeCreateSchema,
@@ -16,9 +17,8 @@ import {
 const router = Router();
 
 router.get("/", getAllTypes);
-router.get("/name/:name", getTypeByNameController);
 router.get("/:id", getOneType);
-
+router.get("/name/:name", getTypeByNameController);
 
 router.post("/", validate(equipmentTypeCreateSchema), createEquipmentType);
 router.put("/:id", validate(equipmentTypeUpdateSchema), updateEquipmentType);
