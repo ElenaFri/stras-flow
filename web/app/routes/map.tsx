@@ -58,6 +58,13 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     if (intent === "create-poi") {
+        const eventId = url.searchParams.get("eventId");
+        const enventfetch = await fetch(`${API_BASE_URL}/projects/${eventId}`);
+        const event = enventfetch.ok ? await enventfetch.json() : [];
+        if (!event) {
+            throw new Error("Événement non trouvé");
+        }
+        const geom = event?.geometries?.[0].id;
         const response = await fetch(`${API_BASE_URL}/points`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -66,7 +73,8 @@ export async function action({ request }: ActionFunctionArgs) {
                 lat: parseFloat(formData.get("lat") as string),
                 lon: parseFloat(formData.get("lon") as string),
                 address: formData.get("address") || "",
-                comment: formData.get("comment") || ""
+                comment: formData.get("comment") || "",
+                geometryId: geom
             })
         });
         const newPOI = await response.json();
