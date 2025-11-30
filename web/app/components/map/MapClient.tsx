@@ -11,8 +11,9 @@ export interface MapClientProps {
     searchResults?: SearchResult[];
     onMapReady: (map: any) => void;
     onOsmFeaturesLoad: (features: any) => void;
-    eventPerimeters?: any[];
+    allProjectGeometries?: Array<{ data: any; projectId: number }>;
     selectedEventId?: number | null;
+    allProjects?: any[];
 }
 
 export function MapClient({
@@ -23,8 +24,9 @@ export function MapClient({
     searchResults,
     onMapReady,
     onOsmFeaturesLoad,
-    eventPerimeters,
-    selectedEventId
+    allProjectGeometries,
+    selectedEventId,
+    allProjects
 }: MapClientProps) {
     const [map, setMap] = useState<any>(null);
     const [searchParams, setSearchParams] = useSearchParams();
@@ -138,7 +140,7 @@ export function MapClient({
                                 coordinates: [points]
                             }));
                             newParams.set('step', '3');
-                            window.location.href = `/map/events/new?${newParams.toString()}`;
+                            navigate(`/map/events/new?${newParams.toString()}`);
                             return;
                         }
                     }
@@ -146,9 +148,10 @@ export function MapClient({
                     // Ajouter le nouveau point
                     points.push([e.latlng.lng, e.latlng.lat]);
                     
-                    // Mettre à jour les points dans l'URL
-                    params.set('polygonPoints', JSON.stringify(points));
-                    window.location.search = params.toString();
+                    // Mettre à jour les points dans l'URL via React Router
+                    const newParams = new URLSearchParams(params);
+                    newParams.set('polygonPoints', JSON.stringify(points));
+                    setSearchParams(newParams);
                 }
             });
             
@@ -356,78 +359,59 @@ export function MapClient({
         });
     }, [map, pois, equipments, frontendTypes]);
 
-    // useEffect pour afficher les périmètres de l'événement (geometries)
+    // useEffect pour afficher toutes les géométries de tous les projets
     useEffect(() => {
-        if (!map || !eventPerimeters || eventPerimeters.length === 0) return;
+        if (!map || !allProjectGeometries || allProjectGeometries.length === 0) return;
 
         import("leaflet").then((L) => {
-            // Supprimer les anciens périmètres
+            // Supprimer les anciennes géométries
             map.eachLayer((layer: any) => {
-                if (layer.options?.className === 'event-perimeter') {
+                if (layer.options?.className === 'project-geometry') {
                     map.removeLayer(layer);
                 }
             });
 
-            // Ajouter tous les périmètres (geometries) du projet
-            const allBounds: any[] = [];
-            eventPerimeters.forEach((perimeter: any) => {
-                if (perimeter && perimeter.type) {
-                    const perimeterLayer = L.geoJSON(perimeter, {
+            // Ajouter toutes les géométries avec leur projectId
+            allProjectGeometries.forEach(({ data, projectId }) => {
+                if (data && data.type) {
+                    const isSelected = selectedEventId === projectId;
+                    const geomLayer = L.geoJSON(data, {
                         style: {
-                            color: '#58A84C',
-                            weight: 3,
-                            opacity: 0.8,
-                            fillColor: '#58A84C',
-                            fillOpacity: 0.2,
-                            className: 'event-perimeter'
+                            color: isSelected ? '#8A33A6' : '#58A84C',
+                            weight: isSelected ? 4 : 2,
+                            opacity: isSelected ? 1 : 0.6,
+                            fillColor: isSelected ? '#8A33A6' : '#58A84C',
+                            fillOpacity: isSelected ? 0.3 : 0.15,
+                            className: 'project-geometry'
                         } as any
                     }).addTo(map);
 
-                    // Ajouter un clic sur le périmètre pour ouvrir la page de l'événement
-                    if (selectedEventId) {
-                        perimeterLayer.on('click', (e: any) => {
-                            // Empêcher le clic de se propager à la carte
-                            if (e.originalEvent) {
-                                e.originalEvent.stopPropagation();
-                            }
-                            L.DomEvent.stopPropagation(e);
-                            // Rediriger vers la page de l'événement
-                            window.location.href = `/map/events/${selectedEventId}`;
-                        });
-                        // Changer le curseur au survol pour indiquer la zone cliquable
-                        perimeterLayer.on('mouseover', function(e: any) {
-                            const layer = e.target;
-                            if (layer._path) {
-                                layer._path.style.cursor = 'pointer';
-                            }
-                        });
-                        perimeterLayer.on('mouseout', function(e: any) {
-                            const layer = e.target;
-                            if (layer._path) {
-                                layer._path.style.cursor = '';
-                            }
-                        });
-                    }
-
-                    const bounds = perimeterLayer.getBounds();
-                    if (bounds.isValid()) {
-                        allBounds.push(bounds);
-                    }
+                    // Chaque géométrie est cliquable et redirige vers sa page projet
+                    geomLayer.on('click', (e: any) => {
+                        if (e.originalEvent) {
+                            e.originalEvent.stopPropagation();
+                        }
+                        L.DomEvent.stopPropagation(e);
+                        navigate(`/map/events/${projectId}`);
+                    });
+                    
+                    // Curseur pointer au survol
+                    geomLayer.on('mouseover', function(e: any) {
+                        const layer = e.target;
+                        if (layer._path) {
+                            layer._path.style.cursor = 'pointer';
+                        }
+                    });
+                    geomLayer.on('mouseout', function(e: any) {
+                        const layer = e.target;
+                        if (layer._path) {
+                            layer._path.style.cursor = '';
+                        }
+                    });
                 }
             });
-
-            // Zoomer pour englober tous les périmètres
-            if (allBounds.length > 0) {
-                const combinedBounds = allBounds.reduce((acc, bounds) => {
-                    return acc ? acc.extend(bounds) : bounds;
-                }, null);
-                
-                if (combinedBounds) {
-                    map.fitBounds(combinedBounds, { padding: [50, 50] });
-                }
-            }
         });
-    }, [map, eventPerimeters, selectedEventId]);
+    }, [map, allProjectGeometries, selectedEventId]);
 
     // useEffect pour afficher les points du polygone en cours de dessin
     useEffect(() => {

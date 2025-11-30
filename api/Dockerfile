@@ -57,9 +57,9 @@ FROM node:22-alpine
 # Installer tini et sqlite pour une meilleure gestion des processus et vérification de la base de données
 RUN apk add --no-cache tini sqlite && rm -rf /var/cache/apk/*
 
-# Créer un utilisateur non-root
-RUN addgroup -g 1001 -S nodejs && \
-    adduser -S appuser -u 1001
+# Créer un utilisateur non-root avec UID 1000 pour correspondre à l'utilisateur hôte
+RUN addgroup -g 1000 -S nodejs && \
+    adduser -S appuser -u 1000
 
 WORKDIR /app
 
@@ -129,8 +129,9 @@ RUN rm -rf /app/api/node_modules/typescript \
            2>/dev/null || true
 
 # Changer de propriétaire (sélectif pour éviter de traiter node_modules)
-RUN chown -R appuser:nodejs /app/api/dist /app/api/prisma /app/web/build /app/start.sh && \
-    chown appuser:nodejs /app/api/.env
+RUN chown -R appuser:nodejs /app/api/dist /app/web/build /app/start.sh && \
+    chown appuser:nodejs /app/api/.env && \
+    chmod -R 775 /app/api/prisma
 USER appuser
 
 # Exposer les ports (API: 4000, Web: 3000)

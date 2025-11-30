@@ -8,8 +8,8 @@ services:
       - "3000:3000"
       - "4000:4000"
     volumes:
-      # La base de données est persistée sur la machine hôte
-      - ./api/prisma/dev.db:/app/api/prisma/dev.db
+      # La base de données et ses fichiers temporaires sont persistés sur la machine hôte
+      - ./api/prisma:/app/api/prisma
     restart: unless-stopped
     environment:
       - NODE_ENV=production

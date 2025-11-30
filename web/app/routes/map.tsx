@@ -225,8 +225,13 @@ export default function MapView() {
         })
         : pois;
 
-    // Extraire les géométries comme périmètres (toutes les geometries du projet)
-    const eventPerimeters = selectedEvent?.geometries?.map((g: any) => g.data) || [];
+    // Extraire les géométries du projet sélectionné uniquement
+    const allProjectGeometries = selectedEventId
+        ? (selectedEvent?.geometries || []).map((geom: any) => ({
+            data: geom.data,
+            projectId: selectedEventId
+        }))
+        : [];
 
     return (
         <div style={{
@@ -256,8 +261,9 @@ export default function MapView() {
                 searchResults={searchResults}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
-                eventPerimeters={eventPerimeters}
+                allProjectGeometries={allProjectGeometries}
                 selectedEventId={selectedEventId}
+                allProjects={projects}
             />
 
             <POIModal osmFeatures={osmFeatures} />
