@@ -215,18 +215,33 @@ export default function MapView() {
     };
 
     // Filtrer les POI par événement sélectionné
-    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
-    const filteredPois = selectedEventId 
-        ? pois.filter((poi: POI) => {
-            // Filtrer les POI qui appartiennent aux géométries de ce projet
-            return selectedEvent?.geometries?.some((geom: any) => 
-                geom.points?.some((p: any) => p.id === poi.id)
-            );
-        })
-        : pois;
+    const selectedEvent = useMemo(() => 
+        selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null,
+        [selectedEventId, projects]
+    );
 
-    // Extraire les géométries comme périmètres (toutes les geometries du projet)
-    const eventPerimeters = selectedEvent?.geometries?.map((g: any) => g.data) || [];
+    const filteredPois = useMemo(() => 
+        selectedEventId 
+            ? pois.filter((poi: POI) => {
+                // Filtrer les POI qui appartiennent aux géométries de ce projet
+                return selectedEvent?.geometries?.some((geom: any) => 
+                    geom.points?.some((p: any) => p.id === poi.id)
+                );
+            })
+            : pois,
+        [selectedEventId, selectedEvent, pois]
+    );
+
+    // Extraire les géométries du projet sélectionné uniquement
+    const allProjectGeometries = useMemo(() => 
+        selectedEventId && selectedEvent
+            ? (selectedEvent.geometries || []).map((geom: any) => ({
+                data: geom.data,
+                projectId: selectedEventId
+            }))
+            : [],
+        [selectedEventId, selectedEvent]
+    );
 
     return (
         <div style={{
@@ -256,8 +271,9 @@ export default function MapView() {
                 searchResults={searchResults}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
-                eventPerimeters={eventPerimeters}
+                allProjectGeometries={allProjectGeometries}
                 selectedEventId={selectedEventId}
+                allProjects={projects}
             />
 
             <POIModal osmFeatures={osmFeatures} />

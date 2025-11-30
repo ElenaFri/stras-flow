@@ -8,8 +8,13 @@ export async function action({ request }: ActionFunctionArgs) {
     const intent = formData.get("intent");
 
     if (intent === "create-event") {
-        const geometryData = formData.get("geometry") as string;
-        const geometry = geometryData ? JSON.parse(geometryData) : null;
+        const geometryStr = formData.get("geometry") as string;
+        
+        if (!geometryStr) {
+            return null;
+        }
+        
+        const geometry = JSON.parse(geometryStr);
 
         const projectResponse = await fetch(`${API_BASE_URL}/projects`, {
             method: "POST",
@@ -25,7 +30,7 @@ export async function action({ request }: ActionFunctionArgs) {
         });
 
         if (!projectResponse.ok) {
-            throw new Error("Échec de la création du projet");
+            return null;
         }
 
         const newProject = await projectResponse.json();
@@ -96,7 +101,7 @@ export default function CreateEvent() {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                zIndex: 10000
+                zIndex: 1000
             }}
             onClick={handleClose}
         >
@@ -325,7 +330,7 @@ export default function CreateEvent() {
                                 </button>
                             )}
                             {geometry && (
-                                <Form method="POST">
+                                <Form method="POST" style={{ display: "inline", position: "relative", zIndex: 2000 }}>
                                     <input type="hidden" name="intent" value="create-event" />
                                     <input type="hidden" name="name" value={name} />
                                     <input type="hidden" name="description" value={description} />
@@ -335,11 +340,13 @@ export default function CreateEvent() {
                                         style={{
                                             padding: "10px 20px",
                                             background: "#8A33A6",
-                                            color: "black",
+                                            color: "white",
                                             border: "none",
                                             borderRadius: "6px",
                                             cursor: "pointer",
-                                            fontWeight: "bold"
+                                            fontWeight: "bold",
+                                            position: "relative",
+                                            zIndex: 2000
                                         }}
                                     >
                                         Créer le projet
