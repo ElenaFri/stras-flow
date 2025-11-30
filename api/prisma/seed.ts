@@ -130,6 +130,8 @@ async function main() {
     data: {
       name: "Sécurisation Robertsau",
       date: new Date("2025-09-01"),
+      startDate: new Date("2025-09-01"),
+      endDate: new Date("2025-09-15"),
       teams: {
         connect: [
           { id: teamNord.id },
@@ -332,6 +334,8 @@ async function main() {
     data: {
       name: "Marché de Noël 2025",
       date: new Date("2025-11-25"),
+      startDate: new Date("2025-11-25"),
+      endDate: new Date("2025-12-30"),
       teams: {
         connect: [{ id: teamNord.id }, { id: teamSud.id }],
       },
@@ -362,6 +366,8 @@ async function main() {
     data: {
       name: "Marathon Strasbourg-Europe",
       date: new Date("2025-10-15"),
+      startDate: new Date("2025-10-15"),
+      endDate: new Date("2025-10-15"),
       teams: {
         connect: [{ id: teamLogistique.id }],
       },
@@ -391,6 +397,8 @@ async function main() {
     data: {
       name: "Fête de la Musique 2025",
       date: new Date("2025-06-21"),
+      startDate: new Date("2025-06-21"),
+      endDate: new Date("2025-06-21"),
       teams: {
         connect: [{ id: teamSud.id }],
       },

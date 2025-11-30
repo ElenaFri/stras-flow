@@ -87,7 +87,7 @@ export function MapClient({
             
             // Handler de clic qui soumet vers l'action
             mapInstance.on('click', (e: any) => {
-                const params = new URLSearchParams(window.location.search);
+                const params = new URLSearchParams(searchParams);
                 
                 // Mode placement POI
                 if (params.get('mode') === 'placement') {
@@ -420,8 +420,15 @@ export function MapClient({
 
             // Centrer et zoomer sur la géométrie sélectionnée
             if (selectedGeomLayer) {
-                const bounds = selectedGeomLayer.getBounds();
-                map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+                // Utiliser setTimeout pour laisser Leaflet finir le rendu
+                setTimeout(() => {
+                    try {
+                        const bounds = selectedGeomLayer.getBounds();
+                        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 16 });
+                    } catch (err) {
+                        console.error('Erreur lors du zoom sur la géométrie:', err);
+                    }
+                }, 100);
             }
         });
     }, [map, allProjectGeometries, selectedEventId, navigate]);
