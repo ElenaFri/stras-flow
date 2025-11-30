@@ -99,6 +99,7 @@ describe('map.tsx - clientLoader', () => {
         const mockTypes = [{ id: 1, name: 'Banc' }];
         const mockPOIs = [{ id: 1, name: 'POI 1', lat: 48.5, lon: 7.7, address: '', comment: '' }];
         const mockEquipments = [{ id: 1, typeId: 1, poiId: 1, quantity: 1, lat: 48.5, lon: 7.7 }];
+        const mockProjects = [{ id: 1, name: 'Projet Test', date: '2025-01-01', geometries: [] }];
 
         (global.fetch as any).mockImplementation((url: string) => {
             if (url.includes('/types')) {
@@ -110,6 +111,9 @@ describe('map.tsx - clientLoader', () => {
             if (url.includes('/equipments')) {
                 return Promise.resolve({ ok: true, json: async () => mockEquipments });
             }
+            if (url.includes('/projects')) {
+                return Promise.resolve({ ok: true, json: async () => mockProjects });
+            }
             return Promise.resolve({ ok: true, json: async () => [] });
         });
 
@@ -118,8 +122,9 @@ describe('map.tsx - clientLoader', () => {
         expect(result).toEqual({
             equipmentTypes: mockTypes,
             pois: mockPOIs,
-            equipments: mockEquipments
+            equipments: mockEquipments,
+            projects: mockProjects
         });
-        expect(global.fetch).toHaveBeenCalledTimes(3);
+        expect(global.fetch).toHaveBeenCalledTimes(4);
     });
 });
