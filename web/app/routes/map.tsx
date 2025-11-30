@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLoaderData, useSearchParams, useNavigate, redirect } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
@@ -178,24 +178,22 @@ export default function MapView() {
     // État depuis URL
     const isPlacementMode = searchParams.get("mode") === "placement";
     const searchTerm = searchParams.get("search") || "";
+    const searchTrigger = searchParams.get("searchTrigger");
 
-    // useEffect qui réagit au searchTrigger pour calculer et afficher les résultats
-    const [searchResults, setSearchResults] = useState<Array<{ lat: number; lon: number; name: string; address?: string }>>([]);
+    // Calculer les résultats de recherche de manière dérivée (pas de useState)
+    const searchResults = useMemo(() => {
+        if (!searchTrigger || !searchTerm || !osmFeatures) {
+            return [];
+        }
+        return formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
+    }, [searchTrigger, searchTerm, osmFeatures]);
 
+    // Effet uniquement pour centrer la carte sur le premier résultat
     useEffect(() => {
-        const searchTrigger = searchParams.get("searchTrigger");
-        if (!searchTrigger || !searchTerm || !osmFeatures || !map) {
-            setSearchResults([]);
-            return;
+        if (searchResults.length > 0 && map) {
+            map.setView([searchResults[0].lat, searchResults[0].lon], 17);
         }
-
-        const results = formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
-        setSearchResults(results);
-
-        if (results.length > 0) {
-            map.setView([results[0].lat, results[0].lon], 17);
-        }
-    }, [searchParams.get("searchTrigger"), searchTerm, osmFeatures, map]);
+    }, [searchResults, map]);
 
     // Types frontend
     const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
