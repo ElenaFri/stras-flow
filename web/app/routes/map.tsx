@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useLoaderData, useSearchParams, useNavigate, redirect } from "react-router";
+import { useLoaderData, useSearchParams, useNavigate, redirect, Outlet } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
@@ -257,6 +257,7 @@ export default function MapView() {
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
                 eventPerimeters={eventPerimeters}
+                selectedEventId={selectedEventId}
             />
 
             <POIModal osmFeatures={osmFeatures} />
@@ -265,6 +266,9 @@ export default function MapView() {
             <ExportModal mapInstance={map} />
 
             <MapControls mapInstance={map} />
+
+            {/* Route enfant pour la modal d'ajout d'événement */}
+            <Outlet />
         </div>
     );
 }

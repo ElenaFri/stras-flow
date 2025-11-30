@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { SearchResult } from "./utils/searchHelpers";
 
@@ -11,6 +12,7 @@ export interface MapClientProps {
     onMapReady: (map: any) => void;
     onOsmFeaturesLoad: (features: any) => void;
     eventPerimeters?: any[];
+    selectedEventId?: number | null;
 }
 
 export function MapClient({
@@ -21,9 +23,12 @@ export function MapClient({
     searchResults,
     onMapReady,
     onOsmFeaturesLoad,
-    eventPerimeters
+    eventPerimeters,
+    selectedEventId
 }: MapClientProps) {
     const [map, setMap] = useState<any>(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const navigate = useNavigate();
 
     useEffect(() => {
         let mounted = true;
@@ -81,8 +86,9 @@ export function MapClient({
             // Handler de clic qui soumet vers l'action
             mapInstance.on('click', (e: any) => {
                 const params = new URLSearchParams(window.location.search);
+                
+                // Mode placement POI
                 if (params.get('mode') === 'placement') {
-                    // Soumettre vers l'action map-click
                     const form = document.createElement('form');
                     form.method = 'POST';
                     form.action = '/map';
@@ -106,6 +112,43 @@ export function MapClient({
                     document.body.appendChild(form);
                     form.requestSubmit();
                     document.body.removeChild(form);
+                }
+                
+                // Mode dessin de polygone pour événement
+                if (params.get('drawing') === 'true') {
+                    const polygonPointsStr = params.get('polygonPoints');
+                    const points = polygonPointsStr ? JSON.parse(polygonPointsStr) : [];
+                    
+                    // Vérifier si on clique proche du premier point pour fermer
+                    if (points.length > 2) {
+                        const firstPoint = points[0];
+                        const clickedPoint = [e.latlng.lng, e.latlng.lat];
+                        const distance = Math.sqrt(
+                            Math.pow(firstPoint[0] - clickedPoint[0], 2) + 
+                            Math.pow(firstPoint[1] - clickedPoint[1], 2)
+                        );
+                        
+                        // Si la distance est < 0.001 degrés (~100m), on ferme le polygone
+                        if (distance < 0.001) {
+                            const newParams = new URLSearchParams(params);
+                            newParams.delete('drawing');
+                            newParams.delete('polygonPoints');
+                            newParams.set('geometry', JSON.stringify({
+                                type: 'Polygon',
+                                coordinates: [points]
+                            }));
+                            newParams.set('step', '3');
+                            window.location.href = `/map/events/new?${newParams.toString()}`;
+                            return;
+                        }
+                    }
+                    
+                    // Ajouter le nouveau point
+                    points.push([e.latlng.lng, e.latlng.lat]);
+                    
+                    // Mettre à jour les points dans l'URL
+                    params.set('polygonPoints', JSON.stringify(points));
+                    window.location.search = params.toString();
                 }
             });
             
@@ -340,6 +383,32 @@ export function MapClient({
                         } as any
                     }).addTo(map);
 
+                    // Ajouter un clic sur le périmètre pour ouvrir la page de l'événement
+                    if (selectedEventId) {
+                        perimeterLayer.on('click', (e: any) => {
+                            // Empêcher le clic de se propager à la carte
+                            if (e.originalEvent) {
+                                e.originalEvent.stopPropagation();
+                            }
+                            L.DomEvent.stopPropagation(e);
+                            // Rediriger vers la page de l'événement
+                            window.location.href = `/map/events/${selectedEventId}`;
+                        });
+                        // Changer le curseur au survol pour indiquer la zone cliquable
+                        perimeterLayer.on('mouseover', function(e: any) {
+                            const layer = e.target;
+                            if (layer._path) {
+                                layer._path.style.cursor = 'pointer';
+                            }
+                        });
+                        perimeterLayer.on('mouseout', function(e: any) {
+                            const layer = e.target;
+                            if (layer._path) {
+                                layer._path.style.cursor = '';
+                            }
+                        });
+                    }
+
                     const bounds = perimeterLayer.getBounds();
                     if (bounds.isValid()) {
                         allBounds.push(bounds);
@@ -358,7 +427,60 @@ export function MapClient({
                 }
             }
         });
-    }, [map, eventPerimeters]);
+    }, [map, eventPerimeters, selectedEventId]);
+
+    // useEffect pour afficher les points du polygone en cours de dessin
+    useEffect(() => {
+        if (!map) return;
+        
+        const isDrawing = searchParams.get('drawing') === 'true';
+        const polygonPointsStr = searchParams.get('polygonPoints');
+        
+        if (!isDrawing || !polygonPointsStr) {
+            map.eachLayer((layer: any) => {
+                if (layer.options?.className === 'polygon-drawing-marker' || layer.options?.className === 'polygon-drawing-line') {
+                    map.removeLayer(layer);
+                }
+            });
+            return;
+        }
+        
+        const polygonPoints = JSON.parse(polygonPointsStr);
+        
+        import("leaflet").then((L) => {
+            map.eachLayer((layer: any) => {
+                if (layer.options?.className === 'polygon-drawing-marker' || layer.options?.className === 'polygon-drawing-line') {
+                    map.removeLayer(layer);
+                }
+            });
+            
+            polygonPoints.forEach((point: [number, number], index: number) => {
+                const marker = L.circleMarker([point[1], point[0]], {
+                    radius: 6,
+                    fillColor: '#58A84C',
+                    color: 'white',
+                    weight: 2,
+                    opacity: 1,
+                    fillOpacity: 1,
+                    className: 'polygon-drawing-marker'
+                } as any).addTo(map);
+                
+                if (index === 0 && polygonPoints.length > 2) {
+                    marker.setRadius(10);
+                }
+            });
+            
+            if (polygonPoints.length > 1) {
+                const latlngs = polygonPoints.map((p: [number, number]) => [p[1], p[0]]);
+                L.polyline(latlngs, {
+                    color: '#58A84C',
+                    weight: 3,
+                    opacity: 0.8,
+                    className: 'polygon-drawing-line'
+                } as any).addTo(map);
+            }
+        });
+    }, [map, searchParams]);
 
     // useEffect pour afficher les résultats de recherche avec épingles violettes
     useEffect(() => {
