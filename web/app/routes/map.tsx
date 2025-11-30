@@ -59,24 +59,53 @@ export async function action({ request }: ActionFunctionArgs) {
 
     if (intent === "create-poi") {
         const eventId = url.searchParams.get("eventId");
+        
+        // Validation: eventId doit exister et être valide
+        if (!eventId || isNaN(Number(eventId))) {
+            throw new Error("ID d'événement invalide");
+        }
+        
         const enventfetch = await fetch(`${API_BASE_URL}/projects/${eventId}`);
         const event = enventfetch.ok ? await enventfetch.json() : [];
         if (!event) {
             throw new Error("Événement non trouvé");
         }
         const geom = event?.geometries?.[0].id;
+        
+        // Validation: coordonnées
+        const lat = parseFloat(formData.get("lat") as string);
+        const lon = parseFloat(formData.get("lon") as string);
+        const name = (formData.get("name") as string || "").trim();
+        
+        if (!name || name.length < 1) {
+            throw new Error("Le nom du POI est requis");
+        }
+        
+        if (isNaN(lat) || lat < -90 || lat > 90) {
+            throw new Error("Latitude invalide (doit être entre -90 et 90)");
+        }
+        
+        if (isNaN(lon) || lon < -180 || lon > 180) {
+            throw new Error("Longitude invalide (doit être entre -180 et 180)");
+        }
+        
         const response = await fetch(`${API_BASE_URL}/points`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                name: formData.get("name"),
-                lat: parseFloat(formData.get("lat") as string),
-                lon: parseFloat(formData.get("lon") as string),
+                name: name,
+                lat: lat,
+                lon: lon,
                 address: formData.get("address") || "",
                 comment: formData.get("comment") || "",
                 geometryId: geom
             })
         });
+        
+        if (!response.ok) {
+            throw new Error("Erreur lors de la création du POI");
+        }
+        
         const newPOI = await response.json();
 
         const params = new URLSearchParams(url.searchParams);
@@ -93,13 +122,30 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     if (intent === "create-equipment") {
+        // Validation: quantité doit être >= 1
+        const quantity = parseInt(formData.get("quantity") as string);
+        const typeId = parseInt(formData.get("typeId") as string);
+        const poiId = parseInt(formData.get("poiId") as string);
+        
+        if (isNaN(quantity) || quantity < 1) {
+            throw new Error("La quantité doit être au moins 1");
+        }
+        
+        if (quantity > 10000) {
+            throw new Error("La quantité ne peut pas dépasser 10000");
+        }
+        
+        if (isNaN(typeId) || isNaN(poiId)) {
+            throw new Error("Paramètres invalides");
+        }
+        
         await fetch(`${API_BASE_URL}/equipments`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                typeId: parseInt(formData.get("typeId") as string),
-                poiId: parseInt(formData.get("poiId") as string),
-                quantity: parseInt(formData.get("quantity") as string),
+                typeId: typeId,
+                poiId: poiId,
+                quantity: quantity,
                 lat: parseFloat(formData.get("lat") as string),
                 lon: parseFloat(formData.get("lon") as string)
             })
@@ -116,9 +162,19 @@ export async function action({ request }: ActionFunctionArgs) {
 
     if (intent === "delete-poi") {
         const poiId = formData.get("poiId");
-        await fetch(`${API_BASE_URL}/points/${poiId}`, {
+        
+        // Validation: poiId doit être un nombre valide
+        if (!poiId || isNaN(Number(poiId))) {
+            throw new Error("ID de POI invalide");
+        }
+        
+        const response = await fetch(`${API_BASE_URL}/points/${poiId}`, {
             method: "DELETE"
         });
+        
+        if (!response.ok && response.status !== 404) {
+            throw new Error("Erreur lors de la suppression du POI");
+        }
 
         const params = new URLSearchParams(url.searchParams);
         params.delete("modal");

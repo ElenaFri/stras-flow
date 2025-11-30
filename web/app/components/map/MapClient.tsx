@@ -247,10 +247,19 @@ export function MapClient({
                 const polygonPointsStr = searchParams.get('polygonPoints');
                 const points = polygonPointsStr ? JSON.parse(polygonPointsStr) : [];
                 
+                // Validation: coordonnées valides
+                const lng = e.latlng.lng;
+                const lat = e.latlng.lat;
+                
+                if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                    alert('Coordonnées invalides');
+                    return;
+                }
+                
                 // Vérifier si on clique proche du premier point pour fermer
                 if (points.length > 2) {
                     const firstPoint = points[0];
-                    const clickedPoint = [e.latlng.lng, e.latlng.lat];
+                    const clickedPoint = [lng, lat];
                     const distance = Math.sqrt(
                         Math.pow(firstPoint[0] - clickedPoint[0], 2) + 
                         Math.pow(firstPoint[1] - clickedPoint[1], 2)
@@ -258,6 +267,12 @@ export function MapClient({
                     
                     // Si la distance est < 0.001 degrés (~100m), on ferme le polygone
                     if (distance < 0.001) {
+                        // Validation: minimum 3 points pour un polygone
+                        if (points.length < 3) {
+                            alert('Un polygone doit avoir au moins 3 points');
+                            return;
+                        }
+                        
                         const newParams = new URLSearchParams(searchParams);
                         newParams.delete('drawing');
                         newParams.delete('polygonPoints');
@@ -271,8 +286,14 @@ export function MapClient({
                     }
                 }
                 
+                // Limite de sécurité: maximum 1000 points
+                if (points.length >= 1000) {
+                    alert('Nombre maximum de points atteint (1000)');
+                    return;
+                }
+                
                 // Ajouter le nouveau point
-                points.push([e.latlng.lng, e.latlng.lat]);
+                points.push([lng, lat]);
                 
                 // Mettre à jour les points dans l'URL via React Router
                 const newParams = new URLSearchParams(searchParams);

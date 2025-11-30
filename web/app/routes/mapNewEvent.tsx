@@ -154,11 +154,15 @@ export default function CreateEvent() {
                         e.preventDefault();
                         const formData = new FormData(e.currentTarget);
                         const eventName = formData.get("name") as string;
-                        if (eventName) {
+                        
+                        // Validation: nom doit avoir au moins 2 caractères
+                        if (eventName && eventName.trim().length >= 2) {
                             const params = new URLSearchParams(searchParams);
-                            params.set("name", eventName);
+                            params.set("name", eventName.trim());
                             params.set("step", "2");
                             setSearchParams(params);
+                        } else {
+                            alert("Le nom du projet doit contenir au moins 2 caractères.");
                         }
                     }}>
                         <div style={{ marginBottom: "20px" }}>
@@ -222,6 +226,18 @@ export default function CreateEvent() {
                         const formData = new FormData(e.currentTarget);
                         const start = formData.get("startDate") as string;
                         const end = formData.get("endDate") as string;
+                        
+                        // Validation: date de fin doit être >= date de début
+                        if (start && end) {
+                            const startDate = new Date(start);
+                            const endDate = new Date(end);
+                            
+                            if (endDate < startDate) {
+                                alert("La date de fin doit être postérieure ou égale à la date de début.");
+                                return;
+                            }
+                        }
+                        
                         const params = new URLSearchParams(searchParams);
                         params.set("startDate", start);
                         params.set("endDate", end);
