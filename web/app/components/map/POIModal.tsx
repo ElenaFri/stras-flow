@@ -46,21 +46,17 @@ export function POIModal({ osmFeatures }: POIModalProps) {
 
     // État local pour les champs du formulaire
     const [name, setName] = useState("");
-    const [address, setAddress] = useState("");
     const [comment, setComment] = useState("");
+    const [manualAddress, setManualAddress] = useState<string | null>(null);
 
-    // Initialiser l'adresse avec la détection au montage
-    useEffect(() => {
-        if (isOpen && detectedAddress && !address) {
-            setAddress(detectedAddress);
-        }
-    }, [isOpen, detectedAddress]);
+    // Utiliser l'adresse manuelle si définie, sinon l'adresse détectée
+    const address = manualAddress !== null ? manualAddress : (detectedAddress || "");
 
     // Réinitialiser le formulaire à la fermeture
     useEffect(() => {
         if (!isOpen) {
             setName("");
-            setAddress("");
+            setManualAddress(null);
             setComment("");
         }
     }, [isOpen]);
@@ -214,7 +210,7 @@ export function POIModal({ osmFeatures }: POIModalProps) {
                                     type="text"
                                     name="address"
                                     value={address}
-                                    onChange={(e) => setAddress(e.target.value)}
+                                    onChange={(e) => setManualAddress(e.target.value)}
                                     placeholder="Rue détectée automatiquement"
                                     style={{
                                         width: "100%",
