@@ -8,9 +8,8 @@ services:
       - "3000:3000"
       - "4000:4000"
     volumes:
-      # La base de données est seedée dans l'image Docker
-      # Pas de volume mount pour dev.db pour utiliser la base pré-remplie
-      - ./outputs:/app/outputs
+      # La base de données est persistée sur la machine hôte
+      - ./api/prisma/dev.db:/app/api/prisma/dev.db
     restart: unless-stopped
     environment:
       - NODE_ENV=production
