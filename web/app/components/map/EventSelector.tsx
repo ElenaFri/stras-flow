@@ -1,0 +1,54 @@
+interface Event {
+    id: number;
+    name: string;
+    date: string;
+}
+
+interface EventSelectorProps {
+    events: Event[];
+    selectedEventId: number | null;
+    onEventChange: (eventId: number | null) => void;
+}
+
+export function EventSelector({ events, selectedEventId, onEventChange }: EventSelectorProps) {
+    return (
+        <div style={{
+            position: "absolute",
+            top: "10px",
+            left: "10px",
+            zIndex: 2001,
+            background: "white",
+            padding: "8px 12px",
+            borderRadius: "4px",
+            boxShadow: "0 2px 8px rgba(0, 0, 0, 0.2)"
+        }}>
+            <select
+                id="event-select"
+                value={selectedEventId || ''}
+                onChange={(e) => {
+                    const value = e.target.value;
+                    onEventChange(value ? Number(value) : null);
+                }}
+                style={{
+                    padding: "6px 12px",
+                    border: "1px solid #ddd",
+                    borderRadius: "4px",
+                    background: "white",
+                    cursor: "pointer",
+                    fontSize: "14px",
+                    minWidth: "200px",
+                    color: selectedEventId ? "#333" : "#999"
+                }}
+            >
+                <option value="" style={{ color: "#999" }}>
+                    Tous les projets
+                </option>
+                {events.map((event) => (
+                    <option key={event.id} value={event.id} style={{ color: "#333" }}>
+                        {event.name}
+                    </option>
+                ))}
+            </select>
+        </div>
+    );
+}

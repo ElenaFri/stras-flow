@@ -37,9 +37,12 @@ interface OSMFeature {
         coordinates: any;
     };
     properties: {
+        [key: string]: any; // Tous les tags OSM
         name?: string;
         'addr:street'?: string;
         'addr:housenumber'?: string;
+        'contact:housenumber'?: string;
+        'contact:street'?: string;
     };
 }
 
@@ -94,27 +97,33 @@ export function searchOSMFeatures(searchTerm: string, osmFeatures: any): OSMFeat
     const searchStreet = searchMatch ? searchMatch[2] : search;
     
     let results = osmFeatures.features.filter((f: OSMFeature) => {
-        const name = f.properties?.name?.toLowerCase() || '';
-        const addr = f.properties?.['addr:street']?.toLowerCase() || '';
-        const housenumber = f.properties?.['addr:housenumber']?.toLowerCase() || '';
+        const props = f.properties || {};
         
-        // Si recherche avec numéro (ex: "20 rue de verdun")
+        const name = (props.name || '').toLowerCase();
+        const addrStreet = (props['addr:street'] || '').toLowerCase();
+        const addrNumber = (props['addr:housenumber'] || '').toLowerCase();
+        const contactStreet = (props['contact:street'] || '').toLowerCase();
+        const contactNumber = (props['contact:housenumber'] || '').toLowerCase();
+        
+        // Recherche avec numéro de maison (ex: "10 rue verdun")
         if (searchNumber) {
-            const numberMatch = housenumber === searchNumber.toLowerCase();
-            const streetMatch = addr.includes(searchStreet) || name.includes(searchStreet);
-            return numberMatch && streetMatch;
+            const hasNumber = addrNumber.startsWith(searchNumber) || contactNumber.startsWith(searchNumber);
+            const hasStreet = name.includes(searchStreet) || addrStreet.includes(searchStreet) || contactStreet.includes(searchStreet);
+            return hasNumber && hasStreet;
         }
         
-        // Sinon recherche générale (nom ou rue)
-        return name.includes(search) || addr.includes(search);
+        // Recherche générale (nom ou rue)
+        return name.includes(search) || addrStreet.includes(search) || contactStreet.includes(search);
     });
     
-    // Si aucun résultat avec numéro exact, chercher juste la rue
+    // Si aucun résultat avec numéro, chercher juste la rue
     if (results.length === 0 && searchNumber) {
         results = osmFeatures.features.filter((f: OSMFeature) => {
-            const name = f.properties?.name?.toLowerCase() || '';
-            const addr = f.properties?.['addr:street']?.toLowerCase() || '';
-            return addr.includes(searchStreet) || name.includes(searchStreet);
+            const props = f.properties || {};
+            const name = (props.name || '').toLowerCase();
+            const addrStreet = (props['addr:street'] || '').toLowerCase();
+            const contactStreet = (props['contact:street'] || '').toLowerCase();
+            return name.includes(searchStreet) || addrStreet.includes(searchStreet) || contactStreet.includes(searchStreet);
         });
     }
     

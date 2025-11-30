@@ -14,7 +14,14 @@ const prisma = new PrismaClient();
 export const listProjects = async (req: Request, res: Response) => {
   try {
     const projects = await prisma.project.findMany({
-      include: { teams: true },
+      include: { 
+        teams: true,
+        geometries: {
+          include: {
+            points: true
+          }
+        }
+      },
     });
     return res.json(projects);
   } catch (err) {

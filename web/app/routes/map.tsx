@@ -13,6 +13,7 @@ import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
 import { MapControls } from "~/components/map/MapControls";
 import { ExportModal } from "~/components/export/ExportModal";
+import { EventSelector } from "~/components/map/EventSelector";
 
 export function meta() {
     return [
@@ -28,16 +29,18 @@ export async function clientLoader() {
         throw redirect("/");
     }
 
-    const [typesRes, poisRes, equipmentsRes] = await Promise.all([
+    const [typesRes, poisRes, equipmentsRes, projectsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/types`),
         fetch(`${API_BASE_URL}/points`),
-        fetch(`${API_BASE_URL}/equipments`)
+        fetch(`${API_BASE_URL}/equipments`),
+        fetch(`${API_BASE_URL}/projects`)
     ]);
 
     return {
         equipmentTypes: typesRes.ok ? await typesRes.json() : [],
         pois: poisRes.ok ? await poisRes.json() : [],
-        equipments: equipmentsRes.ok ? await equipmentsRes.json() : []
+        equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
+        projects: projectsRes.ok ? await projectsRes.json() : []
     };
 }
 
@@ -162,12 +165,15 @@ export async function action({ request }: ActionFunctionArgs) {
 export const ssr = false;
 
 export default function MapView() {
-    const { equipmentTypes, pois, equipments } = useLoaderData<typeof clientLoader>();
-    const [searchParams] = useSearchParams();
+    const { equipmentTypes, pois, equipments, projects } = useLoaderData<typeof clientLoader>();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     // État Leaflet (nécessaire pour DOM)
     const [map, setMap] = useState<any>(null);
     const [osmFeatures, setOsmFeatures] = useState<any>(null);
+
+    // État de l'événement sélectionné
+    const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
 
     // État depuis URL
     const isPlacementMode = searchParams.get("mode") === "placement";
@@ -199,6 +205,31 @@ export default function MapView() {
         backendName: t.name
     }));
 
+    // Gérer le changement d'événement
+    const handleEventChange = (eventId: number | null) => {
+        const params = new URLSearchParams(searchParams);
+        if (eventId) {
+            params.set("eventId", eventId.toString());
+        } else {
+            params.delete("eventId");
+        }
+        setSearchParams(params);
+    };
+
+    // Filtrer les POI par événement sélectionné
+    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const filteredPois = selectedEventId 
+        ? pois.filter((poi: POI) => {
+            // Filtrer les POI qui appartiennent aux géométries de ce projet
+            return selectedEvent?.geometries?.some((geom: any) => 
+                geom.points?.some((p: any) => p.id === poi.id)
+            );
+        })
+        : pois;
+
+    // Extraire les géométries comme périmètres (toutes les geometries du projet)
+    const eventPerimeters = selectedEvent?.geometries?.map((g: any) => g.data) || [];
+
     return (
         <div style={{
             height: "100vh",
@@ -207,6 +238,11 @@ export default function MapView() {
             backgroundColor: "#58A84C",
             overflow: "hidden"
         }}>
+            <EventSelector 
+                events={projects} 
+                selectedEventId={selectedEventId}
+                onEventChange={handleEventChange}
+            />
             <SearchBar />
             <PlacementModeButton />
 
@@ -215,13 +251,14 @@ export default function MapView() {
             )}
 
             <MapClient
-                pois={pois}
+                pois={filteredPois}
                 equipments={equipments}
                 frontendTypes={frontendTypes}
                 osmFeatures={osmFeatures}
                 searchResults={searchResults}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
+                eventPerimeters={eventPerimeters}
             />
 
             <POIModal osmFeatures={osmFeatures} />

@@ -10,6 +10,7 @@ export interface MapClientProps {
     searchResults?: SearchResult[];
     onMapReady: (map: any) => void;
     onOsmFeaturesLoad: (features: any) => void;
+    eventPerimeters?: any[];
 }
 
 export function MapClient({
@@ -19,7 +20,8 @@ export function MapClient({
     osmFeatures,
     searchResults,
     onMapReady,
-    onOsmFeaturesLoad
+    onOsmFeaturesLoad,
+    eventPerimeters
 }: MapClientProps) {
     const [map, setMap] = useState<any>(null);
 
@@ -53,8 +55,14 @@ export function MapClient({
                 bounds: bounds
             }).addTo(mapInstance);
 
-            // Contrôles de zoom
-            L.control.zoom({ position: 'topleft' }).addTo(mapInstance);
+            // Contrôles de zoom (décalés vers le bas pour ne pas être couverts)
+            const zoomControl = L.control.zoom({ position: 'topleft' });
+            zoomControl.addTo(mapInstance);
+            // Ajouter du CSS inline pour décaler les contrôles
+            const zoomContainer = document.querySelector('.leaflet-top.leaflet-left') as HTMLElement;
+            if (zoomContainer) {
+                zoomContainer.style.top = '130px';
+            }
 
             // Empêcher le dézoome si les bords ne touchent plus l'écran (largeur ou hauteur)
             mapInstance.on('zoom', () => {
@@ -125,10 +133,24 @@ export function MapClient({
                 const nodes = xmlDoc.querySelectorAll('node');
                 nodes.forEach(node => {
                     const nameTag = node.querySelector('tag[k="name"]');
-                    if (nameTag) {
+                    const addrHouseNumberTag = node.querySelector('tag[k="addr:housenumber"]');
+                    const addrStreetTag = node.querySelector('tag[k="addr:street"]');
+                    
+                    // Inclure les nodes avec nom OU avec adresse
+                    if (nameTag || addrHouseNumberTag || addrStreetTag) {
                         const lat = parseFloat(node.getAttribute('lat') || '0');
                         const lon = parseFloat(node.getAttribute('lon') || '0');
-                        const name = nameTag.getAttribute('v') || '';
+                        
+                        // Extraire tous les tags pertinents
+                        const properties: any = {};
+                        const tags = node.querySelectorAll('tag');
+                        tags.forEach(tag => {
+                            const k = tag.getAttribute('k');
+                            const v = tag.getAttribute('v');
+                            if (k && v) {
+                                properties[k] = v;
+                            }
+                        });
                         
                         features.push({
                             type: 'Feature',
@@ -136,7 +158,7 @@ export function MapClient({
                                 type: 'Point',
                                 coordinates: [lon, lat]
                             },
-                            properties: { name }
+                            properties
                         });
                     }
                 });
@@ -160,16 +182,24 @@ export function MapClient({
                             });
                             
                             if (coords.length > 0) {
+                                // Extraire tous les tags du way
+                                const properties: any = {};
+                                const tags = way.querySelectorAll('tag');
+                                tags.forEach(tag => {
+                                    const k = tag.getAttribute('k');
+                                    const v = tag.getAttribute('v');
+                                    if (k && v) {
+                                        properties[k] = v;
+                                    }
+                                });
+                                
                                 features.push({
                                     type: 'Feature',
                                     geometry: {
                                         type: 'LineString',
                                         coordinates: coords
                                     },
-                                    properties: { 
-                                        name: nameTag.getAttribute('v') || '',
-                                        highway: way.querySelector('tag[k="highway"]')?.getAttribute('v')
-                                    }
+                                    properties
                                 });
                             }
                         }
@@ -217,7 +247,7 @@ export function MapClient({
                 const marker = L.marker([poi.lat, poi.lon], {
                     icon: L.divIcon({
                         className: 'poi-marker',
-                        html: `<div style="background: #D8B51E; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: relative; z-index: 10;"></div>`,
+                        html: `<div data-poi-id="${poi.id}" style="background: #D8B51E; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: relative; z-index: 10;"></div>`,
                         iconSize: [24, 24],
                         iconAnchor: [12, 12]
                     })
@@ -282,6 +312,53 @@ export function MapClient({
             updateEquipmentVisibility();
         });
     }, [map, pois, equipments, frontendTypes]);
+
+    // useEffect pour afficher les périmètres de l'événement (geometries)
+    useEffect(() => {
+        if (!map || !eventPerimeters || eventPerimeters.length === 0) return;
+
+        import("leaflet").then((L) => {
+            // Supprimer les anciens périmètres
+            map.eachLayer((layer: any) => {
+                if (layer.options?.className === 'event-perimeter') {
+                    map.removeLayer(layer);
+                }
+            });
+
+            // Ajouter tous les périmètres (geometries) du projet
+            const allBounds: any[] = [];
+            eventPerimeters.forEach((perimeter: any) => {
+                if (perimeter && perimeter.type) {
+                    const perimeterLayer = L.geoJSON(perimeter, {
+                        style: {
+                            color: '#58A84C',
+                            weight: 3,
+                            opacity: 0.8,
+                            fillColor: '#58A84C',
+                            fillOpacity: 0.2,
+                            className: 'event-perimeter'
+                        } as any
+                    }).addTo(map);
+
+                    const bounds = perimeterLayer.getBounds();
+                    if (bounds.isValid()) {
+                        allBounds.push(bounds);
+                    }
+                }
+            });
+
+            // Zoomer pour englober tous les périmètres
+            if (allBounds.length > 0) {
+                const combinedBounds = allBounds.reduce((acc, bounds) => {
+                    return acc ? acc.extend(bounds) : bounds;
+                }, null);
+                
+                if (combinedBounds) {
+                    map.fitBounds(combinedBounds, { padding: [50, 50] });
+                }
+            }
+        });
+    }, [map, eventPerimeters]);
 
     // useEffect pour afficher les résultats de recherche avec épingles violettes
     useEffect(() => {
