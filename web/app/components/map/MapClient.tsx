@@ -489,7 +489,7 @@ export function MapClient({
                     }, null);
                     
                     if (combinedBounds) {
-                        map.fitBounds(combinedBounds, { padding: [50, 50], maxZoom: 16 });
+                        map.fitBounds(combinedBounds, { padding: [30, 30], maxZoom: 17 });
                     }
                 }, 100);
             }

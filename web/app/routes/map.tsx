@@ -57,6 +57,28 @@ export async function action({ request }: ActionFunctionArgs) {
         return redirect(url.pathname + url.search);
     }
 
+    if (intent === "edit-project") {
+        const projectId = formData.get("projectId");
+        return redirect(`/map/events/${projectId}/edit`);
+    }
+
+    if (intent === "delete-project") {
+        const projectId = formData.get("projectId");
+        if (!projectId) {
+            throw new Error("ID de projet manquant");
+        }
+
+        const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+            method: 'DELETE'
+        });
+
+        if (!response.ok) {
+            throw new Error("Erreur lors de la suppression du projet");
+        }
+
+        return redirect("/map");
+    }
+
     if (intent === "create-poi") {
         const eventId = url.searchParams.get("eventId");
         
