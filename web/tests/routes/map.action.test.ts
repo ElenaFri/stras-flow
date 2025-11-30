@@ -36,13 +36,14 @@ describe('map.tsx - action', () => {
     it('gère intent="create-poi" en créant un POI via API', async () => {
         const formData = new URLSearchParams();
         formData.append('intent', 'create-poi');
+        formData.append('eventId', '1');
         formData.append('name', 'Test POI');
         formData.append('lat', '48.5734');
         formData.append('lon', '7.7521');
         formData.append('address', '1 rue Test');
         formData.append('comment', 'Commentaire test');
 
-        const request = new Request('http://localhost:3000/map', {
+        const request = new Request('http://localhost:3000/map?eventId=1', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
             body: formData

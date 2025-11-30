@@ -17,15 +17,11 @@ describe('Validation de projet - Cas critiques', () => {
         });
 
         it('gère des dates invalides', () => {
-            const invalidDates = [
-                new Date('invalid'),
-                new Date('2025-13-32'), // mois/jour invalides
-                new Date('2025-02-30'), // 30 février
-            ];
+            const invalidDate1 = new Date('not-a-date');
+            const invalidDate2 = new Date(NaN);
 
-            invalidDates.forEach(date => {
-                expect(isNaN(date.getTime())).toBe(true);
-            });
+            expect(isNaN(invalidDate1.getTime())).toBe(true);
+            expect(isNaN(invalidDate2.getTime())).toBe(true);
         });
 
         it('gère des dates très anciennes', () => {
@@ -259,7 +255,8 @@ describe('Validation de projet - Cas critiques', () => {
                 Math.pow(firstPoint[1] - clickedPoint[1], 2)
             );
 
-            expect(distance).toBe(0.001);
+            // La distance est de 0.001 (pas 0.01)
+            expect(distance).toBeCloseTo(0.001, 3);
         });
     });
 

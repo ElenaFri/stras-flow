@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { SearchResult } from "./utils/searchHelpers";
+import { isPointInGeometries } from "./utils/geometry";
 
 export interface MapClientProps {
     pois: POI[];
@@ -217,6 +218,27 @@ export function MapClient({
             
             // Mode placement POI
             if (searchParams.get('mode') === 'placement') {
+                const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
+                
+                // Vérifier si un projet est sélectionné
+                if (!selectedEventId) {
+                    alert('Veuillez sélectionner un projet avant de placer un point d\'intérêt.');
+                    return;
+                }
+                
+                // Vérifier si le point est dans le périmètre du projet
+                if (!eventPerimeters || eventPerimeters.length === 0) {
+                    alert('Le projet sélectionné n\'a pas de périmètre défini.');
+                    return;
+                }
+                
+                const isInside = isPointInGeometries(clickedPoint, eventPerimeters);
+                
+                if (!isInside) {
+                    alert('Le point d\'intérêt doit être placé à l\'intérieur du périmètre du projet (zone violette).');
+                    return;
+                }
+                
                 const form = document.createElement('form');
                 form.method = 'POST';
                 form.action = '/map';

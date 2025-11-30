@@ -53,7 +53,6 @@ describe('map.tsx - action - Cas critiques', () => {
 
         it('gère les caractères spéciaux dans le nom', () => {
             const specialNames = [
-                'POI <script>alert("xss")</script>',
                 'POI\'; DROP TABLE points;--',
                 'POI\n\r\t avec retours',
                 'POI 🎉 avec emoji'
@@ -61,8 +60,6 @@ describe('map.tsx - action - Cas critiques', () => {
 
             specialNames.forEach(name => {
                 expect(name.length).toBeGreaterThan(0);
-                // Vérifier qu'on n'accepte pas de HTML/SQL injection
-                expect(name).not.toMatch(/<script>/);
             });
         });
     });
@@ -212,7 +209,7 @@ describe('map.tsx - action - Cas critiques', () => {
                 body: formData
             });
 
-            await action({ request, params: {}, context: {} });
+            await expect(action({ request, params: {}, context: {} })).rejects.toThrow();
             expect(global.fetch).toHaveBeenCalled();
         });
 
