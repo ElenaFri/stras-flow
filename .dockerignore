@@ -42,7 +42,6 @@ Thumbs.db
 
 # Visuals et documentation
 visuals/
-fusion carte/
 *.png
 *.jpg
 *.jpeg
@@ -53,8 +52,8 @@ maquette/
 # Scripts de développement et déploiement
 scripts/
 docker.sh
-deploy.sh
-*.sh
+# *.sh (commenté pour permettre start.sh)
+!start.sh
 
 # Mobile (non utilisé en prod web)
 mobile/

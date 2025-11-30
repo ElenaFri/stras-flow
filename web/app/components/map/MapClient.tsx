@@ -45,8 +45,8 @@ export function MapClient({
                 L.latLng(48.50, 7.65),  // Sud-Ouest
                 L.latLng(48.65, 7.85)   // Nord-Est
             );
-
-            mapInstance = L.map("map", {
+            
+            mapInstance = L.map("map", { 
                 zoomControl: false,
                 maxBounds: bounds,
                 maxBoundsViscosity: 1.0
@@ -76,87 +76,17 @@ export function MapClient({
                 const mapHeight = mapBounds.getNorth() - mapBounds.getSouth();
                 const boundsWidth = bounds.getEast() - bounds.getWest();
                 const boundsHeight = bounds.getNorth() - bounds.getSouth();
-
+                
                 // Si la carte affiche toute la largeur OU toute la hauteur, on est au zoom minimum
                 if (mapWidth >= boundsWidth || mapHeight >= boundsHeight) {
                     mapInstance.setMinZoom(mapInstance.getZoom());
                 }
             });
-
-            // Handler de clic qui soumet vers l'action
-            mapInstance.on('click', (e: any) => {
-                const params = new URLSearchParams(searchParams);
-
-                // Mode placement POI
-                if (params.get('mode') === 'placement') {
-                    const form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = '/map';
-                    form.style.display = 'none';
-
-                    const intentInput = document.createElement('input');
-                    intentInput.name = 'intent';
-                    intentInput.value = 'map-click';
-                    form.appendChild(intentInput);
-
-                    const latInput = document.createElement('input');
-                    latInput.name = 'lat';
-                    latInput.value = e.latlng.lat.toString();
-                    form.appendChild(latInput);
-
-                    const lonInput = document.createElement('input');
-                    lonInput.name = 'lon';
-                    lonInput.value = e.latlng.lng.toString();
-                    form.appendChild(lonInput);
-
-                    document.body.appendChild(form);
-                    form.requestSubmit();
-                    document.body.removeChild(form);
-                }
-
-                // Mode dessin de polygone pour événement
-                if (params.get('drawing') === 'true') {
-                    const polygonPointsStr = params.get('polygonPoints');
-                    const points = polygonPointsStr ? JSON.parse(polygonPointsStr) : [];
-
-                    // Vérifier si on clique proche du premier point pour fermer
-                    if (points.length > 2) {
-                        const firstPoint = points[0];
-                        const clickedPoint = [e.latlng.lng, e.latlng.lat];
-                        const distance = Math.sqrt(
-                            Math.pow(firstPoint[0] - clickedPoint[0], 2) +
-                            Math.pow(firstPoint[1] - clickedPoint[1], 2)
-                        );
-
-                        // Si la distance est < 0.001 degrés (~100m), on ferme le polygone
-                        if (distance < 0.001) {
-                            const newParams = new URLSearchParams(params);
-                            newParams.delete('drawing');
-                            newParams.delete('polygonPoints');
-                            newParams.set('geometry', JSON.stringify({
-                                type: 'Polygon',
-                                coordinates: [points]
-                            }));
-                            newParams.set('step', '3');
-                            navigate(`/map/events/new?${newParams.toString()}`);
-                            return;
-                        }
-                    }
-
-                    // Ajouter le nouveau point
-                    points.push([e.latlng.lng, e.latlng.lat]);
-
-                    // Mettre à jour les points dans l'URL via React Router
-                    const newParams = new URLSearchParams(params);
-                    newParams.set('polygonPoints', JSON.stringify(points));
-                    setSearchParams(newParams);
-                }
-            });
-
+            
             setMap(mapInstance);
             onMapReady(mapInstance);
             console.log('MapClient: Carte chargée avec succès');
-
+            
             // Charger les données OSM pour la recherche
             loadOSMData();
         }
@@ -166,25 +96,25 @@ export function MapClient({
                 console.log('Chargement des données OSM pour la recherche...');
                 const response = await fetch('/map.osm');
                 const osmXml = await response.text();
-
+                
                 // Convertir OSM XML en GeoJSON simple
                 const parser = new DOMParser();
                 const xmlDoc = parser.parseFromString(osmXml, 'text/xml');
-
+                
                 const features: any[] = [];
-
+                
                 // Extraire les nodes avec des noms (POIs, adresses, etc)
                 const nodes = xmlDoc.querySelectorAll('node');
                 nodes.forEach(node => {
                     const nameTag = node.querySelector('tag[k="name"]');
                     const addrHouseNumberTag = node.querySelector('tag[k="addr:housenumber"]');
                     const addrStreetTag = node.querySelector('tag[k="addr:street"]');
-
+                    
                     // Inclure les nodes avec nom OU avec adresse
                     if (nameTag || addrHouseNumberTag || addrStreetTag) {
                         const lat = parseFloat(node.getAttribute('lat') || '0');
                         const lon = parseFloat(node.getAttribute('lon') || '0');
-
+                        
                         // Extraire tous les tags pertinents
                         const properties: any = {};
                         const tags = node.querySelectorAll('tag');
@@ -195,7 +125,7 @@ export function MapClient({
                                 properties[k] = v;
                             }
                         });
-
+                        
                         features.push({
                             type: 'Feature',
                             geometry: {
@@ -206,7 +136,7 @@ export function MapClient({
                         });
                     }
                 });
-
+                
                 // Extraire les ways avec des noms (rues, bâtiments, etc)
                 const ways = xmlDoc.querySelectorAll('way');
                 ways.forEach(way => {
@@ -224,7 +154,7 @@ export function MapClient({
                                     coords.push([lon, lat]);
                                 }
                             });
-
+                            
                             if (coords.length > 0) {
                                 // Extraire tous les tags du way
                                 const properties: any = {};
@@ -236,7 +166,7 @@ export function MapClient({
                                         properties[k] = v;
                                     }
                                 });
-
+                                
                                 features.push({
                                     type: 'Feature',
                                     geometry: {
@@ -249,12 +179,12 @@ export function MapClient({
                         }
                     }
                 });
-
+                
                 const geojson = {
                     type: 'FeatureCollection',
                     features
                 };
-
+                
                 onOsmFeaturesLoad(geojson);
                 console.log(`${features.length} éléments OSM chargés pour la recherche`);
             } catch (err) {
@@ -272,6 +202,91 @@ export function MapClient({
             if (mapInstance) mapInstance.remove();
         };
     }, []);
+
+    // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
+    useEffect(() => {
+        if (!map) return;
+
+        const handleMapClick = (e: any) => {
+            console.log('🗺️ Map clicked!', {
+                drawing: searchParams.get('drawing'),
+                mode: searchParams.get('mode'),
+                lat: e.latlng.lat,
+                lng: e.latlng.lng
+            });
+            
+            // Mode placement POI
+            if (searchParams.get('mode') === 'placement') {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/map';
+                form.style.display = 'none';
+                
+                const intentInput = document.createElement('input');
+                intentInput.name = 'intent';
+                intentInput.value = 'map-click';
+                form.appendChild(intentInput);
+                
+                const latInput = document.createElement('input');
+                latInput.name = 'lat';
+                latInput.value = e.latlng.lat.toString();
+                form.appendChild(latInput);
+                
+                const lonInput = document.createElement('input');
+                lonInput.name = 'lon';
+                lonInput.value = e.latlng.lng.toString();
+                form.appendChild(lonInput);
+                
+                document.body.appendChild(form);
+                form.requestSubmit();
+                document.body.removeChild(form);
+            }
+            
+            // Mode dessin de polygone pour événement
+            if (searchParams.get('drawing') === 'true') {
+                const polygonPointsStr = searchParams.get('polygonPoints');
+                const points = polygonPointsStr ? JSON.parse(polygonPointsStr) : [];
+                
+                // Vérifier si on clique proche du premier point pour fermer
+                if (points.length > 2) {
+                    const firstPoint = points[0];
+                    const clickedPoint = [e.latlng.lng, e.latlng.lat];
+                    const distance = Math.sqrt(
+                        Math.pow(firstPoint[0] - clickedPoint[0], 2) + 
+                        Math.pow(firstPoint[1] - clickedPoint[1], 2)
+                    );
+                    
+                    // Si la distance est < 0.001 degrés (~100m), on ferme le polygone
+                    if (distance < 0.001) {
+                        const newParams = new URLSearchParams(searchParams);
+                        newParams.delete('drawing');
+                        newParams.delete('polygonPoints');
+                        newParams.set('geometry', JSON.stringify({
+                            type: 'Polygon',
+                            coordinates: [points]
+                        }));
+                        newParams.set('step', '4');
+                        navigate(`/map/events/new?${newParams.toString()}`);
+                        return;
+                    }
+                }
+                
+                // Ajouter le nouveau point
+                points.push([e.latlng.lng, e.latlng.lat]);
+                
+                // Mettre à jour les points dans l'URL via React Router
+                const newParams = new URLSearchParams(searchParams);
+                newParams.set('polygonPoints', JSON.stringify(points));
+                setSearchParams(newParams);
+            }
+        };
+
+        map.on('click', handleMapClick);
+
+        return () => {
+            map.off('click', handleMapClick);
+        };
+    }, [map, searchParams, navigate, setSearchParams]);
 
     // useEffect séparé pour ajouter POIs et équipements quand les données changent
     useEffect(() => {
@@ -296,24 +311,24 @@ export function MapClient({
                         iconAnchor: [12, 12]
                     })
                 }).addTo(map);
-
+                
                 marker.bindPopup(`<strong>${poi.name}</strong><br>${poi.address || ''}`);
                 marker.on('click', () => {
                     const form = document.createElement('form');
                     form.method = 'POST';
                     form.action = '/map';
                     form.style.display = 'none';
-
+                    
                     const intentInput = document.createElement('input');
                     intentInput.name = 'intent';
                     intentInput.value = 'poi-click';
                     form.appendChild(intentInput);
-
+                    
                     const poiIdInput = document.createElement('input');
                     poiIdInput.name = 'poiId';
                     poiIdInput.value = poi.id.toString();
                     form.appendChild(poiIdInput);
-
+                    
                     document.body.appendChild(form);
                     form.submit();
                 });
@@ -324,10 +339,10 @@ export function MapClient({
             equipments.forEach((eq: BackendEquipment, index: number) => {
                 const type = frontendTypes.find((t: FrontendEquipmentType) => t.backendId === eq.typeId);
                 const typeLabel = type?.label || 'Équipement';
-
+                
                 // Décalage léger en fonction de l'index pour empiler les équipements
                 const latOffset = 0.0001 * (index + 1);
-
+                
                 const marker = L.marker([eq.lat + latOffset, eq.lon], {
                     icon: L.divIcon({
                         className: 'equipment-marker',
@@ -336,10 +351,10 @@ export function MapClient({
                         iconAnchor: [75, 24]
                     })
                 }).addTo(map).bindPopup(`<strong>${typeLabel}</strong><br>Quantité: ${eq.quantity}`);
-
+                
                 equipmentMarkers.push(marker);
             });
-
+            
             // Gérer la visibilité des équipements selon le zoom
             const updateEquipmentVisibility = () => {
                 const zoom = map.getZoom();
@@ -351,7 +366,7 @@ export function MapClient({
                     }
                 });
             };
-
+            
             map.on('zoomend', updateEquipmentVisibility);
             updateEquipmentVisibility();
         });
@@ -359,6 +374,11 @@ export function MapClient({
 
     // useEffect pour afficher toutes les géométries de tous les projets
     useEffect(() => {
+        console.log('🔍 Geometries update:', { 
+            hasMap: !!map, 
+            eventPerimeters, 
+            selectedEventId 
+        });
         if (!map || !eventPerimeters || eventPerimeters.length === 0) return;
 
         import("leaflet").then((L) => {
@@ -397,13 +417,13 @@ export function MapClient({
                             navigate(`/map/events/${perimeter.projectId}`);
                         });
                         // Changer le curseur au survol pour indiquer la zone cliquable
-                        perimeterLayer.on('mouseover', function (e: any) {
+                        perimeterLayer.on('mouseover', function(e: any) {
                             const layer = e.target;
                             if (layer._path) {
                                 layer._path.style.cursor = 'pointer';
                             }
                         });
-                        perimeterLayer.on('mouseout', function (e: any) {
+                        perimeterLayer.on('mouseout', function(e: any) {
                             const layer = e.target;
                             if (layer._path) {
                                 layer._path.style.cursor = '';
@@ -424,7 +444,7 @@ export function MapClient({
                     const combinedBounds = allBounds.reduce((acc, bounds) => {
                         return acc ? acc.extend(bounds) : bounds;
                     }, null);
-
+                    
                     if (combinedBounds) {
                         map.fitBounds(combinedBounds, { padding: [50, 50], maxZoom: 16 });
                     }
@@ -436,10 +456,10 @@ export function MapClient({
     // useEffect pour afficher les points du polygone en cours de dessin
     useEffect(() => {
         if (!map) return;
-
+        
         const isDrawing = searchParams.get('drawing') === 'true';
         const polygonPointsStr = searchParams.get('polygonPoints');
-
+        
         if (!isDrawing || !polygonPointsStr) {
             map.eachLayer((layer: any) => {
                 if (layer.options?.className === 'polygon-drawing-marker' || layer.options?.className === 'polygon-drawing-line') {
@@ -448,16 +468,16 @@ export function MapClient({
             });
             return;
         }
-
+        
         const polygonPoints = JSON.parse(polygonPointsStr);
-
+        
         import("leaflet").then((L) => {
             map.eachLayer((layer: any) => {
                 if (layer.options?.className === 'polygon-drawing-marker' || layer.options?.className === 'polygon-drawing-line') {
                     map.removeLayer(layer);
                 }
             });
-
+            
             polygonPoints.forEach((point: [number, number], index: number) => {
                 const marker = L.circleMarker([point[1], point[0]], {
                     radius: 6,
@@ -468,12 +488,12 @@ export function MapClient({
                     fillOpacity: 1,
                     className: 'polygon-drawing-marker'
                 } as any).addTo(map);
-
+                
                 if (index === 0 && polygonPoints.length > 2) {
                     marker.setRadius(10);
                 }
             });
-
+            
             if (polygonPoints.length > 1) {
                 const latlngs = polygonPoints.map((p: [number, number]) => [p[1], p[0]]);
                 L.polyline(latlngs, {
@@ -492,7 +512,7 @@ export function MapClient({
 
         async function addSearchMarkers() {
             const L = await import("leaflet");
-
+            
             // Supprimer les anciens markers de recherche
             map.eachLayer((layer: any) => {
                 if (layer.options?.className === 'search-result-marker') {
@@ -505,7 +525,7 @@ export function MapClient({
 
             try {
                 const results = searchResults;
-
+                
                 // Créer l'icône violette en forme d'épingle (design original)
                 const purpleIcon = new L.Icon({
                     iconUrl: `data:image/svg+xml;base64,${btoa(`
@@ -525,25 +545,25 @@ export function MapClient({
                     shadowSize: [50, 50],
                     shadowAnchor: [25, 50]
                 });
-
+                
                 results.forEach((result, index: number) => {
                     // Marqueur temporaire violet pour le résultat
                     const marker = L.marker([result.lat, result.lon], {
                         icon: purpleIcon
                     } as any).addTo(map);
-
+                    
                     // Stocker la classe comme propriété custom
                     (marker.options as any).className = 'search-result-marker';
-
+                    
                     // Popup avec emoji + pour ajouter comme POI (design original)
                     let popupContent = `<strong>${result.name}</strong>`;
                     if (result.address) {
                         popupContent += `<br>${result.address}`;
                     }
                     popupContent += `<br><div style="text-align: center; font-size: 24px; cursor: pointer; margin-top: 8px;" title="Ajouter comme point d'intérêt">➕</div>`;
-
+                    
                     marker.bindPopup(popupContent);
-
+                    
                     // Ajouter un événement au clic sur le bouton +
                     marker.on('popupopen', () => {
                         const popupElement = marker.getPopup()?.getElement();
@@ -555,25 +575,25 @@ export function MapClient({
                                     form.method = 'POST';
                                     form.action = '/map';
                                     form.style.display = 'none';
-
+                                    
                                     const intentInput = document.createElement('input');
                                     intentInput.type = 'hidden';
                                     intentInput.name = 'intent';
                                     intentInput.value = 'map-click';
                                     form.appendChild(intentInput);
-
+                                    
                                     const latInput = document.createElement('input');
                                     latInput.type = 'hidden';
                                     latInput.name = 'lat';
                                     latInput.value = result.lat.toString();
                                     form.appendChild(latInput);
-
+                                    
                                     const lonInput = document.createElement('input');
                                     lonInput.type = 'hidden';
                                     lonInput.name = 'lon';
                                     lonInput.value = result.lon.toString();
                                     form.appendChild(lonInput);
-
+                                    
                                     document.body.appendChild(form);
                                     form.requestSubmit();
                                     document.body.removeChild(form);
@@ -581,7 +601,7 @@ export function MapClient({
                             }
                         }
                     });
-
+                    
                     if (index === 0) marker.openPopup();
                 });
             } catch (e) {
@@ -593,15 +613,15 @@ export function MapClient({
     }, [map, searchResults]);
 
     return (
-        <div
-            id="map"
-            style={{
-                height: "100%",
-                width: "100%",
+        <div 
+            id="map" 
+            style={{ 
+                height: "100%", 
+                width: "100%", 
                 backgroundColor: "#58A84C",
                 position: "relative",
                 zIndex: 1
-            }}
+            }} 
         />
     );
 }

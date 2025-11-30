@@ -269,9 +269,8 @@ export default function MapView() {
                 searchResults={searchResults}
                 onMapReady={setMap}
                 onOsmFeaturesLoad={setOsmFeatures}
-                allProjectGeometries={allProjectGeometries}
+                eventPerimeters={allProjectGeometries}
                 selectedEventId={selectedEventId}
-                allProjects={projects}
             />
 
             <POIModal osmFeatures={osmFeatures} />

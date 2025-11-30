@@ -3,6 +3,9 @@ version: '3.8'
 services:
   stras-flow-container:
     image: stras-flow-map:latest
+    build:
+      context: .
+      dockerfile: api/Dockerfile
     container_name: stras-flow-container
     ports:
       - "3000:3000"

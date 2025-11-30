@@ -93,7 +93,7 @@ RUN npm install --omit=dev --legacy-peer-deps --ignore-scripts && \
 WORKDIR /app
 
 # Copier le script de démarrage
-COPY web/start.sh /app/start.sh
+COPY start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 
 # Nettoyer les fichiers inutiles dans node_modules
@@ -127,9 +127,8 @@ RUN rm -rf /app/api/node_modules/typescript \
            /app/web/node_modules/@testing-library \
            2>/dev/null || true
 
-# Changer de propriétaire (sélectif pour éviter de traiter node_modules)
-RUN chown -R node:node /app/api/dist /app/web/build /app/start.sh && \
-    chown node:node /app/api/.env && \
+# Changer de propriétaire pour tout /app (nécessaire pour migrations Prisma)
+RUN chown -R node:node /app && \
     chmod -R 775 /app/api/prisma
 USER node
 
