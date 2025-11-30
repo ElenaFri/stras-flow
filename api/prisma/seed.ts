@@ -140,50 +140,24 @@ async function main() {
     },
   });
 
-  const geoNord = await prisma.geometry.create({
+  // Géométrie octogonale pour Robertsau (zone autour de la Robertsau)
+  const geoRobertsau = await prisma.geometry.create({
     data: {
       projectId: robertsauProject.id,
       type: "polygon",
       data: {
-        label: "Secteur Nord (Parc / Forêt)",
-        coords: [
-          [48.6205, 7.79],
-          [48.623, 7.79],
-          [48.623, 7.805],
-          [48.6205, 7.805],
-        ],
-      },
-    },
-  });
-
-  const geoCentre = await prisma.geometry.create({
-    data: {
-      projectId: robertsauProject.id,
-      type: "polygon",
-      data: {
-        label: "Centre Robertsau",
-        coords: [
-          [48.596, 7.787],
-          [48.605, 7.787],
-          [48.605, 7.797],
-          [48.596, 7.797],
-        ],
-      },
-    },
-  });
-
-  const geoSud = await prisma.geometry.create({
-    data: {
-      projectId: robertsauProject.id,
-      type: "polygon",
-      data: {
-        label: "Zone Sud / Port / Rhin",
-        coords: [
-          [48.599, 7.798],
-          [48.611, 7.798],
-          [48.611, 7.815],
-          [48.599, 7.815],
-        ],
+        type: "Polygon",
+        coordinates: [[
+          [7.787, 48.598],  // Point 1 (Sud)
+          [7.795, 48.596],  // Point 2 (Sud-Est)
+          [7.802, 48.600],  // Point 3 (Est)
+          [7.805, 48.608],  // Point 4 (Nord-Est)
+          [7.802, 48.616],  // Point 5 (Nord)
+          [7.795, 48.620],  // Point 6 (Nord-Ouest)
+          [7.787, 48.618],  // Point 7 (Ouest)
+          [7.783, 48.608],  // Point 8 (Sud-Ouest)
+          [7.787, 48.598]   // Fermeture
+        ]]
       },
     },
   });
@@ -211,9 +185,8 @@ async function main() {
   ];
 
   function getGeometryForPoi(poi: PoiSeed) {
-    if (["Parc de Pourtalès", "Forêt de la Robertsau"].includes(poi.name)) return geoNord;
-    if (["Port Autonome de Strasbourg", "Jardin des 2 Rives", "Piscine de la Kibitzenau"].includes(poi.name)) return geoSud;
-    return geoCentre;
+    // Tous les POI du projet Robertsau sont dans la même géométrie octogonale
+    return geoRobertsau;
   }
 
   const createdPois: PointOfInterest[] = [];
@@ -353,6 +326,96 @@ async function main() {
   }
 
   console.log("✅ Seed Robertsau DONE!");
+
+  // Projet 2 : Marché de Noël
+  const marcheNoelProject = await prisma.project.create({
+    data: {
+      name: "Marché de Noël 2025",
+      date: new Date("2025-11-25"),
+      teams: {
+        connect: [{ id: teamNord.id }, { id: teamSud.id }],
+      },
+    },
+  });
+
+  await prisma.geometry.create({
+    data: {
+      projectId: marcheNoelProject.id,
+      type: "polygon",
+      data: {
+        type: "Polygon",
+        coordinates: [[
+          [7.745, 48.583],
+          [7.755, 48.583],
+          [7.755, 48.588],
+          [7.745, 48.588],
+          [7.745, 48.583]
+        ]]
+      },
+    },
+  });
+
+  console.log("✅ Seed Marché de Noël DONE!");
+
+  // Projet 3 : Marathon Strasbourg-Europe
+  const marathonProject = await prisma.project.create({
+    data: {
+      name: "Marathon Strasbourg-Europe",
+      date: new Date("2025-10-15"),
+      teams: {
+        connect: [{ id: teamLogistique.id }],
+      },
+    },
+  });
+
+  await prisma.geometry.create({
+    data: {
+      projectId: marathonProject.id,
+      type: "polygon",
+      data: {
+        type: "LineString",
+        coordinates: [
+          [7.750, 48.580],
+          [7.760, 48.585],
+          [7.770, 48.590],
+          [7.780, 48.595]
+        ]
+      },
+    },
+  });
+
+  console.log("✅ Seed Marathon DONE!");
+
+  // Projet 4 : Fête de la Musique
+  const feteMusiqueProject = await prisma.project.create({
+    data: {
+      name: "Fête de la Musique 2025",
+      date: new Date("2025-06-21"),
+      teams: {
+        connect: [{ id: teamSud.id }],
+      },
+    },
+  });
+
+  await prisma.geometry.create({
+    data: {
+      projectId: feteMusiqueProject.id,
+      type: "polygon",
+      data: {
+        type: "Polygon",
+        coordinates: [[
+          [7.746, 48.575],  // Point 1 (Sud)
+          [7.752, 48.577],  // Point 2 (Sud-Est)
+          [7.750, 48.582],  // Point 3 (Nord-Est)
+          [7.742, 48.582],  // Point 4 (Nord-Ouest)
+          [7.740, 48.577],  // Point 5 (Sud-Ouest)
+          [7.746, 48.575]   // Fermeture
+        ]]
+      },
+    },
+  });
+
+  console.log("✅ Seed Fête de la Musique DONE!");
 }
 
 main()

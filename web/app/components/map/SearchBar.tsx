@@ -15,8 +15,8 @@ export function SearchBar() {
             className="search-container"
             style={{
                 position: "absolute",
-                top: "10px",
-                left: "60px",
+                top: "60px",
+                left: "10px",
                 zIndex: 2000,
                 background: "white",
                 padding: "8px",

@@ -9,12 +9,23 @@ interface ExportModalProps {
 
 export function ExportModal({ mapInstance }: ExportModalProps) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const { pois } = useLoaderData() as { pois: POI[] };
+    const { pois, projects } = useLoaderData() as { pois: POI[], projects: any[] };
     const [isGenerating, setIsGenerating] = useState(false);
     const hasGenerated = useRef(false);
     
     const isOpen = searchParams.get("exportModal") === "pdf";
     const shouldGenerate = searchParams.get("pdfGenerating") === "true";
+    const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
+    
+    // Récupérer l'événement sélectionné et filtrer les POIs
+    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const filteredPois = selectedEventId 
+        ? pois.filter((poi: POI) => {
+            return selectedEvent?.geometries?.some((geom: any) => 
+                geom.points?.some((p: any) => p.id === poi.id)
+            );
+        })
+        : pois;
     
     // Générer le PDF quand le flag est activé
     useEffect(() => {
@@ -23,8 +34,8 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
             setIsGenerating(true);
             
             generatePOIPDF({
-                pois,
-                selectedEvent: "Courses de Strasbourg",
+                pois: filteredPois,
+                selectedEvent: selectedEvent?.name || "Tous les projets",
                 mapInstance
             })
                 .then(() => {
@@ -48,7 +59,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                     setIsGenerating(false);
                 });
         }
-    }, [shouldGenerate, mapInstance, pois, searchParams, setSearchParams]);
+    }, [shouldGenerate, mapInstance, filteredPois, selectedEvent, searchParams, setSearchParams]);
     
     if (!isOpen) return null;
 
@@ -129,8 +140,17 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                         Événement:
                     </label>
                     <select
-                        value="courses_strasbourg"
-                        disabled
+                        value={selectedEventId || ''}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            const params = new URLSearchParams(searchParams);
+                            if (value) {
+                                params.set("eventId", value);
+                            } else {
+                                params.delete("eventId");
+                            }
+                            setSearchParams(params);
+                        }}
                         style={{
                             width: "100%",
                             padding: "10px 12px",
@@ -138,18 +158,23 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                             borderRadius: "8px",
                             fontSize: "14px",
                             backgroundColor: "white",
-                            cursor: "not-allowed",
+                            cursor: "pointer",
                             appearance: "none",
                             backgroundImage: "url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23C997EA%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')",
                             backgroundRepeat: "no-repeat",
                             backgroundPosition: "right 10px center",
                             backgroundSize: "20px",
                             paddingRight: "40px",
-                            color: "#2E2E2E",
+                            color: selectedEventId ? "#2E2E2E" : "#999",
                             fontWeight: "500"
                         }}
                     >
-                        <option value="courses_strasbourg">Courses de Strasbourg - Du 15 au 17 mai 2026</option>
+                        <option value="" style={{ color: "#999" }}>Tous les projets</option>
+                        {projects.map((project: any) => (
+                            <option key={project.id} value={project.id} style={{ color: "#2E2E2E" }}>
+                                {project.name}
+                            </option>
+                        ))}
                     </select>
                 </div>
 
@@ -162,7 +187,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                     color: "#666"
                 }}>
                     <p style={{ margin: 0, fontSize: "14px" }}>
-                        📍 {pois.length} point{pois.length > 1 ? 's' : ''} d'intérêt {pois.length > 1 ? 'seront affichés' : 'sera affiché'} dans le PDF
+                        📍 {filteredPois.length} point{filteredPois.length > 1 ? 's' : ''} d'intérêt {filteredPois.length > 1 ? 'seront affichés' : 'sera affiché'} dans le PDF
                     </p>
                 </div>
 
