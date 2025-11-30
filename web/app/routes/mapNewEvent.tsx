@@ -21,6 +21,8 @@ export async function action({ request }: ActionFunctionArgs) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 name: formData.get("name"),
+                startDate: formData.get("startDate"),
+                endDate: formData.get("endDate"),
                 date: new Date().toISOString(),
                 firstGeometry: {
                     type: "polygon",
@@ -47,6 +49,8 @@ export default function CreateEvent() {
     
     const step = parseInt(searchParams.get("step") || "1");
     const name = searchParams.get("name") || "";
+    const startDate = searchParams.get("startDate") || "";
+    const endDate = searchParams.get("endDate") || "";
     const description = searchParams.get("description") || "";
     const geometry = searchParams.get("geometry") || "";
     const isDrawing = searchParams.get("drawing") === "true";
@@ -127,7 +131,7 @@ export default function CreateEvent() {
                     alignItems: "center"
                 }}>
                     <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
-                        Nouveau projet - Étape {step}/3
+                        Nouveau projet - Étape {step}/4
                     </h2>
                     <button
                         onClick={handleClose}
@@ -216,10 +220,95 @@ export default function CreateEvent() {
                     <Form method="POST" onSubmit={(e) => {
                         e.preventDefault();
                         const formData = new FormData(e.currentTarget);
+                        const start = formData.get("startDate") as string;
+                        const end = formData.get("endDate") as string;
+                        const params = new URLSearchParams(searchParams);
+                        params.set("startDate", start);
+                        params.set("endDate", end);
+                        params.set("step", "3");
+                        setSearchParams(params);
+                    }}>
+                        <div style={{ marginBottom: "20px" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
+                                Date de début *
+                            </label>
+                            <input
+                                type="date"
+                                name="startDate"
+                                defaultValue={startDate}
+                                required
+                                autoFocus
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    border: "2px solid #8A33A6",
+                                    borderRadius: "8px",
+                                    fontSize: "14px",
+                                    color: "black"
+                                }}
+                            />
+                        </div>
+                        <div style={{ marginBottom: "20px" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
+                                Date de fin *
+                            </label>
+                            <input
+                                type="date"
+                                name="endDate"
+                                defaultValue={endDate}
+                                required
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    border: "2px solid #8A33A6",
+                                    borderRadius: "8px",
+                                    fontSize: "14px",
+                                    color: "black"
+                                }}
+                            />
+                        </div>
+                        <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
+                            <button
+                                type="button"
+                                onClick={goToPreviousStep}
+                                style={{
+                                    padding: "10px 20px",
+                                    background: "#e0e0e0",
+                                    color: "#2E2E2E",
+                                    border: "none",
+                                    borderRadius: "6px",
+                                    cursor: "pointer",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Retour
+                            </button>
+                            <button
+                                type="submit"
+                                style={{
+                                    padding: "10px 20px",
+                                    background: "#8A33A6",
+                                    color: "#2E2E2E",
+                                    border: "none",
+                                    borderRadius: "6px",
+                                    cursor: "pointer",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Suivant
+                            </button>
+                        </div>
+                    </Form>
+                )}
+
+                {step === 3 && (
+                    <Form method="POST" onSubmit={(e) => {
+                        e.preventDefault();
+                        const formData = new FormData(e.currentTarget);
                         const desc = formData.get("description") as string;
                         const params = new URLSearchParams(searchParams);
                         params.set("description", desc);
-                        params.set("step", "3");
+                        params.set("step", "4");
                         setSearchParams(params);
                     }}>
                         <div style={{ marginBottom: "20px" }}>
@@ -277,7 +366,7 @@ export default function CreateEvent() {
                     </Form>
                 )}
 
-                {step === 3 && (
+                {step === 4 && (
                     <div>
                         <div style={{ marginBottom: "20px" }}>
                             <p style={{ marginBottom: "16px", color: "#555" }}>
@@ -333,6 +422,8 @@ export default function CreateEvent() {
                                 <Form method="POST" style={{ display: "inline", position: "relative", zIndex: 2000 }}>
                                     <input type="hidden" name="intent" value="create-event" />
                                     <input type="hidden" name="name" value={name} />
+                                    <input type="hidden" name="startDate" value={startDate} />
+                                    <input type="hidden" name="endDate" value={endDate} />
                                     <input type="hidden" name="description" value={description} />
                                     <input type="hidden" name="geometry" value={geometry} />
                                     <button

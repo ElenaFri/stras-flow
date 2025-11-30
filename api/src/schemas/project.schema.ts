@@ -10,6 +10,8 @@ const firstGeometrySchema = z.object({
 export const projectCreateSchema = z.object({
   name: z.string().min(2),
   date: z.coerce.date(),
+  startDate: z.coerce.date().optional(),
+  endDate: z.coerce.date().optional(),
 
   // un projet doit avoir au moins  une géométrie initiale
   firstGeometry: firstGeometrySchema,

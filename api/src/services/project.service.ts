@@ -14,13 +14,15 @@ export const getAllProjects = () => {
 };
 
 export const createProject = (data: ProjectCreateInput) => {
-  const { name, date, firstGeometry } = data;
+  const { name, date, startDate, endDate, firstGeometry } = data;
 
   return prisma.$transaction(async (tx) => {
     const project = await tx.project.create({
       data: {
         name,
         date: new Date(date),
+        startDate: startDate ? new Date(startDate) : undefined,
+        endDate: endDate ? new Date(endDate) : undefined,
       },
     });
 
