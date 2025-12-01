@@ -211,10 +211,14 @@ export function MapClient({
             const lon = searchParams.get('lon');
             
             if (lat && lon) {
+                // Nettoyer createPoi pour éviter la boucle infinie
+                const currentParams = new URLSearchParams(searchParams);
+                currentParams.delete('createPoi');
+                
                 // Soumettre l'action map-click pour ouvrir le POIModal
                 const form = document.createElement('form');
                 form.method = 'POST';
-                form.action = '/map';
+                form.action = `/map?${currentParams.toString()}`;
                 form.style.display = 'none';
                 
                 const intentInput = document.createElement('input');
@@ -242,6 +246,31 @@ export function MapClient({
     // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
     useEffect(() => {
         if (!map) return;
+
+        // Helper pour soumettre des actions via formulaire
+        const submitFormAction = (intent: string, data: Record<string, string>) => {
+            const params = new URLSearchParams(searchParams);
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/map?${params.toString()}`;
+            form.style.display = 'none';
+            
+            const intentInput = document.createElement('input');
+            intentInput.name = 'intent';
+            intentInput.value = intent;
+            form.appendChild(intentInput);
+            
+            Object.entries(data).forEach(([name, value]) => {
+                const input = document.createElement('input');
+                input.name = name;
+                input.value = value;
+                form.appendChild(input);
+            });
+            
+            document.body.appendChild(form);
+            form.requestSubmit();
+            document.body.removeChild(form);
+        };
 
         const handleMapClick = (e: any) => {
             console.log('🗺️ Map clicked!', {
@@ -279,60 +308,18 @@ export function MapClient({
                         return;
                     }
                     
-                    // Créer le formulaire pour étendre la géométrie
-                    const expandForm = document.createElement('form');
-                    expandForm.method = 'POST';
-                    expandForm.action = '/map';
-                    expandForm.style.display = 'none';
-                    
-                    const expandIntent = document.createElement('input');
-                    expandIntent.name = 'intent';
-                    expandIntent.value = 'expand-geometry';
-                    expandForm.appendChild(expandIntent);
-                    
-                    const projectIdInput = document.createElement('input');
-                    projectIdInput.name = 'projectId';
-                    projectIdInput.value = String(selectedEventId);
-                    expandForm.appendChild(projectIdInput);
-                    
-                    const pointLngInput = document.createElement('input');
-                    pointLngInput.name = 'pointLng';
-                    pointLngInput.value = String(clickedPoint[0]);
-                    expandForm.appendChild(pointLngInput);
-                    
-                    const pointLatInput = document.createElement('input');
-                    pointLatInput.name = 'pointLat';
-                    pointLatInput.value = String(clickedPoint[1]);
-                    expandForm.appendChild(pointLatInput);
-                    
-                    document.body.appendChild(expandForm);
-                    expandForm.submit();
+                    submitFormAction('expand-geometry', {
+                        projectId: String(selectedEventId),
+                        pointLng: String(clickedPoint[0]),
+                        pointLat: String(clickedPoint[1])
+                    });
                     return;
                 }
                 
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = '/map';
-                form.style.display = 'none';
-                
-                const intentInput = document.createElement('input');
-                intentInput.name = 'intent';
-                intentInput.value = 'map-click';
-                form.appendChild(intentInput);
-                
-                const latInput = document.createElement('input');
-                latInput.name = 'lat';
-                latInput.value = e.latlng.lat.toString();
-                form.appendChild(latInput);
-                
-                const lonInput = document.createElement('input');
-                lonInput.name = 'lon';
-                lonInput.value = e.latlng.lng.toString();
-                form.appendChild(lonInput);
-                
-                document.body.appendChild(form);
-                form.requestSubmit();
-                document.body.removeChild(form);
+                submitFormAction('map-click', {
+                    lat: e.latlng.lat.toString(),
+                    lon: e.latlng.lng.toString()
+                });
             }
             
             // Mode dessin de polygone pour événement
@@ -505,6 +492,8 @@ export function MapClient({
 
             // Ajouter tous les périmètres (geometries) du projet
             const allBounds: any[] = [];
+            const isPlacementMode = searchParams.get('mode') === 'placement';
+            
             eventPerimeters.forEach((perimeter: any) => {
                 if (perimeter && perimeter.data && perimeter.data.type) {
                     const isSelected = selectedEventId === perimeter.projectId;
@@ -516,11 +505,14 @@ export function MapClient({
                             fillColor: isSelected ? '#8A33A6' : '#58A84C',
                             fillOpacity: isSelected ? 0.3 : 0.15,
                             className: 'project-geometry'
-                        } as any
+                        } as any,
+                        // Rendre non-interactif en mode placement pour laisser passer les clics
+                        interactive: !isPlacementMode
                     }).addTo(map);
 
                     // Ajouter un clic sur le périmètre pour ouvrir la page de l'événement
-                    if (perimeter.projectId) {
+                    // Seulement si on n'est PAS en mode placement
+                    if (perimeter.projectId && !isPlacementMode) {
                         perimeterLayer.on('click', (e: any) => {
                             // Empêcher le clic de se propager à la carte
                             if (e.originalEvent) {
@@ -565,7 +557,7 @@ export function MapClient({
                 }, 100);
             }
         });
-    }, [map, eventPerimeters, selectedEventId]);
+    }, [map, eventPerimeters, selectedEventId, searchParams]);
 
     // useEffect pour afficher les points du polygone en cours de dessin
     useEffect(() => {

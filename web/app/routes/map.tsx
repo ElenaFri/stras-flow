@@ -148,7 +148,7 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     if (intent === "create-poi") {
-        const eventId = url.searchParams.get("eventId");
+        const eventId = formData.get("eventId") || url.searchParams.get("eventId");
         
         // Validation: eventId doit exister et être valide
         if (!eventId || isNaN(Number(eventId))) {
