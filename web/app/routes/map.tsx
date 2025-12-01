@@ -23,12 +23,7 @@ export function meta() {
 }
 
 // Loader
-export async function clientLoader() {
-    // Vérifier l'authentification
-    if (sessionStorage.getItem('authenticated') !== 'true') {
-        throw redirect("/");
-    }
-
+export async function loader() {
     const [typesRes, poisRes, equipmentsRes, projectsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/types`),
         fetch(`${API_BASE_URL}/points`),
@@ -42,6 +37,17 @@ export async function clientLoader() {
         equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
         projects: projectsRes.ok ? await projectsRes.json() : []
     };
+}
+
+// ClientLoader pour l'auth check (s'exécute après le loader serveur)
+export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<any> }) {
+    // Vérifier l'authentification côté client
+    if (typeof window !== 'undefined' && sessionStorage.getItem('authenticated') !== 'true') {
+        throw redirect("/");
+    }
+    
+    // Retourner les données du loader serveur
+    return serverLoader();
 }
 
 // Action
@@ -77,6 +83,68 @@ export async function action({ request }: ActionFunctionArgs) {
         }
 
         return redirect("/map");
+    }
+
+    if (intent === "expand-geometry") {
+        const projectId = formData.get("projectId");
+        const pointLng = parseFloat(formData.get("pointLng") as string);
+        const pointLat = parseFloat(formData.get("pointLat") as string);
+
+        if (!projectId || isNaN(pointLng) || isNaN(pointLat)) {
+            throw new Error("Données invalides pour l'extension de géométrie");
+        }
+
+        // Récupérer le projet et ses géométries
+        const projectResponse = await fetch(`${API_BASE_URL}/projects/${projectId}`);
+        if (!projectResponse.ok) {
+            throw new Error("Projet non trouvé");
+        }
+        const project = await projectResponse.json();
+
+        if (!project.geometries || project.geometries.length === 0) {
+            throw new Error("Le projet n'a pas de géométrie à étendre");
+        }
+
+        // Étendre la première géométrie en ajoutant le point
+        const geometry = project.geometries[0];
+        if (geometry.data.type === 'Polygon' && geometry.data.coordinates[0]) {
+            // Créer une copie des coordonnées et enlever le point de fermeture
+            const coords = [...geometry.data.coordinates[0]];
+            const closingPoint = coords.pop(); // Enlever le dernier point (fermeture)
+            
+            // Ajouter le nouveau point
+            coords.push([pointLng, pointLat]);
+            
+            // Remettre le point de fermeture (doit être identique au premier)
+            coords.push(coords[0]);
+            
+            // Mettre à jour la géométrie avec les nouvelles coordonnées
+            const updatedData = {
+                ...geometry.data,
+                coordinates: [coords]
+            };
+            
+            const updateResponse = await fetch(`${API_BASE_URL}/geometries/${geometry.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    data: updatedData
+                })
+            });
+
+            if (!updateResponse.ok) {
+                throw new Error("Erreur lors de la mise à jour de la géométrie");
+            }
+        }
+
+        // Rediriger vers la création du POI avec les coordonnées
+        // Le loader sera automatiquement revalidé après cette action
+        url.searchParams.set('mode', 'placement');
+        url.searchParams.set('eventId', String(projectId));
+        url.searchParams.set('lat', String(pointLat));
+        url.searchParams.set('lon', String(pointLng));
+        url.searchParams.set('createPoi', 'true');
+        return redirect(url.pathname + url.search);
     }
 
     if (intent === "create-poi") {

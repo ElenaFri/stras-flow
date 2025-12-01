@@ -48,7 +48,7 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                         background: "white",
                         cursor: "pointer",
                         fontSize: "14px",
-                        minWidth: "200px",
+                        width: "280px",
                         color: selectedEventId ? "#333" : "#999"
                     }}
                 >

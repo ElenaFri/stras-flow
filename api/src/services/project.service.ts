@@ -9,7 +9,7 @@ const prisma = new PrismaClient();
 export const getAllProjects = () => {
   return prisma.project.findMany({
     orderBy: { date: "asc" },
-    include: { teams: true },
+    include: { teams: true, geometries: true },
   });
 };
 

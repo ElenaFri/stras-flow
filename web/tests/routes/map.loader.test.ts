@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { clientLoader } from '../../app/routes/map';
+import { loader, clientLoader } from '../../app/routes/map';
 
 // Mock fetch global
 global.fetch = vi.fn();
@@ -41,7 +41,9 @@ describe('map.tsx - clientLoader', () => {
             });
         });
 
-        const result = await clientLoader({ request: new Request('http://localhost:3000/map'), params: {}, context: {} });
+        const result = await clientLoader({ 
+            serverLoader: async () => loader()
+        });
 
         expect(result.equipmentTypes).toEqual(mockTypes);
         expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/types'));
@@ -65,7 +67,9 @@ describe('map.tsx - clientLoader', () => {
             });
         });
 
-        const result = await clientLoader({ request: new Request('http://localhost:3000/map'), params: {}, context: {} });
+        const result = await clientLoader({ 
+            serverLoader: async () => loader()
+        });
 
         expect(result.pois).toEqual(mockPOIs);
         expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/points'));
@@ -89,7 +93,9 @@ describe('map.tsx - clientLoader', () => {
             });
         });
 
-        const result = await clientLoader({ request: new Request('http://localhost:3000/map'), params: {}, context: {} });
+        const result = await clientLoader({ 
+            serverLoader: async () => loader()
+        });
 
         expect(result.equipments).toEqual(mockEquipments);
         expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('/equipments'));
@@ -117,7 +123,9 @@ describe('map.tsx - clientLoader', () => {
             return Promise.resolve({ ok: true, json: async () => [] });
         });
 
-        const result = await clientLoader({ request: new Request('http://localhost:3000/map'), params: {}, context: {} });
+        const result = await clientLoader({ 
+            serverLoader: async () => loader()
+        });
 
         expect(result).toEqual({
             equipmentTypes: mockTypes,

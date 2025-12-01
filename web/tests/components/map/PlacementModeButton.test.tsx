@@ -5,6 +5,8 @@ import { BrowserRouter } from 'react-router';
 
 describe('PlacementModeButton', () => {
     it('affiche le bouton de mode placement', () => {
+        window.history.pushState({}, '', '/map?eventId=1');
+        
         render(
             <BrowserRouter>
                 <PlacementModeButton />
@@ -15,6 +17,8 @@ describe('PlacementModeButton', () => {
     });
 
     it('affiche l\'icône de plus par défaut', () => {
+        window.history.pushState({}, '', '/map?eventId=1');
+        
         render(
             <BrowserRouter>
                 <PlacementModeButton />
@@ -26,7 +30,7 @@ describe('PlacementModeButton', () => {
     });
 
     it('affiche toujours le même icône mais change le titre et la rotation', () => {
-        window.history.pushState({}, '', '/map?mode=placement');
+        window.history.pushState({}, '', '/map?eventId=1&mode=placement');
         
         render(
             <BrowserRouter>
@@ -40,6 +44,8 @@ describe('PlacementModeButton', () => {
     });
 
     it('est positionné en haut à droite', () => {
+        window.history.pushState({}, '', '/map?eventId=1');
+        
         const { container } = render(
             <BrowserRouter>
                 <PlacementModeButton />

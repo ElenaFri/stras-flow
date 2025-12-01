@@ -3,6 +3,12 @@ import { Link, useSearchParams } from "react-router";
 export function PlacementModeButton() {
     const [searchParams] = useSearchParams();
     const isPlacementMode = searchParams.get("mode") === "placement";
+    const eventId = searchParams.get("eventId");
+
+    // Ne pas afficher le bouton si aucun projet n'est sélectionné
+    if (!eventId) {
+        return null;
+    }
 
     // Construire la nouvelle URL
     const newParams = new URLSearchParams(searchParams);

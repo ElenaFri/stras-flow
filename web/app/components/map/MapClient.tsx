@@ -204,6 +204,41 @@ export function MapClient({
         };
     }, []);
 
+    // useEffect pour ouvrir le POIModal après expansion de géométrie
+    useEffect(() => {
+        if (searchParams.get('createPoi') === 'true') {
+            const lat = searchParams.get('lat');
+            const lon = searchParams.get('lon');
+            
+            if (lat && lon) {
+                // Soumettre l'action map-click pour ouvrir le POIModal
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '/map';
+                form.style.display = 'none';
+                
+                const intentInput = document.createElement('input');
+                intentInput.name = 'intent';
+                intentInput.value = 'map-click';
+                form.appendChild(intentInput);
+                
+                const latInput = document.createElement('input');
+                latInput.name = 'lat';
+                latInput.value = lat;
+                form.appendChild(latInput);
+                
+                const lonInput = document.createElement('input');
+                lonInput.name = 'lon';
+                lonInput.value = lon;
+                form.appendChild(lonInput);
+                
+                document.body.appendChild(form);
+                form.requestSubmit();
+                document.body.removeChild(form);
+            }
+        }
+    }, [searchParams]);
+
     // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
     useEffect(() => {
         if (!map) return;
@@ -235,7 +270,43 @@ export function MapClient({
                 const isInside = isPointInGeometries(clickedPoint, eventPerimeters);
                 
                 if (!isInside) {
-                    alert('Le point d\'intérêt doit être placé à l\'intérieur du périmètre du projet (zone violette).');
+                    const shouldExpand = confirm(
+                        '⚠️ Le point est en dehors du périmètre du projet.\n\n' +
+                        'Voulez-vous agrandir la géométrie du projet pour inclure ce point ?'
+                    );
+                    
+                    if (!shouldExpand) {
+                        return;
+                    }
+                    
+                    // Créer le formulaire pour étendre la géométrie
+                    const expandForm = document.createElement('form');
+                    expandForm.method = 'POST';
+                    expandForm.action = '/map';
+                    expandForm.style.display = 'none';
+                    
+                    const expandIntent = document.createElement('input');
+                    expandIntent.name = 'intent';
+                    expandIntent.value = 'expand-geometry';
+                    expandForm.appendChild(expandIntent);
+                    
+                    const projectIdInput = document.createElement('input');
+                    projectIdInput.name = 'projectId';
+                    projectIdInput.value = String(selectedEventId);
+                    expandForm.appendChild(projectIdInput);
+                    
+                    const pointLngInput = document.createElement('input');
+                    pointLngInput.name = 'pointLng';
+                    pointLngInput.value = String(clickedPoint[0]);
+                    expandForm.appendChild(pointLngInput);
+                    
+                    const pointLatInput = document.createElement('input');
+                    pointLatInput.name = 'pointLat';
+                    pointLatInput.value = String(clickedPoint[1]);
+                    expandForm.appendChild(pointLatInput);
+                    
+                    document.body.appendChild(expandForm);
+                    expandForm.submit();
                     return;
                 }
                 
