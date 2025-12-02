@@ -36,6 +36,17 @@ describe('map.tsx - action', () => {
     // Test supprimé : create-poi est maintenant géré par mapPoiNew.tsx
 
     it('gère intent="create-equipment" en créant un équipement via API', async () => {
+        // Mock du fetch pour récupérer le POI
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ id: 5, lat: 48.5734, lon: 7.7521, name: 'Test POI' })
+        });
+        // Mock du fetch pour créer l'équipement
+        (global.fetch as any).mockResolvedValueOnce({
+            ok: true,
+            json: async () => ({ id: 1 })
+        });
+
         const formData = new URLSearchParams();
         formData.append('intent', 'create-equipment');
         formData.append('typeId', '1');
@@ -52,6 +63,11 @@ describe('map.tsx - action', () => {
 
         await action({ request, params: {}, context: {} });
 
+        // Vérifier que le POI a été récupéré
+        expect(global.fetch).toHaveBeenCalledWith(
+            expect.stringContaining('/points/5'),
+        );
+        // Vérifier que l'équipement a été créé
         expect(global.fetch).toHaveBeenCalledWith(
             expect.stringContaining('/equipments'),
             expect.objectContaining({
