@@ -12,6 +12,7 @@ import { MapClient } from "~/components/map/MapClient";
 import { MapControls } from "~/components/map/MapControls";
 import { ExportModal } from "~/components/export/ExportModal";
 import { EventSelector } from "~/components/map/EventSelector";
+import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
 
 export function meta() {
     return [
@@ -201,11 +202,11 @@ export async function action({ request }: ActionFunctionArgs) {
         params.delete("eqQty");
         params.delete("mode");
         
-        // Centrer et zoomer sur le POI
+        // Centrer et zoomer sur le POI (zoom 19 pour bien voir les équipements)
         if (poi) {
             params.set("centerLat", poi.lat.toString());
             params.set("centerLon", poi.lon.toString());
-            params.set("zoom", "18");
+            params.set("zoom", "19");
         }
 
         return redirect(`/map?${params}`);
@@ -319,6 +320,7 @@ export default function MapView() {
             backgroundColor: "#58A84C",
             overflow: "hidden"
         }}>
+            <DeadlinesPanel projects={projects} />
             <EventSelector
                 events={projects}
                 selectedEventId={selectedEventId}
@@ -341,6 +343,7 @@ export default function MapView() {
                 onOsmFeaturesLoad={setOsmFeatures}
                 eventPerimeters={allProjectGeometries}
                 selectedEventId={selectedEventId}
+                searchParams={searchParams}
             />
 
             <ConfirmationPopup />
@@ -349,7 +352,7 @@ export default function MapView() {
             <MapControls mapInstance={map} />
 
             {/* Routes enfants pour les modals - passer osmFeatures via context */}
-            <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments }} />
+            <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, projects }} />
         </div>
     );
 }

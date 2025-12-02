@@ -329,7 +329,7 @@ async function main() {
 
   console.log("✅ Seed Robertsau DONE!");
 
-  // Projet 2 : Marché de Noël
+  // Projet 2 : Marché de Noël (en cours, se termine dans 27 jours)
   const marcheNoelProject = await prisma.project.create({
     data: {
       name: "Marché de Noël 2025",
@@ -361,7 +361,7 @@ async function main() {
 
   console.log("✅ Seed Marché de Noël DONE!");
 
-  // Projet 3 : Marathon Strasbourg-Europe
+  // Projet 3 : Marathon Strasbourg-Europe (terminé depuis 49 jours)
   const marathonProject = await prisma.project.create({
     data: {
       name: "Marathon Strasbourg-Europe",
@@ -392,7 +392,7 @@ async function main() {
 
   console.log("✅ Seed Marathon DONE!");
 
-  // Projet 4 : Fête de la Musique
+  // Projet 4 : Fête de la Musique (terminé depuis 165 jours)
   const feteMusiqueProject = await prisma.project.create({
     data: {
       name: "Fête de la Musique 2025",
@@ -424,6 +424,101 @@ async function main() {
   });
 
   console.log("✅ Seed Fête de la Musique DONE!");
+
+  // Projet 5 : Concert Place Kléber (urgent, dans 5 jours)
+  const concertKleberProject = await prisma.project.create({
+    data: {
+      name: "Concert Place Kléber",
+      date: new Date("2025-12-08"),
+      startDate: new Date("2025-12-08"),
+      endDate: new Date("2025-12-08"),
+      teams: {
+        connect: [{ id: teamNord.id }],
+      },
+    },
+  });
+
+  await prisma.geometry.create({
+    data: {
+      projectId: concertKleberProject.id,
+      type: "polygon",
+      data: {
+        type: "Polygon",
+        coordinates: [[
+          [7.744, 48.584],
+          [7.746, 48.584],
+          [7.746, 48.586],
+          [7.744, 48.586],
+          [7.744, 48.584]
+        ]]
+      },
+    },
+  });
+
+  console.log("✅ Seed Concert Kléber DONE!");
+
+  // Projet 6 : Nouvel An Strasbourg (dans 29 jours)
+  const nouvelAnProject = await prisma.project.create({
+    data: {
+      name: "Réveillon du Nouvel An",
+      date: new Date("2025-12-31"),
+      startDate: new Date("2025-12-31"),
+      endDate: new Date("2026-01-01"),
+      teams: {
+        connect: [{ id: teamNord.id }, { id: teamSud.id }, { id: teamLogistique.id }],
+      },
+    },
+  });
+
+  await prisma.geometry.create({
+    data: {
+      projectId: nouvelAnProject.id,
+      type: "polygon",
+      data: {
+        type: "Polygon",
+        coordinates: [[
+          [7.740, 48.580],
+          [7.750, 48.580],
+          [7.750, 48.590],
+          [7.740, 48.590],
+          [7.740, 48.580]
+        ]]
+      },
+    },
+  });
+
+  console.log("✅ Seed Nouvel An DONE!");
+
+  // Projet 7 : Défilé Carnaval (dans 2 mois)
+  const carnavalProject = await prisma.project.create({
+    data: {
+      name: "Défilé de Carnaval",
+      date: new Date("2026-02-15"),
+      startDate: new Date("2026-02-15"),
+      endDate: new Date("2026-02-15"),
+      teams: {
+        connect: [{ id: teamSud.id }, { id: teamLogistique.id }],
+      },
+    },
+  });
+
+  await prisma.geometry.create({
+    data: {
+      projectId: carnavalProject.id,
+      type: "polygon",
+      data: {
+        type: "LineString",
+        coordinates: [
+          [7.745, 48.582],
+          [7.750, 48.584],
+          [7.755, 48.586],
+          [7.760, 48.588]
+        ]
+      },
+    },
+  });
+
+  console.log("✅ Seed Carnaval DONE!");
 }
 
 main()

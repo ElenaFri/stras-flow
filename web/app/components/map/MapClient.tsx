@@ -14,6 +14,7 @@ export interface MapClientProps {
     onOsmFeaturesLoad: (features: any) => void;
     eventPerimeters?: Array<{ data: any; projectId: number }>;
     selectedEventId?: number | null;
+    searchParams?: URLSearchParams;
 }
 
 export function MapClient({
@@ -25,7 +26,8 @@ export function MapClient({
     onMapReady,
     onOsmFeaturesLoad,
     eventPerimeters,
-    selectedEventId
+    selectedEventId,
+    searchParams: searchParamsFromParent
 }: MapClientProps) {
     const [map, setMap] = useState<any>(null);
     const [searchParams, setSearchParams] = useSearchParams();
@@ -61,14 +63,7 @@ export function MapClient({
                 bounds: bounds
             }).addTo(mapInstance);
 
-            // Contrôles de zoom (décalés vers le bas pour ne pas être couverts)
-            const zoomControl = L.control.zoom({ position: 'topleft' });
-            zoomControl.addTo(mapInstance);
-            // Ajouter du CSS inline pour décaler les contrôles
-            const zoomContainer = document.querySelector('.leaflet-top.leaflet-left') as HTMLElement;
-            if (zoomContainer) {
-                zoomContainer.style.top = '130px';
-            }
+            // Pas de contrôles de zoom visuels - utiliser la molette ou +/-
 
             // Empêcher le dézoome si les bords ne touchent plus l'écran (largeur ou hauteur)
             mapInstance.on('zoom', () => {
@@ -432,7 +427,7 @@ export function MapClient({
                 // pour permettre le clic sur la carte
                 marker.on('click', (e: any) => {
                     // En mode equipmentPlacement, empêcher l'ouverture du modal POI
-                    const mode = new URLSearchParams(window.location.search).get('mode');
+                    const mode = searchParams.get('mode');
                     if (mode === 'equipmentPlacement') {
                         // Ne rien faire, laisser le clic passer à la carte
                         return;

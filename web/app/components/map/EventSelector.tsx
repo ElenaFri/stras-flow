@@ -18,8 +18,8 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
     return (
         <div style={{
             position: "absolute",
-            top: "10px",
-            left: "10px",
+            top: "110px",
+            left: "20px",
             zIndex: 2001,
             display: "flex",
             gap: "8px",

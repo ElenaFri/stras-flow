@@ -7,5 +7,5 @@ export default [
         route("events/:eventId", "routes/mapEvent.tsx"),
         route("poi/new", "routes/mapPoiNew.tsx"),
         route("poi/:poiId/equipment", "routes/mapPoiEquipment.tsx")
-    ])
+    ]),
 ] satisfies RouteConfig;
