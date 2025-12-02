@@ -81,7 +81,15 @@ export async function action({ request }: ActionFunctionArgs) {
             throw new Error("Erreur lors de la suppression du projet");
         }
 
-        return redirect("/map");
+        // Rediriger vers /map en nettoyant l'eventId si nécessaire
+        // React Router revalidera automatiquement le loader
+        const currentEventId = url.searchParams.get("eventId");
+        if (currentEventId === projectId) {
+            // Le projet supprimé était sélectionné, on désélectionne
+            return redirect("/map");
+        }
+        // Sinon, garder les autres paramètres
+        return redirect(url.pathname + url.search);
     }
 
     if (intent === "expand-geometry") {
@@ -170,6 +178,10 @@ export async function action({ request }: ActionFunctionArgs) {
             throw new Error("Coordonnées invalides");
         }
         
+        // Récupérer les infos du POI pour centrer la carte
+        const poiResponse = await fetch(`${API_BASE_URL}/points/${poiId}`);
+        const poi = poiResponse.ok ? await poiResponse.json() : null;
+
         await fetch(`${API_BASE_URL}/equipments`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -188,6 +200,13 @@ export async function action({ request }: ActionFunctionArgs) {
         params.delete("eqType");
         params.delete("eqQty");
         params.delete("mode");
+        
+        // Centrer et zoomer sur le POI
+        if (poi) {
+            params.set("centerLat", poi.lat.toString());
+            params.set("centerLon", poi.lon.toString());
+            params.set("zoom", "18");
+        }
 
         return redirect(`/map?${params}`);
     }

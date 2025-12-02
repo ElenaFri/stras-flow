@@ -13,7 +13,9 @@ COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
 COPY api/src ./src
 COPY api/public ./public
-COPY api/.env ./.env
+
+# Définir DATABASE_URL pour Docker (utilisé par Prisma)
+ENV DATABASE_URL="file:./data/stras-flow.db"
 
 # Générer Prisma client
 RUN npx prisma generate
@@ -21,14 +23,7 @@ RUN npx prisma generate
 # Builder l'application d'abord (avant le seed pour éviter les conflits)
 RUN npm run build
 
-# Créer la base de données et exécuter les migrations
-RUN npx prisma migrate deploy
-
-# Exécuter le seed pour peupler la base de données
-RUN npx prisma db seed && \
-    echo "Vérification du seed..."
-
-# Nettoyer le cache
+# Nettoyer le cache (seed au démarrage, pas au build)
 RUN rm -rf /root/.npm /tmp/*
 
 # ========================================
@@ -66,7 +61,6 @@ WORKDIR /app
 COPY --from=api-builder /api/package*.json ./api/
 COPY --from=api-builder /api/dist ./api/dist
 COPY --from=api-builder /api/prisma ./api/prisma
-COPY --from=api-builder /api/.env ./api/.env
 COPY --from=api-builder /api/public ./api/public
 
 # Installer uniquement les dépendances de production pour l'API
@@ -127,9 +121,10 @@ RUN rm -rf /app/api/node_modules/typescript \
            /app/web/node_modules/@testing-library \
            2>/dev/null || true
 
-# Changer de propriétaire pour tout /app (nécessaire pour migrations Prisma)
-RUN chown -R node:node /app && \
-    chmod -R 775 /app/api/prisma
+# Changer propriétaire pour /app/api (nécessaire pour Prisma et la DB)
+RUN mkdir -p /app/api/data && \
+    chown -R node:node /app/api && \
+    chmod -R 775 /app/api
 USER node
 
 # Exposer les ports (API: 4000, Web: 3000)

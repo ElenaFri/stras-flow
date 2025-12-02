@@ -6,12 +6,18 @@
 cd /app/api
 
 # Exécuter les migrations
-echo "Exécution des migrations..."
 npx prisma migrate deploy
 
-# Exécuter le seed seulement si la DB est vide
-echo "Vérification du seed..."
-npx prisma db seed 2>/dev/null || echo "Seed déjà effectué ou erreur"
+# Créer le dossier data s'il n'existe pas
+mkdir -p data
+
+# Seed seulement si la DB n'existe pas ou est vide
+if [ ! -f "data/stras-flow.db" ] || [ ! -s "data/stras-flow.db" ]; then
+    echo "Seed de la base de données..."
+    npx prisma db seed
+else
+    echo "Base de données existante, seed ignoré"
+fi
 
 # Lancer l'API en arrière-plan
 node dist/src/server.js &

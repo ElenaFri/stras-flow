@@ -204,6 +204,26 @@ export function MapClient({
         };
     }, []);
 
+    // useEffect pour centrer et zoomer sur un POI après création d'équipement
+    useEffect(() => {
+        if (!map) return;
+        
+        const centerLat = searchParams.get('centerLat');
+        const centerLon = searchParams.get('centerLon');
+        const zoom = searchParams.get('zoom');
+        
+        if (centerLat && centerLon && zoom) {
+            map.setView([parseFloat(centerLat), parseFloat(centerLon)], parseInt(zoom));
+            
+            // Nettoyer les paramètres après le centrage
+            const params = new URLSearchParams(searchParams);
+            params.delete('centerLat');
+            params.delete('centerLon');
+            params.delete('zoom');
+            setSearchParams(params, { replace: true });
+        }
+    }, [map, searchParams, setSearchParams]);
+
     // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
     useEffect(() => {
         if (!map) return;
@@ -444,6 +464,10 @@ export function MapClient({
                 const type = frontendTypes.find((t: FrontendEquipmentType) => t.backendId === eq.typeId);
                 const typeLabel = type?.label || 'Équipement';
                 
+                // Trouver le POI associé
+                const associatedPoi = pois.find((p: POI) => p.id === eq.poiId);
+                const poiName = associatedPoi?.name || 'POI inconnu';
+                
                 // Décalage léger en fonction de l'index pour empiler les équipements
                 const latOffset = 0.0001 * (index + 1);
                 
@@ -454,7 +478,7 @@ export function MapClient({
                         iconSize: [150, 24],
                         iconAnchor: [75, 24]
                     })
-                }).addTo(map).bindPopup(`<strong>${typeLabel}</strong><br>Quantité: ${eq.quantity}`);
+                }).addTo(map).bindPopup(`<strong>${typeLabel}</strong><br>Quantité : ${eq.quantity}<br>Pour : ${poiName}`);
                 
                 equipmentMarkers.push(marker);
             });

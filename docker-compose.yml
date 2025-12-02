@@ -11,14 +11,15 @@ services:
       - "3000:3000"
       - "4000:4000"
     volumes:
-      # La base de données et ses fichiers temporaires sont persistés sur la machine hôte
-      - ./api/prisma:/app/api/prisma
+      # Persister la base de données dans un dossier dédié
+      - stras-flow-db:/app/api/data
+      - ./api/public/photos:/app/api/public/photos
     restart: unless-stopped
     environment:
       - NODE_ENV=production
       - PORT=3000
       - API_PORT=4000
-      - DATABASE_URL=file:./dev.db
+      - DATABASE_URL=file:./data/stras-flow.db
       - JWT_SECRET=your-secret-key-change-this-in-production
       - API_URL=http://localhost:4000/api
     healthcheck:
@@ -30,3 +31,6 @@ services:
     labels:
       - "com.stras-flow.description=Gestion logistique d'événements publics dans l'Eurométropole"
       - "com.stras-flow.version=1.0"
+
+volumes:
+  stras-flow-db:
