@@ -4,6 +4,8 @@ export default [
     index("routes/home.tsx"),
     route("map", "routes/map.tsx", [
         route("events/new", "routes/mapNewEvent.tsx"),
-        route("events/:eventId", "routes/mapEvent.tsx")
+        route("events/:eventId", "routes/mapEvent.tsx"),
+        route("poi/new", "routes/mapPoiNew.tsx"),
+        route("poi/:poiId/equipment", "routes/mapPoiEquipment.tsx")
     ])
 ] satisfies RouteConfig;

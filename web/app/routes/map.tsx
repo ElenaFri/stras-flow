@@ -4,8 +4,6 @@ import type { ActionFunctionArgs } from "react-router";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SearchBar } from "~/components/map/SearchBar";
-import { POIModal } from "~/components/map/POIModal";
-import { EquipmentModal } from "~/components/map/EquipmentModal";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
@@ -35,7 +33,8 @@ export async function loader() {
         equipmentTypes: typesRes.ok ? await typesRes.json() : [],
         pois: poisRes.ok ? await poisRes.json() : [],
         equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
-        projects: projectsRes.ok ? await projectsRes.json() : []
+        projects: projectsRes.ok ? await projectsRes.json() : [],
+        osmFeatures: null // Sera chargé côté client
     };
 }
 
@@ -139,75 +138,12 @@ export async function action({ request }: ActionFunctionArgs) {
 
         // Rediriger vers la création du POI avec les coordonnées
         // Le loader sera automatiquement revalidé après cette action
-        url.searchParams.set('mode', 'placement');
-        url.searchParams.set('eventId', String(projectId));
-        url.searchParams.set('lat', String(pointLat));
-        url.searchParams.set('lon', String(pointLng));
-        url.searchParams.set('createPoi', 'true');
-        return redirect(url.pathname + url.search);
-    }
-
-    if (intent === "create-poi") {
-        const eventId = formData.get("eventId") || url.searchParams.get("eventId");
-        
-        // Validation: eventId doit exister et être valide
-        if (!eventId || isNaN(Number(eventId))) {
-            throw new Error("ID d'événement invalide");
-        }
-        
-        const enventfetch = await fetch(`${API_BASE_URL}/projects/${eventId}`);
-        const event = enventfetch.ok ? await enventfetch.json() : [];
-        if (!event) {
-            throw new Error("Événement non trouvé");
-        }
-        const geom = event?.geometries?.[0].id;
-        
-        // Validation: coordonnées
-        const lat = parseFloat(formData.get("lat") as string);
-        const lon = parseFloat(formData.get("lon") as string);
-        const name = (formData.get("name") as string || "").trim();
-        
-        if (!name || name.length < 1) {
-            throw new Error("Le nom du POI est requis");
-        }
-        
-        if (isNaN(lat) || lat < -90 || lat > 90) {
-            throw new Error("Latitude invalide (doit être entre -90 et 90)");
-        }
-        
-        if (isNaN(lon) || lon < -180 || lon > 180) {
-            throw new Error("Longitude invalide (doit être entre -180 et 180)");
-        }
-        
-        const response = await fetch(`${API_BASE_URL}/points`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                name: name,
-                lat: lat,
-                lon: lon,
-                address: formData.get("address") || "",
-                comment: formData.get("comment") || "",
-                geometryId: geom
-            })
-        });
-        
-        if (!response.ok) {
-            throw new Error("Erreur lors de la création du POI");
-        }
-        
-        const newPOI = await response.json();
-
-        // Simplement fermer le modal POI et retourner à la carte
         const params = new URLSearchParams(url.searchParams);
-        params.delete("poiModal");
-        params.delete("poiLat");
-        params.delete("poiLon");
-        params.delete("poiName");
-        params.delete("poiAddress");
-        params.delete("poiComment");
-
-        return redirect(`/map?${params}`);
+        params.set('mode', 'placement');
+        params.set('eventId', String(projectId));
+        params.set('lat', String(pointLat));
+        params.set('lon', String(pointLng));
+        return redirect(`/map/poi/new?${params}`);
     }
 
     if (intent === "create-equipment") {
@@ -256,59 +192,22 @@ export async function action({ request }: ActionFunctionArgs) {
         return redirect(`/map?${params}`);
     }
 
-    if (intent === "delete-poi") {
-        const poiId = formData.get("poiId");
-        
-        // Validation: poiId doit être un nombre valide
-        if (!poiId || isNaN(Number(poiId))) {
-            throw new Error("ID de POI invalide");
-        }
-        
-        const response = await fetch(`${API_BASE_URL}/points/${poiId}`, {
-            method: "DELETE"
-        });
-        
-        if (!response.ok && response.status !== 404) {
-            throw new Error("Erreur lors de la suppression du POI");
-        }
-
-        const params = new URLSearchParams(url.searchParams);
-        params.delete("modal");
-        params.delete("poiId");
-        params.delete("eqType");
-        params.delete("eqQty");
-
-        return redirect(`/map?${params}`);
-    }
-
     if (intent === "map-click") {
         const lat = parseFloat(formData.get("lat") as string);
         const lon = parseFloat(formData.get("lon") as string);
 
         const params = new URLSearchParams(url.searchParams);
-        params.set("poiModal", "true");
-        params.set("poiLat", lat.toString());
-        params.set("poiLon", lon.toString());
-        params.set("poiAddress", "");
-        params.set("poiName", "");
-        params.set("poiComment", "");
+        params.set("lat", lat.toString());
+        params.set("lon", lon.toString());
 
-        return redirect(`/map?${params}`);
+        return redirect(`/map/poi/new?${params}`);
     }
 
     if (intent === "poi-click") {
         const poiId = formData.get("poiId");
         const params = new URLSearchParams(url.searchParams);
-        params.set("modal", "equipment");
-        params.set("poiId", poiId as string);
-        if (!params.has("eqType")) {
-            params.set("eqType", "banc");
-        }
-        if (!params.has("eqQty")) {
-            params.set("eqQty", "1");
-        }
 
-        return redirect(`/map?${params}`);
+        return redirect(`/map/poi/${poiId}/equipment?${params}`);
     }
 
     if (intent === "generate-pdf") {
@@ -425,15 +324,13 @@ export default function MapView() {
                 selectedEventId={selectedEventId}
             />
 
-            <POIModal osmFeatures={osmFeatures} />
-            <EquipmentModal />
             <ConfirmationPopup />
             <ExportModal mapInstance={map} />
 
             <MapControls mapInstance={map} />
 
-            {/* Route enfant pour la modal d'ajout d'événement */}
-            <Outlet />
+            {/* Routes enfants pour les modals - passer osmFeatures via context */}
+            <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments }} />
         </div>
     );
 }

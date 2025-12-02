@@ -131,7 +131,8 @@ describe('map.tsx - clientLoader', () => {
             equipmentTypes: mockTypes,
             pois: mockPOIs,
             equipments: mockEquipments,
-            projects: mockProjects
+            projects: mockProjects,
+            osmFeatures: null // Ajouté après refactorisation
         });
         expect(global.fetch).toHaveBeenCalledTimes(4);
     });

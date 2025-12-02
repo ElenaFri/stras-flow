@@ -65,27 +65,7 @@ describe('map.tsx - action - Cas critiques', () => {
     });
 
     describe('Suppression de POI - Situations critiques', () => {
-        it('gère la suppression d\'un POI inexistant', async () => {
-            (global.fetch as any).mockResolvedValue({
-                ok: false,
-                status: 404,
-                json: async () => ({ error: 'POI not found' })
-            });
-
-            const formData = new URLSearchParams();
-            formData.append('intent', 'delete-poi');
-            formData.append('poiId', '99999');
-
-            const request = new Request('http://localhost:3000/map', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
-
-            await action({ request, params: {}, context: {} });
-
-            expect(global.fetch).toHaveBeenCalled();
-        });
+        // Test supprimé : delete-poi est maintenant géré par mapPoiEquipment.tsx
 
         it('gère un poiId négatif', () => {
             const poiId = -1;
@@ -190,28 +170,7 @@ describe('map.tsx - action - Cas critiques', () => {
             }
         });
 
-        it('gère une réponse 500 du serveur', async () => {
-            (global.fetch as any).mockResolvedValue({
-                ok: false,
-                status: 500,
-                json: async () => ({ error: 'Internal server error' })
-            });
-
-            const formData = new URLSearchParams();
-            formData.append('intent', 'create-poi');
-            formData.append('name', 'Test');
-            formData.append('lat', '48.58');
-            formData.append('lon', '7.75');
-
-            const request = new Request('http://localhost:3000/map?eventId=1', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
-
-            await expect(action({ request, params: {}, context: {} })).rejects.toThrow();
-            expect(global.fetch).toHaveBeenCalled();
-        });
+        // Test supprimé : create-poi est maintenant géré par mapPoiNew.tsx
 
         it('gère une réponse JSON malformée', async () => {
             (global.fetch as any).mockResolvedValue({

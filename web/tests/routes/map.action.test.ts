@@ -33,33 +33,7 @@ describe('map.tsx - action', () => {
         expect(location).not.toContain('searchResults'); // Pas de résultats pré-calculés dans l'URL
     });
 
-    it('gère intent="create-poi" en créant un POI via API', async () => {
-        const formData = new URLSearchParams();
-        formData.append('intent', 'create-poi');
-        formData.append('eventId', '1');
-        formData.append('name', 'Test POI');
-        formData.append('lat', '48.5734');
-        formData.append('lon', '7.7521');
-        formData.append('address', '1 rue Test');
-        formData.append('comment', 'Commentaire test');
-
-        const request = new Request('http://localhost:3000/map?eventId=1', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: formData
-        });
-
-        await action({ request, params: {}, context: {} });
-
-        expect(global.fetch).toHaveBeenCalledWith(
-            expect.stringContaining('/points'),
-            expect.objectContaining({
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: expect.stringContaining('Test POI')
-            })
-        );
-    });
+    // Test supprimé : create-poi est maintenant géré par mapPoiNew.tsx
 
     it('gère intent="create-equipment" en créant un équipement via API', async () => {
         const formData = new URLSearchParams();
@@ -87,28 +61,9 @@ describe('map.tsx - action', () => {
         );
     });
 
-    it('gère intent="delete-poi" en supprimant un POI via API', async () => {
-        const formData = new URLSearchParams();
-        formData.append('intent', 'delete-poi');
-        formData.append('poiId', '5');
+    // Test supprimé : delete-poi est maintenant géré par mapPoiEquipment.tsx
 
-        const request = new Request('http://localhost:3000/map', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: formData
-        });
-
-        await action({ request, params: {}, context: {} });
-
-        expect(global.fetch).toHaveBeenCalledWith(
-            expect.stringContaining('/points/5'),
-            expect.objectContaining({
-                method: 'DELETE'
-            })
-        );
-    });
-
-    it('gère intent="map-click" en ouvrant le modal POI', async () => {
+    it('gère intent="map-click" en redirigeant vers /map/poi/new', async () => {
         const formData = new URLSearchParams();
         formData.append('intent', 'map-click');
         formData.append('lat', '48.5734');
@@ -124,12 +79,12 @@ describe('map.tsx - action', () => {
 
         expect(response?.status).toBe(302);
         const location = response?.headers.get('Location');
-        expect(location).toContain('poiModal=true');
-        expect(location).toContain('poiLat=48.5734');
-        expect(location).toContain('poiLon=7.7521');
+        expect(location).toContain('/map/poi/new');
+        expect(location).toContain('lat=48.5734');
+        expect(location).toContain('lon=7.7521');
     });
 
-    it('gère intent="poi-click" en ouvrant le modal équipement', async () => {
+    it('gère intent="poi-click" en redirigeant vers /map/poi/:poiId/equipment', async () => {
         const formData = new URLSearchParams();
         formData.append('intent', 'poi-click');
         formData.append('poiId', '5');
@@ -144,9 +99,7 @@ describe('map.tsx - action', () => {
 
         expect(response?.status).toBe(302);
         const location = response?.headers.get('Location');
-        expect(location).toContain('modal=equipment');
-        expect(location).toContain('poiId=5');
-        expect(location).toContain('eqType=');
-        expect(location).toContain('eqQty=1');
+        expect(location).toContain('/map/poi/5/equipment');
+        expect(location).toContain('mode=placement');
     });
 });

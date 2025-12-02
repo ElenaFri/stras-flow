@@ -204,45 +204,6 @@ export function MapClient({
         };
     }, []);
 
-    // useEffect pour ouvrir le POIModal après expansion de géométrie
-    useEffect(() => {
-        if (searchParams.get('createPoi') === 'true') {
-            const lat = searchParams.get('lat');
-            const lon = searchParams.get('lon');
-            
-            if (lat && lon) {
-                // Nettoyer createPoi pour éviter la boucle infinie
-                const currentParams = new URLSearchParams(searchParams);
-                currentParams.delete('createPoi');
-                
-                // Soumettre l'action map-click pour ouvrir le POIModal
-                const form = document.createElement('form');
-                form.method = 'POST';
-                form.action = `/map?${currentParams.toString()}`;
-                form.style.display = 'none';
-                
-                const intentInput = document.createElement('input');
-                intentInput.name = 'intent';
-                intentInput.value = 'map-click';
-                form.appendChild(intentInput);
-                
-                const latInput = document.createElement('input');
-                latInput.name = 'lat';
-                latInput.value = lat;
-                form.appendChild(latInput);
-                
-                const lonInput = document.createElement('input');
-                lonInput.name = 'lon';
-                lonInput.value = lon;
-                form.appendChild(lonInput);
-                
-                document.body.appendChild(form);
-                form.requestSubmit();
-                document.body.removeChild(form);
-            }
-        }
-    }, [searchParams]);
-
     // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
     useEffect(() => {
         if (!map) return;
