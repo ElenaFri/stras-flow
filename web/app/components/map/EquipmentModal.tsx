@@ -1,9 +1,10 @@
-import { Form, useSearchParams, useLoaderData } from "react-router";
+import { Form, useSearchParams, useLoaderData, useNavigate } from "react-router";
 import { useState, useEffect } from "react";
 import type { FrontendEquipmentType } from "./types";
 
 export function EquipmentModal() {
-    const [searchParams, setSearchParams] = useSearchParams();
+    const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
     const { equipmentTypes: rawTypes, pois } = useLoaderData() as any;
     
     const isOpen = searchParams.get("modal") === "equipment";
@@ -18,7 +19,6 @@ export function EquipmentModal() {
 
     const currentPOI = poiId ? pois.find((p: any) => p.id === parseInt(poiId)) : null;
     const poiName = currentPOI?.name || "";
-    const coordinates: [number, number] = currentPOI ? [currentPOI.lon, currentPOI.lat] : [0, 0];
 
     // État local pour les champs du formulaire
     const [type, setType] = useState(equipmentTypes[0]?.value || "");
@@ -41,7 +41,7 @@ export function EquipmentModal() {
         const params = new URLSearchParams(searchParams);
         params.delete("modal");
         params.delete("poiId");
-        setSearchParams(params);
+        navigate(`/map?${params}`);
     };
 
     const handleDelete = (e: React.FormEvent) => {
@@ -126,34 +126,6 @@ export function EquipmentModal() {
                 {/* Contenu du modal */}
                 <div style={{ padding: "24px" }}>
 
-                    {/* Champ coordonnées (affichage seulement) */}
-                    <div style={{ marginBottom: "16px" }}>
-                        <label style={{
-                            display: "block",
-                            marginBottom: "8px",
-                            fontWeight: "bold",
-                            color: "#2E2E2E"
-                        }}>
-                            Coordonnées de l'équipement :
-                        </label>
-                        <div style={{
-                            width: "100%",
-                            padding: "12px",
-                            border: "1px solid #e9ecef",
-                            borderRadius: "4px",
-                            backgroundColor: "#f8f9fa",
-                            boxSizing: "border-box"
-                        }}>
-                            <div style={{
-                                fontSize: "14px",
-                                color: "#495057",
-                                fontFamily: "monospace"
-                            }}>
-                                Lat: {coordinates[1].toFixed(6)}, Lon: {coordinates[0].toFixed(6)}
-                            </div>
-                        </div>
-                    </div>
-
                     <div style={{ marginBottom: "16px" }}>
                         <label style={{
                             display: "block",
@@ -219,80 +191,80 @@ export function EquipmentModal() {
                         />
                     </div>
 
-                    <Form method="POST">
-                        <input type="hidden" name="intent" value="create-equipment" />
-                        <input type="hidden" name="typeId" value={equipmentTypes.find(t => t.value === type)?.backendId || ""} />
-                        <input type="hidden" name="poiId" value={poiId || ""} />
-                        <input type="hidden" name="quantity" value={quantity} />
-                        <input type="hidden" name="lat" value={coordinates[1]} />
-                        <input type="hidden" name="lon" value={coordinates[0]} />
-                        
-                        <div style={{
-                            display: "flex",
-                            gap: "12px",
-                            justifyContent: "space-between",
-                            alignItems: "center"
-                        }}>
-                            {currentPOI && (
-                                <Form method="POST" onSubmit={handleDelete}>
-                                    <input type="hidden" name="intent" value="delete-poi" />
-                                    <input type="hidden" name="poiId" value={poiId || ""} />
-                                    <button
-                                        type="submit"
-                                        style={{
-                                            padding: "10px 20px",
-                                            border: "none",
-                                            background: "#dc3545",
-                                            color: "white",
-                                            borderRadius: "4px",
-                                            cursor: "pointer",
-                                            fontSize: "14px",
-                                            fontWeight: "bold",
-                                            transition: "background 0.2s"
-                                        }}
-                                        onMouseEnter={(e) => e.currentTarget.style.background = "#c82333"}
-                                        onMouseLeave={(e) => e.currentTarget.style.background = "#dc3545"}
-                                    >
-                                        🗑️ Supprimer le POI
-                                    </button>
-                                </Form>
-                            )}
-                            <div style={{ display: "flex", gap: "12px", marginLeft: "auto" }}>
-                                <button
-                                    type="button"
-                                    onClick={handleCancel}
-                                    style={{
-                                        padding: "10px 20px",
-                                        border: "1px solid #ddd",
-                                        background: "white",
-                                        color: "#2E2E2E",
-                                        borderRadius: "4px",
-                                        cursor: "pointer",
-                                        fontSize: "14px",
-                                        fontWeight: "bold"
-                                    }}
-                                >
-                                    Annuler
-                                </button>
+                    <div style={{
+                        display: "flex",
+                        gap: "12px",
+                        justifyContent: "space-between",
+                        alignItems: "center"
+                    }}>
+                        {currentPOI && (
+                            <Form method="POST" onSubmit={handleDelete}>
+                                <input type="hidden" name="intent" value="delete-poi" />
+                                <input type="hidden" name="poiId" value={poiId || ""} />
                                 <button
                                     type="submit"
-                                    disabled={!type || !coordinates}
                                     style={{
                                         padding: "10px 20px",
                                         border: "none",
-                                        background: (type && coordinates) ? "#8A33A6" : "#ccc",
+                                        background: "#dc3545",
                                         color: "white",
                                         borderRadius: "4px",
-                                        cursor: (type && coordinates) ? "pointer" : "not-allowed",
+                                        cursor: "pointer",
                                         fontSize: "14px",
-                                        fontWeight: "bold"
+                                        fontWeight: "bold",
+                                        transition: "background 0.2s"
                                     }}
+                                    onMouseEnter={(e) => e.currentTarget.style.background = "#c82333"}
+                                    onMouseLeave={(e) => e.currentTarget.style.background = "#dc3545"}
                                 >
-                                    Sauvegarder
+                                    🗑️ Supprimer le POI
                                 </button>
-                            </div>
+                            </Form>
+                        )}
+                        <div style={{ display: "flex", gap: "12px", marginLeft: "auto" }}>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "1px solid #ddd",
+                                    background: "white",
+                                    color: "#2E2E2E",
+                                    borderRadius: "4px",
+                                    cursor: "pointer",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!type || quantity < 1}
+                                onClick={() => {
+                                    if (!type || quantity < 1) return;
+                                    const params = new URLSearchParams(searchParams);
+                                    params.delete("modal");
+                                    params.set("mode", "equipmentPlacement");
+                                    params.set("eqType", equipmentTypes.find(t => t.value === type)?.backendId.toString() || "");
+                                    params.set("eqQty", quantity.toString());
+                                    navigate(`/map?${params}`);
+                                }}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "none",
+                                    background: (type && quantity >= 1) ? "#8A33A6" : "#ccc",
+                                    color: "white",
+                                    borderRadius: "4px",
+                                    cursor: (type && quantity >= 1) ? "pointer" : "not-allowed",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Placer sur la carte
+                            </button>
                         </div>
-                    </Form>
+                    </div>
                 </div>
             </div>
         </div>

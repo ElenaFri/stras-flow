@@ -280,6 +280,27 @@ export function MapClient({
                 lng: e.latlng.lng
             });
             
+            // Mode placement équipement
+            if (searchParams.get('mode') === 'equipmentPlacement') {
+                const typeId = searchParams.get('eqType');
+                const quantity = searchParams.get('eqQty');
+                const poiId = searchParams.get('poiId');
+                
+                if (!typeId || !quantity || !poiId) {
+                    alert('Paramètres manquants pour placer l\'équipement.');
+                    return;
+                }
+                
+                submitFormAction('create-equipment', {
+                    typeId: typeId,
+                    quantity: quantity,
+                    poiId: poiId,
+                    lat: e.latlng.lat.toString(),
+                    lon: e.latlng.lng.toString()
+                });
+                return;
+            }
+            
             // Mode placement POI
             if (searchParams.get('mode') === 'placement') {
                 const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
@@ -404,6 +425,9 @@ export function MapClient({
 
             // Ajouter POIs (toujours visibles, même avec équipements)
             pois.forEach((poi: POI) => {
+                // Compter les équipements associés à ce POI
+                const equipmentCount = equipments.filter((eq: BackendEquipment) => eq.poiId === poi.id).length;
+                
                 const marker = L.marker([poi.lat, poi.lon], {
                     icon: L.divIcon({
                         className: 'poi-marker',
@@ -413,8 +437,26 @@ export function MapClient({
                     })
                 }).addTo(map);
                 
+                // Tooltip au survol avec nom et nombre d'équipements
+                marker.bindTooltip(`${poi.name} (${equipmentCount})`, {
+                    permanent: false,
+                    direction: 'top',
+                    offset: [0, -12],
+                    className: 'poi-tooltip'
+                });
+                
                 marker.bindPopup(`<strong>${poi.name}</strong><br>${poi.address || ''}`);
-                marker.on('click', () => {
+                
+                // Ne pas intercepter les clics sur POI en mode placement d'équipement
+                // pour permettre le clic sur la carte
+                marker.on('click', (e: any) => {
+                    // En mode equipmentPlacement, empêcher l'ouverture du modal POI
+                    const mode = new URLSearchParams(window.location.search).get('mode');
+                    if (mode === 'equipmentPlacement') {
+                        // Ne rien faire, laisser le clic passer à la carte
+                        return;
+                    }
+                    
                     const form = document.createElement('form');
                     form.method = 'POST';
                     form.action = '/map';
@@ -471,7 +513,7 @@ export function MapClient({
             map.on('zoomend', updateEquipmentVisibility);
             updateEquipmentVisibility();
         });
-    }, [map, pois, equipments, frontendTypes]);
+    }, [map, pois, equipments, frontendTypes, searchParams]);
 
     // useEffect pour afficher toutes les géométries de tous les projets
     useEffect(() => {
@@ -492,7 +534,8 @@ export function MapClient({
 
             // Ajouter tous les périmètres (geometries) du projet
             const allBounds: any[] = [];
-            const isPlacementMode = searchParams.get('mode') === 'placement';
+            const mode = searchParams.get('mode');
+            const isPlacementMode = mode === 'placement' || mode === 'equipmentPlacement';
             
             eventPerimeters.forEach((perimeter: any) => {
                 if (perimeter && perimeter.data && perimeter.data.type) {
@@ -718,16 +761,40 @@ export function MapClient({
         addSearchMarkers();
     }, [map, searchResults]);
 
+    const mode = searchParams.get('mode');
+    const showPlacementMessage = mode === 'equipmentPlacement';
+
     return (
-        <div 
-            id="map" 
-            style={{ 
-                height: "100%", 
-                width: "100%", 
-                backgroundColor: "#58A84C",
-                position: "relative",
-                zIndex: 1
-            }} 
-        />
+        <>
+            <div 
+                id="map" 
+                style={{ 
+                    height: "100%", 
+                    width: "100%", 
+                    backgroundColor: "#58A84C",
+                    position: "relative",
+                    zIndex: 1
+                }} 
+            />
+            {showPlacementMessage && (
+                <div style={{
+                    position: "absolute",
+                    top: "20px",
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    backgroundColor: "rgba(138, 51, 166, 0.95)",
+                    color: "white",
+                    padding: "15px 25px",
+                    borderRadius: "8px",
+                    fontWeight: "bold",
+                    fontSize: "16px",
+                    zIndex: 1000,
+                    boxShadow: "0 4px 6px rgba(0,0,0,0.3)",
+                    pointerEvents: "none"
+                }}>
+                    📍 Cliquez sur la carte pour placer l'équipement
+                </div>
+            )}
+        </>
     );
 }

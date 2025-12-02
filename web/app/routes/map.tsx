@@ -198,9 +198,8 @@ export async function action({ request }: ActionFunctionArgs) {
         
         const newPOI = await response.json();
 
+        // Simplement fermer le modal POI et retourner à la carte
         const params = new URLSearchParams(url.searchParams);
-        params.set("modal", "equipment");
-        params.set("poiId", newPOI.id.toString());
         params.delete("poiModal");
         params.delete("poiLat");
         params.delete("poiLon");
@@ -216,6 +215,8 @@ export async function action({ request }: ActionFunctionArgs) {
         const quantity = parseInt(formData.get("quantity") as string);
         const typeId = parseInt(formData.get("typeId") as string);
         const poiId = parseInt(formData.get("poiId") as string);
+        const lat = parseFloat(formData.get("lat") as string);
+        const lon = parseFloat(formData.get("lon") as string);
         
         if (isNaN(quantity) || quantity < 1) {
             throw new Error("La quantité doit être au moins 1");
@@ -229,6 +230,10 @@ export async function action({ request }: ActionFunctionArgs) {
             throw new Error("Paramètres invalides");
         }
         
+        if (isNaN(lat) || isNaN(lon)) {
+            throw new Error("Coordonnées invalides");
+        }
+        
         await fetch(`${API_BASE_URL}/equipments`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -236,8 +241,8 @@ export async function action({ request }: ActionFunctionArgs) {
                 typeId: typeId,
                 poiId: poiId,
                 quantity: quantity,
-                lat: parseFloat(formData.get("lat") as string),
-                lon: parseFloat(formData.get("lon") as string)
+                lat: lat,
+                lon: lon
             })
         });
 
@@ -246,6 +251,7 @@ export async function action({ request }: ActionFunctionArgs) {
         params.delete("poiId");
         params.delete("eqType");
         params.delete("eqQty");
+        params.delete("mode");
 
         return redirect(`/map?${params}`);
     }
