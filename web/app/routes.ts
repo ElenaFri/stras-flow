@@ -8,4 +8,5 @@ export default [
         route("poi/new", "routes/mapPoiNew.tsx"),
         route("poi/:poiId/equipment", "routes/mapPoiEquipment.tsx")
     ]),
+    route("staff", "routes/staff.tsx"),
 ] satisfies RouteConfig;
