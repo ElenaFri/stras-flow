@@ -53,7 +53,7 @@ export function MapClient({
                 zoomControl: false,
                 maxBounds: bounds,
                 maxBoundsViscosity: 1.0
-            }).setView([48.5734, 7.7521], 14);
+            }).setView([48.5816, 7.7508], 18);
 
             // Utiliser tiles OSM locales
             L.tileLayer('/tiles/{z}/{x}/{y}.png', {
