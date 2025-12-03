@@ -6,6 +6,9 @@ import tsconfigPaths from "vite-tsconfig-paths";
 export default defineConfig({
   plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
   server: {
+    watch: {
+      ignored: ['**/public/tiles/**', '**/build/client/tiles/**']
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:4000',
