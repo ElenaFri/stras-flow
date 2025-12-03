@@ -12,15 +12,30 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
     const [selectedDayProjects, setSelectedDayProjects] = useState<any[]>([]);
     
     const today = new Date();
-    const [currentYear, setCurrentYear] = useState(today.getFullYear());
-    const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+    
+    // Dériver le mois/année affichés depuis le projet sélectionné ou aujourd'hui
+    const eventId = searchParams.get("eventId");
+    const selectedProject = eventId ? projects.find(p => p.id.toString() === eventId) : null;
+    const displayDate = selectedProject?.endDate ? new Date(selectedProject.endDate) : today;
+    
+    const [currentYear, setCurrentYear] = useState(displayDate.getFullYear());
+    const [currentMonth, setCurrentMonth] = useState(displayDate.getMonth());
+    
+    // Mettre à jour quand le projet sélectionné change
+    if (selectedProject?.endDate) {
+        const endDate = new Date(selectedProject.endDate);
+        if (currentYear !== endDate.getFullYear() || currentMonth !== endDate.getMonth()) {
+            setCurrentYear(endDate.getFullYear());
+            setCurrentMonth(endDate.getMonth());
+        }
+    }
 
     // Créer un map des projets par jour (date de fin)
     const projectsByDay = new Map<string, any[]>();
     projects.forEach(project => {
         if (project.endDate) {
             const endDate = new Date(project.endDate);
-            const dateKey = `${endDate.getFullYear()}-${endDate.getMonth()}-${endDate.getDate()}`;
+            const dateKey = `${endDate.getFullYear()}-${String(endDate.getMonth()).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`;
             if (!projectsByDay.has(dateKey)) {
                 projectsByDay.set(dateKey, []);
             }
@@ -29,7 +44,7 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
     });
 
     const handleDayClick = (day: number) => {
-        const dateKey = `${currentYear}-${currentMonth}-${day}`;
+        const dateKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dayProjects = projectsByDay.get(dateKey) || [];
 
         if (dayProjects.length === 0) {
@@ -189,7 +204,7 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                             const isToday = day === today.getDate() && 
                                            currentMonth === today.getMonth() && 
                                            currentYear === today.getFullYear();
-                            const dateKey = `${currentYear}-${currentMonth}-${day}`;
+                            const dateKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                             const hasDeadline = projectsByDay.has(dateKey);
                             
                             days.push(

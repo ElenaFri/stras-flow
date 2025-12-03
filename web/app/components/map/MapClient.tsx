@@ -502,15 +502,18 @@ export function MapClient({
             eventPerimeters, 
             selectedEventId 
         });
-        if (!map || !eventPerimeters || eventPerimeters.length === 0) return;
+        if (!map || !eventPerimeters) return;
 
         import("leaflet").then((L) => {
-            // Supprimer les anciennes géométries
+            // Supprimer les anciennes géométries (toujours nettoyer, même si eventPerimeters est vide)
             map.eachLayer((layer: any) => {
                 if (layer.options?.className === 'project-geometry') {
                     map.removeLayer(layer);
                 }
             });
+
+            // Si pas de géométries à afficher, on s'arrête ici après le nettoyage
+            if (eventPerimeters.length === 0) return;
 
             // Ajouter tous les périmètres (geometries) du projet
             const allBounds: any[] = [];
