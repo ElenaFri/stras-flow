@@ -16,7 +16,7 @@ export function SearchBar() {
             style={{
                 position: "absolute",
                 top: "20px",
-                left: "20px",
+                left: "80px",
                 zIndex: 2000,
                 background: "white",
                 padding: "8px",

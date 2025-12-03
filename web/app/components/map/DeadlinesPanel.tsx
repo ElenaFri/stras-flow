@@ -98,7 +98,7 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                 style={{
                     position: "fixed",
                     top: "170px",
-                    left: "20px",
+                    left: "80px",
                     width: "280px",
                     zIndex: 1000,
                     background: "white",
