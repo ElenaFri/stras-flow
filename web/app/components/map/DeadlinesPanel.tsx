@@ -13,18 +13,19 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
     
     const today = new Date();
     
-    // Dériver le mois/année affichés depuis le projet sélectionné ou aujourd'hui
+    const [currentYear, setCurrentYear] = useState(today.getFullYear());
+    const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+    const [lastSelectedEventId, setLastSelectedEventId] = useState<string | null>(null);
+    
+    // Dériver le projet sélectionné
     const eventId = searchParams.get("eventId");
     const selectedProject = eventId ? projects.find(p => p.id.toString() === eventId) : null;
-    const displayDate = selectedProject?.endDate ? new Date(selectedProject.endDate) : today;
     
-    const [currentYear, setCurrentYear] = useState(displayDate.getFullYear());
-    const [currentMonth, setCurrentMonth] = useState(displayDate.getMonth());
-    
-    // Mettre à jour quand le projet sélectionné change
-    if (selectedProject?.endDate) {
-        const endDate = new Date(selectedProject.endDate);
-        if (currentYear !== endDate.getFullYear() || currentMonth !== endDate.getMonth()) {
+    // Mettre à jour le mois UNIQUEMENT quand un nouveau projet est sélectionné (pas à chaque render)
+    if (eventId !== lastSelectedEventId) {
+        setLastSelectedEventId(eventId);
+        if (selectedProject?.endDate) {
+            const endDate = new Date(selectedProject.endDate);
             setCurrentYear(endDate.getFullYear());
             setCurrentMonth(endDate.getMonth());
         }
