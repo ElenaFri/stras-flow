@@ -308,6 +308,12 @@ export default function MapView() {
         })
         : pois;
 
+    // Filtrer les équipements pour ne garder que ceux associés aux POIs filtrés
+    const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
+    const filteredEquipments = equipments.filter((eq: BackendEquipment) => 
+        filteredPoiIds.has(eq.poiId)
+    );
+
     // Extraire les géométries du projet sélectionné uniquement
     const allProjectGeometries = selectedEventId
         ? (selectedEvent?.geometries || []).map((geom: any) => ({
@@ -344,7 +350,7 @@ export default function MapView() {
 
             <MapClient
                 pois={filteredPois}
-                equipments={equipments}
+                equipments={filteredEquipments}
                 frontendTypes={frontendTypes}
                 osmFeatures={osmFeatures}
                 searchResults={searchResults}
