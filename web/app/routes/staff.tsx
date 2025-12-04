@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLoaderData, redirect } from "react-router";
 import type { Route } from "./+types/staff";
 import { API_BASE_URL } from "~/components/map/constants";
+import { SideMenu } from "~/components/map/SideMenu";
 
 interface User {
     id: number;
@@ -55,25 +56,26 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     };
 
     return (
-        <div style={{
-            minHeight: "100vh",
-            backgroundColor: "#f5f5f5",
-            padding: "2rem"
-        }}>
+        <>
+            <SideMenu />
             <div style={{
-                maxWidth: "1200px",
-                margin: "0 auto"
+                minHeight: "100vh",
+                backgroundColor: "rgba(88, 168, 76, 0.3)",
+                padding: "2rem",
+                paddingLeft: "80px"
             }}>
-                <h1 style={{
-                    fontSize: "2rem",
-                    fontWeight: "bold",
-                    marginBottom: "2rem",
-                    color: "#333"
-                }}>
-                    Personnel
-                </h1>
-
                 <div style={{
+                    maxWidth: "1200px",
+                    margin: "0 auto"
+                }}>
+                    <h1 style={{
+                        fontSize: "2rem",
+                        fontWeight: "bold",
+                        marginBottom: "2rem",
+                        color: "#000"
+                    }}>
+                        Personnels
+                    </h1>                <div style={{
                     display: "flex",
                     flexDirection: "column",
                     gap: "1rem"
@@ -97,7 +99,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                     display: "flex",
                                     justifyContent: "space-between",
                                     alignItems: "center",
-                                    backgroundColor: expandedTeamId === team.id ? "#58A84C" : "white",
+                                    backgroundColor: expandedTeamId === team.id ? "#C997EA" : "white",
                                     color: expandedTeamId === team.id ? "white" : "#333",
                                     border: "none",
                                     cursor: "pointer",
@@ -141,34 +143,32 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                     {/* Projet associé */}
                                     {team.projects.length > 0 && (
                                         <div style={{ marginBottom: "1.5rem" }}>
-                                            <h3 style={{
-                                                fontSize: "1.1rem",
-                                                fontWeight: "600",
-                                                marginBottom: "0.5rem",
-                                                color: "#58A84C"
+                                            <div style={{ 
+                                                fontSize: "0.9rem", 
+                                                color: "#666",
+                                                marginBottom: "0.5rem"
                                             }}>
-                                                Projet assigné
-                                            </h3>
-                                            {team.projects.map((project) => (
-                                                <div
-                                                    key={project.id}
-                                                    style={{
-                                                        padding: "0.75rem",
-                                                        backgroundColor: "#f9f9f9",
-                                                        borderRadius: "4px",
-                                                        borderLeft: "3px solid #58A84C"
-                                                    }}
-                                                >
-                                                    <div style={{ fontWeight: "500" }}>{project.name}</div>
-                                                    <div style={{ fontSize: "0.85rem", color: "#666", marginTop: "0.25rem" }}>
-                                                        {new Date(project.date).toLocaleDateString("fr-FR", {
-                                                            year: "numeric",
-                                                            month: "long",
-                                                            day: "numeric"
+                                                Échéances :
+                                            </div>
+                                            <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                                {team.projects.map((project) => (
+                                                    <div
+                                                        key={project.id}
+                                                        style={{
+                                                            padding: "0.5rem",
+                                                            backgroundColor: "#f9f9f9",
+                                                            borderRadius: "4px",
+                                                            fontSize: "0.85rem"
+                                                        }}
+                                                    >
+                                                        <strong>{project.name}</strong> - {new Date(project.date).toLocaleDateString("fr-FR", {
+                                                            day: "2-digit",
+                                                            month: "2-digit",
+                                                            year: "numeric"
                                                         })}
                                                     </div>
-                                                </div>
-                                            ))}
+                                                ))}
+                                            </div>
                                         </div>
                                     )}
 
@@ -178,16 +178,16 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                             fontSize: "1.1rem",
                                             fontWeight: "600",
                                             marginBottom: "0.75rem",
-                                            color: "#333"
+                                            color: "#8A33A6"
                                         }}>
-                                            Membres de l'équipe
+                                            Membres
                                         </h3>
                                         <div style={{
                                             display: "grid",
                                             gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
                                             gap: "1rem"
                                         }}>
-                                            {team.users.map((user) => (
+                                            {[...team.users].sort((a, b) => a.lastName.localeCompare(b.lastName)).map((user) => (
                                                 <div
                                                     key={user.id}
                                                     style={{
@@ -199,9 +199,10 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                                 >
                                                     <div style={{
                                                         fontWeight: "500",
-                                                        marginBottom: "0.5rem"
+                                                        marginBottom: "0.5rem",
+                                                        color: "#000"
                                                     }}>
-                                                        {user.firstName} {user.lastName}
+                                                        {user.lastName.toUpperCase()} {user.firstName}
                                                     </div>
                                                     {user.phone && (
                                                         <div style={{
@@ -241,7 +242,8 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                         Aucune équipe enregistrée
                     </div>
                 )}
+                </div>
             </div>
-        </div>
+        </>
     );
 }
