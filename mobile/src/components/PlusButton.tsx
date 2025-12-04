@@ -1,5 +1,5 @@
 import { StyleSheet, TouchableOpacity } from "react-native";
-import Entypo from '@expo/vector-icons/Entypo';
+import { Ionicons } from "@expo/vector-icons";
 
 /**
  * Props pour le composant PlusButton
@@ -20,15 +20,15 @@ interface PlusButtonProps {
  * @example
  * <PlusButton onPress={() => console.log("Ajouter un point")} />
  */
-const PlusButton = ({ onPress }: PlusButtonProps) => {
-  return (
-    <TouchableOpacity style={styles.plusButton} onPress={onPress}>
-      {/* Icône Entypo : cercle avec un plus dedans */}
-      <Entypo name="circle-with-plus" size={24} color="blue" />
-    </TouchableOpacity>
-  );
-};
 
+const PlusButton = ({onPress}: PlusButtonProps) =>
+{
+    return(
+        <TouchableOpacity style={styles.plusButton} onPress={onPress}>
+            <Ionicons name="add-circle" size={50} color="#8A33A6" />
+        </TouchableOpacity>
+    )
+}
 export default PlusButton;
 
 const styles = StyleSheet.create({

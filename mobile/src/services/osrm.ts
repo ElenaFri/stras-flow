@@ -1,4 +1,4 @@
-import type { LatLng } from "../types";
+import type { LatLng, Parcours } from "../types";
 
 /**
  * Appelle l'API OSRM (Open Source Routing Machine) pour calculer une route
@@ -64,3 +64,24 @@ export async function fetchRoute(points: LatLng[]): Promise<LatLng[]> {
     clearTimeout(timeout);
   }
 }
+
+export async function fetchRout2 (points: LatLng[]): Promise<Parcours>
+{
+  if (points.length < 2) return; // Il faut au moins 2 points pour faire une route
+
+  try
+  {
+    const coordString = points
+      .map((point) => `${point.longitude},${point.latitude}`)
+      .join(";");
+
+    const url = `http://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+    const res = await fetch(url);
+    const parcours: Parcours = await res.json();
+    return parcours;
+  } 
+  catch (error) 
+  {
+    console.error("Erreur OSRM:", error);
+  }
+};
