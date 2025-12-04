@@ -37,7 +37,6 @@ export function TeamCard({
     onAddMembers,
     onRemoveMember
 }: TeamCardProps) {
-    const [editingUserId, setEditingUserId] = React.useState<number | null>(null);
     return (
         <div
             style={{
@@ -130,9 +129,6 @@ export function TeamCard({
                                 key={user.id}
                                 user={user}
                                 teamId={team.id}
-                                isEditing={editingUserId === user.id}
-                                onStartEdit={() => setEditingUserId(user.id)}
-                                onCancelEdit={() => setEditingUserId(null)}
                                 onRemove={onRemoveMember}
                             />
                         ))}
