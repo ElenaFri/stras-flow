@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router";
-import { Map, Users, CalendarCheck } from "lucide-react";
+import { Map, Users, CalendarCheck, QrCode } from "lucide-react";
 import { useState } from "react";
 
 interface SideMenuProps {
@@ -30,6 +30,11 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
             path: "/security-calendar",
             icon: CalendarCheck,
             title: "Interventions"
+        },
+        {
+            path: "/data-transfer",
+            icon: QrCode,
+            title: "Envoi de données"
         }
     ];
 

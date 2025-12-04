@@ -9,5 +9,6 @@ export default [
         route("poi/:poiId/equipment", "routes/mapPoiEquipment.tsx")
     ]),
     route("staff", "routes/staff.tsx"),
-    route("security-calendar", "routes/security-calendar.tsx"),
+    route("security-calendar", "routes/securityCalendar.tsx"),
+    route("data-transfer", "routes/dataTransfer.tsx"),
 ] satisfies RouteConfig;

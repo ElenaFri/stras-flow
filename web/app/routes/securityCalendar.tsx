@@ -1,5 +1,5 @@
 import { redirect } from "react-router";
-import type { Route } from "./+types/security-calendar";
+import type { Route } from "./+types/securityCalendar";
 import { SideMenu } from "~/components/map/SideMenu";
 
 export function meta() {
