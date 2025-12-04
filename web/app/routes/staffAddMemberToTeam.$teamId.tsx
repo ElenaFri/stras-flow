@@ -69,14 +69,14 @@ export async function action({ request, params }: Route.ActionArgs) {
     }
 }
 
-export default function AddMemberModal({ loaderData, actionData }: Route.ComponentProps) {
+export default function AddMemberModal({ loaderData, actionData, params }: Route.ComponentProps) {
     const navigate = useNavigate();
     const { team, availableUsers } = loaderData;
     const [selectedUserIds, setSelectedUserIds] = React.useState<Set<number>>(new Set());
     
-    // Rediriger si l'ajout a réussi
+    // Rediriger si l'ajout a réussi en préservant l'équipe dépliée
     if (actionData?.success) {
-        navigate("/staff");
+        navigate(`/staff?expanded=${params.teamId}`);
         return null;
     }
     
@@ -106,7 +106,7 @@ export default function AddMemberModal({ loaderData, actionData }: Route.Compone
                 justifyContent: "center",
                 zIndex: 1000
             }}
-            onClick={() => navigate("/staff")}
+            onClick={() => navigate(`/staff?expanded=${team.id}`)}
         >
             <div
                 style={{
@@ -192,7 +192,7 @@ export default function AddMemberModal({ loaderData, actionData }: Route.Compone
                         <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end" }}>
                             <button
                                 type="button"
-                                onClick={() => navigate("/staff")}
+                                onClick={() => navigate(`/staff?expanded=${team.id}`)}
                                 style={{
                                     padding: "0.5rem 1rem",
                                     borderRadius: "4px",

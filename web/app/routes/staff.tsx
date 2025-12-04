@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useLoaderData, redirect, useNavigate, Outlet } from "react-router";
+import { useState, useEffect } from "react";
+import { useLoaderData, redirect, useNavigate, Outlet, useSearchParams } from "react-router";
 import type { Route } from "./+types/staff";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SideMenu } from "~/components/map/SideMenu";
@@ -59,11 +59,47 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
 
 export default function StaffPage({ loaderData }: Route.ComponentProps) {
     const { teams } = loaderData;
-    const [expandedTeamId, setExpandedTeamId] = useState<number | null>(null);
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [expandedTeamId, setExpandedTeamId] = useState<number | null>(() => {
+        const teamId = searchParams.get('expanded');
+        return teamId ? Number(teamId) : null;
+    });
+    const [hoveredUserId, setHoveredUserId] = useState<number | null>(null);
     const navigate = useNavigate();
+    
+    useEffect(() => {
+        const teamId = searchParams.get('expanded');
+        if (teamId) {
+            setExpandedTeamId(Number(teamId));
+        }
+    }, [searchParams]);
 
     const toggleTeam = (teamId: number) => {
-        setExpandedTeamId(expandedTeamId === teamId ? null : teamId);
+        const newExpandedId = expandedTeamId === teamId ? null : teamId;
+        setExpandedTeamId(newExpandedId);
+        if (newExpandedId !== null) {
+            setSearchParams({ expanded: String(newExpandedId) });
+        } else {
+            setSearchParams({});
+        }
+    };
+    
+    const handleRemoveMember = async (teamId: number, userId: number) => {
+        if (!confirm("Êtes-vous sûr de vouloir retirer ce membre de l'équipe ?")) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`${API_BASE_URL}/teams/${teamId}/members/${userId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.ok) {
+                window.location.href = `/staff?expanded=${teamId}`;
+            }
+        } catch (error) {
+            console.error('Erreur lors de la suppression du membre:', error);
+        }
     };
 
     return (
@@ -332,11 +368,14 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                                 <div
                                                     key={user.id}
                                                     style={{
+                                                        position: "relative",
                                                         padding: "1rem",
                                                         backgroundColor: "#f9f9f9",
                                                         borderRadius: "4px",
                                                         border: "1px solid #e0e0e0"
                                                     }}
+                                                    onMouseEnter={() => setHoveredUserId(user.id)}
+                                                    onMouseLeave={() => setHoveredUserId(null)}
                                                 >
                                                     <div style={{
                                                         fontWeight: "500",
@@ -362,6 +401,37 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                                             📍 {user.address}
                                                         </div>
                                                     )}
+                                                    
+                                                    {/* Bouton de suppression au survol */}
+                                                    {hoveredUserId === user.id && (
+                                                        <button
+                                                            onClick={() => handleRemoveMember(team.id, user.id)}
+                                                            style={{
+                                                                position: "absolute",
+                                                                top: "0.5rem",
+                                                                right: "0.5rem",
+                                                                width: "32px",
+                                                                height: "32px",
+                                                                borderRadius: "50%",
+                                                                border: "none",
+                                                                backgroundColor: "rgba(0, 0, 0, 0.1)",
+                                                                cursor: "pointer",
+                                                                display: "flex",
+                                                                alignItems: "center",
+                                                                justifyContent: "center",
+                                                                fontSize: "1.2rem",
+                                                                transition: "background-color 0.2s"
+                                                            }}
+                                                            onMouseEnter={(e) => {
+                                                                e.currentTarget.style.backgroundColor = "rgba(255, 0, 0, 0.2)";
+                                                            }}
+                                                            onMouseLeave={(e) => {
+                                                                e.currentTarget.style.backgroundColor = "rgba(0, 0, 0, 0.1)";
+                                                            }}
+                                                        >
+                                                            ✕
+                                                        </button>
+                                                    )}
                                                 </div>
                                             ))}
                                         </div>
@@ -369,7 +439,10 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                         {/* Bouton Ajouter des agents */}
                                         <div style={{ marginTop: "1.5rem", textAlign: "right" }}>
                                             <button
-                                                onClick={() => navigate(`/staff/addMemberToTeam/${team.id}`)}
+                                                onClick={() => {
+                                                    setSearchParams({ expanded: String(team.id) });
+                                                    navigate(`/staff/addMemberToTeam/${team.id}?expanded=${team.id}`);
+                                                }}
                                                 style={{
                                                     backgroundColor: "#C997EA",
                                                     color: "white",
