@@ -27,12 +27,12 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
             title: "Personnels"
         },
         {
-            path: "/security-calendar",
+            path: "/securityCalendar",
             icon: CalendarCheck,
             title: "Interventions"
         },
         {
-            path: "/data-transfer",
+            path: "/dataTransfer",
             icon: QrCode,
             title: "Envoi de données"
         }
