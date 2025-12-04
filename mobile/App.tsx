@@ -1,11 +1,11 @@
-import { use, useEffect, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import { View, StyleSheet, Alert, TouchableOpacity } from "react-native";
 import Toast from "react-native-toast-message";
 import { Map } from "./src/components/Map";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useLocationTracking } from "./src/hooks/useLocationTracking";
 import { useWebSocket } from "./src/hooks/useWebSocket";
-import { LatLng } from "react-native-maps";
+import { LatLng, Polygon } from "react-native-maps";
 import { useModals } from "./src/hooks/useModals";
 import { useMarkers } from "./src/hooks/useMarkers";
 import { useEdition } from "./src/hooks/useEditionForm";
@@ -13,11 +13,20 @@ import { MarkerInputModal } from "./src/components/MarkerInputModal";
 import { useImage } from "./src/hooks/useImage";
 import { ListModal } from "./src/components/PointsListeModal";
 import { ConnectionModal } from "./src/components/ConnectionModal";
+import { useProject } from "./src/hooks/useProject";
+import { ScannQrCode } from "./src/components/ScannerQrCode";
 
+  type GeoJSONPosition = [number, number];
+  interface GeoJSONPolygon 
+  {
+    type: "Polygon";
+    coordinates: GeoJSONPosition[][];
+  }
 
 export default function App() {
   
   const modals = useModals();
+  const project = useProject();
   const markers = useMarkers();
   const editions = useEdition({markers: markers.markers, setMarkers: markers.setMarkers, modals} );
   const image = useImage(editions.setImage);
@@ -25,6 +34,18 @@ export default function App() {
   const [tempCoordinate, setTempCoordinate] = useState<LatLng | null>(null);
   const [tokenInput, setTokenInput] = useState("");
   const { send: wsSend, connected: wsConnected } = useWebSocket("ws://172.20.10.8:8081", tokenInput);
+
+
+  const convertPolygon = (geojson: GeoJSONPolygon | null | undefined): LatLng[] => {
+  if (!geojson || geojson.type !== "Polygon" || !geojson.coordinates?.length) {
+    return [];
+  }
+
+  return geojson.coordinates[0].map(([lon, lat]) => ({
+    latitude: lat,
+    longitude: lon,
+  }));
+};
 
   // location is provided by useLocationTracking
   useEffect(() => {
@@ -89,10 +110,19 @@ export default function App() {
           <FontAwesome6 style={{left: 8}} name="bars" size={35} color="#D9D9D9" />
         </TouchableOpacity> 
       }
+      <ScannQrCode project={project}/>
       <ListModal modals={modals} markers={markers}/>
       <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
       <ConnectionModal modals={modals} tokenInput={tokenInput} setTokenInput={setTokenInput} wsConnected={wsConnected} markers={markers.markers} handleSendData={handleSendData} />
       <Toast />
+      { project.geometries && (
+        <Polygon
+          coordinates={project.geometries[0].data.coordinates[0]}
+          strokeColor="#737373"
+          fillColor="#C997EA80"
+          strokeWidth={2}
+        />)}
+
     </View>
   );
 }

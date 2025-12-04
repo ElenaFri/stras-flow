@@ -4,8 +4,14 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Overlay } from "./Overlay";
 import { useState } from "react";
 import { getOneProject } from "../api";
+import { UseProjectReturn } from "../hooks/useProject";
 
-export const ScannQrCode = () =>
+interface ScannQrCodeProps
+{
+    project: UseProjectReturn
+}
+
+export const ScannQrCode = ({project}: ScannQrCodeProps) =>
 {
     const [permission, requestPermission] = useCameraPermissions();
     const isPermissionGranted = permission?.granted;
@@ -37,9 +43,10 @@ export const ScannQrCode = () =>
                     <CameraView                
                         style={StyleSheet.absoluteFillObject}
                         facing="back"
-                        onBarcodeScanned={({data}) => {
+                        onBarcodeScanned={async ({data}) => {
                             alert(`Vous avez bien reçu un évenement`);
-                            getOneProject(data); 
+                            const prj = await getOneProject(data);
+                            project.setProject(prj);
                             setCameraVisible(false);
                         }}   
                     />

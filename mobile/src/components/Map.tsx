@@ -3,7 +3,6 @@ import { StyleSheet, Alert} from "react-native";
 import MapView, { MapPressEvent, Marker, Polyline, LatLng, MarkerDragStartEndEvent } from "react-native-maps";
 import Toast from "react-native-toast-message";
 import type { MapProps, MarkerType } from "../types";
-import { ScannQrCode } from "./ScannerQrCode";
 import { fetchRout2 } from "../services/osrm";
 import { MarkerModal } from "./MarkerModal";
 import { RouteButton } from "./RouteButton";
@@ -171,7 +170,6 @@ export const Map = ({ location, markers, modals, editions, setTempCoordinate }: 
     <RouteButton onPress={handleTraceAll}/>
     <ConnectionButton onPress={() => modals.setConnectionModalVisible(true)}/>
     <PlusButton onPress={markers.showToast}/>
-    <ScannQrCode/>
     <MarkerModal markers={markers} editions={editions} />
   </> 
   );

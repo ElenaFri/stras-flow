@@ -74,11 +74,16 @@ export type Project =
   geometries: Geometry[]
 }
 
+interface GeoJsonData {
+  type: "Polygon";
+  coordinates: LatLng[][]; 
+}
+
 export type Geometry =
 {
   id: number;
   type: string;
-  data: JSON;
+  data: GeoJsonData;
   projectId: number;
   points: PointOfInterest[];
 }
