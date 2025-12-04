@@ -81,7 +81,7 @@ export function TeamCard({
                         fontSize: "0.9rem",
                         opacity: 0.9
                     }}>
-                        {team.users.length} membre{team.users.length > 1 ? "s" : ""}
+                        {team.users.length} agent{team.users.length > 1 ? "s" : ""}
                     </div>
                 </div>
                 <span style={{

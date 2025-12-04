@@ -33,26 +33,32 @@ export function Timeline({ projects }: TimelineProps) {
                 {/* Bandes de mois en arrière-plan */}
                 {(() => {
                     const months = [];
-                    for (let i = 0; i < 6; i++) {
+                    // Afficher 6 mois : 3 avant, le mois actuel au milieu, 2 après
+                    for (let i = -3; i < 3; i++) {
                         const monthDate = new Date(now.getFullYear(), now.getMonth() + i, 1);
                         const monthName = monthDate.toLocaleDateString("fr-FR", { month: "long" });
-                        const bgColor = i % 2 === 0 ? "#C997EA" : "#737373";
+                        const bgColor = (i + 3) % 2 === 0 ? "#C997EA" : "#737373";
+                        
+                        // Calculer l'opacité : passé (i < 0) = 0.4, présent/futur = 1
+                        const opacity = i < 0 ? 0.4 : 1;
                         
                         months.push(
                             <div key={i} style={{
                                 position: "absolute",
-                                left: `${(i / 6) * 100}%`,
+                                left: `${((i + 3) / 6) * 100}%`,
                                 width: `${100 / 6}%`,
                                 height: "100%",
                                 backgroundColor: bgColor,
+                                opacity: opacity,
                                 display: "flex",
-                                alignItems: "center",
+                                alignItems: "flex-end",
                                 justifyContent: "center",
+                                paddingBottom: "0.5rem",
                                 fontSize: "0.85rem",
                                 fontWeight: "600",
                                 color: "#fff",
                                 textTransform: "capitalize",
-                                borderRight: i < 5 ? "1px solid rgba(255,255,255,0.2)" : "none"
+                                borderRight: i < 2 ? "1px solid rgba(255,255,255,0.2)" : "none"
                             }}>
                                 {monthName}
                             </div>
@@ -61,22 +67,11 @@ export function Timeline({ projects }: TimelineProps) {
                     return months;
                 })()}
                 
-                {/* Marqueur date actuelle (violet) - toujours au centre */}
-                <div style={{
-                    position: "absolute",
-                    top: "50%",
-                    left: "50%",
-                    transform: "translate(-50%, -50%)",
-                    width: "4px",
-                    height: "60px",
-                    backgroundColor: "#8A33A6",
-                    zIndex: 15
-                }} />
-                
                 {/* Projets sur la frise */}
                 {(() => {
-                    const startMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-                    const endMonth = new Date(now.getFullYear(), now.getMonth() + 6, 0);
+                    // Plage de 6 mois : 3 mois avant aujourd'hui jusqu'à 3 mois après
+                    const startMonth = new Date(now.getFullYear(), now.getMonth() - 3, 1);
+                    const endMonth = new Date(now.getFullYear(), now.getMonth() + 3, 0);
                     const totalRange = endMonth.getTime() - startMonth.getTime();
                     
                     return projects.map((project) => {
