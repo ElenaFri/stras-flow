@@ -7,7 +7,8 @@ WORKDIR /api
 
 # Copier les fichiers de l'API (depuis le contexte racine)
 COPY api/package*.json ./
-RUN npm install
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm ci --legacy-peer-deps
 
 COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
@@ -35,7 +36,8 @@ WORKDIR /web
 
 # Dépendances de développement
 COPY web/package*.json ./
-RUN npm ci --legacy-peer-deps
+RUN npm config set registry https://registry.npmmirror.com && \
+    npm ci --legacy-peer-deps
 
 # Build du frontend
 COPY web/ ./

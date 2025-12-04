@@ -33,8 +33,8 @@ code-lint:
   stage: test
   image: node:24-alpine
   script:
-    - cd web && npm ci --legacy-peer-deps && cd ..
-    - if [ -d "mobile" ]; then cd mobile && npm ci --legacy-peer-deps && cd ..; fi
+    - cd web && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..
+    - if [ -d "mobile" ]; then cd mobile && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..; fi
     - ./scripts/validate-code.sh
   allow_failure: true
   rules:
@@ -68,7 +68,8 @@ unit-tests:
   image: node:24-alpine
   script:
     - cd web
-    - npm ci --legacy-peer-deps
+    - npm ci --legacy-peer-deps --ignore-scripts
+    - npm rebuild
     - npm test -- --coverage
   coverage: '/All files\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*([\d\.]+)/'
   cache:

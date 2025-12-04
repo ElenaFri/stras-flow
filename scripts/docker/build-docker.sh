@@ -19,6 +19,8 @@ echo "Construction de l'image avec api/Dockerfile..."
 # Le Dockerfile api/Dockerfile contient le build multi-stage (API + Web)
 cd "$PROJECT_ROOT"
 
+# Activer BuildKit pour les optimisations de cache
+export DOCKER_BUILDKIT=1
 docker build -f api/Dockerfile -t ${IMAGE_NAME}:${TAG} . --progress=plain
 
 if [ $? -eq 0 ]; then
