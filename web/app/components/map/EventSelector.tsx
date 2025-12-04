@@ -1,4 +1,4 @@
-import { Form } from "react-router";
+import { Form, Link } from "react-router";
 
 interface Event {
     id: number;
@@ -63,6 +63,28 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                 </select>
                 {selectedEventId && selectedEvent && (
                     <>
+                        <Link
+                            to={`/eventsDetails/${selectedEventId}`}
+                            style={{
+                                background: "#C997EA",
+                                color: "white",
+                                width: "32px",
+                                height: "32px",
+                                borderRadius: "4px",
+                                fontSize: "18px",
+                                boxShadow: "0 2px 8px rgba(0, 0, 0, 0.2)",
+                                border: "3px solid white",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                padding: 0,
+                                textDecoration: "none"
+                            }}
+                            title="Voir les détails du projet"
+                        >
+                            ℹ️
+                        </Link>
                         <Form method="POST" action="/map">
                             <input type="hidden" name="intent" value="edit-project" />
                             <input type="hidden" name="projectId" value={selectedEventId} />

@@ -8,6 +8,7 @@ export default [
         route("poi/new", "routes/mapPoiNew.tsx"),
         route("poi/:poiId/equipment", "routes/mapPoiEquipment.tsx")
     ]),
+    route("eventsDetails/:eventId", "routes/eventsDetails.$eventId.tsx"),
     route("staff", "routes/staff.tsx", [
         route("addMemberToTeam/:teamId", "routes/staffAddMemberToTeam.$teamId.tsx")
     ]),

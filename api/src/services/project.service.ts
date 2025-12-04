@@ -45,7 +45,11 @@ export const getProjectById = (id: number) => {
   return prisma.project.findUnique({
     where: { id },
     include: {
-      teams: true,
+      teams: {
+        include: {
+          users: true
+        }
+      },
       geometries: {
         include: {
           points: {
