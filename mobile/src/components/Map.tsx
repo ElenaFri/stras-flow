@@ -1,11 +1,15 @@
 import { useRef, useState, useEffect } from "react";
-import { View, StyleSheet, Alert, Button, Image, TouchableOpacity, Modal, TextInput, Text } from "react-native";
-import MapView, { MapPressEvent, Marker, Callout, Polyline } from "react-native-maps";
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Ionicons } from '@expo/vector-icons';
+import { View, StyleSheet, Alert} from "react-native";
+import MapView, { MapPressEvent, Marker, Polyline, LatLng, MarkerDragStartEndEvent } from "react-native-maps";
 import Toast from "react-native-toast-message";
-import type { MarkerType, MapProps } from "../types";
+import type { MapProps, MarkerType } from "../types";
 import { ScannQrCode } from "./ScannerQrCode";
+import { fetchRout2 } from "../services/osrm";
+import { MarkerModal } from "./MarkerModal";
+import { RouteButton } from "./RouteButton";
+import { ConnectionButton } from "./ConnectionButton";
+import PlusButton from "./PlusButton";
+import { RecenterButton } from "./RecentrerButton";
 
 function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
   const R = 6371000; // rayon de la Terre en mètres
@@ -21,72 +25,37 @@ function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number,
   return d;
 }
 
-const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisible, markers, setMarkers, onSendMarkers, onToggleAddPoint, onEditMarker, onDeleteMarker }: MapProps) => 
+export const Map = ({ location, markers, modals, editions, setTempCoordinate }: MapProps) => 
 {
   const mapRef = useRef<MapView>(null);
-  const [routeCoordinates, setRouteCoordinates] = useState<{ latitude: number; longitude: number }[]>([]);
-  const [remainingRoute, setRemainingRoute] = useState<{latitude:number, longitude:number}[]>([]);
+  const [remainingRoute, setRemainingRoute] = useState<LatLng[]>([]);
   const visitedMarkersRef = useRef<Set<number>>(new Set());
   const [selectedMarkerId, setSelectedMarkerId] = useState<number | null>(null);
 
-  const fetchRoute = async (points: { latitude: number; longitude: number }[]) => 
-  {
-    if (points.length < 2) return; // Il faut au moins 2 points pour faire une route
 
-    try {
-      // 1. On transforme le tableau de points en une chaîne de caractères pour OSRM
-      // Format OSRM : longitude,latitude;longitude,latitude;...
-      const coordString = points
-        .map((point) => `${point.longitude},${point.latitude}`)
-        .join(";");
-
-      console.log("URL demandée :", coordString); // Pour débugger
-
-      // 2. Appel API avec la liste complète
-      const url = `http://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
-
-      const response = await fetch(url);
-      const json = await response.json();
-
-      if (json.routes && json.routes.length > 0) {
-        const coordinates = json.routes[0].geometry.coordinates;
-
-        // Conversion pour React Native Maps
-        const formattedCoords = coordinates.map((coord: number[]) => ({
-          latitude: coord[1],
-          longitude: coord[0],
-        }));
-
-        setRouteCoordinates(formattedCoords);
-        setRemainingRoute(formattedCoords); // Initialise la route restante
-      }
-    } 
-    catch (error) 
-    {
-      console.error("Erreur OSRM:", error);
-      Alert.alert("Erreur", "Impossible de tracer l'itinéraire");
-    }
-  };
-
-  const handleTraceAll = () => 
+  const handleTraceAll = async() => 
   {
     if (!location) {
       Alert.alert("Erreur", "On attend votre géolocalisation...");
       return;
     }
     
-    if (markers.length === 0) {
+    if (markers.markers.length === 0) {
       Alert.alert("Erreur", "Ajoutez des marqueurs sur la carte d'abord !");
       return;
     }
+    
+    const allPoints = [location, ...markers.markers.map(m => m.coordinate)];
+    const parcours = await fetchRout2(allPoints);
+    const coordinates = parcours.routes[0].geometry.coordinates;
+    const formattedCoords: LatLng[] = coordinates.map((coord: number[]) => ({
+      latitude: coord[1],
+      longitude: coord[0],
+    }));
 
-    // On construit le tableau : [Ma Position, Marker 1, Marker 2, Marker 3...]
-    // L'ordre est important : la route ira du 1er au dernier élément du tableau
-    const allPoints = [location, ...markers.map(m => m.coordinate) // Tous les marqueurs ajoutés
-    ];
-
-    fetchRoute(allPoints);
+    setRemainingRoute(formattedCoords);
   };
+  
   useEffect(() => {
     if (!location || remainingRoute.length === 0) return;
 
@@ -108,11 +77,10 @@ const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisib
     setRemainingRoute(prev => [...prev.slice(indexToKeep)]); // on enlève les points déjà passés
   }, [location]);
 
-
   useEffect(() => {
     if (!location) return;
 
-    markers.forEach(marker => {
+    markers.markers.forEach(marker => {
       if (visitedMarkersRef.current.has(marker.id)) return;
 
       const distance = getDistanceFromLatLonInMeters(
@@ -132,33 +100,43 @@ const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisib
     });
   }, [location, markers]);
 
-
-
-    const recenter = () => {
-      if (!location || !mapRef.current) return;
-      mapRef.current.animateToRegion(
-        {
-          latitude: location.latitude,
-          longitude: location.longitude,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        },
-        500
-      );
-    };
-
-    const handlePressMap = (e: MapPressEvent) =>
-    {
-      if(addPoint)
+  const recenter = () => {
+    if (!location || !mapRef.current) return;
+    mapRef.current.animateToRegion(
       {
-        setModalVisible(true);
-        setTempCoordinate(e.nativeEvent.coordinate);
-        setAddPoint(false);
-      }
-    }
+        latitude: location.latitude,
+        longitude: location.longitude,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      },
+      500
+    );
+  };
 
-    return(
-    <>
+  const handlePressMap = (e: MapPressEvent) =>
+  {
+    if(markers.addPoint)
+    {
+      modals.setModalVisible(true);
+      setTempCoordinate(e.nativeEvent.coordinate);
+      markers.setAddPoint(false);
+    }
+  }
+
+  const handleDragEnd = (e: MarkerDragStartEndEvent, marker: MarkerType) =>
+  {
+      const newCoord = {
+        latitude: e.nativeEvent.coordinate.latitude,
+        longitude: e.nativeEvent.coordinate.longitude,
+      };
+      const newMarkers = markers.markers.map(m =>
+        m.id === marker.id ? { ...m, coordinate: newCoord } : m
+      );     
+      markers.setMarkers(newMarkers );
+  }
+
+  return(
+  <>
     <MapView
         ref={mapRef}
         style={styles.mapView}
@@ -172,139 +150,28 @@ const Map = ({ setTempCoordinate, location, addPoint, setAddPoint, setModalVisib
         onPress={(e) => {handlePressMap(e)}}
       >
         
-        <Marker coordinate={location}>
-          <View style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
-            backgroundColor: "blue",
-            borderWidth: 2,
-            borderColor: "white"
-          }} />
-        </Marker>
+        <Marker style={styles.markerLocation} coordinate={location}/>
           {remainingRoute.length > 0 && (
               <Polyline
-                coordinates={remainingRoute} // Le tableau rempli par OSRM
-                strokeColor="#0000FF"          // Couleur du trait (Bleu)
+                coordinates={remainingRoute}    // Le tableau rempli par OSRM
+                strokeColor="#0000FF"        // Couleur du trait (Bleu)
                 strokeWidth={6}                // Épaisseur du trait
               />
             )}
-          {markers.map((marker)=> 
-          <Marker image={require("../../assets/carte.png")} key={marker.id} draggable onDragEnd={(e) => {
-      const newCoord = {
-        latitude: e.nativeEvent.coordinate.latitude,
-        longitude: e.nativeEvent.coordinate.longitude,
-      };
-      const newMarkers = markers.map(m =>
-        m.id === marker.id ? { ...m, coordinate: newCoord } : m
-      );     
-      setMarkers(newMarkers );
-    }} coordinate={marker.coordinate} onPress={() => setSelectedMarkerId(marker.id)} >
-          </Marker>)}
+          {markers.markers.map((marker)=> 
+          <Marker image={require("../../assets/carte.png")} key={marker.id} draggable onDragEnd={(e) => handleDragEnd(e, marker)} coordinate={marker.coordinate} onPress={() => setSelectedMarkerId(marker.id)} />
+          )}
 
-      </MapView>
-            <View style={styles.recenterButton}>
-              <Button title="Recentrer" onPress={recenter} />
-            </View>
-            <TouchableOpacity style={styles.routesButton} onPress={handleTraceAll}>
-              <MaterialCommunityIcons name="routes" size={60} color="#D8B51E" />
-            </TouchableOpacity>
-            {/* Connection and Add buttons moved here so the Map component owns map-specific controls */}
-            <TouchableOpacity style={styles.connectionButton} onPress={() => onSendMarkers?.()}>
-              <Ionicons name="wifi" size={60} color="#D8B51E" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.plusButton} onPress={() => onToggleAddPoint?.()}>
-              <Ionicons name="add-circle" size={60} color="#D8B51E" />
-            </TouchableOpacity>
-            <ScannQrCode/>
-            {/* Modal pour afficher les détails du marker et les actions */}
-            {selectedMarkerId !== null && (
-              <Modal
-                visible={selectedMarkerId !== null}
-                animationType="slide"
-                transparent={true}
-              >
-                <View style={styles.modalContainer}>
-                  <View style={styles.markerModalContent}>
-                    {/* Croix de fermeture en haut à droite */}
-                    <TouchableOpacity
-                      style={styles.closeButton}
-                      onPress={() => setSelectedMarkerId(null)}
-                    >
-                      <Ionicons name="close" size={28} color="#333" />
-                    </TouchableOpacity>
+    </MapView>
 
-                    {markers.find(m => m.id === selectedMarkerId) && (
-                      <>
-                        <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 15 }}>
-                          {markers.find(m => m.id === selectedMarkerId)?.title}
-                        </Text>
-                        
-                        <Text style={styles.titleModal}>Coordonnées</Text>
-                        <Text style={{ marginLeft: 5, marginBottom: 10, fontSize: 12 }}>
-                          {markers.find(m => m.id === selectedMarkerId)?.coordinate.latitude.toFixed(6)}, {markers.find(m => m.id === selectedMarkerId)?.coordinate.longitude.toFixed(6)}
-                        </Text>
-
-                        <Text style={styles.titleModal}>Description</Text>
-                        <Text style={{ marginLeft: 5, marginBottom: 10 }}>
-                          {markers.find(m => m.id === selectedMarkerId)?.description}
-                        </Text>
-
-                        {markers.find(m => m.id === selectedMarkerId)?.imageUri && (
-                          <>
-                            <Text style={styles.titleModal}>Photo</Text>
-                            <Image
-                              source={{ uri: markers.find(m => m.id === selectedMarkerId)?.imageUri || "" }}
-                              style={{
-                                width: 150,
-                                height: 100,
-                                marginTop: 5,
-                                alignSelf: "center",
-                                borderRadius: 8,
-                              }}
-                            />
-                          </>
-                        )}
-
-                        <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "space-around" }}>
-                          <TouchableOpacity
-                            style={{
-                              backgroundColor: "#8A33A6",
-                              paddingVertical: 10,
-                              paddingHorizontal: 20,
-                              borderRadius: 5,
-                            }}
-                            onPress={() => {
-                              onEditMarker?.(selectedMarkerId);
-                              setSelectedMarkerId(null);
-                            }}
-                          >
-                            <Text style={{ color: "white", fontWeight: "bold" }}>Modifier</Text>
-                          </TouchableOpacity>
-
-                          <TouchableOpacity
-                            style={{
-                              backgroundColor: "#D9534F",
-                              paddingVertical: 10,
-                              paddingHorizontal: 20,
-                              borderRadius: 5,
-                            }}
-                            onPress={() => {
-                              onDeleteMarker?.(selectedMarkerId);
-                              setSelectedMarkerId(null);
-                            }}
-                          >
-                            <Text style={{ color: "white", fontWeight: "bold" }}>Supprimer</Text>
-                          </TouchableOpacity>
-                        </View>
-                      </>
-                    )}
-                  </View>
-                </View>
-              </Modal>
-            )}
-     </> 
-     );
+    <RecenterButton onPress={recenter}/>
+    <RouteButton onPress={handleTraceAll}/>
+    <ConnectionButton onPress={() => modals.setConnectionModalVisible}/>
+    <PlusButton onPress={markers.showToast}/>
+    <ScannQrCode/>
+    <MarkerModal markers={markers} editions={editions} />
+  </> 
+  );
 }
 
 const styles = StyleSheet.create({
@@ -313,58 +180,12 @@ const styles = StyleSheet.create({
     marginTop: 31,
     width: "100%"
   },
-  markerImage: {
-    width: 35,
-    height: 35
-  },
-  recenterButton: {
-    position: "absolute",
-    bottom: 40,
-    left: 30,
-    backgroundColor: "white",
-    borderRadius: 5,
-    padding: 5,
-  },
-  routesButton: {
-    position: "absolute",
-    bottom: 47,
-    right: 100,
-  },
-  plusButton: {
-    position: "absolute",
-    bottom: 40,
-    right: 30,
-  },
-  connectionButton: {
-    position: "absolute",
-    bottom: 120,
-    right: 30,
-  },
-  modalContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.5)",
-  },
-  markerModalContent: {
-    width: 300,
-    backgroundColor: "white",
-    padding: 20,
+  markerLocation: {
+    width: 20,
+    height: 20,
     borderRadius: 10,
-  },
-  titleModal: {
-    fontWeight: "bold",
-    fontSize: 14,
-    marginTop: 10,
-    marginBottom: 5,
-  },
-  closeButton: {
-    position: "absolute",
-    top: 5,
-    right: 5,
-    padding: 15, 
-    borderRadius: 20,
-  },
+    backgroundColor: "blue",
+    borderWidth: 2,
+    borderColor: "white"    
+  }
 });
-
-export default Map;
