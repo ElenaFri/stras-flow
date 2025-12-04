@@ -34,7 +34,7 @@ model Project {
   date      DateTime
   startDate DateTime?
   endDate   DateTime?
-
+  description String?
   teams     Team[]     @relation("ProjectTeams")
 
   geometries Geometry[]

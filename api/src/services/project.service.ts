@@ -14,7 +14,7 @@ export const getAllProjects = () => {
 };
 
 export const createProject = (data: ProjectCreateInput) => {
-  const { name, date, startDate, endDate, firstGeometry } = data;
+  const { name, date, startDate, endDate, firstGeometry, description } = data;
 
   return prisma.$transaction(async (tx) => {
     const project = await tx.project.create({
@@ -23,6 +23,7 @@ export const createProject = (data: ProjectCreateInput) => {
         date: new Date(date),
         startDate: startDate ? new Date(startDate) : undefined,
         endDate: endDate ? new Date(endDate) : undefined,
+        description: description || null,  
       },
     });
 
@@ -40,6 +41,7 @@ export const createProject = (data: ProjectCreateInput) => {
     });
   });
 };
+
 
 export const getProjectById = (id: number) => {
   return prisma.project.findUnique({
@@ -65,10 +67,12 @@ export const updateProject = (id: number, data: ProjectUpdateInput) => {
     where: { id },
     data: {
       name: data.name,
-      date: data.date ? new Date(data.date) : undefined,
+      endDate: data.endDate ? new Date(data.endDate) : undefined,
+      description: data.description ?? undefined, // 👈 AJOUT
     },
   });
 };
+
 
 export const deleteProject = (id: number) => {
   return prisma.project.delete({

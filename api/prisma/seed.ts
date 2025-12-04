@@ -230,6 +230,7 @@ async function main() {
       date: new Date("2025-09-01"),
       startDate: new Date("2025-09-01"),
       endDate: new Date("2025-09-15"),
+      description: "Sécurisation du quartier Robertsau pendant les travaux.",
       teams: {
         connect: [
           { id: teamNord.id },
