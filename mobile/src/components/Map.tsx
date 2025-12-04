@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from "react";
-import { View, StyleSheet, Alert} from "react-native";
+import { StyleSheet, Alert} from "react-native";
 import MapView, { MapPressEvent, Marker, Polyline, LatLng, MarkerDragStartEndEvent } from "react-native-maps";
 import Toast from "react-native-toast-message";
 import type { MapProps, MarkerType } from "../types";

@@ -3,6 +3,7 @@ import { View, TouchableOpacity, StyleSheet } from "react-native";
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Overlay } from "./Overlay";
 import { useState } from "react";
+import { getOneProject } from "../api";
 
 export const ScannQrCode = () =>
 {
@@ -36,7 +37,11 @@ export const ScannQrCode = () =>
                     <CameraView                
                         style={StyleSheet.absoluteFillObject}
                         facing="back"
-                        onBarcodeScanned={({data}) => {alert(`Qr code scanné ${data}`); setCameraVisible(false)}}            
+                        onBarcodeScanned={({data}) => {
+                            alert(`Vous avez bien reçu un évenement`);
+                            getOneProject(data); 
+                            setCameraVisible(false);
+                        }}   
                     />
                     <Overlay/>
                 </View>

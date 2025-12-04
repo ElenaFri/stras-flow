@@ -10,7 +10,6 @@ interface MarkerInputModalProps {
   markers: MarkersType;  
 }
 
-
 export const ListModal = ({modals, markers}: MarkerInputModalProps) => 
 {
   return(

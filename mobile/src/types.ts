@@ -4,24 +4,27 @@ import { ModalType } from "./hooks/useModals";
 
 export type LatLng = { latitude: number; longitude: number };
 
-export type MarkerType = {
+export type MarkerType = 
+{
   coordinate: LatLng;
   title: string;
   description: string;
   id: number;
   imageUri: string | null;
 };
+
 export type Parcours =
 {
   code: string
   routes: route[]
   waypoints: waypoint[]
 }
+
 export type route = 
 {
   legs: leg[];
   weight_name: string;
-  geometry: geometry;
+  geometry: geometryOrsm;
   weight: number;
   duration: number;
   distance: number;
@@ -43,11 +46,10 @@ export type waypoint = {
   distance: number;
 }
 
-export type geometry = {
+export type geometryOrsm = {
   coordinates: number[][];
   type: string;
 }
-
 
 export interface MapProps {
   location: LatLng;
@@ -59,4 +61,61 @@ export interface MapProps {
   onToggleAddPoint?(): void;
   onEditMarker?(markerId: number): void;
   onDeleteMarker?(markerId: number): void;
+}
+
+export type Project =
+{
+  id: number;
+  name: string;
+  date: Date;
+  startDate: Date | null;
+  endDate: Date | null;
+  description: string | null;
+  geometries: Geometry[]
+}
+
+export type Geometry =
+{
+  id: number;
+  type: string;
+  data: JSON;
+  projectId: number;
+  points: PointOfInterest[];
+}
+
+export type PlacedEquipment =
+{
+  id: number;
+  typeId: number;
+  poiId: number;
+  quantity: number;
+  lat: number;
+  lon: number;
+  createdAt: Date;
+}
+
+export type EquipmentType =
+{
+  id: number;
+  name: string;
+  description: string | null;
+  sizes: JSON | null;
+  createdAt: Date;
+  equipments: PlacedEquipment[]
+}
+
+export type PointOfInterest =
+{
+  id: number;
+  name: string;
+  address: string | null;
+  lat: number;
+  lon: number;
+  comment: string | null;
+  photos: string[] | null;
+  orderIndex: number | null;
+  expectedInstall: Date | null;
+  expectedRemove: Date | null;
+  geometryId: number;
+  equipments: PlacedEquipment[];
 }

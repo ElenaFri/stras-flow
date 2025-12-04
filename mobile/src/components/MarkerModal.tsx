@@ -1,6 +1,5 @@
 import { StyleSheet, View, Modal, TouchableOpacity, Text, Image, } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
-import { MarkerType } from "../types";
 import { EditionFormType } from "../hooks/useEditionForm";
 import { MarkersType } from "../hooks/useMarkers";
 
