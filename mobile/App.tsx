@@ -85,8 +85,6 @@ export default function App() {
     Animated.spring(hamburgerAnimValue, {
       toValue: 0,
       useNativeDriver: true,
-      friction: 6,
-      tension: 40,
     }).start();
   };
 
@@ -107,21 +105,21 @@ export default function App() {
    * Déclenche l'animation selon l'état modalBarVisible
    */
   useEffect(() => {
-    if (modalBarVisible) {
-      animateHamburgerOut();
+    if (modals.modalListPointsVisible) {
+      animateHamburgerOut();  // cache le bouton
     } else {
-      animateHamburgerIn();
+      animateHamburgerIn();   // réaffiche le bouton
     }
-  }, [modalBarVisible]);
+  }, [modals.modalListPointsVisible]);
 
 
   useEffect(() => {
     Animated.timing(slideAnim, {
-      toValue: modalBarVisible ? 0 : -300, // entre ou sort
-      duration: 250,
+      toValue: modals.modalListPointsVisible ? 0 : -400,
+      duration: 300,
       useNativeDriver: true,
     }).start();
-  }, [modalBarVisible, slideAnim]);
+  }, [modals.modalListPointsVisible]);
 
 
   if (!location) return <View style={styles.center} />;
@@ -135,11 +133,12 @@ export default function App() {
         editions={editions}
         location={location}
       />
-      { !modals.modalListPointsVisible && 
-        <TouchableOpacity style={styles.mapBarPoint} onPress={()=>modals.setModalListPointsVisible(true)}>
-          <FontAwesome6 style={{left: 8}} name="bars" size={35} color="#8A33A6" />
-        </TouchableOpacity> 
-      }
+      <View style={styles.mapBarPoint}>
+        <TouchableOpacity style={styles.burgerButton} onPress={() => modals.setModalListPointsVisible(true)}>
+          <FontAwesome6  name="bars" size={35} color="#8A33A6" />
+        </TouchableOpacity>
+      </View>
+
       <ListModal modals={modals} markers={markers} slideAnim={slideAnim}/>
       <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
       <ConnectionModal modals={modals} tokenInput={tokenInput} setTokenInput={setTokenInput} wsConnected={wsConnected} markers={markers.markers} handleSendData={handleSendData} />
@@ -185,6 +184,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#C997EAE6",
     position: "absolute",
     width: "100%",
+  },
+
+  burgerButton: {
+    left: 10,
   },
 
   /** Contenu centré - utilisé pour les états de chargement/vide */
@@ -284,19 +287,5 @@ const styles = StyleSheet.create({
     width: 360,
     backgroundColor: "#8A33A6",
     position: "absolute",
-  },
-
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.3)",
-  },
-  sidePanel: {
-    position: "absolute",
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 150,
-    backgroundColor: "#C997EAE6",
-    padding: 20,
   },
 });

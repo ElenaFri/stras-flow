@@ -14,29 +14,39 @@ interface MarkerInputModalProps {
 
 export const ListModal = ({modals, markers, slideAnim}: MarkerInputModalProps) => 
 {
-  return(
-    <Modal visible={modals.modalListPointsVisible} 
-          animationType="slide" 
-          transparent={true} > 
-          <Animated.View 
-            style={[
-              styles.sidePanel,
-              { transform: [{ translateX: slideAnim }] },
-            ]}
-          >
-            <TouchableOpacity onPress={() => modals.setModalListPointsVisible(false)}>
-              <Entypo name="cross" size={35} color="#D9D9D9" />
-            </TouchableOpacity>
+  if (!modals.modalListPointsVisible) return null;
 
-            <FlatList
-              data={markers.markers}
-              keyExtractor={(m) => m.id.toString()}
-              renderItem={({ item }) => (
-                <Text style={{ padding: 10, fontWeight: "bold" }}>{item.title}</Text>
-              )}
-            />
-          </Animated.View>       
-    </Modal>
+  return(
+    <>
+      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={() => modals.setModalListPointsVisible(false)}>
+        <View style={{ flex: 1 }} />
+      </TouchableOpacity>
+
+      <Animated.View
+        style={[
+          styles.sidePanel,
+          { transform: [{ translateX: slideAnim }] },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => modals.setModalListPointsVisible(false)}
+          style={styles.mapCloseButton}
+        >
+          <Entypo name="cross" size={24} color="black" />
+        </TouchableOpacity>
+
+        <FlatList
+          data={[...markers.markers]}
+          keyExtractor={(m) => m.id.toString()}
+          renderItem={({ item }) => (
+            <Text style={{ marginBottom: 10 }}>{item.title}</Text>
+          )}
+        />
+      </Animated.View>
+
+
+    </>
+        
   )
 }
 
@@ -59,11 +69,10 @@ const styles = StyleSheet.create({
   },
   mapCloseButton: 
   {
-    top: -52,
-    left: 0,
-    width: 360,
-    backgroundColor: "rgba(132, 127, 127, 1)",
     position: "absolute",
+    top: 20,
+    right: 20,
+    zIndex: 10,
   },
   /**
    * Bouton du menu hamburger (coin en haut à gauche)
@@ -71,10 +80,28 @@ const styles = StyleSheet.create({
    * Positionné en absolu en haut de l'écran
    */
   mapBarPoint: {
-    top: 31,
-    backgroundColor: "#C997EAE6",
     position: "absolute",
-    width: "100%",
+    top: 35,
+    left: 20,
+    backgroundColor: "#C997EA",
+    padding: 8,
+    borderRadius: 8
   },
-  sidePanel: {}
+
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.3)",
+  },
+  sidePanel: {
+    position: "absolute",
+    left: 0,
+    top: 50,
+    bottom: 0,
+    width: 200,
+    backgroundColor: "#C997EAE6",
+    paddingTop: 60,
+    paddingHorizontal: 20,
+    height: "90%",
+  },
+
 })
