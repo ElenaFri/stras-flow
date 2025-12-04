@@ -30,8 +30,11 @@ export const Map = ({ location, markers, modals, editions, setTempCoordinate }: 
   const mapRef = useRef<MapView>(null);
   const [remainingRoute, setRemainingRoute] = useState<LatLng[]>([]);
   const visitedMarkersRef = useRef<Set<number>>(new Set());
-  const [selectedMarkerId, setSelectedMarkerId] = useState<number | null>(null);
 
+  const handleConnection = () => 
+  {
+    modals.setConnectionModalVisible(!modals.connectionModalVisible);
+  }
 
   const handleTraceAll = async() => 
   {
@@ -125,14 +128,14 @@ export const Map = ({ location, markers, modals, editions, setTempCoordinate }: 
 
   const handleDragEnd = (e: MarkerDragStartEndEvent, marker: MarkerType) =>
   {
-      const newCoord = {
-        latitude: e.nativeEvent.coordinate.latitude,
-        longitude: e.nativeEvent.coordinate.longitude,
-      };
-      const newMarkers = markers.markers.map(m =>
-        m.id === marker.id ? { ...m, coordinate: newCoord } : m
-      );     
-      markers.setMarkers(newMarkers );
+    const newCoord = {
+      latitude: e.nativeEvent.coordinate.latitude,
+      longitude: e.nativeEvent.coordinate.longitude,
+    };
+    const newMarkers = markers.markers.map(m =>
+      m.id === marker.id ? { ...m, coordinate: newCoord } : m
+    );     
+    markers.setMarkers(newMarkers );
   }
 
   return(
@@ -159,14 +162,14 @@ export const Map = ({ location, markers, modals, editions, setTempCoordinate }: 
               />
             )}
           {markers.markers.map((marker)=> 
-          <Marker image={require("../../assets/carte.png")} key={marker.id} draggable onDragEnd={(e) => handleDragEnd(e, marker)} coordinate={marker.coordinate} onPress={() => setSelectedMarkerId(marker.id)} />
+          <Marker image={require("../../assets/carte.png")} key={marker.id} draggable onDragEnd={(e) => handleDragEnd(e, marker)} coordinate={marker.coordinate} onPress={() => editions.setMarkerId(marker.id)} />
           )}
 
     </MapView>
 
     <RecenterButton onPress={recenter}/>
     <RouteButton onPress={handleTraceAll}/>
-    <ConnectionButton onPress={() => modals.setConnectionModalVisible}/>
+    <ConnectionButton onPress={() => modals.setConnectionModalVisible(true)}/>
     <PlusButton onPress={markers.showToast}/>
     <ScannQrCode/>
     <MarkerModal markers={markers} editions={editions} />

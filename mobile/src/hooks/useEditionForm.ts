@@ -78,6 +78,7 @@ export function useEdition({markers, setMarkers, modals}: UseEditionProps) : Edi
                 text: "Supprimer",
                 onPress: () => {
                     setMarkers(prev => prev.filter(m => m.id !== markerId));
+                    resetEdition()
                     Toast.show({
                         text1: "🗑️ Point supprimé",
                     });

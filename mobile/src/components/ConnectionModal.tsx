@@ -1,21 +1,20 @@
 import { StyleSheet, View, Modal, TouchableOpacity, Text, Image, Button, TextInput, } from "react-native";
-import { LatLng } from "react-native-maps";
 import { MarkerType } from "../types";
+import { ModalType } from "../hooks/useModals";
 
 interface MarkerInputModalProps {
-  modalVisible: boolean;
+  modals: ModalType;
   tokenInput: string;
   wsConnected: boolean;
   markers: MarkerType[];  
   setTokenInput(value: string): void;
-  setModalVisible(value: boolean): void;
   handleSendData(): void
 }
 
-export const ConnectionModal = ({ modalVisible, tokenInput, setTokenInput, wsConnected, markers, setModalVisible, handleSendData }: MarkerInputModalProps) => {
+export const ConnectionModal = ({ modals, tokenInput, setTokenInput, wsConnected, markers, handleSendData }: MarkerInputModalProps) => {
     return (
       <Modal
-        visible={modalVisible}
+        visible={modals.connectionModalVisible}
         animationType="slide"
         transparent={true}
     >
@@ -54,7 +53,7 @@ export const ConnectionModal = ({ modalVisible, tokenInput, setTokenInput, wsCon
                             paddingVertical: 8,
                             paddingHorizontal: 15,
                         }}
-                        onPress={() => setModalVisible(false)}
+                        onPress={() => modals.setConnectionModalVisible(false)}
                     >
                         <Text style={{ color: "black", fontWeight: "bold" }}>Annuler</Text>
                     </TouchableOpacity>

@@ -12,6 +12,7 @@ import { useEdition } from "./src/hooks/useEditionForm";
 import { MarkerInputModal } from "./src/components/MarkerInputModal";
 import { useImage } from "./src/hooks/useImage";
 import { ListModal } from "./src/components/PointsListeModal";
+import { ConnectionModal } from "./src/components/ConnectionModal";
 
 
 export default function App() {
@@ -90,6 +91,8 @@ export default function App() {
       }
       <ListModal modals={modals} markers={markers}/>
       <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
+      <ConnectionModal modals={modals} tokenInput={tokenInput} setTokenInput={setTokenInput} wsConnected={wsConnected} markers={markers.markers} handleSendData={handleSendData} />
+      <Toast />
     </View>
   );
 }
