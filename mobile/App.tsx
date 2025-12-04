@@ -1,5 +1,5 @@
-import { use, useEffect, useState } from "react";
-import { View, StyleSheet, Alert, TouchableOpacity } from "react-native";
+import { use, useEffect, useState, useRef } from "react";
+import { View, StyleSheet, Alert, TouchableOpacity, Animated } from "react-native";
 import Toast from "react-native-toast-message";
 import { Map } from "./src/components/Map";
 import { FontAwesome6 } from "@expo/vector-icons";
@@ -71,6 +71,55 @@ export default function App() {
       text1: "✅ Points envoyés avec succès !",
     });
   };
+  // visible flag for the side/modal bar and animated values
+  const [modalBarVisible, setModalBarVisible] = useState(false);
+  const slideAnim = useRef(new Animated.Value(-300)).current;
+  const hamburgerAnimValue = useRef(new Animated.Value(0)).current;
+
+  /**
+   * Démarre l'animation du bouton hamburger
+   * Animation: translate de -80 (hors écran gauche) à 0 (position finale)
+   * Durée: 400ms avec easing (spring)
+   */
+  const animateHamburgerIn = () => {
+    Animated.spring(hamburgerAnimValue, {
+      toValue: 0,
+      useNativeDriver: true,
+    }).start();
+  };
+
+  /**
+   * Animation de sortie du bouton hamburger
+   * Translate de 0 à -80 pour le faire disparaître à gauche
+   */
+  const animateHamburgerOut = () => {
+    Animated.timing(hamburgerAnimValue, {
+      toValue: -80,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  };
+  
+  /**
+   * Hook d'effet pour animer l'entrée/sortie du bouton hamburger
+   * Déclenche l'animation selon l'état modalBarVisible
+   */
+  useEffect(() => {
+    if (modals.modalListPointsVisible) {
+      animateHamburgerOut();  // cache le bouton
+    } else {
+      animateHamburgerIn();   // réaffiche le bouton
+    }
+  }, [modals.modalListPointsVisible]);
+
+
+  useEffect(() => {
+    Animated.timing(slideAnim, {
+      toValue: modals.modalListPointsVisible ? 0 : -400,
+      duration: 300,
+      useNativeDriver: true,
+    }).start();
+  }, [modals.modalListPointsVisible]);
 
 
   if (!location) return <View style={styles.center} />;
@@ -84,12 +133,13 @@ export default function App() {
         editions={editions}
         location={location}
       />
-      { !modals.modalListPointsVisible && 
-        <TouchableOpacity style={styles.mapBarPoint} onPress={()=>modals.setModalListPointsVisible(true)}>
-          <FontAwesome6 style={{left: 8}} name="bars" size={35} color="#D9D9D9" />
-        </TouchableOpacity> 
-      }
-      <ListModal modals={modals} markers={markers}/>
+      <View style={styles.mapBarPoint}>
+        <TouchableOpacity style={styles.burgerButton} onPress={() => modals.setModalListPointsVisible(true)}>
+          <FontAwesome6  name="bars" size={35} color="#8A33A6" />
+        </TouchableOpacity>
+      </View>
+
+      <ListModal modals={modals} markers={markers} slideAnim={slideAnim}/>
       <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
       <ConnectionModal modals={modals} tokenInput={tokenInput} setTokenInput={setTokenInput} wsConnected={wsConnected} markers={markers.markers} handleSendData={handleSendData} />
       <Toast />
@@ -98,22 +148,144 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  /** Conteneur principal - utilise layout flex pour couvrir tout l'écran */
   container: {
     flex: 1,
-
   },
-  mapBarPoint: {
-    top: 30,
-    backgroundColor: "rgba(132, 127, 127, 1)",
+
+  /** Conteneur de la vue carte - couvre tout l'écran sous la barre de statut */
+  mapView: {
+    flex: 1,
+    marginTop: 31,
+    width: "100%",
+  },
+
+  /** Dimensions de l'image du marker */
+  markerImage: {
+    width: 35,
+    height: 35,
+  },
+
+  /** Positionnement du bouton de contrôle de la carte (générique) */
+  mapButton: {
     position: "absolute",
-    width: "100%"
-  },
-  center: 
-  { 
-    flex: 1, 
-    justifyContent: "center", 
-    alignItems: "center" 
+    bottom: 30,
+    right: 20,
+    padding: 12,
   },
 
+  /**
+   * Bouton du menu hamburger (coin en haut à gauche)
+   * Affiche l'icône des barres pour ouvrir le panneau de la liste des markers
+   * Positionné en absolu en haut de l'écran
+   */
+  mapBarPoint: {
+    top: 31,
+    backgroundColor: "#C997EAE6",
+    position: "absolute",
+    width: "100%",
+  },
 
+  burgerButton: {
+    left: 10,
+  },
+
+  /** Contenu centré - utilisé pour les états de chargement/vide */
+  center: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
+  /** Bouton de recentrage - anime la carte vers la localisation de l'utilisateur */
+  recenterButton: {
+    position: "absolute",
+    bottom: 45,
+    left: 30,
+    backgroundColor: "#C997EA",
+    color: "#2E2E2E",
+    borderRadius: 5,
+    padding: 10,
+  },
+
+  /**
+   * Conteneur de recouvrement du modal - fond sombre semi-transparent
+   * Centre le contenu au milieu de l'écran
+   */
+  modalContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+
+  /**
+   * Boîte de contenu du modal - conteneur blanc arrondi pour le formulaire
+   * Contient un remplissage et une largeur fixe pour la lisibilité
+   */
+  modalContent: {
+    width: 300,
+    backgroundColor: "white",
+    padding: 20,
+    borderRadius: 10,
+  },
+
+  /** Style du champ d'entrée de texte - bordure grise, coins arrondis */
+  input: {
+    borderWidth: 1,
+    borderColor: "gray",
+    borderRadius: 5,
+    padding: 10,
+    marginBottom: 10,
+    marginLeft: 5,
+    marginRight: 5,
+  },
+
+  /** Style du titre de section du modal - gras, légèrement plus grand */
+  titleModal: {
+    fontWeight: "bold",
+    fontSize: 15,
+    marginTop: 10,
+    marginLeft: 5,
+    marginBottom: 5,
+  },
+
+  /**
+   * Conteneur du panneau latéral pour la liste des markers
+   * Positionné en haut à gauche comme barre latérale étroite
+   * Fond sombre partiellement transparent
+   */
+  modalBarContainer: {
+    top: 60,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#C997EAE6",
+    width: 120,
+    height: "90%",
+    padding: 20,
+    borderRadius: 10,
+  },
+
+  /** Contenu du panneau latéral - fond blanc avec ombre */
+  modalBarContent: {
+    top: 60,
+  },
+
+  /** Élément de marker individuel dans la liste - texte centré avec remplissage */
+  item: {
+    padding: 10,
+    alignItems: "center",
+  },
+
+  /**
+   * Bouton de fermeture pour le panneau latéral - positionné au sommet
+   * S'étire sur toute la largeur pour fermer facilement le panneau entier
+   */
+  mapCloseButton: {
+    top: -35,
+    left: 0,
+    width: 360,
+    backgroundColor: "#8A33A6",
+    position: "absolute",
+  },
 });

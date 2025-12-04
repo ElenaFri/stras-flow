@@ -29,7 +29,7 @@ export const ScannQrCode = () =>
     return(
         <View style={styles.container}>
             <TouchableOpacity style={styles.qrCodeButton} onPress={handlePressScan}>
-                <MaterialCommunityIcons name="qrcode-scan" size={60} color="#D8B51E"  />
+                <MaterialCommunityIcons name="qrcode-scan" size={50} color="#8A33A6"  />
             </TouchableOpacity>
             {cameraVisible && 
                 <View style={StyleSheet.absoluteFillObject}>

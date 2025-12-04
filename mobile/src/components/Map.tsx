@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from "react";
 import { View, StyleSheet, Alert} from "react-native";
-import MapView, { MapPressEvent, Marker, Polyline, LatLng, MarkerDragStartEndEvent } from "react-native-maps";
+import MapView, { MapPressEvent, Marker, Polyline, LatLng, MarkerDragStartEndEvent, Polygon } from "react-native-maps";
 import Toast from "react-native-toast-message";
 import type { MapProps, MarkerType } from "../types";
 import { ScannQrCode } from "./ScannerQrCode";
@@ -137,6 +137,13 @@ export const Map = ({ location, markers, modals, editions, setTempCoordinate }: 
     );     
     markers.setMarkers(newMarkers );
   }
+  
+  const illkirchPolygon = [
+    { latitude: 48.5395, longitude: 7.7470 },
+    { latitude: 48.5395, longitude: 7.8030 },
+    { latitude: 48.5010, longitude: 7.8030 },
+    { latitude: 48.5010, longitude: 7.7470 },
+  ];
 
   return(
   <>
@@ -152,8 +159,17 @@ export const Map = ({ location, markers, modals, editions, setTempCoordinate }: 
         showsUserLocation={false}
         onPress={(e) => {handlePressMap(e)}}
       >
+        <Polygon
+          coordinates={illkirchPolygon}
+          strokeColor="#737373"
+          fillColor="#C997EA80"
+          strokeWidth={2}
+        />
         
-        <Marker style={styles.markerLocation} coordinate={location}/>
+        <Marker  coordinate={location}>
+          <View style={styles.markerLocation} />
+        </Marker>
+
           {remainingRoute.length > 0 && (
               <Polyline
                 coordinates={remainingRoute}    // Le tableau rempli par OSRM
@@ -178,11 +194,61 @@ export const Map = ({ location, markers, modals, editions, setTempCoordinate }: 
 }
 
 const styles = StyleSheet.create({
+  // Conteneur principal de la carte (remplit tout l'espace disponible)
   mapView: {
     flex: 1,
-    marginTop: 31,
+    marginTop: 31, // Espacement par rapport au haut (status bar + header)
     width: "100%"
   },
+
+  // Icône du marker (non utilisé actuellement)
+  markerImage: {
+    width: 35,
+    height: 35
+  },
+
+
+  // Bouton pour ajouter un nouveau point
+  plusButton: {
+    position: "absolute",
+    bottom: 40,
+    right: 30,
+  },
+
+  // Conteneur semi-transparent du modal (fond sombre)
+  modalContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+
+  // Contenu du modal des détails du marker
+  markerModalContent: {
+    width: 300,
+    backgroundColor: "white",
+    padding: 20,
+    borderRadius: 10,
+  },
+
+  // Style pour les titres de sections dans les modals
+  titleModal: {
+    fontWeight: "bold",
+    fontSize: 14,
+    marginTop: 10,
+    marginBottom: 5,
+  },
+
+  // Bouton de fermeture (croix) en haut à droite du modal
+  closeButton: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    padding: 15, // Augmente la zone de clic
+    borderRadius: 20,
+  },
+
+  // Style pour le marker de localisation
   markerLocation: {
     width: 20,
     height: 20,
@@ -192,3 +258,4 @@ const styles = StyleSheet.create({
     borderColor: "white"    
   }
 });
+
