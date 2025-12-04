@@ -8,14 +8,14 @@ interface OSMFeature {
         coordinates: any;
     };
     properties: {
-        tags?: {
-            name?: string;
-            highway?: string;
-            'addr:street'?: string;
-            'addr:housenumber'?: string;
-            'addr:city'?: string;
-        };
+        [key: string]: any; // Tous les tags OSM sont maintenant directement dans properties
         name?: string;
+        highway?: string;
+        'addr:street'?: string;
+        'addr:housenumber'?: string;
+        'contact:housenumber'?: string;
+        'contact:street'?: string;
+        'addr:city'?: string;
     };
 }
 
@@ -79,30 +79,60 @@ export function findNearestAddress(lat: number, lon: number, osmFeatures: OSMFea
     let minHouseDistance = Infinity;
 
     for (const feature of osmFeatures) {
-        const tags = feature.properties?.tags || {};
-        const name = feature.properties?.name || tags.name;
+        const props = feature.properties || {};
+        const name = props.name;
 
-        // Chercher d'abord les numéros de maison (même sans addr:street)
-        const houseNumber = tags['addr:housenumber'] || tags.housenumber;
-        if (houseNumber && feature.geometry.type === 'Point') {
-            const [pLon, pLat] = feature.geometry.coordinates;
-            const distance = calculateDistance(lat, lon, pLat, pLon);
+        // Chercher d'abord les numéros de maison
+        const houseNumber = props['addr:housenumber'] || props['contact:housenumber'];
+        
+        if (houseNumber) {
+            let distance = Infinity;
+            
+            // Calculer la distance selon le type de géométrie
+            if (feature.geometry.type === 'Point') {
+                const [pLon, pLat] = feature.geometry.coordinates;
+                distance = calculateDistance(lat, lon, pLat, pLon);
+            } else if (feature.geometry.type === 'Polygon') {
+                // Pour un polygone, calculer la distance au centroid
+                const coords = feature.geometry.coordinates[0] as [number, number][];
+                const centroid = coords.reduce((acc, [lon, lat]) => {
+                    acc.lon += lon;
+                    acc.lat += lat;
+                    return acc;
+                }, { lon: 0, lat: 0 });
+                centroid.lon /= coords.length;
+                centroid.lat /= coords.length;
+                distance = calculateDistance(lat, lon, centroid.lat, centroid.lon);
+            } else if (feature.geometry.type === 'MultiPolygon') {
+                // Pour un multipolygone, prendre le premier polygone
+                const coords = feature.geometry.coordinates[0][0] as [number, number][];
+                const centroid = coords.reduce((acc, [lon, lat]) => {
+                    acc.lon += lon;
+                    acc.lat += lat;
+                    return acc;
+                }, { lon: 0, lat: 0 });
+                centroid.lon /= coords.length;
+                centroid.lat /= coords.length;
+                distance = calculateDistance(lat, lon, centroid.lat, centroid.lon);
+            }
 
-            if (distance < minHouseDistance && distance < 50) {
+            if (distance < minHouseDistance && distance < 100) {
                 minHouseDistance = distance;
                 nearestHouseNumber = houseNumber;
                 // Garder le nom de rue si présent
-                if (tags['addr:street']) {
-                    nearestStreet = tags['addr:street'];
+                const street = props['addr:street'] || props['contact:street'];
+                if (street) {
+                    nearestStreet = street;
                 }
             }
         }
 
-        // Ne chercher que les rues nommées si pas de numéro trouvé
-        if (!name || !tags.highway) continue;
+        // Ne chercher que les rues nommées
+        const highway = props.highway;
+        if (!name || !highway) continue;
 
         // Ignorer les autoroutes et voies principales
-        if (['motorway', 'motorway_link', 'trunk', 'trunk_link'].includes(tags.highway)) continue;
+        if (['motorway', 'motorway_link', 'trunk', 'trunk_link'].includes(highway)) continue;
 
         let distance = Infinity;
 

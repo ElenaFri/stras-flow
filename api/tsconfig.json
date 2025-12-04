@@ -2,12 +2,19 @@
   "compilerOptions": {
     "target": "ES2020",
     "module": "commonjs",
-    "rootDir": "src",
+    "rootDir": ".",
     "outDir": "dist",
     "strict": true,
     "esModuleInterop": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "typeRoots": ["./src/types", "./node_modules/@types"]
   },
-  "include": ["src"],
-  "exclude": ["node_modules", "prisma"]
+  "include": [
+    "src/**/*",
+    "src/types/**/*",
+    "prisma/seed.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
 }

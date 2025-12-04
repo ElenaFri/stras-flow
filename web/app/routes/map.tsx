@@ -1,32 +1,19 @@
-import { useEffect, useState } from "react";
-import type { FeatureCollection, Geometry, GeoJsonProperties } from "geojson";
-import osmtogeojson from "osmtogeojson";
-import { SearchBar } from "~/components/map/SearchBar";
-import { POIModal as POIModalComponent } from "~/components/map/POIModal";
-import { EquipmentModal as EquipmentModalComponent } from "~/components/map/EquipmentModal";
-import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
-import { LoadingScreen } from "~/components/map/LoadingScreen";
-import { PlacementModeButton } from "~/components/map/PlacementModeButton";
-import { MapControls } from "~/components/map/MapControls";
-import type { Equipment, BackendEquipment, EquipmentType, FrontendEquipmentType, POI } from "~/components/map/types";
+import { useState, useEffect, useMemo } from "react";
+import { useLoaderData, useSearchParams, useNavigate, redirect, Outlet } from "react-router";
+import type { ActionFunctionArgs } from "react-router";
+import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
-import { findNearestAddress } from "~/components/map/utils/reverseGeocoding";
-import { addTextAlongPath, removeTextFromPath } from "~/components/map/utils/svgHelpers";
-import {
-    useMapInitialization,
-    useOSMData,
-    usePOIManagement,
-    useEquipmentManagement,
-    useSearchFunctionality,
-    usePlacementMode
-} from "~/components/map/hooks";
-import { 
-    createPOIHandlers, 
-    createOSMHandlers, 
-    createSearchHandlers,
-    createEquipmentDataHandlers,
-    createModalHandlers 
-} from "~/components/map/handlers";
+import { SearchBar } from "~/components/map/SearchBar";
+import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
+import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
+import { PlacementModeButton } from "~/components/map/PlacementModeButton";
+import { PlacementIndicator } from "~/components/map/PlacementIndicator";
+import { MapClient } from "~/components/map/MapClient";
+import { MapControls } from "~/components/map/MapControls";
+import { ExportModal } from "~/components/export/ExportModal";
+import { EventSelector } from "~/components/map/EventSelector";
+import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
+import { SideMenu } from "~/components/map/SideMenu";
 
 export function meta() {
     return [
@@ -35,408 +22,352 @@ export function meta() {
     ];
 }
 
-export default function MapView() {
-    const [isClient, setIsClient] = useState(false);
+// Loader
+export async function loader() {
+    const [typesRes, poisRes, equipmentsRes, projectsRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/types`),
+        fetch(`${API_BASE_URL}/points`),
+        fetch(`${API_BASE_URL}/equipments`),
+        fetch(`${API_BASE_URL}/projects`)
+    ]);
 
-    useEffect(() => {
-        setIsClient(true);
-    }, []);
-
-    if (!isClient) {
-        return (
-            <div style={{ height: "100vh", width: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                Chargement de la carte...
-            </div>
-        );
-    }
-
-    return <MapClientSide />;
+    return {
+        equipmentTypes: typesRes.ok ? await typesRes.json() : [],
+        pois: poisRes.ok ? await poisRes.json() : [],
+        equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
+        projects: projectsRes.ok ? await projectsRes.json() : [],
+        osmFeatures: null // Sera chargé côté client
+    };
 }
 
-function MapClientSide() {
-    // Utilisation des hooks personnalisés
-    const { 
-        mapRef, 
-        loading, 
-        setLoading, 
-        loadingProgress, 
-        setLoadingProgress, 
-        mapInstance, 
-        setMapInstance, 
-        leafletRef, 
-        tileLayerRef 
-    } = useMapInitialization();
+// ClientLoader pour l'auth check (s'exécute après le loader serveur)
+export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<any> }) {
+    // Vérifier l'authentification côté client
+    if (typeof window !== 'undefined' && sessionStorage.getItem('authenticated') !== 'true') {
+        throw redirect("/");
+    }
     
-    const { localDatabase, osmFeaturesRef } = useOSMData();
-    
-    const {
-        currentPOI,
-        setCurrentPOI,
-        poiModal,
-        setPOIModal,
-        currentPOIRef,
-        currentPOIMarkerRef,
-        poiMarkersRef
-    } = usePOIManagement();
-    
-    const {
-        setEquipments,
-        equipmentTypes,
-        setEquipmentTypes,
-        equipmentModal,
-        setEquipmentModal,
-        showConfirmationPopup,
-        setShowConfirmationPopup,
-        equipmentModalRef,
-        equipmentMarkersRef
-    } = useEquipmentManagement();
-    
-    const { 
-        searchTerm, 
-        setSearchTerm, 
-        searchMarkersRef 
-    } = useSearchFunctionality();
-    
-    const { 
-        isPlacementMode, 
-        setIsPlacementMode, 
-        isPlacementModeRef 
-    } = usePlacementMode();
+    // Retourner les données du loader serveur
+    return serverLoader();
+}
 
-    useEffect(() => {
-        async function initMap() {
-            try {
-                // Importer dynamiquement Leaflet une seule fois
-                if (!leafletRef.current) {
-                    const L = await import("leaflet");
-                    await import("leaflet/dist/leaflet.css");
-                    leafletRef.current = L;
-                }
-                const L = leafletRef.current;
+// Action
+export async function action({ request }: ActionFunctionArgs) {
+    const formData = await request.formData();
+    const intent = formData.get("intent");
+    const url = new URL(request.url);
 
-                // Créer la carte sans les contrôles de zoom
-                const map = L.map(mapRef.current!, { zoomControl: false }).setView([48.6120, 7.7885], 15);
+    if (intent === "search") {
+        const searchTerm = formData.get("search") as string;
+        url.searchParams.set("search", searchTerm);
+        url.searchParams.set("searchTrigger", Date.now().toString());
+        return redirect(url.pathname + url.search);
+    }
 
-                // Créer un fond vert simple
-                const canvas = document.createElement('canvas');
-                canvas.width = canvas.height = 1;
-                const ctx = canvas.getContext('2d')!;
-                ctx.fillStyle = '#58A84C'; // Vert spécifié
-                ctx.fillRect(0, 0, 1, 1);
+    if (intent === "edit-project") {
+        const projectId = formData.get("projectId");
+        return redirect(`/map/events/${projectId}/edit`);
+    }
 
-                const greenBackground = L.tileLayer(canvas.toDataURL(), {
-                    attribution: 'Carte OSM - Robertsau, Strasbourg',
-                    maxZoom: 20,
-                    minZoom: 0
-                });
+    if (intent === "delete-project") {
+        const projectId = formData.get("projectId");
+        if (!projectId) {
+            throw new Error("ID de projet manquant");
+        }
 
-                // Ajouter le fond vert à la carte
-                greenBackground.addTo(map);
-                tileLayerRef.current = greenBackground;
+        const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+            method: 'DELETE'
+        });
 
-                // Charger les données OSM de manière optimisée
-                await loadOSMData(map);
+        if (!response.ok) {
+            throw new Error("Erreur lors de la suppression du projet");
+        }
 
-                // Ajouter un gestionnaire de clic sur la carte pour workflow POI + équipements
-                // Utiliser la ref isPlacementModeRef pour éviter le problème de closure
-                map.on('click', async (e: any) => {
-                    // Ne rien faire si le mode placement est désactivé
-                    if (!isPlacementModeRef.current) return;
+        // Rediriger vers /map en nettoyant l'eventId si nécessaire
+        // React Router revalidera automatiquement le loader
+        const currentEventId = url.searchParams.get("eventId");
+        if (currentEventId === projectId) {
+            // Le projet supprimé était sélectionné, on désélectionne
+            return redirect("/map");
+        }
+        // Sinon, garder les autres paramètres
+        return redirect(url.pathname + url.search);
+    }
 
-                    const { lat, lng } = e.latlng;
+    if (intent === "expand-geometry") {
+        const projectId = formData.get("projectId");
+        const pointLng = parseFloat(formData.get("pointLng") as string);
+        const pointLat = parseFloat(formData.get("pointLat") as string);
 
-                    // Utiliser les refs pour accéder aux valeurs à jour
-                    const currentEquipmentModal = equipmentModalRef.current;
-                    const currentPoi = currentPOIRef.current;
+        if (!projectId || isNaN(pointLng) || isNaN(pointLat)) {
+            throw new Error("Données invalides pour l'extension de géométrie");
+        }
 
-                    // Workflow :
-                    // 1. Si modal équipement attend des coordonnées, définir les coordonnées et réafficher le modal
-                    // 2. Sinon, créer un POI immédiatement
+        // Récupérer le projet et ses géométries
+        const projectResponse = await fetch(`${API_BASE_URL}/projects/${projectId}`);
+        if (!projectResponse.ok) {
+            throw new Error("Projet non trouvé");
+        }
+        const project = await projectResponse.json();
 
-                    if (currentEquipmentModal.isOpen && currentEquipmentModal.isWaitingForCoordinates) {
-                        // Définir les coordonnées et réafficher le modal
-                        setEquipmentModal(prev => ({
-                            ...prev,
-                            coordinates: [lng, lat],
-                            isWaitingForCoordinates: false
-                        }));
-                    } else if (!currentEquipmentModal.isOpen && !currentPoi) {
-                        // Créer un nouveau POI immédiatement
-                        const nearestAddress = findNearestAddress(lat, lng, osmFeaturesRef.current);
+        if (!project.geometries || project.geometries.length === 0) {
+            throw new Error("Le projet n'a pas de géométrie à étendre");
+        }
 
-                        // Ouvrir le modal pour saisir le nom
-                        setPOIModal({
-                            isOpen: true,
-                            coordinates: [lng, lat],
-                            name: "",
-                            address: nearestAddress || "",
-                            comment: ""
-                        });
-                    }
-                });                // Désactiver les interactions de la carte sur la zone de recherche
-                const searchContainer = document.querySelector('.search-container') as HTMLElement;
-                if (searchContainer) {
-                    L.DomEvent.disableClickPropagation(searchContainer);
-                    L.DomEvent.disableScrollPropagation(searchContainer);
-                }
+        // Étendre la première géométrie en ajoutant le point
+        const geometry = project.geometries[0];
+        if (geometry.data.type === 'Polygon' && geometry.data.coordinates[0]) {
+            // Créer une copie des coordonnées et enlever le point de fermeture
+            const coords = [...geometry.data.coordinates[0]];
+            const closingPoint = coords.pop(); // Enlever le dernier point (fermeture)
+            
+            // Ajouter le nouveau point
+            coords.push([pointLng, pointLat]);
+            
+            // Remettre le point de fermeture (doit être identique au premier)
+            coords.push(coords[0]);
+            
+            // Mettre à jour la géométrie avec les nouvelles coordonnées
+            const updatedData = {
+                ...geometry.data,
+                coordinates: [coords]
+            };
+            
+            const updateResponse = await fetch(`${API_BASE_URL}/geometries/${geometry.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    data: updatedData
+                })
+            });
 
-                setMapInstance(map);
-
-                // Ajouter les contrôles de zoom après le chargement
-                L.control.zoom({ position: 'topleft' }).addTo(map);
-
-                // Masquer l'écran de chargement dès que la carte et OSM sont prêts
-                setLoading(false);
-
-                // Charger tous les POIs existants en arrière-plan
-                loadAllPOIs(map);
-            } catch (err) {
-                console.error("Erreur lors du chargement de la carte:", err);
-                setLoading(false);
+            if (!updateResponse.ok) {
+                throw new Error("Erreur lors de la mise à jour de la géométrie");
             }
         }
 
-        initMap();
-    }, []);
+        // Rediriger vers la création du POI avec les coordonnées
+        // Le loader sera automatiquement revalidé après cette action
+        const params = new URLSearchParams(url.searchParams);
+        params.set('mode', 'placement');
+        params.set('eventId', String(projectId));
+        params.set('lat', String(pointLat));
+        params.set('lon', String(pointLng));
+        return redirect(`/map/poi/new?${params}`);
+    }
 
-    // Synchroniser les refs avec les états
-    useEffect(() => {
-        isPlacementModeRef.current = isPlacementMode;
-    }, [isPlacementMode]);
-
-    useEffect(() => {
-        equipmentModalRef.current = equipmentModal;
-    }, [equipmentModal]);
-
-    useEffect(() => {
-        currentPOIRef.current = currentPOI;
-    }, [currentPOI]);
-
-    // Fonction pour charger et afficher tous les POIs enregistrés
-    // Créer les handlers
-    const { loadAllPOIs } = createPOIHandlers({
-        leafletRef,
-        poiMarkersRef,
-        currentPOIMarkerRef,
-        setCurrentPOI,
-        setEquipmentModal
-    });
-
-    // Fonctions helper pour afficher le texte le long des chemins (solution SVG native)
-    // Créer le handler OSM
-    const { loadOSMData } = createOSMHandlers({
-        osmFeaturesRef,
-        localDatabase,
-        leafletRef,
-        setLoadingProgress,
-        addTextAlongPath,
-        removeTextFromPath
-    });
-
-    // Note: addTextAlongPath et removeTextFromPath sont importés depuis utils/svgHelpers
-    // Note: loadOSMData est maintenant défini via createOSMHandlers ci-dessus
-
-    // Créer le handler de recherche
-    const { handleSearch, handleClearSearch } = createSearchHandlers({
-        searchTerm,
-        mapInstance,
-        leafletRef,
-        localDatabase,
-        osmFeaturesRef,
-        searchMarkersRef,
-        setPOIModal
-    });
-
-    // Note: handleSearch et handleClearSearch sont définis via createSearchHandlers ci-dessus
-
-    // Créer les handlers de données d'équipement
-    const { loadEquipmentTypes, loadEquipments, saveEquipment } = createEquipmentDataHandlers({
-        equipmentTypes,
-        setEquipmentTypes,
-        setEquipments,
-        setEquipmentModal,
-        equipmentMarkersRef,
-        leafletRef,
-        mapInstance,
-        currentPOIMarkerRef
-    });
-
-    // Créer les handlers de modaux
-    const {
-        handlePOISubmit,
-        handlePOICancel,
-        handleEquipmentSubmit: handleEquipmentSubmitBase,
-        handleEquipmentCancel,
-        handleConfirmAddAnother,
-        handleConfirmFinish,
-        handleRequestCoordinates,
-        togglePlacementMode
-    } = createModalHandlers({
-        poiModal,
-        setPOIModal,
-        equipmentModal,
-        setEquipmentModal,
-        setCurrentPOI,
-        setShowConfirmationPopup,
-        setIsPlacementMode,
-        currentPOIMarkerRef,
-        poiMarkersRef,
-        isPlacementModeRef,
-        leafletRef,
-        mapInstance,
-        saveEquipment: (eqModal: any, poi: any) => saveEquipment(eqModal, poi)
-    });
-
-    // Wrapper pour handleEquipmentSubmit qui passe currentPOI
-    const handleEquipmentSubmit = () => handleEquipmentSubmitBase(currentPOI);
-
-    // Charger les types d'équipements au démarrage
-    useEffect(() => {
-        loadEquipmentTypes();
-    }, []);
-
-    // Charger les types d'équipements au démarrage
-    useEffect(() => {
-        loadEquipmentTypes();
-    }, []);
-
-    // Charger les équipements au démarrage de la carte et quand les types sont chargés
-    useEffect(() => {
-        if (mapInstance && equipmentTypes.length > 0) {
-            loadEquipments();
+    if (intent === "create-equipment") {
+        // Validation: quantité doit être >= 1
+        const quantity = parseInt(formData.get("quantity") as string);
+        const typeId = parseInt(formData.get("typeId") as string);
+        const poiId = parseInt(formData.get("poiId") as string);
+        const lat = parseFloat(formData.get("lat") as string);
+        const lon = parseFloat(formData.get("lon") as string);
+        
+        if (isNaN(quantity) || quantity < 1) {
+            throw new Error("La quantité doit être au moins 1");
         }
-    }, [mapInstance, equipmentTypes]);
+        
+        if (quantity > 10000) {
+            throw new Error("La quantité ne peut pas dépasser 10000");
+        }
+        
+        if (isNaN(typeId) || isNaN(poiId)) {
+            throw new Error("Paramètres invalides");
+        }
+        
+        if (isNaN(lat) || isNaN(lon)) {
+            throw new Error("Coordonnées invalides");
+        }
+        
+        // Récupérer les infos du POI pour centrer la carte
+        const poiResponse = await fetch(`${API_BASE_URL}/points/${poiId}`);
+        const poi = poiResponse.ok ? await poiResponse.json() : null;
 
-    // Note: handleClearSearch est défini via createSearchHandlers ci-dessus (avec modifications pour setSearchTerm)
-    const handleClearSearchWithReset = () => {
-        setSearchTerm("");
-        handleClearSearch();
+        await fetch(`${API_BASE_URL}/equipments`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                typeId: typeId,
+                poiId: poiId,
+                quantity: quantity,
+                lat: lat,
+                lon: lon
+            })
+        });
+
+        const params = new URLSearchParams(url.searchParams);
+        params.set("modal", "confirm");
+        params.delete("poiId");
+        params.delete("eqType");
+        params.delete("eqQty");
+        params.delete("mode");
+        
+        // Centrer et zoomer sur le POI (zoom 19 pour bien voir les équipements)
+        if (poi) {
+            params.set("centerLat", poi.lat.toString());
+            params.set("centerLon", poi.lon.toString());
+            params.set("zoom", "19");
+        }
+
+        return redirect(`/map?${params}`);
+    }
+
+    if (intent === "map-click") {
+        const lat = parseFloat(formData.get("lat") as string);
+        const lon = parseFloat(formData.get("lon") as string);
+
+        const params = new URLSearchParams(url.searchParams);
+        params.set("lat", lat.toString());
+        params.set("lon", lon.toString());
+
+        return redirect(`/map/poi/new?${params}`);
+    }
+
+    if (intent === "poi-click") {
+        const poiId = formData.get("poiId");
+        const params = new URLSearchParams(url.searchParams);
+
+        return redirect(`/map/poi/${poiId}/equipment?${params}`);
+    }
+
+    if (intent === "generate-pdf") {
+        // La génération PDF se fait côté client
+        // On ajoute juste un flag dans l'URL pour indiquer la génération
+        const params = new URLSearchParams(url.searchParams);
+        params.set("pdfGenerating", "true");
+        return redirect(`/map?${params}`);
+    }
+
+    return null;
+}
+
+export const ssr = false;
+
+export default function MapView() {
+    const { equipmentTypes, pois, equipments, projects } = useLoaderData<typeof clientLoader>();
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // État Leaflet (nécessaire pour DOM)
+    const [map, setMap] = useState<any>(null);
+    const [osmFeatures, setOsmFeatures] = useState<any>(null);
+    
+    // État du menu déployé
+    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
+
+    // État de l'événement sélectionné
+    const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
+
+    // État depuis URL
+    const isPlacementMode = searchParams.get("mode") === "placement";
+    const searchTerm = searchParams.get("search") || "";
+    const searchTrigger = searchParams.get("searchTrigger");
+
+    // Calculer les résultats de recherche de manière dérivée (pas de useState)
+    const searchResults = useMemo(() => {
+        if (!searchTrigger || !searchTerm || !osmFeatures) {
+            return [];
+        }
+        return formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
+    }, [searchTrigger, searchTerm, osmFeatures]);
+
+    // Effet uniquement pour centrer la carte sur le premier résultat
+    useEffect(() => {
+        if (searchResults.length > 0 && map) {
+            map.setView([searchResults[0].lat, searchResults[0].lon], 17);
+        }
+    }, [searchResults, map]);
+
+    // Types frontend
+    const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
+        value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
+        label: t.name,
+        backendId: t.id,
+        backendName: t.name
+    }));
+
+    // Gérer le changement d'événement
+    const handleEventChange = (eventId: number | null) => {
+        const params = new URLSearchParams(searchParams);
+        if (eventId) {
+            params.set("eventId", eventId.toString());
+        } else {
+            params.delete("eventId");
+        }
+        setSearchParams(params);
     };
 
+    // Filtrer les POI par événement sélectionné
+    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const filteredPois = selectedEventId
+        ? pois.filter((poi: POI) => {
+            // Filtrer les POI qui appartiennent aux géométries de ce projet
+            return selectedEvent?.geometries?.some((geom: any) =>
+                geom.points?.some((p: any) => p.id === poi.id)
+            );
+        })
+        : pois;
+
+    // Filtrer les équipements pour ne garder que ceux associés aux POIs filtrés
+    const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
+    const filteredEquipments = equipments.filter((eq: BackendEquipment) => 
+        filteredPoiIds.has(eq.poiId)
+    );
+
+    // Extraire les géométries du projet sélectionné uniquement
+    const allProjectGeometries = selectedEventId
+        ? (selectedEvent?.geometries || []).map((geom: any) => ({
+            data: geom.data,
+            projectId: selectedEventId
+        }))
+        : [];
+
     return (
-        <div style={{ height: "100vh", width: "100%", position: "relative" }}>
-            {!loading && (
-                <SearchBar
-                    searchTerm={searchTerm}
-                    onSearchChange={setSearchTerm}
-                    onSubmit={handleSearch}
-                    onClear={handleClearSearchWithReset}
-                />
+        <div style={{
+            height: "100vh",
+            width: "100%",
+            position: "relative",
+            backgroundColor: "#58A84C",
+            overflow: "hidden"
+        }}>
+            <SideMenu onExpandedChange={setIsMenuExpanded} />
+            {!isMenuExpanded && (
+                <>
+                    <DeadlinesPanel projects={projects} />
+                    <EventSelector
+                        events={projects}
+                        selectedEventId={selectedEventId}
+                        onEventChange={handleEventChange}
+                    />
+                    <SearchBar />
+                    <PlacementModeButton />
+                </>
             )}
 
-            {/* Bouton de basculement mode placement */}
-            {!loading && (
-                <PlacementModeButton 
-                    isPlacementMode={isPlacementMode} 
-                    onToggle={togglePlacementMode} 
-                />
-            )}
-
-            {/* Indicateur de chargement avec progression */}
-            {loading && (
-                <div style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    backgroundColor: "white",
-                    zIndex: 9999,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center"
-                }}>
-                    <LoadingScreen loadingProgress={loadingProgress} />
-                </div>
-            )}
-
-            <div id="map-container" ref={mapRef} style={{ height: "100%", width: "100%" }} />
-
-            {/* Indicateur mode placement */}
             {isPlacementMode && (
-                <div style={{
-                    position: "absolute",
-                    bottom: "20px",
-                    left: "50%",
-                    transform: "translateX(-50%)",
-                    background: "#D8B51E",
-                    color: "black",
-                    padding: "10px 20px",
-                    borderRadius: "20px",
-                    boxShadow: "0 2px 10px rgba(0,0,0,0.3)",
-                    zIndex: 2000,
-                    fontSize: "14px",
-                    fontWeight: "bold",
-                    display: "flex",
-                    alignItems: "center",
-                    animation: "pulse 2s infinite"
-                }}>
-                    {equipmentModal.isWaitingForCoordinates
-                        ? "Cliquez sur la carte pour placer l'équipement"
-                        : "Cliquez sur la carte pour créer un point d'intérêt"}
-                </div>
+                <PlacementIndicator isWaitingForCoordinates={false} />
             )}
 
-            <POIModalComponent
-                modal={poiModal}
-                onUpdate={setPOIModal}
-                onSubmit={handlePOISubmit}
-                onCancel={handlePOICancel}
+            <MapClient
+                pois={filteredPois}
+                equipments={filteredEquipments}
+                frontendTypes={frontendTypes}
+                osmFeatures={osmFeatures}
+                searchResults={searchResults}
+                onMapReady={setMap}
+                onOsmFeaturesLoad={setOsmFeatures}
+                eventPerimeters={allProjectGeometries}
+                selectedEventId={selectedEventId}
+                searchParams={searchParams}
             />
 
-            <EquipmentModalComponent
-                modal={equipmentModal}
-                equipmentTypes={equipmentTypes}
-                poiName={currentPOI?.name || ""}
-                onUpdate={setEquipmentModal}
-                onSubmit={handleEquipmentSubmit}
-                onCancel={handleEquipmentCancel}
-                onRequestCoordinates={handleRequestCoordinates}
-            />
+            <ConfirmationPopup />
+            {!isMenuExpanded && <ExportModal mapInstance={map} />}
 
-            <ConfirmationPopup
-                isOpen={showConfirmationPopup}
-                onAddAnother={handleConfirmAddAnother}
-                onFinish={handleConfirmFinish}
-            />
+            {!isMenuExpanded && <MapControls mapInstance={map} />}
 
-            {!loading && (
-                <MapControls mapInstance={mapInstance} />
-            )}
-
-            {/* Styles pour les noms de rues le long des chemins */}
-            <style>{`
-                /* Style pour le texte le long des chemins SVG */
-                .leaflet-overlay-pane svg path[stroke] + text {
-                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-                    font-weight: bold;
-                    text-shadow: 1px 1px 1px rgba(255,255,255,0.8), -1px -1px 1px rgba(255,255,255,0.8);
-                    letter-spacing: 0.3px;
-                    pointer-events: none; 
-                }
-
-                
-                /* Masquer temporairement durant les animations de zoom */
-                .leaflet-zoom-anim .leaflet-overlay-pane svg text {
-                    opacity: 0.3;
-                    transition: opacity 0.2s ease;
-                }
-                
-                /* Améliorer la lisibilité */
-                .leaflet-overlay-pane svg text {
-                    paint-order: stroke fill;
-                    stroke: rgba(255,255,255,0.9);
-                    stroke-width: 3px;
-                    stroke-linejoin: round;
-                    stroke-linecap: round;
-                }
-                
-                /* Animation pulse pour l'indicateur de mode placement */
-                @keyframes pulse {
-                    0%, 100% { opacity: 1; }
-                    50% { opacity: 0.7; }
-                }
-            `}</style>
+            {/* Routes enfants pour les modals - passer osmFeatures via context */}
+            <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, projects }} />
         </div>
     );
 }

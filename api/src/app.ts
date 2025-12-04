@@ -3,17 +3,18 @@ import path from "path";
 import router from "./routes";
 import cors from "cors";
 import { config } from "dotenv";
-
-// Charger les variables d'environnement depuis .env
 config();
 
 const app = express();
-app.use(cors());
+
 app.use(express.json());
+app.use(cors());
+app.use(express.static("public"));
+
+
 
 
 app.use("/photos", express.static(path.join(__dirname, "../public/photos")));
-
 
 app.use("/api", router);
 

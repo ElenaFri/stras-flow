@@ -11,11 +11,9 @@ describe('reverseGeocoding', () => {
           coordinates: [7.75, 48.58],
         },
         properties: {
-          tags: {
-            'addr:street': 'Rue de la Paix',
-            'addr:housenumber': '10',
-            'addr:city': 'Strasbourg',
-          },
+          'addr:street': 'Rue de la Paix',
+          'addr:housenumber': '10',
+          'addr:city': 'Strasbourg',
         },
       },
       {
@@ -25,10 +23,8 @@ describe('reverseGeocoding', () => {
           coordinates: [7.76, 48.59],
         },
         properties: {
-          tags: {
-            'addr:street': 'Avenue des Vosges',
-            'addr:housenumber': '25',
-          },
+          'addr:street': 'Avenue des Vosges',
+          'addr:housenumber': '25',
         },
       },
     ];
@@ -44,7 +40,7 @@ describe('reverseGeocoding', () => {
         {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [7.75, 48.58] },
-          properties: { tags: {} },
+          properties: {},
         },
       ];
       const address = findNearestAddress(48.58, 7.75, noAddressFeatures as any);
@@ -80,10 +76,8 @@ describe('reverseGeocoding', () => {
           type: 'Feature',
           geometry: { type: 'Point', coordinates: [7.75, 48.58] },
           properties: {
-            tags: {
-              'addr:street': 'Place Kléber',
-              'addr:city': 'Strasbourg',
-            },
+            'addr:street': 'Place Kléber',
+            'addr:city': 'Strasbourg',
           },
         },
       ];

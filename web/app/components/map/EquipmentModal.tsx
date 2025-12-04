@@ -1,33 +1,54 @@
-import { useDraggable } from "./hooks/useDraggable";
-import type { EquipmentModal as EquipmentModalState, FrontendEquipmentType } from "./types";
+import { Form, useSearchParams, useLoaderData, useNavigate } from "react-router";
+import { useState, useEffect } from "react";
+import type { FrontendEquipmentType } from "./types";
 
-interface EquipmentModalProps {
-    modal: EquipmentModalState;
-    equipmentTypes: FrontendEquipmentType[];
-    poiName: string;
-    onUpdate: (updater: (prev: EquipmentModalState) => EquipmentModalState) => void;
-    onSubmit: () => void;
-    onCancel: () => void;
-    onRequestCoordinates: () => void;
-}
+export function EquipmentModal() {
+    const [searchParams] = useSearchParams();
+    const navigate = useNavigate();
+    const { equipmentTypes: rawTypes, pois } = useLoaderData() as any;
+    
+    const isOpen = searchParams.get("modal") === "equipment";
+    const poiId = searchParams.get("poiId");
 
-export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSubmit, onCancel, onRequestCoordinates }: EquipmentModalProps) {
-    const modalRef = useDraggable(modal.isOpen && !modal.isWaitingForCoordinates);
+    const equipmentTypes: FrontendEquipmentType[] = rawTypes.map((t: any) => ({
+        value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
+        label: t.name,
+        backendId: t.id,
+        backendName: t.name
+    }));
 
-    if (!modal.isOpen || modal.isWaitingForCoordinates) return null;
+    const currentPOI = poiId ? pois.find((p: any) => p.id === parseInt(poiId)) : null;
+    const poiName = currentPOI?.name || "";
 
-    // Calculer la position initiale près du POI
-    const initialPosition = modal.poiScreenPosition ? {
-        left: `${Math.min(modal.poiScreenPosition.x + 50, window.innerWidth - 450)}px`,
-        top: `${Math.max(50, Math.min(modal.poiScreenPosition.y - 100, window.innerHeight - 400))}px`,
-        transform: 'none'
-    } : {
-        left: '50%',
-        top: '50%',
-        transform: 'translate(-50%, -50%)'
+    // État local pour les champs du formulaire
+    const [type, setType] = useState(equipmentTypes[0]?.value || "");
+    const [quantity, setQuantity] = useState(1);
+
+    // Réinitialiser le formulaire à la fermeture
+    useEffect(() => {
+        if (!isOpen) {
+            setType(equipmentTypes[0]?.value || "");
+            setQuantity(1);
+        }
+    }, [isOpen, equipmentTypes]);
+    
+    // Si le POI n'existe pas, ne pas afficher le modal (en attente de rechargement)
+    if (!isOpen || (poiId && !currentPOI)) {
+        return null;
+    }
+
+    const handleCancel = () => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("modal");
+        params.delete("poiId");
+        navigate(`/map?${params}`);
     };
 
-    console.log('EquipmentModal position:', modal.poiScreenPosition, initialPosition);
+    const handleDelete = (e: React.FormEvent) => {
+        if (!confirm(`Supprimer le point d'intérêt "${poiName}" et tous ses équipements ?`)) {
+            e.preventDefault();
+        }
+    };
 
     return (
         <div style={{
@@ -37,24 +58,24 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
             width: "100%",
             height: "100%",
             background: "rgba(0, 0, 0, 0.5)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             zIndex: 3000
         }}>
-            <div ref={modalRef} style={{
-                position: "absolute",
+            <div style={{
+                position: "relative",
                 background: "white",
                 borderRadius: "8px",
                 minWidth: "400px",
                 maxWidth: "90%",
                 boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
-                overflow: "hidden",
-                ...initialPosition
+                overflow: "hidden"
             }}>
-                {/* Barre de titre draggable */}
+                {/* Barre de titre */}
                 <div className="modal-header" style={{
                     background: "#C997EA",
                     padding: "16px 24px",
-                    cursor: "grab",
-                    userSelect: "none",
                     borderBottom: "1px solid #ddd",
                     display: "flex",
                     justifyContent: "space-between",
@@ -78,7 +99,7 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
                         </p>
                     </div>
                     <button
-                        onClick={onCancel}
+                        onClick={handleCancel}
                         style={{
                             background: "transparent",
                             border: "none",
@@ -105,66 +126,6 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
                 {/* Contenu du modal */}
                 <div style={{ padding: "24px" }}>
 
-                    {/* Champ coordonnées cliquable */}
-                    <div style={{ marginBottom: "16px" }}>
-                        <label style={{
-                            display: "block",
-                            marginBottom: "8px",
-                            fontWeight: "bold",
-                            color: "#2E2E2E"
-                        }}>
-                            Coordonnées de l'équipement :
-                        </label>
-                        <div
-                            onClick={onRequestCoordinates}
-                            style={{
-                                width: "100%",
-                                padding: "12px",
-                                border: modal.coordinates ? "1px solid #e9ecef" : "2px dashed #8A33A6",
-                                borderRadius: "4px",
-                                backgroundColor: modal.coordinates ? "#f8f9fa" : "#f3e8f9",
-                                cursor: "pointer",
-                                transition: "all 0.2s ease",
-                                boxSizing: "border-box"
-                            }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.backgroundColor = modal.coordinates ? "#e9ecef" : "#e8d4f5";
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.backgroundColor = modal.coordinates ? "#f8f9fa" : "#f3e8f9";
-                            }}
-                        >
-                            {modal.coordinates ? (
-                                <div>
-                                    <div style={{
-                                        fontSize: "14px",
-                                        color: "#495057",
-                                        fontFamily: "monospace",
-                                        marginBottom: "4px"
-                                    }}>
-                                        Lat: {modal.coordinates[1].toFixed(6)}, Lon: {modal.coordinates[0].toFixed(6)}
-                                    </div>
-                                    <div style={{
-                                        fontSize: "12px",
-                                        color: "#8A33A6",
-                                        fontStyle: "italic"
-                                    }}>
-                                        📍c Cliquez pour modifier
-                                    </div>
-                                </div>
-                            ) : (
-                                <div style={{
-                                    fontSize: "14px",
-                                    color: "#8A33A6",
-                                    textAlign: "center",
-                                    fontWeight: "bold"
-                                }}>
-                                    📍 Cliquez pour définir les coordonnées sur la carte
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
                     <div style={{ marginBottom: "16px" }}>
                         <label style={{
                             display: "block",
@@ -175,8 +136,9 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
                             Type d'équipement :
                         </label>
                         <select
-                            value={modal.type}
-                            onChange={(e) => onUpdate(prev => ({ ...prev, type: e.target.value }))}
+                            name="type"
+                            value={type}
+                            onChange={(e) => setType(e.target.value)}
                             style={{
                                 width: "100%",
                                 padding: "10px",
@@ -192,9 +154,9 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
                             {equipmentTypes.length === 0 && (
                                 <option value="">Chargement...</option>
                             )}
-                            {equipmentTypes.map(type => (
-                                <option key={type.value} value={type.value}>
-                                    {type.label}
+                            {equipmentTypes.map(t => (
+                                <option key={t.value} value={t.value}>
+                                    {t.label}
                                 </option>
                             ))}
                         </select>
@@ -211,10 +173,11 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
                         </label>
                         <input
                             type="number"
+                            name="quantity"
                             min="1"
                             max="999"
-                            value={modal.quantity}
-                            onChange={(e) => onUpdate(prev => ({ ...prev, quantity: parseInt(e.target.value) || 1 }))}
+                            value={quantity}
+                            onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
                             style={{
                                 width: "100%",
                                 padding: "10px",
@@ -231,39 +194,76 @@ export function EquipmentModal({ modal, equipmentTypes, poiName, onUpdate, onSub
                     <div style={{
                         display: "flex",
                         gap: "12px",
-                        justifyContent: "flex-end"
+                        justifyContent: "space-between",
+                        alignItems: "center"
                     }}>
-                        <button
-                            onClick={onCancel}
-                            style={{
-                                padding: "10px 20px",
-                                border: "1px solid #ddd",
-                                background: "white",
-                                color: "#2E2E2E",
-                                borderRadius: "4px",
-                                cursor: "pointer",
-                                fontSize: "14px",
-                                fontWeight: "bold"
-                            }}
-                        >
-                            Annuler
-                        </button>
-                        <button
-                            onClick={onSubmit}
-                            disabled={!modal.type || !modal.coordinates}
-                            style={{
-                                padding: "10px 20px",
-                                border: "none",
-                                background: (modal.type && modal.coordinates) ? "#8A33A6" : "#ccc",
-                                color: "white",
-                                borderRadius: "4px",
-                                cursor: (modal.type && modal.coordinates) ? "pointer" : "not-allowed",
-                                fontSize: "14px",
-                                fontWeight: "bold"
-                            }}
-                        >
-                            Sauvegarder
-                        </button>
+                        {currentPOI && (
+                            <Form method="POST" onSubmit={handleDelete}>
+                                <input type="hidden" name="intent" value="delete-poi" />
+                                <input type="hidden" name="poiId" value={poiId || ""} />
+                                <button
+                                    type="submit"
+                                    style={{
+                                        padding: "10px 20px",
+                                        border: "none",
+                                        background: "#dc3545",
+                                        color: "white",
+                                        borderRadius: "4px",
+                                        cursor: "pointer",
+                                        fontSize: "14px",
+                                        fontWeight: "bold",
+                                        transition: "background 0.2s"
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.background = "#c82333"}
+                                    onMouseLeave={(e) => e.currentTarget.style.background = "#dc3545"}
+                                >
+                                    🗑️ Supprimer le POI
+                                </button>
+                            </Form>
+                        )}
+                        <div style={{ display: "flex", gap: "12px", marginLeft: "auto" }}>
+                            <button
+                                type="button"
+                                onClick={handleCancel}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "1px solid #ddd",
+                                    background: "white",
+                                    color: "#2E2E2E",
+                                    borderRadius: "4px",
+                                    cursor: "pointer",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Annuler
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!type || quantity < 1}
+                                onClick={() => {
+                                    if (!type || quantity < 1) return;
+                                    const params = new URLSearchParams(searchParams);
+                                    params.delete("modal");
+                                    params.set("mode", "equipmentPlacement");
+                                    params.set("eqType", equipmentTypes.find(t => t.value === type)?.backendId.toString() || "");
+                                    params.set("eqQty", quantity.toString());
+                                    navigate(`/map?${params}`);
+                                }}
+                                style={{
+                                    padding: "10px 20px",
+                                    border: "none",
+                                    background: (type && quantity >= 1) ? "#8A33A6" : "#ccc",
+                                    color: "white",
+                                    borderRadius: "4px",
+                                    cursor: (type && quantity >= 1) ? "pointer" : "not-allowed",
+                                    fontSize: "14px",
+                                    fontWeight: "bold"
+                                }}
+                            >
+                                Placer sur la carte
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

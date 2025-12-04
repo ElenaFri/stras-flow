@@ -23,26 +23,6 @@ export interface BackendEquipment {
     };
 }
 
-export interface POIModal {
-    isOpen: boolean;
-    coordinates: [number, number] | null;
-    name: string;
-    address: string;
-    zipCode?: string;
-    city?: string;
-    comment?: string;
-    poiId?: number;
-}
-
-export interface EquipmentModal {
-    isOpen: boolean;
-    coordinates: [number, number] | null;
-    type: string;
-    quantity: number;
-    isWaitingForCoordinates?: boolean;
-    poiScreenPosition?: { x: number; y: number };
-}
-
 export interface POI {
     id: number;
     name: string;

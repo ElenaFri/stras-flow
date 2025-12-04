@@ -21,17 +21,32 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
         (label as SVGElement).style.display = 'none';
     });
     
-    const poiMarkers = document.querySelectorAll('.poi-marker-permanent');
-    poiMarkers.forEach((marker, index) => {
-        const poiDiv = marker.querySelector('div') as HTMLElement;
-        if (poiDiv) {
-            poiDiv.textContent = (index + 1).toString();
+    // Créer un Set des IDs de POIs à afficher
+    const poiIdsToShow = new Set(pois.map(poi => poi.id));
+    
+    const poiMarkers = document.querySelectorAll('.poi-marker');
+    let visiblePoiIndex = 0;
+    poiMarkers.forEach((marker) => {
+        const poiDiv = marker.querySelector('div[data-poi-id]') as HTMLElement;
+        if (!poiDiv) return;
+        
+        // Récupérer l'ID du POI depuis l'attribut data-poi-id
+        const poiId = poiDiv.getAttribute('data-poi-id');
+        const markerElement = marker as HTMLElement;
+        
+        if (poiId && poiIdsToShow.has(Number(poiId))) {
+            // Ce POI doit être affiché - ajouter le numéro
+            visiblePoiIndex++;
+            poiDiv.textContent = visiblePoiIndex.toString();
             poiDiv.style.display = 'flex';
             poiDiv.style.alignItems = 'center';
             poiDiv.style.justifyContent = 'center';
             poiDiv.style.fontWeight = 'bold';
             poiDiv.style.fontSize = '14px';
             poiDiv.style.color = '#2E2E2E';
+        } else {
+            // Ce POI ne fait pas partie de la sélection - le masquer
+            markerElement.style.display = 'none';
         }
     });
 
@@ -65,14 +80,8 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
     // Titre de la manifestation
     pdf.setFontSize(20);
     pdf.setTextColor(0, 0, 0);
-    pdf.text('Courses de Strasbourg', pageWidth / 2, yPosition, { align: 'center' });
-    yPosition += 8;
-
-    // Dates de la manifestation
-    pdf.setFontSize(12);
-    pdf.setTextColor(60, 60, 60);
-    pdf.text('Du 15 au 17 mai 2026', pageWidth / 2, yPosition, { align: 'center' });
-    yPosition += 6;
+    pdf.text(selectedEvent, pageWidth / 2, yPosition, { align: 'center' });
+    yPosition += 12;
 
     // Ligne sous le titre
     pdf.setDrawColor(0, 0, 0);
@@ -274,8 +283,11 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
         (label as SVGElement).style.display = '';
     });
 
-    // Restaurer les POI (retirer les numéros)
+    // Restaurer les POI (retirer les numéros et réafficher tous les marqueurs)
     poiMarkers.forEach((marker) => {
+        const markerElement = marker as HTMLElement;
+        markerElement.style.display = '';
+        
         const poiDiv = marker.querySelector('div') as HTMLElement;
         if (poiDiv) {
             poiDiv.textContent = '';

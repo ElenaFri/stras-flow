@@ -1,22 +1,18 @@
-// src/routes/placedEquipment.routes.ts
 import { Router } from "express";
 import {
   getEquipements,
   createEquipement,
   updateEquipement,
-  deleteEquipement,
+  deleteEquipement
 } from "../controllers/placedEquipment.controller";
-import { validate } from "../middleware/validate";
-import {
-  placedEquipmentCreateSchema,
-  placedEquipmentUpdateSchema,
-} from "../schemas/placedEquipment.schema";
-
 const router = Router();
 
 router.get("/", getEquipements);
-router.post("/", validate(placedEquipmentCreateSchema), createEquipement);
-router.put("/:id", validate(placedEquipmentUpdateSchema), updateEquipement);
+
+router.post("/", createEquipement);
+
+router.put("/:id", updateEquipement);
+
 router.delete("/:id", deleteEquipement);
 
 export default router;
