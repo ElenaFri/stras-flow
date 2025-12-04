@@ -35,6 +35,8 @@ type CreatePoiPayload = {
     lon: number;
     address?: string;
     comment?: string;
+
+    // photos base64 envoyées par le mobile
     photos?: string[];
     orderIndex?: number;
     expectedInstall?: string | Date;
@@ -47,7 +49,6 @@ type MobileSyncPayload = CreatePoiPayload;
 
 export const syncFromMobile = async (data: MobileSyncPayload) => {
   switch (data.operation) {
-    
     case "create_poi": {
       const { geometryId, equipmentTypes, poi } = data;
 
@@ -57,6 +58,12 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
       });
       if (!geometry) throw new Error("Geometry not found");
 
+      // normalisation des photos
+      const normalizedPhotos =
+        poi.photos && Array.isArray(poi.photos)
+          ? poi.photos.map((p) => String(p)) // sécurise en string
+          : [];
+
       // créer le POI
       const createdPoi = await prisma.pointOfInterest.create({
         data: {
@@ -65,7 +72,9 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           lat: poi.lat,
           lon: poi.lon,
           comment: poi.comment ?? null,
-          photos: poi.photos ?? [],
+
+          // stocke le tableau des photos Base64
+          photos: normalizedPhotos,
           orderIndex: poi.orderIndex ?? null,
           expectedInstall: poi.expectedInstall
             ? new Date(poi.expectedInstall)
