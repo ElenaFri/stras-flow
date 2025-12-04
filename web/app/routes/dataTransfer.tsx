@@ -1,7 +1,7 @@
-import { redirect } from "react-router";
-import type { Route } from "./+types/dataTransfer";
+import { redirect, useLoaderData } from "react-router";
 import { SideMenu } from "~/components/map/SideMenu";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { API_BASE_URL } from "~/components/map/constants";
 
 export function meta() {
     return [
@@ -14,40 +14,30 @@ export async function clientLoader() {
     if (typeof window !== 'undefined' && sessionStorage.getItem('authenticated') !== 'true') {
         throw redirect("/");
     }
-    return {};
+
+    const res = await fetch(`${API_BASE_URL}/projects`);
+    const projects = res.ok ? await res.json() : [];
+
+    return { projects };
 }
 
 export default function DataTransferPage() {
+    const { projects } = useLoaderData<typeof clientLoader>();
+
     const receiveCanvasRef = useRef<HTMLCanvasElement>(null);
     const sendCanvasRef = useRef<HTMLCanvasElement>(null);
 
+    const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
+
     useEffect(() => {
         const loadQRCode = async () => {
-            const QRCode = (await import('qrcode')).default;
-            
-            // QR pour recevoir les POIs depuis le mobile
+            const QRCode = (await import("qrcode")).default;
+
             if (receiveCanvasRef.current) {
-                const receiveUrl = `${window.location.origin}/api/mobile/sync/receive`;
+                const receiveUrl = `${window.location.origin}/api/mobile-sync/sync`;
                 QRCode.toCanvas(receiveCanvasRef.current, receiveUrl, {
                     width: 250,
                     margin: 2,
-                    color: {
-                        dark: '#000000',
-                        light: '#FFFFFF'
-                    }
-                });
-            }
-
-            // QR pour envoyer un projet vers le mobile
-            if (sendCanvasRef.current) {
-                const sendUrl = `${window.location.origin}/api/mobile/sync/send`;
-                QRCode.toCanvas(sendCanvasRef.current, sendUrl, {
-                    width: 250,
-                    margin: 2,
-                    color: {
-                        dark: '#000000',
-                        light: '#FFFFFF'
-                    }
                 });
             }
         };
@@ -55,19 +45,35 @@ export default function DataTransferPage() {
         loadQRCode();
     }, []);
 
+    useEffect(() => {
+        const gen = async () => {
+            if (!selectedProjectId || !sendCanvasRef.current) return;
+
+            const QRCode = (await import("qrcode")).default;
+
+            const url = `${window.location.origin}/api/mobile-sync/project/${selectedProjectId}`;
+
+            QRCode.toCanvas(sendCanvasRef.current, url, {
+                width: 250,
+                margin: 2,
+            });
+        };
+
+        gen();
+    }, [selectedProjectId]);
+
     return (
         <>
             <SideMenu />
+
             <div style={{
                 minHeight: "100vh",
-                backgroundColor: "rgba(88, 168, 76, 0.85)",
+                backgroundColor: "rgba(88,168,76,0.85)",
                 padding: "2rem",
                 paddingLeft: "80px"
             }}>
-                <div style={{
-                    maxWidth: "1200px",
-                    margin: "0 auto"
-                }}>
+                <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
+
                     <h1 style={{
                         fontSize: "2rem",
                         fontWeight: "bold",
@@ -82,7 +88,8 @@ export default function DataTransferPage() {
                         gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))",
                         gap: "2rem"
                     }}>
-                        {/* QR Code - Recevoir des POIs */}
+
+     
                         <div style={{
                             backgroundColor: "white",
                             borderRadius: "8px",
@@ -98,20 +105,20 @@ export default function DataTransferPage() {
                             }}>
                                 Recevoir des points d'intérêt
                             </h2>
+
                             <p style={{
                                 fontSize: "0.95rem",
                                 color: "#666",
                                 marginBottom: "1.5rem"
                             }}>
-                                Scannez ce QR code avec l'application mobile pour envoyer les points d'intérêt collectés sur le terrain
+                                Scannez ce QR code avec l'application mobile pour envoyer les points collectés
                             </p>
-                            <div style={{
-                                display: "flex",
-                                justifyContent: "center",
-                                marginBottom: "1rem"
-                            }}>
+
+                  
+                            <div style={{ display: "flex", justifyContent: "center", marginBottom: "1rem" }}>
                                 <canvas ref={receiveCanvasRef} />
                             </div>
+
                             <div style={{
                                 fontSize: "0.85rem",
                                 color: "#999",
@@ -121,7 +128,7 @@ export default function DataTransferPage() {
                             </div>
                         </div>
 
-                        {/* QR Code - Envoyer un projet */}
+               
                         <div style={{
                             backgroundColor: "white",
                             borderRadius: "8px",
@@ -137,20 +144,47 @@ export default function DataTransferPage() {
                             }}>
                                 Envoyer un projet
                             </h2>
+
                             <p style={{
                                 fontSize: "0.95rem",
                                 color: "#666",
                                 marginBottom: "1.5rem"
                             }}>
-                                Scannez ce QR code avec l'application mobile pour recevoir le nom et la géométrie du projet sélectionné
+                                Sélectionnez un projet puis scannez le QR code avec le mobile
                             </p>
-                            <div style={{
-                                display: "flex",
-                                justifyContent: "center",
-                                marginBottom: "1rem"
-                            }}>
-                                <canvas ref={sendCanvasRef} />
+
+                
+                            <select
+                                onChange={(e) => setSelectedProjectId(Number(e.target.value))}
+                                defaultValue=""
+                                style={{
+                                    width: "100%",
+                                    padding: "10px",
+                                    borderRadius: "6px",
+                                    border: "1px solid #ccc",
+                                    marginBottom: "1.5rem",
+                                    fontSize: "1rem"
+                                }}
+                            >
+                                <option value="" disabled>Choisir un projet…</option>
+                                {projects.map((p: any) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.name}
+                                    </option>
+                                ))}
+                            </select>
+
+                           
+                            <div style={{ display: "flex", justifyContent: "center", minHeight: "260px" }}>
+                                {selectedProjectId ? (
+                                    <canvas ref={sendCanvasRef} />
+                                ) : (
+                                    <div style={{ color: "#aaa", marginTop: "60px" }}>
+                                        Sélectionnez un projet pour générer le QR
+                                    </div>
+                                )}
                             </div>
+
                             <div style={{
                                 fontSize: "0.85rem",
                                 color: "#999",
@@ -159,6 +193,7 @@ export default function DataTransferPage() {
                                 Le projet sera téléchargé sur le mobile
                             </div>
                         </div>
+
                     </div>
                 </div>
             </div>
