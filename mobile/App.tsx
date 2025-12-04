@@ -26,7 +26,7 @@ import { ScannQrCode } from "./src/components/ScannerQrCode";
 export default function App() {
   
   const modals = useModals();
-  const project = useProject();
+  const projectHook = useProject();
   const markers = useMarkers();
   const editions = useEdition({markers: markers.markers, setMarkers: markers.setMarkers, modals} );
   const image = useImage(editions.setImage);
@@ -36,16 +36,16 @@ export default function App() {
   const { send: wsSend, connected: wsConnected } = useWebSocket("ws://172.20.10.8:8081", tokenInput);
 
 
-  const convertPolygon = (geojson: GeoJSONPolygon | null | undefined): LatLng[] => {
-  if (!geojson || geojson.type !== "Polygon" || !geojson.coordinates?.length) {
-    return [];
-  }
+  useEffect(() => {
+    if (!projectHook.project) return;    
+    projectHook.setGeometries(projectHook.project.geometries);
+    const points = projectHook.project.geometries.flatMap((geometry) => geometry.points);
+    const markersProject = points.map((point) => (
+    { coordinate: {latitude: point.lat, longitude: point.lon}, title: point.name, description: point.comment, id: point.id, imageUri: point.photos[0]}));
+    markers.setMarkers(prev => [...prev, ...markersProject]);
+    projectHook.setGeometries(projectHook.project.geometries);
 
-  return geojson.coordinates[0].map(([lon, lat]) => ({
-    latitude: lat,
-    longitude: lon,
-  }));
-};
+  }, [projectHook.project]);
 
   // location is provided by useLocationTracking
   useEffect(() => {
@@ -110,14 +110,14 @@ export default function App() {
           <FontAwesome6 style={{left: 8}} name="bars" size={35} color="#D9D9D9" />
         </TouchableOpacity> 
       }
-      <ScannQrCode project={project}/>
+      <ScannQrCode project={projectHook}/>
       <ListModal modals={modals} markers={markers}/>
       <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
       <ConnectionModal modals={modals} tokenInput={tokenInput} setTokenInput={setTokenInput} wsConnected={wsConnected} markers={markers.markers} handleSendData={handleSendData} />
       <Toast />
-      { project.geometries && (
+      { projectHook.geometries && (
         <Polygon
-          coordinates={project.geometries[0].data.coordinates[0]}
+          coordinates={projectHook.geometries[0].data.coordinates[0]}
           strokeColor="#737373"
           fillColor="#C997EA80"
           strokeWidth={2}
