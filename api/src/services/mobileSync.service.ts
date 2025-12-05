@@ -2,7 +2,6 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
-
 export const getProjectDataForMobile = async (projectId: number) => {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
@@ -24,7 +23,6 @@ export const getProjectDataForMobile = async (projectId: number) => {
   return project;
 };
 
-
 type CreatePoiPayload = {
   operation: "create_poi";
   geometryId: number;
@@ -36,7 +34,6 @@ type CreatePoiPayload = {
     address?: string;
     comment?: string;
 
-    // photos base64 envoyées par le mobile
     photos?: string[];
     orderIndex?: number;
     expectedInstall?: string | Date;
@@ -46,13 +43,24 @@ type CreatePoiPayload = {
 
 type MobileSyncPayload = CreatePoiPayload;
 
-
 export const syncFromMobile = async (data: MobileSyncPayload) => {
+  
+  
+ 
+  console.log(JSON.stringify(data, null, 2));
+
+  // Affiche juste un bout des photos pour éviter 3000 lignes
+  if (data?.poi?.photos?.length) {
+    console.log("📸  Nombre de photos envoyées :", data.poi.photos.length);
+    console.log("📸  Première photo (début) :", data.poi.photos[0].slice(0, 50) + "…");
+  }
+  console.log("========================================");
+
   switch (data.operation) {
     case "create_poi": {
       const { geometryId, equipmentTypes, poi } = data;
 
-      // vrifier que la géométrie existe
+      // vérifier que la géométrie existe
       const geometry = await prisma.geometry.findUnique({
         where: { id: geometryId },
       });
@@ -61,7 +69,7 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
       // normalisation des photos
       const normalizedPhotos =
         poi.photos && Array.isArray(poi.photos)
-          ? poi.photos.map((p) => String(p)) // sécurise en string
+          ? poi.photos.map((p) => String(p))
           : [];
 
       // créer le POI
@@ -72,8 +80,6 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           lat: poi.lat,
           lon: poi.lon,
           comment: poi.comment ?? null,
-
-          // stocke le tableau des photos Base64
           photos: normalizedPhotos,
           orderIndex: poi.orderIndex ?? null,
           expectedInstall: poi.expectedInstall
@@ -116,8 +122,7 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
       };
     }
 
-    default: {
+    default:
       throw new Error("Unsupported operation (only create_poi is allowed)");
-    }
   }
 };

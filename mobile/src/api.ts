@@ -1,14 +1,8 @@
 import { Project } from "./types";
 
 
-export async function getOneProject(url: string): Promise<Project>
-{
-    const res = await fetch(url)
-    if (!res.ok)
-    {
-      const msg = await res.text();
-      throw new Error(msg);
-    }
-    const project: Project = await res.json();
-    return project;
+export async function getOneProject(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Impossible de télécharger le projet");
+  return res.json();
 }

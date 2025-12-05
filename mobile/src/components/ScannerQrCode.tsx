@@ -1,72 +1,85 @@
-import { useCameraPermissions, CameraView, PermissionResponse } from "expo-camera";
+import { useCameraPermissions, CameraView } from "expo-camera";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Overlay } from "./Overlay";
 import { useState } from "react";
 import { getOneProject } from "../api";
 import { UseProjectReturn } from "../hooks/useProject";
+import { ModalType } from "../hooks/useModals";
 
-interface ScannQrCodeProps
-{
-    project: UseProjectReturn
+interface ScannQrCodeProps {
+  project: UseProjectReturn;
+  setSyncUrl: (url: string) => void;
+  modals: ModalType;              // <<< AJOUT IMPORTANT
 }
 
-export const ScannQrCode = ({project}: ScannQrCodeProps) =>
-{
-    const [permission, requestPermission] = useCameraPermissions();
-    const isPermissionGranted = permission?.granted;
-    const [cameraVisible, setCameraVisible] = useState(false);
-    
-    const handlePressScan = async () =>
-    {
-        if(!isPermissionGranted)
-        {
-            const perm = await requestPermission();
-            if(perm.granted)
-            {
-                setCameraVisible(true);
-            }
-        }
-        else
-        {
-            setCameraVisible(true);
-        }
+export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) => {
+  const [permission, requestPermission] = useCameraPermissions();
+  const isPermissionGranted = permission?.granted;
+  const [cameraVisible, setCameraVisible] = useState(false);
+
+  const handlePressScan = async () => {
+    if (!isPermissionGranted) {
+      const perm = await requestPermission();
+      if (perm.granted) setCameraVisible(true);
+    } else {
+      setCameraVisible(true);
     }
+  };
 
-    return(
-        <View style={styles.container}>
-            <TouchableOpacity style={styles.qrCodeButton} onPress={handlePressScan}>
-                <MaterialCommunityIcons name="qrcode-scan" size={60} color="#D8B51E"  />
-            </TouchableOpacity>
-            {cameraVisible && 
-                <View style={StyleSheet.absoluteFillObject}>
-                    <CameraView                
-                        style={StyleSheet.absoluteFillObject}
-                        facing="back"
-                        onBarcodeScanned={async ({data}) => {
-                            alert(`Vous avez bien reçu un évenement`);
-                            const prj = await getOneProject(data);
-                            project.setProject(prj);
-                            setCameraVisible(false);
-                        }}   
-                    />
-                    <Overlay/>
-                </View>
-            }
+  return (
+    <View style={styles.container}>
+      
+      {/* Bouton QR */}
+      <TouchableOpacity style={styles.qrCodeButton} onPress={handlePressScan}>
+        <MaterialCommunityIcons name="qrcode-scan" size={60} color="#D8B51E" />
+      </TouchableOpacity>
+
+      {/* Caméra */}
+      {cameraVisible && (
+        <View style={StyleSheet.absoluteFillObject}>
+          
+          <CameraView
+            style={StyleSheet.absoluteFillObject}
+            facing="back"
+            onBarcodeScanned={async ({ data }) => {
+
+              console.log("📸 QR SCANNED:", data);
+
+           
+              if (data.includes("/project/")) {
+                console.log("📥 Projet détecté → téléchargement…");
+                try {
+                  const prj = await getOneProject(data);
+                  project.setProject(prj);
+                  console.log("✅ Projet chargé sur mobile !");
+                } catch (e) {
+                  console.log("❌ Erreur chargement projet :", e);
+                }
+              }
+
+              if (data.includes("/sync")) {
+                console.log("🔗 SYNC URL détectée:", data);
+                setSyncUrl(data);
+
+                
+                modals.setConnectionModalVisible(true);
+
+                console.log("📤 Modal d’envoi ouvert !");
+              }
+
+              setCameraVisible(false);
+            }}
+          />
+
+          <Overlay />
         </View>
-    );
-}
-
+      )}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
-    container: {
-        position: 'absolute',
-        width: '100%', 
-        height: '100%'
-    },
-    qrCodeButton: {
-        position: "absolute",
-        bottom: 120,
-        right: 100,
-    }
-})
+  container: { position: "absolute", width: "100%", height: "100%" },
+  qrCodeButton: { position: "absolute", bottom: 120, right: 100 },
+});
