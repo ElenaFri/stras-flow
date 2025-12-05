@@ -1,7 +1,7 @@
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-interface ConnectionButtonProps
+/*interface ConnectionButtonProps
 {
     onPress(): void
 }
@@ -23,4 +23,4 @@ const style = StyleSheet.create({
     bottom: 120,
     right: 30,
   },
-})
+})*/

@@ -81,5 +81,5 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
 
 const styles = StyleSheet.create({
   container: { position: "absolute", width: "100%", height: "100%" },
-  qrCodeButton: { position: "absolute", bottom: 120, right: 100 },
+  qrCodeButton: { position: "absolute", bottom: 120, right: 30 },
 });

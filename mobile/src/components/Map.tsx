@@ -15,7 +15,7 @@ import type { MapProps, MarkerType } from "../types";
 import { fetchRout2 } from "../services/osrm";
 import { MarkerModal } from "./MarkerModal";
 import { RouteButton } from "./RouteButton";
-import { ConnectionButton } from "./ConnectionButton";
+//import { ConnectionButton } from "./ConnectionButton";
 import PlusButton from "./PlusButton";
 import { RecenterButton } from "./RecentrerButton";
 
@@ -285,9 +285,9 @@ export const Map = ({
       {/* Boutons UI */}
       <RecenterButton onPress={recenter} />
       <RouteButton onPress={handleTraceAll} />
-      <ConnectionButton
+      {/*<ConnectionButton
         onPress={() => modals.setConnectionModalVisible(true)}
-      />
+      />*/}
       <PlusButton onPress={markers.showToast} />
       <MarkerModal markers={markers} editions={editions} />
     </>
