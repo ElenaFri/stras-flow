@@ -97,24 +97,24 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
     
 **Gestion des personnels**
 
-- [ ] création, modification, suppression d'une personne (nom, prénom)
-- [ ] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
+- [x] création, modification, suppression d'une personne (nom, prénom)
+- [xx] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
     
 **Gestion des projets d'événement**
 
 - [x] création, modification, suppression d'un projet d'événement, identifié par un nom, une date et un ensemble de géométries permettant de le décrire (zone de couverture, tracé de la course, etc.)
 - [ ] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
 - [x] sélection et visualisation d'un projet existant
-- [ ] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
+- [x] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
     
 **Gestion des points à sécuriser**
 
-- [ ] ajout d'indications temporelles liée à un point (dates et heures prévues de pose et de dépose)
-- [ ] affichage chronologique (listes) des points à sécuriser (une liste de pose et une liste de dépose)
+- [x] ajout d'indications temporelles liée à un point (dates et heures prévues de pose et de dépose)
+- [x] affichage chronologique (listes) des points à sécuriser (une liste de pose et une liste de dépose)
 
 #### Fonctionnalités attendues (application mobile)
 
-- [ ] Affectation du mobile à un projet d'événement via QRCode sur l'application lourde (transfert des informations globales sur le projet)
+- [x] Affectation du mobile à un projet d'événement via QRCode sur l'application lourde (transfert des informations globales sur le projet)
 - [x] Visualisation des géométries liés au projet courant
 - [x] Fonctionnalités de la v0 : saisie de points, géolocalistation, transfert vers l'application lourde
 
