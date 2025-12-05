@@ -1,3 +1,4 @@
+// src/components/Map.tsx
 import { useRef, useState, useEffect } from "react";
 import { StyleSheet, Alert } from "react-native";
 import MapView, {
@@ -21,15 +22,20 @@ import { RecenterButton } from "./RecentrerButton";
 // -------------------------------------------------------------
 // Distance utilitaire
 // -------------------------------------------------------------
-function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+function getDistanceFromLatLonInMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+) {
   const R = 6371000; // mètres
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
 
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) *
-      Math.cos(lat2 * Math.PI / 180) *
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
 
@@ -38,16 +44,33 @@ function getDistanceFromLatLonInMeters(lat1: number, lon1: number, lat2: number,
 
 // -------------------------------------------------------------
 // Conversion GeoJSON [lon, lat] → { latitude, longitude }
+// Gère Polygon ET LineString
 // -------------------------------------------------------------
 function convertGeometryCoordinates(geometry: any): LatLng[] {
-  // geometry.data.coordinates[0] = tableau de points [lon, lat]
-  const ring = geometry.data?.coordinates?.[0];
-  if (!ring) return [];
+  if (!geometry?.data) return [];
 
-  return ring.map(([lon, lat]: [number, number]) => ({
-    latitude: lat,
-    longitude: lon,
-  }));
+  const geo = geometry.data;
+
+  // --- Cas 1 : POLYGON ---
+  if (geo.type === "Polygon") {
+    const ring = geo.coordinates?.[0];
+    if (!Array.isArray(ring)) return [];
+    return ring.map(([lon, lat]: [number, number]) => ({
+      latitude: lat,
+      longitude: lon,
+    }));
+  }
+
+  // --- Cas 2 : LINESTRING ---
+  if (geo.type === "LineString") {
+    if (!Array.isArray(geo.coordinates)) return [];
+    return geo.coordinates.map(([lon, lat]: [number, number]) => ({
+      latitude: lat,
+      longitude: lon,
+    }));
+  }
+
+  return [];
 }
 
 // -------------------------------------------------------------
@@ -70,19 +93,25 @@ export const Map = ({
   // Trace OSRM
   // -------------------------------------------------------------
   const handleTraceAll = async () => {
-    if (!location) return Alert.alert("Erreur", "En attente de géolocalisation…");
+    if (!location) {
+      Alert.alert("Erreur", "En attente de géolocalisation…");
+      return;
+    }
 
     if (markers.markers.length === 0) {
-      return Alert.alert("Erreur", "Ajoutez d'abord un point d'intérêt !");
+      Alert.alert("Erreur", "Ajoutez d'abord un point d'intérêt !");
+      return;
     }
 
     const allPoints = [location, ...markers.markers.map((m) => m.coordinate)];
     const parcours = await fetchRout2(allPoints);
 
-    const coords = parcours.routes[0].geometry.coordinates.map((coord: number[]) => ({
-      latitude: coord[1],
-      longitude: coord[0],
-    }));
+    const coords = parcours.routes[0].geometry.coordinates.map(
+      (coord: number[]) => ({
+        latitude: coord[1],
+        longitude: coord[0],
+      })
+    );
 
     setRemainingRoute(coords);
   };
@@ -200,20 +229,35 @@ export const Map = ({
         {/* Position utilisateur */}
         <Marker style={styles.markerLocation} coordinate={location} />
 
-        {/* 🔥 AFFICHAGE DES POLYGONES DU PROJET 🔥 */}
+        {/* 🔥 AFFICHAGE DES GÉOMÉTRIES DU PROJET (Polygon + LineString) 🔥 */}
         {geometries?.map((geom) => {
           const coords = convertGeometryCoordinates(geom);
           if (!coords.length) return null;
 
-          return (
-            <Polygon
-              key={geom.id}
-              coordinates={coords}
-              strokeColor="#737373"
-              fillColor="#C997EA80"
-              strokeWidth={2}
-            />
-          );
+          if (geom.data.type === "Polygon") {
+            return (
+              <Polygon
+                key={geom.id}
+                coordinates={coords}
+                strokeColor="#737373"
+                fillColor="#C997EA80"
+                strokeWidth={2}
+              />
+            );
+          }
+
+          if (geom.data.type === "LineString") {
+            return (
+              <Polyline
+                key={geom.id}
+                coordinates={coords}
+                strokeColor="#FF0000"
+                strokeWidth={4}
+              />
+            );
+          }
+
+          return null;
         })}
 
         {/* Markers POI */}
@@ -228,16 +272,22 @@ export const Map = ({
           />
         ))}
 
-        {/* Polyline OSRM */}
+        {/* Polyline OSRM (parcours calculé) */}
         {remainingRoute.length > 0 && (
-          <Polyline coordinates={remainingRoute} strokeColor="#0000FF" strokeWidth={6} />
+          <Polyline
+            coordinates={remainingRoute}
+            strokeColor="#0000FF"
+            strokeWidth={6}
+          />
         )}
       </MapView>
 
       {/* Boutons UI */}
       <RecenterButton onPress={recenter} />
       <RouteButton onPress={handleTraceAll} />
-      <ConnectionButton onPress={() => modals.setConnectionModalVisible(true)} />
+      <ConnectionButton
+        onPress={() => modals.setConnectionModalVisible(true)}
+      />
       <PlusButton onPress={markers.showToast} />
       <MarkerModal markers={markers} editions={editions} />
     </>
@@ -250,7 +300,6 @@ const styles = StyleSheet.create({
     marginTop: 31,
     width: "100%",
   },
-
   markerLocation: {
     width: 20,
     height: 20,

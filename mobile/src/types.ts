@@ -4,8 +4,7 @@ import { ModalType } from "./hooks/useModals";
 
 export type LatLng = { latitude: number; longitude: number };
 
-export type MarkerType = 
-{
+export type MarkerType = {
   coordinate: LatLng;
   title: string;
   description: string;
@@ -13,83 +12,80 @@ export type MarkerType =
   imageUri: string | null;
 };
 
-export type Parcours =
-{
-  code: string
-  routes: route[]
-  waypoints: waypoint[]
-}
+export type Parcours = {
+  code: string;
+  routes: route[];
+  waypoints: waypoint[];
+};
 
-export type route = 
-{
+export type route = {
   legs: leg[];
   weight_name: string;
   geometry: geometryOrsm;
   weight: number;
   duration: number;
   distance: number;
-}
+};
 
-export type leg = 
-{
+export type leg = {
   step: any;
-  weight: number,
-  summary: "",
-  duration: number,
-  distance: number,
-}
+  weight: number;
+  summary: "";
+  duration: number;
+  distance: number;
+};
 
 export type waypoint = {
   hint: string;
   location: number[];
   name: string;
   distance: number;
-}
+};
 
 export type geometryOrsm = {
   coordinates: number[][];
   type: string;
-}
+};
 
 export interface MapProps {
   location: LatLng;
-  markers: MarkersType
+  markers: MarkersType;
   modals: ModalType;
-  editions : EditionFormType
+  editions: EditionFormType;
   setTempCoordinate(value: LatLng | null): void;
   onSendMarkers?(): void;
   onToggleAddPoint?(): void;
   onEditMarker?(markerId: number): void;
   onDeleteMarker?(markerId: number): void;
+
+  geometries?: Geometry[];
 }
 
-export type Project =
-{
+export type Project = {
   id: number;
   name: string;
   date: Date;
   startDate: Date | null;
   endDate: Date | null;
   description: string | null;
-  geometries: Geometry[]
+  geometries: Geometry[];
+};
+
+// 🔥 Correction : accepter Polygon ET LineString
+export interface GeoJsonData {
+  type: "Polygon" | "LineString";
+  coordinates: number[][][] | number[][]; 
 }
 
-interface GeoJsonData {
-  type: "Polygon";
-  coordinates: LatLng[][]; 
-}
-
-export type Geometry =
-{
+export type Geometry = {
   id: number;
   type: string;
   data: GeoJsonData;
   projectId: number;
   points: PointOfInterest[];
-}
+};
 
-export type PlacedEquipment =
-{
+export type PlacedEquipment = {
   id: number;
   typeId: number;
   poiId: number;
@@ -97,20 +93,18 @@ export type PlacedEquipment =
   lat: number;
   lon: number;
   createdAt: Date;
-}
+};
 
-export type EquipmentType =
-{
+export type EquipmentType = {
   id: number;
   name: string;
   description: string | null;
   sizes: JSON | null;
   createdAt: Date;
-  equipments: PlacedEquipment[]
-}
+  equipments: PlacedEquipment[];
+};
 
-export type PointOfInterest =
-{
+export type PointOfInterest = {
   id: number;
   name: string;
   address: string | null;
@@ -123,4 +117,4 @@ export type PointOfInterest =
   expectedRemove: Date | null;
   geometryId: number;
   equipments: PlacedEquipment[];
-}
+};

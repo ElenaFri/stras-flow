@@ -1,3 +1,4 @@
+// App.tsx
 import React, { useEffect, useState } from "react";
 import { View, StyleSheet, Alert, TouchableOpacity } from "react-native";
 import Toast from "react-native-toast-message";
@@ -20,6 +21,7 @@ export default function App() {
   const modals = useModals();
   const projectHook = useProject();
   const markers = useMarkers();
+
   const editions = useEdition({
     markers: markers.markers,
     setMarkers: markers.setMarkers,
@@ -38,19 +40,19 @@ export default function App() {
   );
 
   // -----------------------------------------------------------
-  // Chargement d’un projet depuis le QR Code
+  // Quand un projet est chargé (via QR code) → on met à jour
+  // les géométries + markers à partir des POI
   // -----------------------------------------------------------
   useEffect(() => {
     const project = projectHook.project;
-  
     if (!project || !project.geometries) return;
-  
-    // update geometries safely
+
+    // géométries pour l’affichage (polygones / lignes)
     projectHook.setGeometries(project.geometries);
-  
-    // all POI of the project
+
+    // on récupère tous les POI de toutes les géométries
     const allPoints = project.geometries.flatMap((g) => g.points || []);
-  
+
     const markersProject = allPoints.map((point) => ({
       coordinate: { latitude: point.lat, longitude: point.lon },
       title: point.name,
@@ -58,15 +60,14 @@ export default function App() {
       id: point.id,
       imageUri: point.photos?.[0] ?? null,
     }));
-  
-    // 🚨 IMPORTANT : remplacer, ne pas empiler !
+
+    // IMPORTANT : on REMPLACE, on n’empile pas
     markers.setMarkers(markersProject);
-  
   }, [projectHook.project]);
-  
 
   // -----------------------------------------------------------
   // Envoi des markers au serveur via WebSocket
+  // (côté back tu attends un HTTP POST, mais on garde ton WebSocket pour l’instant)
   // -----------------------------------------------------------
   const handleSendData = () => {
     const markersSend = markers.markers;
@@ -93,7 +94,7 @@ export default function App() {
           photos: m.imageUri ? [m.imageUri] : [],
           orderIndex: null,
         },
-        equipmentTypeId: 1,
+        equipmentTypeId: 1, // à adapter par rapport à ton back plus tard
       };
 
       wsSend(payload);
@@ -105,7 +106,7 @@ export default function App() {
   };
 
   // -----------------------------------------------------------
-  // Pas de géoloc encore → écran vide
+  // Tant qu’on n’a pas la localisation → écran vide
   // -----------------------------------------------------------
   if (!location) return <View style={styles.center} />;
 
@@ -117,7 +118,7 @@ export default function App() {
         modals={modals}
         editions={editions}
         location={location}
-        geometries={projectHook.geometries} // <-- essentiel !
+        geometries={projectHook.geometries} // <--- important pour afficher polygon/linestring
       />
 
       {!modals.modalListPointsVisible && (
@@ -134,6 +135,7 @@ export default function App() {
         </TouchableOpacity>
       )}
 
+      {/* Scanner QR qui remplit projectHook.setProject(...) */}
       <ScannQrCode project={projectHook} />
 
       <ListModal modals={modals} markers={markers} />

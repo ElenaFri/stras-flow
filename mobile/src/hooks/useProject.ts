@@ -1,3 +1,4 @@
+// src/hooks/useProject.ts
 import { useState } from "react";
 import { Geometry, Project } from "../types";
 
@@ -9,10 +10,10 @@ export type UseProjectReturn = {
 };
 
 export function useProject(): UseProjectReturn {
-  // IMPORTANT : jamais undefined !
+  // projet : null au début, jamais undefined
   const [project, setProject] = useState<Project | null>(null);
 
-  // IMPORTANT : un tableau vide au départ
+  // géométries : tableau vide par défaut, jamais undefined
   const [geometries, setGeometries] = useState<Geometry[]>([]);
 
   return {
