@@ -9,18 +9,20 @@ const prisma = new PrismaClient();
 export const getAllProjects = () => {
   return prisma.project.findMany({
     orderBy: { date: "asc" },
-    include: { teams: true },
+    include: { teams: true, geometries: true },
   });
 };
 
 export const createProject = (data: ProjectCreateInput) => {
-  const { name, date, firstGeometry } = data;
+  const { name, date, startDate, endDate, firstGeometry } = data;
 
   return prisma.$transaction(async (tx) => {
     const project = await tx.project.create({
       data: {
         name,
         date: new Date(date),
+        startDate: startDate ? new Date(startDate) : undefined,
+        endDate: endDate ? new Date(endDate) : undefined,
       },
     });
 
@@ -43,7 +45,11 @@ export const getProjectById = (id: number) => {
   return prisma.project.findUnique({
     where: { id },
     include: {
-      teams: true,
+      teams: {
+        include: {
+          users: true
+        }
+      },
       geometries: {
         include: {
           points: {

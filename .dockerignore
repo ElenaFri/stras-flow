@@ -42,7 +42,104 @@ Thumbs.db
 
 # Visuals et documentation
 visuals/
-fusion carte/
+*.png
+*.jpg
+*.jpeg
+*.gif
+screenshots/
+maquette/
 
-# Scripts de développement
+# Scripts de développement et déploiement
 scripts/
+docker.sh
+# *.sh (commenté pour permettre start.sh)
+!start.sh
+
+# Mobile (non utilisé en prod web)
+mobile/
+
+# Outputs et exports
+outputs/
+exports/
+*.pdf
+*.xlsx
+*.xls
+
+# Tests et couverture
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+**/tests/
+**/test/
+**/__tests__/
+**/coverage/
+*.config.test.*
+vitest.config.ts
+vitest.setup.ts
+web/tests/
+
+# Fichiers Git
+.git/
+.gitignore
+.gitattributes
+
+# Docker files (pas besoin dans l'image)
+docker-compose.yml
+Dockerfile
+**/Dockerfile
+**/.dockerignore
+
+# Documentation
+README.md
+LICENSE
+CONTRIBUTING.md
+CHANGELOG.md
+**/*.md
+
+# Fichiers temporaires
+*.tmp
+*.temp
+.cache/
+**/.cache/
+
+# Fichiers de config dev
+.eslintrc*
+.prettierrc*
+.editorconfig
+.nvmrc
+.npmrc
+tsconfig.*.json
+
+# Fichiers CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml
+azure-pipelines.yml
+
+# Benchmarks et exemples
+**/benchmark/
+**/benchmarks/
+**/example/
+**/examples/
+**/demo/
+**/demos/
+
+# Source maps
+**/*.map
+**/*.d.ts.map
+
+# Backups et sauvegardes
+*.bak
+*.backup
+*.old
+*~
+
+# Base de données de dev (sera créée dans le build)
+api/prisma/dev.db
+api/prisma/dev.db-journal
+
+# Fichiers d'édition
+*.swp
+*.swo
+*~

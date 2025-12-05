@@ -1,21 +1,76 @@
+import { useSearchParams, useLoaderData, Form } from "react-router";
+import { useEffect, useState, useRef } from "react";
 import type { POI } from '../map/types';
+import { generatePOIPDF } from './generatePOIPDF';
 
 interface ExportModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onExport: () => void;
-    pois: POI[];
-    isGenerating: boolean;
+    mapInstance?: any;
 }
 
-export function ExportModal({
-    isOpen,
-    onClose,
-    onExport,
-    pois,
-    isGenerating
-}: ExportModalProps) {
+export function ExportModal({ mapInstance }: ExportModalProps) {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const { pois, projects } = useLoaderData() as { pois: POI[], projects: any[] };
+    const [isGenerating, setIsGenerating] = useState(false);
+    const hasGenerated = useRef(false);
+    
+    const isOpen = searchParams.get("exportModal") === "pdf";
+    const shouldGenerate = searchParams.get("pdfGenerating") === "true";
+    const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
+    
+    // Récupérer l'événement sélectionné et filtrer les POIs
+    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const filteredPois = selectedEventId 
+        ? pois.filter((poi: POI) => {
+            return selectedEvent?.geometries?.some((geom: any) => 
+                geom.points?.some((p: any) => p.id === poi.id)
+            );
+        })
+        : pois;
+    
+    // Générer le PDF quand le flag est activé
+    useEffect(() => {
+        if (shouldGenerate && !hasGenerated.current && mapInstance) {
+            hasGenerated.current = true;
+            setIsGenerating(true);
+            
+            generatePOIPDF({
+                pois: filteredPois,
+                selectedEvent: selectedEvent?.name || "Tous les projets",
+                mapInstance
+            })
+                .then(() => {
+                    // Succès - fermer le modal
+                    const params = new URLSearchParams(searchParams);
+                    params.delete("exportModal");
+                    params.delete("pdfGenerating");
+                    setSearchParams(params);
+                    hasGenerated.current = false;
+                })
+                .catch((error) => {
+                    console.error("Erreur lors de la génération du PDF:", error);
+                    alert("Erreur lors de la génération du PDF. Veuillez réessayer.");
+                    // Réinitialiser les flags
+                    const params = new URLSearchParams(searchParams);
+                    params.delete("pdfGenerating");
+                    setSearchParams(params);
+                    hasGenerated.current = false;
+                })
+                .finally(() => {
+                    setIsGenerating(false);
+                });
+        }
+    }, [shouldGenerate, mapInstance, filteredPois, selectedEvent, searchParams, setSearchParams]);
+    
     if (!isOpen) return null;
+
+    const handleClose = () => {
+        if (isGenerating) return; // Ne pas fermer pendant la génération
+        const params = new URLSearchParams(searchParams);
+        params.delete("exportModal");
+        params.delete("pdfGenerating");
+        setSearchParams(params);
+        hasGenerated.current = false;
+    };
 
     return (
         <div
@@ -32,7 +87,7 @@ export function ExportModal({
                 zIndex: 10000,
                 cursor: isGenerating ? "wait" : "default"
             }}
-            onClick={onClose}
+            onClick={handleClose}
         >
             <div
                 style={{
@@ -65,7 +120,7 @@ export function ExportModal({
                         Générer le PDF
                     </h2>
                     <button
-                        onClick={onClose}
+                        onClick={handleClose}
                         style={{
                             background: "none",
                             border: "none",
@@ -85,8 +140,17 @@ export function ExportModal({
                         Événement:
                     </label>
                     <select
-                        value="courses_strasbourg"
-                        disabled
+                        value={selectedEventId || ''}
+                        onChange={(e) => {
+                            const value = e.target.value;
+                            const params = new URLSearchParams(searchParams);
+                            if (value) {
+                                params.set("eventId", value);
+                            } else {
+                                params.delete("eventId");
+                            }
+                            setSearchParams(params);
+                        }}
                         style={{
                             width: "100%",
                             padding: "10px 12px",
@@ -94,18 +158,23 @@ export function ExportModal({
                             borderRadius: "8px",
                             fontSize: "14px",
                             backgroundColor: "white",
-                            cursor: "not-allowed",
+                            cursor: "pointer",
                             appearance: "none",
                             backgroundImage: "url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23C997EA%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')",
                             backgroundRepeat: "no-repeat",
                             backgroundPosition: "right 10px center",
                             backgroundSize: "20px",
                             paddingRight: "40px",
-                            color: "#2E2E2E",
+                            color: selectedEventId ? "#2E2E2E" : "#999",
                             fontWeight: "500"
                         }}
                     >
-                        <option value="courses_strasbourg">Courses de Strasbourg - Du 15 au 17 mai 2026</option>
+                        <option value="" style={{ color: "#999" }}>Tous les projets</option>
+                        {projects.map((project: any) => (
+                            <option key={project.id} value={project.id} style={{ color: "#2E2E2E" }}>
+                                {project.name}
+                            </option>
+                        ))}
                     </select>
                 </div>
 
@@ -118,7 +187,7 @@ export function ExportModal({
                     color: "#666"
                 }}>
                     <p style={{ margin: 0, fontSize: "14px" }}>
-                        📍 {pois.length} point{pois.length > 1 ? 's' : ''} d'intérêt {pois.length > 1 ? 'seront affichés' : 'sera affiché'} dans le PDF
+                        📍 {filteredPois.length} point{filteredPois.length > 1 ? 's' : ''} d'intérêt {filteredPois.length > 1 ? 'seront affichés' : 'sera affiché'} dans le PDF
                     </p>
                 </div>
 
@@ -138,7 +207,7 @@ export function ExportModal({
                     zIndex: 10
                 }}>
                     <button
-                        onClick={onClose}
+                        onClick={handleClose}
                         style={{
                             padding: "10px 20px",
                             background: "#e0e0e0",
@@ -151,21 +220,29 @@ export function ExportModal({
                     >
                         Annuler
                     </button>
-                    <button
-                        onClick={onExport}
-                        disabled={isGenerating}
-                        style={{
-                            padding: "10px 20px",
-                            background: isGenerating ? "#ccc" : "#8A33A6",
-                            color: "#2E2E2E",
-                            border: "none",
-                            borderRadius: "6px",
-                            cursor: isGenerating ? "wait" : "pointer",
-                            fontWeight: "bold"
-                        }}
-                    >
-                        {isGenerating ? "Génération en cours..." : "Générer le PDF"}
-                    </button>
+                    <Form method="POST" onSubmit={(e) => {
+                        if (!mapInstance) {
+                            e.preventDefault();
+                            alert("La carte n'est pas encore chargée. Veuillez patienter.");
+                        }
+                    }}>
+                        <input type="hidden" name="intent" value="generate-pdf" />
+                        <button
+                            type="submit"
+                            disabled={isGenerating || !mapInstance}
+                            style={{
+                                padding: "10px 20px",
+                                background: isGenerating || !mapInstance ? "#ccc" : "#8A33A6",
+                                color: "#2E2E2E",
+                                border: "none",
+                                borderRadius: "6px",
+                                cursor: isGenerating || !mapInstance ? "wait" : "pointer",
+                                fontWeight: "bold"
+                            }}
+                        >
+                            {isGenerating ? "Génération en cours..." : !mapInstance ? "Chargement..." : "Générer le PDF"}
+                        </button>
+                    </Form>
                 </div>
             </div>
         </div>

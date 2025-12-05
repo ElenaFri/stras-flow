@@ -1,7 +1,7 @@
 # StrasFlow - Version 1 "Frigg"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/12-amends/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/refactore/web-service/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -93,29 +93,29 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
 
 #### Fonctionnalités attendues (application lourde)
 
-- [ ] Authentification via login/mot de passe sécurisé pour accéder à l'application compte admin créé à l'installation (le mot de passe est demandé lors de l'installation)
+- [x] Authentification via login/mot de passe sécurisé pour accéder à l'application compte admin créé à l'installation (le mot de passe est demandé lors de l'installation)
     
 **Gestion des personnels**
 
-- [ ] création, modification, suppression d'une personne (nom, prénom)
-- [ ] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
+- [x] création, modification, suppression d'une personne (nom, prénom)
+- [xx] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
     
 **Gestion des projets d'événement**
 
-- [ ] création, modification, suppression d'un projet d'événement, identifié par un nom, une date et un ensemble de géométries permettant de le décrire (zone de couverture, tracé de la course, etc.)
+- [x] création, modification, suppression d'un projet d'événement, identifié par un nom, une date et un ensemble de géométries permettant de le décrire (zone de couverture, tracé de la course, etc.)
 - [ ] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
-- [ ] sélection et visualisation d'un projet existant
-- [ ] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
+- [x] sélection et visualisation d'un projet existant
+- [x] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
     
 **Gestion des points à sécuriser**
 
-- [ ] ajout d'indications temporelles liée à un point (dates et heures prévues de pose et de dépose)
-- [ ] affichage chronologique (listes) des points à sécuriser (une liste de pose et une liste de dépose)
+- [x] ajout d'indications temporelles liée à un point (dates et heures prévues de pose et de dépose)
+- [x] affichage chronologique (listes) des points à sécuriser (une liste de pose et une liste de dépose)
 
 #### Fonctionnalités attendues (application mobile)
 
-- [ ] Affectation du mobile à un projet d'événement via QRCode sur l'application lourde (transfert des informations globales sur le projet)
-- [ ] Visualisation des géométries liés au projet courant
+- [x] Affectation du mobile à un projet d'événement via QRCode sur l'application lourde (transfert des informations globales sur le projet)
+- [x] Visualisation des géométries liés au projet courant
 - [x] Fonctionnalités de la v0 : saisie de points, géolocalistation, transfert vers l'application lourde
 
 ## Sprint Backlog (du 12 au 21 novembre 2025)
@@ -137,7 +137,7 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 - [x] affichage de sa position actuelle
 - [x] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
-- [ ] affichage et ordonnancement de la liste des points d'intérêt
+- [x] affichage et ordonnancement de la liste des points d'intérêt
 - [x] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
 
 #### Qualité de développement
@@ -208,8 +208,7 @@ cp api/.env.example api/.env
 
 Description de l'image Docker obtenue :
 
-- Build multi-stage (Node.js 24-alpine)
-- Utilisateur non-root pour la sécurité
+- Build multi-stage (Node.js 22-alpine)
 - Taille (API + client lourd) : 672Mo
 - Données OSM incluses (fonctionnement offline)
 - `tini` pour gérer les signaux

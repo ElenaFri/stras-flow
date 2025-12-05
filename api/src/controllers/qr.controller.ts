@@ -19,7 +19,8 @@ export const getProjectQR = async (req: Request, res: Response) => {
     const projectId = Number(req.params.id);
     const ip = getLocalIp();
 
-    const url = `http://${ip}:5000/api/mobile-sync/project/${projectId}`;
+    const port = process.env.API_PORT || process.env.PORT || 4000;
+    const url = `http://${ip}:${port}/api/mobile-sync/project/${projectId}`;
 
     //  affiche le QR dans le terminal a faire coté front 
     console.log("\n📱 Scan ce QR (terminal) :\n");

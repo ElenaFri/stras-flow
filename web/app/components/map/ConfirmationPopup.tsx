@@ -1,11 +1,25 @@
-interface ConfirmationPopupProps {
-    isOpen: boolean;
-    onAddAnother: () => void;
-    onFinish: () => void;
-}
+import { useSearchParams } from "react-router";
 
-export function ConfirmationPopup({ isOpen, onAddAnother, onFinish }: ConfirmationPopupProps) {
+export function ConfirmationPopup() {
+    const [searchParams, setSearchParams] = useSearchParams();
+    const isOpen = searchParams.get("modal") === "confirm";
+    
     if (!isOpen) return null;
+
+    const handleAddAnother = () => {
+        const params = new URLSearchParams(searchParams);
+        params.set("modal", "equipment");
+        setSearchParams(params);
+    };
+
+    const handleFinish = () => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("modal");
+        params.delete("poiId");
+        params.delete("eqType");
+        params.delete("eqQty");
+        setSearchParams(params);
+    };
 
     return (
         <div style={{
@@ -56,7 +70,7 @@ export function ConfirmationPopup({ isOpen, onAddAnother, onFinish }: Confirmati
                     justifyContent: "center"
                 }}>
                     <button
-                        onClick={onAddAnother}
+                        onClick={handleAddAnother}
                         style={{
                             padding: "12px 24px",
                             border: "1px solid #8A33A6",
@@ -72,7 +86,7 @@ export function ConfirmationPopup({ isOpen, onAddAnother, onFinish }: Confirmati
                         Ajouter un autre
                     </button>
                     <button
-                        onClick={onFinish}
+                        onClick={handleFinish}
                         style={{
                             padding: "12px 24px",
                             border: "none",

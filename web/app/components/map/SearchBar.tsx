@@ -1,20 +1,22 @@
-import type { FormEvent } from "react";
+import { Form, useSearchParams } from "react-router";
+import { useState } from "react";
 
-interface SearchBarProps {
-    searchTerm: string;
-    onSearchChange: (value: string) => void;
-    onSubmit: (e: FormEvent) => void;
-    onClear: () => void;
-}
+export function SearchBar() {
+    const [searchParams] = useSearchParams();
+    const initialSearch = searchParams.get("search") || "";
+    const [searchTerm, setSearchTerm] = useState(initialSearch);
 
-export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: SearchBarProps) {
+    const handleClear = () => {
+        setSearchTerm("");
+    };
+
     return (
         <div
             className="search-container"
             style={{
                 position: "absolute",
-                top: "10px",
-                left: "60px",
+                top: "20px",
+                left: "80px",
                 zIndex: 2000,
                 background: "white",
                 padding: "8px",
@@ -23,13 +25,14 @@ export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: Sea
                 pointerEvents: "auto"
             }}
         >
-            <form onSubmit={onSubmit} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <Form method="POST" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
                     <input
                         type="text"
+                        name="search"
                         placeholder="Recherche : 'pharmacie', 'jean rue', 'église'..."
                         value={searchTerm}
-                        onChange={(e) => onSearchChange(e.target.value)}
+                        onChange={(e) => setSearchTerm(e.target.value)}
                         onFocus={(e) => e.target.select()}
                         autoComplete="off"
                         style={{
@@ -37,7 +40,7 @@ export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: Sea
                             border: "1px solid #ccc",
                             borderRadius: "4px",
                             fontSize: "14px",
-                            width: "250px",
+                            width: "280px",
                             outline: "none",
                             pointerEvents: "auto",
                             color: "black",
@@ -47,7 +50,7 @@ export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: Sea
                     {searchTerm && (
                         <button
                             type="button"
-                            onClick={onClear}
+                            onClick={handleClear}
                             style={{
                                 position: "absolute",
                                 right: "6px",
@@ -85,7 +88,8 @@ export function SearchBar({ searchTerm, onSearchChange, onSubmit, onClear }: Sea
                 >
                     🔍
                 </button>
-            </form>
+                <input type="hidden" name="intent" value="search" />
+            </Form>
         </div>
     );
 }
