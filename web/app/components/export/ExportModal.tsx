@@ -1,4 +1,4 @@
-import { useSearchParams, useLoaderData, Form } from "react-router";
+import { useSearchParams, useLoaderData } from "react-router";
 import { useEffect, useState, useRef } from "react";
 import type { POI } from '../map/types';
 import { generatePOIPDF } from './generatePOIPDF';
@@ -208,41 +208,45 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                 }}>
                     <button
                         onClick={handleClose}
+                        disabled={isGenerating}
                         style={{
                             padding: "10px 20px",
                             background: "#e0e0e0",
                             color: "#2E2E2E",
                             border: "none",
                             borderRadius: "6px",
-                            cursor: "pointer",
+                            cursor: isGenerating ? "not-allowed" : "pointer",
                             fontWeight: "bold"
                         }}
                     >
                         Annuler
                     </button>
-                    <Form method="POST" onSubmit={(e) => {
-                        if (!mapInstance) {
-                            e.preventDefault();
-                            alert("La carte n'est pas encore chargée. Veuillez patienter.");
-                        }
-                    }}>
-                        <input type="hidden" name="intent" value="generate-pdf" />
-                        <button
-                            type="submit"
-                            disabled={isGenerating || !mapInstance}
-                            style={{
-                                padding: "10px 20px",
-                                background: isGenerating || !mapInstance ? "#ccc" : "#8A33A6",
-                                color: "#2E2E2E",
-                                border: "none",
-                                borderRadius: "6px",
-                                cursor: isGenerating || !mapInstance ? "wait" : "pointer",
-                                fontWeight: "bold"
-                            }}
-                        >
-                            {isGenerating ? "Génération en cours..." : !mapInstance ? "Chargement..." : "Générer le PDF"}
-                        </button>
-                    </Form>
+                    <button
+                        onClick={() => {
+                            if (!mapInstance) {
+                                alert("La carte n'est pas encore chargée. Veuillez patienter.");
+                                return;
+                            }
+                            if (isGenerating || hasGenerated.current) {
+                                return; // Empêcher les clics multiples
+                            }
+                            const params = new URLSearchParams(searchParams);
+                            params.set("pdfGenerating", "true");
+                            setSearchParams(params);
+                        }}
+                        disabled={isGenerating || !mapInstance}
+                        style={{
+                            padding: "10px 20px",
+                            background: isGenerating || !mapInstance ? "#ccc" : "#8A33A6",
+                            color: "#2E2E2E",
+                            border: "none",
+                            borderRadius: "6px",
+                            cursor: isGenerating || !mapInstance ? "wait" : "pointer",
+                            fontWeight: "bold"
+                        }}
+                    >
+                        {isGenerating ? "Génération en cours..." : !mapInstance ? "Chargement..." : "Générer le PDF"}
+                    </button>
                 </div>
             </div>
         </div>
