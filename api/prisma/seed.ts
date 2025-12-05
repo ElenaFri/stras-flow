@@ -272,6 +272,8 @@ async function main() {
       comment: "Point d'accès principal nord",
       geometryId: geoRobertsau.id,
       orderIndex: 1,
+      expectedInstall: new Date("2025-08-28T08:00:00Z"),
+      expectedRemove: new Date("2025-09-16T14:00:00Z"),
     },
   });
 
@@ -279,8 +281,8 @@ async function main() {
     data: {
       typeId: getTypeId("Blocs de béton"),
       quantity: 6,
-      lat: poiRobertsau1.lat + 0.0003,
-      lon: poiRobertsau1.lon - 0.0002,
+      lat: poiRobertsau1.lat + 0.0001,
+      lon: poiRobertsau1.lon + 0.0001,
       poiId: poiRobertsau1.id,
     },
   });
@@ -294,6 +296,8 @@ async function main() {
       comment: "Point d'accès principal sud",
       geometryId: geoRobertsau.id,
       orderIndex: 2,
+      expectedInstall: new Date("2025-08-28T09:30:00Z"),
+      expectedRemove: new Date("2025-09-16T15:00:00Z"),
     },
   });
 
@@ -323,8 +327,8 @@ async function main() {
     data: {
       typeId: getTypeId("Glissières béton armé"),
       quantity: 15,
-      lat: poiRobertsau3.lat - 0.0003,
-      lon: poiRobertsau3.lon - 0.0002,
+      lat: poiRobertsau3.lat + 0.00008,
+      lon: poiRobertsau3.lon + 0.00008,
       poiId: poiRobertsau3.id,
     },
   });
@@ -351,11 +355,11 @@ async function main() {
       data: {
         type: "Polygon",
         coordinates: [[
-          [7.745, 48.583],
-          [7.755, 48.583],
-          [7.755, 48.588],
-          [7.745, 48.588],
-          [7.745, 48.583]
+          [7.744, 48.582],
+          [7.757, 48.582],
+          [7.757, 48.589],
+          [7.744, 48.589],
+          [7.744, 48.582]
         ]]
       },
     },
@@ -378,8 +382,8 @@ async function main() {
     data: {
       typeId: getTypeId("Barrières Héras"),
       quantity: 25,
-      lat: poiNoel1.lat + 0.0001,
-      lon: poiNoel1.lon + 0.0002,
+      lat: poiNoel1.lat + 0.00005,
+      lon: poiNoel1.lon + 0.00005,
       poiId: poiNoel1.id,
     },
   });
@@ -400,8 +404,8 @@ async function main() {
     data: {
       typeId: getTypeId("Blocs de béton"),
       quantity: 12,
-      lat: poiNoel2.lat - 0.0001,
-      lon: poiNoel2.lon + 0.0001,
+      lat: poiNoel2.lat + 0.00005,
+      lon: poiNoel2.lon + 0.00005,
       poiId: poiNoel2.id,
     },
   });
@@ -422,8 +426,8 @@ async function main() {
     data: {
       typeId: getTypeId("Obstacles"),
       quantity: 8,
-      lat: poiNoel3.lat + 0.0002,
-      lon: poiNoel3.lon - 0.0001,
+      lat: poiNoel3.lat + 0.00008,
+      lon: poiNoel3.lon + 0.00008,
       poiId: poiNoel3.id,
     },
   });
@@ -444,8 +448,8 @@ async function main() {
     data: {
       typeId: getTypeId("Barrières Vauban"),
       quantity: 12,
-      lat: poiNoel4.lat + 0.0001,
-      lon: poiNoel4.lon + 0.0002,
+      lat: poiNoel4.lat + 0.00006,
+      lon: poiNoel4.lon + 0.00006,
       poiId: poiNoel4.id,
     },
   });
@@ -466,8 +470,8 @@ async function main() {
     data: {
       typeId: getTypeId("Barrières Héras"),
       quantity: 18,
-      lat: poiNoel5.lat - 0.0001,
-      lon: poiNoel5.lon + 0.0001,
+      lat: poiNoel5.lat + 0.00007,
+      lon: poiNoel5.lon + 0.00007,
       poiId: poiNoel5.id,
     },
   });
@@ -558,11 +562,11 @@ async function main() {
       data: {
         type: "Polygon",
         coordinates: [[
-          [7.744, 48.584],
-          [7.746, 48.584],
-          [7.746, 48.586],
-          [7.744, 48.586],
-          [7.744, 48.584]
+          [7.743, 48.583],
+          [7.748, 48.583],
+          [7.748, 48.587],
+          [7.743, 48.587],
+          [7.743, 48.583]
         ]]
       },
     },
@@ -684,8 +688,8 @@ async function main() {
     data: {
       typeId: getTypeId("Engins de blocage"),
       quantity: 3,
-      lat: poiNouvelAn1.lat + 0.0002,
-      lon: poiNouvelAn1.lon + 0.0001,
+      lat: poiNouvelAn1.lat + 0.00009,
+      lon: poiNouvelAn1.lon + 0.00009,
       poiId: poiNouvelAn1.id,
     },
   });
@@ -826,8 +830,8 @@ async function main() {
     data: {
       typeId: getTypeId("Barrières Vauban"),
       quantity: 50,
-      lat: poiCarnaval2.lat + 0.0002,
-      lon: poiCarnaval2.lon - 0.0001,
+      lat: poiCarnaval2.lat + 0.00008,
+      lon: poiCarnaval2.lon + 0.00008,
       poiId: poiCarnaval2.id,
     },
   });
@@ -848,8 +852,8 @@ async function main() {
     data: {
       typeId: getTypeId("Obstacles"),
       quantity: 20,
-      lat: poiCarnaval3.lat - 0.0001,
-      lon: poiCarnaval3.lon + 0.0002,
+      lat: poiCarnaval3.lat + 0.00007,
+      lon: poiCarnaval3.lon + 0.00007,
       poiId: poiCarnaval3.id,
     },
   });
@@ -870,14 +874,248 @@ async function main() {
     data: {
       typeId: getTypeId("Barrières Héras"),
       quantity: 30,
-      lat: poiCarnaval4.lat + 0.0001,
-      lon: poiCarnaval4.lon - 0.0001,
+      lat: poiCarnaval4.lat + 0.00008,
+      lon: poiCarnaval4.lon + 0.00008,
       poiId: poiCarnaval4.id,
     },
   });
 
   console.log("✅ Seed Carnaval DONE!");
-  console.log("✅ Seed complet : 12 utilisateurs, 7 projets, 20 POIs");
+
+  // Projet 8 : Festival d'été (dans 200 jours)
+  const festivalEteProject = await prisma.project.create({
+    data: {
+      name: "Festival d'Été Strasbourg",
+      date: new Date("2026-06-20"),
+      startDate: new Date("2026-06-20"),
+      endDate: new Date("2026-06-22"),
+      teams: {
+        connect: [{ id: teamNord.id }, { id: teamSud.id }],
+      },
+    },
+  });
+
+  const geoFestivalEte = await prisma.geometry.create({
+    data: {
+      projectId: festivalEteProject.id,
+      type: "polygon",
+      data: {
+        type: "Polygon",
+        coordinates: [[
+          [7.755, 48.580],
+          [7.765, 48.580],
+          [7.765, 48.590],
+          [7.755, 48.590],
+          [7.755, 48.580]
+        ]]
+      },
+    },
+  });
+
+  const poiFestival1 = await prisma.pointOfInterest.create({
+    data: {
+      name: "Scène Principale",
+      address: "Parc de la Citadelle",
+      lat: 48.585,
+      lon: 7.760,
+      comment: "Grande scène principale",
+      geometryId: geoFestivalEte.id,
+      orderIndex: 1,
+      expectedInstall: new Date("2026-06-18T10:00:00Z"),
+      expectedRemove: new Date("2026-06-23T16:00:00Z"),
+    },
+  });
+
+  await prisma.placedEquipment.create({
+    data: {
+      typeId: getTypeId("Barrières Héras"),
+      quantity: 60,
+      lat: poiFestival1.lat + 0.0001,
+      lon: poiFestival1.lon + 0.0001,
+      poiId: poiFestival1.id,
+    },
+  });
+
+  const poiFestival2 = await prisma.pointOfInterest.create({
+    data: {
+      name: "Zone VIP",
+      address: "Parc de la Citadelle - Accès Est",
+      lat: 48.583,
+      lon: 7.762,
+      comment: "Accès réservé VIP",
+      geometryId: geoFestivalEte.id,
+      orderIndex: 2,
+    },
+  });
+
+  await prisma.placedEquipment.create({
+    data: {
+      typeId: getTypeId("Barrières Vauban"),
+      quantity: 25,
+      lat: poiFestival2.lat + 0.00008,
+      lon: poiFestival2.lon + 0.00008,
+      poiId: poiFestival2.id,
+    },
+  });
+
+  console.log("✅ Seed Festival d'Été DONE!");
+
+  // Projet 9 : Course cycliste (dans 90 jours)
+  const courseCyclisteProject = await prisma.project.create({
+    data: {
+      name: "Grand Prix Cycliste de Strasbourg",
+      date: new Date("2026-03-05"),
+      startDate: new Date("2026-03-05"),
+      endDate: new Date("2026-03-05"),
+      teams: {
+        connect: [{ id: teamLogistique.id }, { id: teamNord.id }],
+      },
+    },
+  });
+
+  const geoCourse = await prisma.geometry.create({
+    data: {
+      projectId: courseCyclisteProject.id,
+      type: "polygon",
+      data: {
+        type: "Polygon",
+        coordinates: [[
+          [7.748, 48.576],
+          [7.758, 48.576],
+          [7.758, 48.586],
+          [7.748, 48.586],
+          [7.748, 48.576]
+        ]]
+      },
+    },
+  });
+
+  const poiCourse1 = await prisma.pointOfInterest.create({
+    data: {
+      name: "Ligne de Départ",
+      address: "Place de la République",
+      lat: 48.583,
+      lon: 7.753,
+      comment: "Départ de la course",
+      geometryId: geoCourse.id,
+      orderIndex: 1,
+      expectedInstall: new Date("2026-03-04T14:00:00Z"),
+    },
+  });
+
+  await prisma.placedEquipment.create({
+    data: {
+      typeId: getTypeId("Barrières Vauban"),
+      quantity: 40,
+      lat: poiCourse1.lat + 0.00009,
+      lon: poiCourse1.lon + 0.00009,
+      poiId: poiCourse1.id,
+    },
+  });
+
+  const poiCourse2 = await prisma.pointOfInterest.create({
+    data: {
+      name: "Virage Central",
+      address: "Rue de la Mésange",
+      lat: 48.580,
+      lon: 7.750,
+      comment: "Sécurisation virage",
+      geometryId: geoCourse.id,
+      orderIndex: 2,
+    },
+  });
+
+  await prisma.placedEquipment.create({
+    data: {
+      typeId: getTypeId("Obstacles"),
+      quantity: 30,
+      lat: poiCourse2.lat + 0.00007,
+      lon: poiCourse2.lon + 0.00007,
+      poiId: poiCourse2.id,
+    },
+  });
+
+  console.log("✅ Seed Course Cycliste DONE!");
+
+  // Projet 10 : Concert Electronica (dans 45 jours)
+  const concertElectroProject = await prisma.project.create({
+    data: {
+      name: "Nuit Electronica",
+      date: new Date("2026-01-19"),
+      startDate: new Date("2026-01-19"),
+      endDate: new Date("2026-01-20"),
+      teams: {
+        connect: [{ id: teamSud.id }],
+      },
+    },
+  });
+
+  const geoElectro = await prisma.geometry.create({
+    data: {
+      projectId: concertElectroProject.id,
+      type: "polygon",
+      data: {
+        type: "Polygon",
+        coordinates: [[
+          [7.742, 48.588],
+          [7.752, 48.588],
+          [7.752, 48.596],
+          [7.742, 48.596],
+          [7.742, 48.588]
+        ]]
+      },
+    },
+  });
+
+  const poiElectro1 = await prisma.pointOfInterest.create({
+    data: {
+      name: "Entrée Principale",
+      address: "Place de Haguenau",
+      lat: 48.592,
+      lon: 7.747,
+      comment: "Contrôle d'accès billetterie",
+      geometryId: geoElectro.id,
+      orderIndex: 1,
+      expectedInstall: new Date("2026-01-19T08:00:00Z"),
+      expectedRemove: new Date("2026-01-20T12:00:00Z"),
+    },
+  });
+
+  await prisma.placedEquipment.create({
+    data: {
+      typeId: getTypeId("Engins de blocage"),
+      quantity: 2,
+      lat: poiElectro1.lat + 0.0001,
+      lon: poiElectro1.lon + 0.0001,
+      poiId: poiElectro1.id,
+    },
+  });
+
+  const poiElectro2 = await prisma.pointOfInterest.create({
+    data: {
+      name: "Zone Dancefloor",
+      address: "Esplanade Nord",
+      lat: 48.590,
+      lon: 7.745,
+      comment: "Périmètre scène et public",
+      geometryId: geoElectro.id,
+      orderIndex: 2,
+    },
+  });
+
+  await prisma.placedEquipment.create({
+    data: {
+      typeId: getTypeId("Barrières Héras"),
+      quantity: 50,
+      lat: poiElectro2.lat + 0.00008,
+      lon: poiElectro2.lon + 0.00008,
+      poiId: poiElectro2.id,
+    },
+  });
+
+  console.log("✅ Seed Concert Electronica DONE!");
+
+  console.log("✅ Seed complet : 12 utilisateurs, 10 projets, 29 POIs");
 }
 
 main()

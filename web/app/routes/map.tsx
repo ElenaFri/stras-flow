@@ -300,11 +300,9 @@ export default function MapView() {
     // Filtrer les POI par événement sélectionné
     const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
     const filteredPois = selectedEventId
-        ? pois.filter((poi: POI) => {
-            // Filtrer les POI qui appartiennent aux géométries de ce projet
-            return selectedEvent?.geometries?.some((geom: any) =>
-                geom.points?.some((p: any) => p.id === poi.id)
-            );
+        ? pois.filter((poi: any) => {
+            // Filtrer les POI qui appartiennent à ce projet via leur geometryId
+            return poi.geometry?.project?.id === selectedEventId;
         })
         : pois;
 
