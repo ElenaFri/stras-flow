@@ -1,114 +1,221 @@
+// src/components/Map.tsx
 import { useRef, useState, useEffect } from "react";
-import { View, StyleSheet, Alert, Button, Image, TouchableOpacity, Modal, TextInput, Text } from "react-native";
-import MapView, { MapPressEvent, Marker, Callout, Polyline } from "react-native-maps";
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { StyleSheet, Alert } from "react-native";
+import MapView, {
+  MapPressEvent,
+  Marker,
+  Polyline,
+  Polygon,
+  LatLng,
+  MarkerDragStartEndEvent,
+} from "react-native-maps";
 
-type MarkerType = {
-  coordinate: { latitude: number; longitude: number };
-  title: string;
-  description: string;
-  id: number;
-  imageUri: string;
-};
+import Toast from "react-native-toast-message";
+import type { MapProps, MarkerType } from "../types";
+import { fetchRout2 } from "../services/osrm";
+import { MarkerModal } from "./MarkerModal";
+import { RouteButton } from "./RouteButton";
+//import { ConnectionButton } from "./ConnectionButton";
+import PlusButton from "./PlusButton";
+import { RecenterButton } from "./RecentrerButton";
 
-interface MapProps
-{
-    location: { latitude: number; longitude: number },
-    addPoint: boolean,
-    markers: MarkerType[]
-    setAddPoint(value: boolean): void,
-    setModalVisible(value: boolean): void,
-    setMarkers(value: MarkerType[]) : void
-    setTempCoordinate(value: {latitude: number, longitude: number} | null): void;
+// -------------------------------------------------------------
+// Distance utilitaire
+// -------------------------------------------------------------
+function getDistanceFromLatLonInMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+) {
+  const R = 6371000; // mètres
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisible, markers, setMarkers}: MapProps) => 
-{
+// -------------------------------------------------------------
+// Conversion GeoJSON [lon, lat] → { latitude, longitude }
+// Gère Polygon ET LineString
+// -------------------------------------------------------------
+function convertGeometryCoordinates(geometry: any): LatLng[] {
+  if (!geometry?.data) return [];
+
+  const geo = geometry.data;
+
+  // --- Cas 1 : POLYGON ---
+  if (geo.type === "Polygon") {
+    const ring = geo.coordinates?.[0];
+    if (!Array.isArray(ring)) return [];
+    return ring.map(([lon, lat]: [number, number]) => ({
+      latitude: lat,
+      longitude: lon,
+    }));
+  }
+
+  // --- Cas 2 : LINESTRING ---
+  if (geo.type === "LineString") {
+    if (!Array.isArray(geo.coordinates)) return [];
+    return geo.coordinates.map(([lon, lat]: [number, number]) => ({
+      latitude: lat,
+      longitude: lon,
+    }));
+  }
+
+  return [];
+}
+
+// -------------------------------------------------------------
+// MAP COMPONENT
+// -------------------------------------------------------------
+export const Map = ({
+  location,
+  markers,
+  modals,
+  editions,
+  setTempCoordinate,
+  geometries,
+}: MapProps) => {
   const mapRef = useRef<MapView>(null);
-  const [routeCoordinates, setRouteCoordinates] = useState<{ latitude: number; longitude: number }[]>([]);
-  const fetchRoute = async (points: { latitude: number; longitude: number }[]) => 
-  {
-    if (points.length < 2) return; // Il faut au moins 2 points pour faire une route
 
-    try {
-      // 1. On transforme le tableau de points en une chaîne de caractères pour OSRM
-      // Format OSRM : longitude,latitude;longitude,latitude;...
-      const coordString = points
-        .map((point) => `${point.longitude},${point.latitude}`)
-        .join(";");
+  const [remainingRoute, setRemainingRoute] = useState<LatLng[]>([]);
+  const visitedMarkersRef = useRef<Set<number>>(new Set());
 
-      console.log("URL demandée :", coordString); // Pour débugger
-
-      // 2. Appel API avec la liste complète
-      const url = `http://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
-
-      const response = await fetch(url);
-      const json = await response.json();
-
-      if (json.routes && json.routes.length > 0) {
-        const coordinates = json.routes[0].geometry.coordinates;
-
-        // Conversion pour React Native Maps
-        const formattedCoords = coordinates.map((coord: number[]) => ({
-          latitude: coord[1],
-          longitude: coord[0],
-        }));
-
-        setRouteCoordinates(formattedCoords);
-      }
-    } 
-    catch (error) 
-    {
-      console.error("Erreur OSRM:", error);
-      Alert.alert("Erreur", "Impossible de tracer l'itinéraire");
-    }
-  };
-
-  const handleTraceAll = () => 
-  {
+  // -------------------------------------------------------------
+  // Trace OSRM
+  // -------------------------------------------------------------
+  const handleTraceAll = async () => {
     if (!location) {
-      Alert.alert("Erreur", "On attend votre géolocalisation...");
-      return;
-    }
-    
-    if (markers.length === 0) {
-      Alert.alert("Erreur", "Ajoutez des marqueurs sur la carte d'abord !");
+      Alert.alert("Erreur", "En attente de géolocalisation…");
       return;
     }
 
-    // On construit le tableau : [Ma Position, Marker 1, Marker 2, Marker 3...]
-    // L'ordre est important : la route ira du 1er au dernier élément du tableau
-    const allPoints = [...markers.map(m => m.coordinate) // Tous les marqueurs ajoutés
-    ];
+    if (markers.markers.length === 0) {
+      Alert.alert("Erreur", "Ajoutez d'abord un point d'intérêt !");
+      return;
+    }
 
-    fetchRoute(allPoints);
+    const allPoints = [location, ...markers.markers.map((m) => m.coordinate)];
+    const parcours = await fetchRout2(allPoints);
+
+    const coords = parcours.routes[0].geometry.coordinates.map(
+      (coord: number[]) => ({
+        latitude: coord[1],
+        longitude: coord[0],
+      })
+    );
+
+    setRemainingRoute(coords);
   };
-    const recenter = () => {
-      if (!location || !mapRef.current) return;
-      mapRef.current.animateToRegion(
-        {
-          latitude: location.latitude,
-          longitude: location.longitude,
-          latitudeDelta: 0.01,
-          longitudeDelta: 0.01,
-        },
-        500
+
+  // -------------------------------------------------------------
+  // Mise à jour de la route restante
+  // -------------------------------------------------------------
+  useEffect(() => {
+    if (!location || remainingRoute.length === 0) return;
+
+    const threshold = 1; // 1 mètre
+    let indexToKeep = 0;
+
+    for (let i = 0; i < remainingRoute.length; i++) {
+      const p = remainingRoute[i];
+      const d = getDistanceFromLatLonInMeters(
+        location.latitude,
+        location.longitude,
+        p.latitude,
+        p.longitude
       );
+
+      if (d > threshold) {
+        indexToKeep = i;
+        break;
+      }
+    }
+
+    setRemainingRoute((prev) => [...prev.slice(indexToKeep)]);
+  }, [location]);
+
+  // -------------------------------------------------------------
+  // Toast "arrivé au POI"
+  // -------------------------------------------------------------
+  useEffect(() => {
+    if (!location) return;
+
+    markers.markers.forEach((marker) => {
+      if (visitedMarkersRef.current.has(marker.id)) return;
+
+      const d = getDistanceFromLatLonInMeters(
+        location.latitude,
+        location.longitude,
+        marker.coordinate.latitude,
+        marker.coordinate.longitude
+      );
+
+      if (d < 10) {
+        visitedMarkersRef.current.add(marker.id);
+        Toast.show({
+          text1: `Arrivé au point : ${marker.title}`,
+        });
+      }
+    });
+  }, [location, markers]);
+
+  // -------------------------------------------------------------
+  // Recentrage
+  // -------------------------------------------------------------
+  const recenter = () => {
+    if (!location || !mapRef.current) return;
+
+    mapRef.current.animateToRegion(
+      {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      },
+      300
+    );
+  };
+
+  // -------------------------------------------------------------
+  // Click sur la carte → ajout POI
+  // -------------------------------------------------------------
+  const handlePressMap = (e: MapPressEvent) => {
+    if (markers.addPoint) {
+      modals.setModalVisible(true);
+      setTempCoordinate(e.nativeEvent.coordinate);
+      markers.setAddPoint(false);
+    }
+  };
+
+  // -------------------------------------------------------------
+  // Drag marker
+  // -------------------------------------------------------------
+  const handleDragEnd = (e: MarkerDragStartEndEvent, marker: MarkerType) => {
+    const newCoord = {
+      latitude: e.nativeEvent.coordinate.latitude,
+      longitude: e.nativeEvent.coordinate.longitude,
     };
 
-    const handlePressMap = (e: MapPressEvent) =>
-    {
-      if(addPoint)
-      {
-        setModalVisible(true);
-        setTempCoordinate(e.nativeEvent.coordinate);
-        setAddPoint(false);
-      }
-    }
+    markers.setMarkers((prev) =>
+      prev.map((m) => (m.id === marker.id ? { ...m, coordinate: newCoord } : m))
+    );
+  };
 
-    return(
+  // -------------------------------------------------------------
+  // RENDER
+  // -------------------------------------------------------------
+  return (
     <>
-    <MapView
+      <MapView
         ref={mapRef}
         style={styles.mapView}
         initialRegion={{
@@ -117,85 +224,88 @@ const Map = ({setTempCoordinate, location, addPoint, setAddPoint, setModalVisibl
           latitudeDelta: 0.01,
           longitudeDelta: 0.01,
         }}
-        showsUserLocation={false}
-        onPress={(e) => {handlePressMap(e)}}
+        onPress={handlePressMap}
       >
-        
-        <Marker coordinate={location}>
-          <View style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
-            backgroundColor: "blue",
-            borderWidth: 2,
-            borderColor: "white"
-          }} />
-        </Marker>
-{routeCoordinates.length > 0 && (
-    <Polyline
-      coordinates={routeCoordinates} // Le tableau rempli par OSRM
-      strokeColor="#0000FF"          // Couleur du trait (Bleu)
-      strokeWidth={6}                // Épaisseur du trait
-    />
-  )}
-        {markers.map((marker)=> 
-          <Marker image={require("../../assets/carte.png")} key={marker.id} draggable onDragEnd={(e) => {
-      const newCoord = {
-        latitude: e.nativeEvent.coordinate.latitude,
-        longitude: e.nativeEvent.coordinate.longitude,
-      };
-      const newMarkers = markers.map(m =>
-        m.id === marker.id ? { ...m, coordinate: newCoord } : m
-      );     
-      setMarkers(newMarkers );
-    }} coordinate={marker.coordinate} >
+        {/* Position utilisateur */}
+        <Marker style={styles.markerLocation} coordinate={location} />
 
-              <Callout>
-                <View style={{ width: 220, padding: 10 }}>
-                  <Text style={{ fontWeight: "bold", fontSize: 16, marginBottom: 10}}>{marker.title}</Text>
-                  <Text style={{ marginLeft: 5, marginBottom: 10}}>{marker.coordinate.latitude+", "+marker.coordinate.longitude}</Text>
-                  <Text style={{ width: 200, marginLeft: 5, marginBottom: 10 }}>{marker.description}</Text>
-                  {marker.imageUri && (
-                    <Image source={{ uri: marker.imageUri }} style={{ width: 180, height: 100, marginTop: 5, alignSelf:'center', borderRadius: 8 }} />
-                  )}
-                </View>
-              </Callout>
-          </Marker>)}
+        {/* 🔥 AFFICHAGE DES GÉOMÉTRIES DU PROJET (Polygon + LineString) 🔥 */}
+        {geometries?.map((geom) => {
+          const coords = convertGeometryCoordinates(geom);
+          if (!coords.length) return null;
 
+          if (geom.data.type === "Polygon") {
+            return (
+              <Polygon
+                key={geom.id}
+                coordinates={coords}
+                strokeColor="#737373"
+                fillColor="#C997EA80"
+                strokeWidth={2}
+              />
+            );
+          }
+
+          if (geom.data.type === "LineString") {
+            return (
+              <Polyline
+                key={geom.id}
+                coordinates={coords}
+                strokeColor="#FF0000"
+                strokeWidth={4}
+              />
+            );
+          }
+
+          return null;
+        })}
+
+        {/* Markers POI */}
+        {markers.markers.map((marker) => (
+          <Marker
+            key={marker.id}
+            image={require("../../assets/carte.png")}
+            draggable
+            coordinate={marker.coordinate}
+            onDragEnd={(e) => handleDragEnd(e, marker)}
+            onPress={() => editions.setMarkerId(marker.id)}
+          />
+        ))}
+
+        {/* Polyline OSRM (parcours calculé) */}
+        {remainingRoute.length > 0 && (
+          <Polyline
+            coordinates={remainingRoute}
+            strokeColor="#0000FF"
+            strokeWidth={6}
+          />
+        )}
       </MapView>
-            <View style={styles.recenterButton}>
-              <Button title="Recentrer" onPress={recenter} />
-            </View>
-            <TouchableOpacity style={styles.routesButton} onPress={handleTraceAll}>
-              <MaterialCommunityIcons name="routes" size={60} color="#D8B51E" />
-            </TouchableOpacity>
-     </> 
-     )
-}
+
+      {/* Boutons UI */}
+      <RecenterButton onPress={recenter} />
+      <RouteButton onPress={handleTraceAll} />
+      {/*<ConnectionButton
+        onPress={() => modals.setConnectionModalVisible(true)}
+      />*/}
+      <PlusButton onPress={markers.showToast} />
+      <MarkerModal markers={markers} editions={editions} />
+    </>
+  );
+};
 
 const styles = StyleSheet.create({
   mapView: {
     flex: 1,
     marginTop: 31,
-    width: "100%"
+    width: "100%",
   },
-  markerImage: {
-    width: 35,
-    height: 35
+  markerLocation: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "blue",
+    borderWidth: 2,
+    borderColor: "white",
   },
-  recenterButton: {
-    position: "absolute",
-    bottom: 40,
-    left: 30,
-    backgroundColor: "white",
-    borderRadius: 5,
-    padding: 5,
-  },
-  routesButton: {
-    position: "absolute",
-    bottom: 47,
-    right: 90,
-  },
-})
-
-export default Map;
+});

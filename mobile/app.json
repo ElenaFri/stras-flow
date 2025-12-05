@@ -31,6 +31,9 @@
       "eas": {
         "projectId": "3dc27b0c-b111-41e6-99a7-866cfffe6524"
       }
-    }
+    },
+    "plugins": [
+      "expo-barcode-scanner"
+    ]
   }
 }
