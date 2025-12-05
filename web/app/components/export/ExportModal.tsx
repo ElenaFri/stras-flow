@@ -33,9 +33,13 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
             hasGenerated.current = true;
             setIsGenerating(true);
             
+            // Capturer les valeurs au moment du déclenchement
+            const poisToExport = filteredPois;
+            const eventName = selectedEvent?.name || "Tous les projets";
+            
             generatePOIPDF({
-                pois: filteredPois,
-                selectedEvent: selectedEvent?.name || "Tous les projets",
+                pois: poisToExport,
+                selectedEvent: eventName,
                 mapInstance
             })
                 .then(() => {
@@ -59,7 +63,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                     setIsGenerating(false);
                 });
         }
-    }, [shouldGenerate, mapInstance, filteredPois, selectedEvent, searchParams, setSearchParams]);
+    }, [shouldGenerate, mapInstance]);
     
     if (!isOpen) return null;
 

@@ -114,8 +114,8 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                     <button
                         onClick={previousMonth}
                         style={{
-                            background: "#8A33A6",
-                            color: "white",
+                            background: "white",
+                            color: "#8A33A6",
                             border: "none",
                             borderRadius: "4px",
                             padding: "4px 8px",
@@ -145,8 +145,8 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                     <button
                         onClick={nextMonth}
                         style={{
-                            background: "#8A33A6",
-                            color: "white",
+                            background: "white",
+                            color: "#8A33A6",
                             border: "none",
                             borderRadius: "4px",
                             padding: "4px 8px",
