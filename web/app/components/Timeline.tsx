@@ -27,8 +27,7 @@ export function Timeline({ projects }: TimelineProps) {
                 left: 0,
                 right: 0,
                 height: "100%",
-                clipPath: "polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%)",
-                overflow: "hidden"
+                clipPath: "polygon(0 0, calc(100% - 20px) 0, 100% 50%, calc(100% - 20px) 100%, 0 100%)"
             }}>
                 {/* Bandes de mois en arrière-plan */}
                 {(() => {
@@ -90,7 +89,7 @@ export function Timeline({ projects }: TimelineProps) {
                                     left: `${position}%`,
                                     top: "50%",
                                     transform: "translate(-50%, -50%)",
-                                    zIndex: 20
+                                    zIndex: 200
                                 }}
                             >
                                 <div 
@@ -112,8 +111,8 @@ export function Timeline({ projects }: TimelineProps) {
                                         bottom: "calc(100% + 10px)",
                                         left: "50%",
                                         transform: "translateX(-50%)",
-                                        backgroundColor: "rgba(0, 0, 0, 0.9)",
-                                        color: "white",
+                                        backgroundColor: "white",
+                                        color: "#000",
                                         padding: "8px 12px",
                                         borderRadius: "4px",
                                         fontSize: "0.8rem",
@@ -121,12 +120,14 @@ export function Timeline({ projects }: TimelineProps) {
                                         opacity: 0,
                                         pointerEvents: "none",
                                         transition: "opacity 0.2s",
-                                        zIndex: 30
+                                        zIndex: 100,
+                                        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.2)",
+                                        border: "1px solid #ddd"
                                     }}>
-                                        <div style={{ fontWeight: "600", marginBottom: "2px" }}>
+                                        <div style={{ fontWeight: "600", marginBottom: "2px", color: "#000" }}>
                                             {project.name}
                                         </div>
-                                        <div>
+                                        <div style={{ color: "#666" }}>
                                             {projectDate.toLocaleDateString("fr-FR")}
                                         </div>
                                         {/* Flèche de la bulle */}
@@ -139,7 +140,7 @@ export function Timeline({ projects }: TimelineProps) {
                                             height: 0,
                                             borderLeft: "5px solid transparent",
                                             borderRight: "5px solid transparent",
-                                            borderTop: "5px solid rgba(0, 0, 0, 0.9)"
+                                            borderTop: "5px solid white"
                                         }} />
                                     </div>
                                 </div>
