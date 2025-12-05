@@ -136,7 +136,7 @@ export function ProjectSelector({
                                         </div>
                                         {getProjectStatus?.(project)?.needsButton && (
                                             <a 
-                                                href={`/map?project=${project.id}`}
+                                                href={`/map?eventId=${project.id}`}
                                                 style={{
                                                     display: "inline-block",
                                                     marginTop: "0.5rem",
