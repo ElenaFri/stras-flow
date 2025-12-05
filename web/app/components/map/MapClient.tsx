@@ -493,7 +493,7 @@ export function MapClient({
             map.on('zoomend', updateEquipmentVisibility);
             updateEquipmentVisibility();
         });
-    }, [map, pois, equipments, frontendTypes, searchParams]);
+    }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId]);
 
     // useEffect pour afficher toutes les géométries de tous les projets
     useEffect(() => {

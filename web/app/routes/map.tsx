@@ -202,13 +202,6 @@ export async function action({ request }: ActionFunctionArgs) {
         params.delete("eqType");
         params.delete("eqQty");
         params.delete("mode");
-        
-        // Centrer et zoomer sur le POI (zoom 19 pour bien voir les équipements)
-        if (poi) {
-            params.set("centerLat", poi.lat.toString());
-            params.set("centerLon", poi.lon.toString());
-            params.set("zoom", "19");
-        }
 
         return redirect(`/map?${params}`);
     }
@@ -297,28 +290,33 @@ export default function MapView() {
         setSearchParams(params);
     };
 
-    // Filtrer les POI par événement sélectionné
+    // Filtrer les POI par événement sélectionné (avec useMemo pour optimisation)
     const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
-    const filteredPois = selectedEventId
-        ? pois.filter((poi: any) => {
+    
+    const filteredPois = useMemo(() => {
+        if (!selectedEventId) return pois;
+        return pois.filter((poi: any) => {
             // Filtrer les POI qui appartiennent à ce projet via leur geometryId
             return poi.geometry?.project?.id === selectedEventId;
-        })
-        : pois;
+        });
+    }, [selectedEventId, pois]);
 
     // Filtrer les équipements pour ne garder que ceux associés aux POIs filtrés
-    const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
-    const filteredEquipments = equipments.filter((eq: BackendEquipment) => 
-        filteredPoiIds.has(eq.poiId)
-    );
+    const filteredEquipments = useMemo(() => {
+        const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
+        return equipments.filter((eq: BackendEquipment) => 
+            filteredPoiIds.has(eq.poiId)
+        );
+    }, [filteredPois, equipments]);
 
     // Extraire les géométries du projet sélectionné uniquement
-    const allProjectGeometries = selectedEventId
-        ? (selectedEvent?.geometries || []).map((geom: any) => ({
+    const allProjectGeometries = useMemo(() => {
+        if (!selectedEventId) return [];
+        return (selectedEvent?.geometries || []).map((geom: any) => ({
             data: geom.data,
             projectId: selectedEventId
-        }))
-        : [];
+        }));
+    }, [selectedEventId, selectedEvent]);
 
     return (
         <div style={{
@@ -347,6 +345,7 @@ export default function MapView() {
             )}
 
             <MapClient
+                key={`map-${selectedEventId || 'all'}`}
                 pois={filteredPois}
                 equipments={filteredEquipments}
                 frontendTypes={frontendTypes}
