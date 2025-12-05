@@ -282,12 +282,7 @@ export default function MapView() {
         return formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
     }, [searchTrigger, searchTerm, osmFeatures]);
 
-    // Effet uniquement pour centrer la carte sur le premier résultat
-    useEffect(() => {
-        if (searchResults.length > 0 && map) {
-            map.setView([searchResults[0].lat, searchResults[0].lon], 17);
-        }
-    }, [searchResults, map]);
+    // Recentrage supprimé : la carte reste à sa position actuelle
 
     // Types frontend
     const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
