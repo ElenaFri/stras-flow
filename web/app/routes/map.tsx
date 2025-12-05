@@ -119,18 +119,36 @@ export async function action({ request }: ActionFunctionArgs) {
         if (geometry.data.type === 'Polygon' && geometry.data.coordinates[0]) {
             // Créer une copie des coordonnées et enlever le point de fermeture
             const coords = [...geometry.data.coordinates[0]];
-            const closingPoint = coords.pop(); // Enlever le dernier point (fermeture)
+            coords.pop(); // Enlever le dernier point (fermeture)
             
-            // Ajouter le nouveau point
-            coords.push([pointLng, pointLat]);
+            // Calculer le centroïde du polygone existant
+            const centroidLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
+            const centroidLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
             
-            // Remettre le point de fermeture (doit être identique au premier)
-            coords.push(coords[0]);
+            // Calculer l'angle de chaque point par rapport au centroïde
+            const pointsWithAngles = coords.map(([lng, lat]) => ({
+                lng,
+                lat,
+                angle: Math.atan2(lat - centroidLat, lng - centroidLng)
+            }));
+            
+            // Ajouter le nouveau point avec son angle
+            const newAngle = Math.atan2(pointLat - centroidLat, pointLng - centroidLng);
+            pointsWithAngles.push({ lng: pointLng, lat: pointLat, angle: newAngle });
+            
+            // Trier les points par angle pour maintenir l'ordre du polygone
+            pointsWithAngles.sort((a, b) => a.angle - b.angle);
+            
+            // Reconstruire les coordonnées triées
+            const sortedCoords = pointsWithAngles.map(p => [p.lng, p.lat]);
+            
+            // Ajouter le point de fermeture (identique au premier)
+            sortedCoords.push(sortedCoords[0]);
             
             // Mettre à jour la géométrie avec les nouvelles coordonnées
             const updatedData = {
                 ...geometry.data,
-                coordinates: [coords]
+                coordinates: [sortedCoords]
             };
             
             const updateResponse = await fetch(`${API_BASE_URL}/geometries/${geometry.id}`, {
