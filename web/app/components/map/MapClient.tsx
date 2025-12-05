@@ -53,7 +53,11 @@ export function MapClient({
                 zoomControl: false,
                 maxBounds: bounds,
                 maxBoundsViscosity: 1.0
-            }).setView([48.5816, 7.7508], 18);
+            });
+            
+            // Centrer sur Strasbourg avec un zoom qui remplit la vue
+            const center = bounds.getCenter();
+            mapInstance.setView(center, 14);
 
             // Utiliser tiles OSM locales
             L.tileLayer('/tiles/{z}/{x}/{y}.png', {
@@ -199,25 +203,7 @@ export function MapClient({
         };
     }, []);
 
-    // useEffect pour centrer et zoomer sur un POI après création d'équipement
-    useEffect(() => {
-        if (!map) return;
-        
-        const centerLat = searchParams.get('centerLat');
-        const centerLon = searchParams.get('centerLon');
-        const zoom = searchParams.get('zoom');
-        
-        if (centerLat && centerLon && zoom) {
-            map.setView([parseFloat(centerLat), parseFloat(centerLon)], parseInt(zoom));
-            
-            // Nettoyer les paramètres après le centrage
-            const params = new URLSearchParams(searchParams);
-            params.delete('centerLat');
-            params.delete('centerLon');
-            params.delete('zoom');
-            setSearchParams(params, { replace: true });
-        }
-    }, [map, searchParams, setSearchParams]);
+    // useEffect supprimé : pas de recentrage automatique
 
     // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
     useEffect(() => {
@@ -493,7 +479,7 @@ export function MapClient({
             map.on('zoomend', updateEquipmentVisibility);
             updateEquipmentVisibility();
         });
-    }, [map, pois, equipments, frontendTypes, searchParams]);
+    }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId]);
 
     // useEffect pour afficher toutes les géométries de tous les projets
     useEffect(() => {
@@ -754,7 +740,6 @@ export function MapClient({
                 style={{ 
                     height: "100%", 
                     width: "100%", 
-                    backgroundColor: "#58A84C",
                     position: "relative",
                     zIndex: 1
                 }} 
