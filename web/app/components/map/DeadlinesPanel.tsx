@@ -208,6 +208,26 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                             const dateKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                             const hasDeadline = projectsByDay.has(dateKey);
                             
+                            // Vérifier si c'est la date de l'événement sélectionné
+                            const isSelectedEvent = selectedProject?.endDate && 
+                                new Date(selectedProject.endDate).getDate() === day &&
+                                new Date(selectedProject.endDate).getMonth() === currentMonth &&
+                                new Date(selectedProject.endDate).getFullYear() === currentYear;
+                            
+                            // Déterminer la couleur de fond
+                            let backgroundColor = "transparent";
+                            if (isSelectedEvent) {
+                                backgroundColor = "#8A33A6"; // Violet pour l'événement sélectionné
+                            } else if (hasDeadline) {
+                                backgroundColor = "#58A84C"; // Vert pour les autres événements
+                            }
+                            
+                            // Déterminer la bordure
+                            let border = "none";
+                            if (isToday && !isSelectedEvent && !hasDeadline) {
+                                border = "2px solid #8A33A6"; // Cadre violet pour aujourd'hui sans événement
+                            }
+                            
                             days.push(
                                 <div
                                     key={day}
@@ -217,21 +237,23 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                                         padding: "4px",
                                         borderRadius: "4px",
                                         fontSize: "12px",
-                                        background: hasDeadline ? "#58A84C" : (isToday ? "#8A33A6" : "transparent"),
-                                        color: (hasDeadline || isToday) ? "white" : "#333",
-                                        fontWeight: (hasDeadline || isToday) ? "bold" : "normal",
+                                        background: backgroundColor,
+                                        color: (hasDeadline || isSelectedEvent) ? "white" : "#333",
+                                        fontWeight: (hasDeadline || isSelectedEvent || isToday) ? "bold" : "normal",
                                         height: "28px",
                                         display: "flex",
                                         alignItems: "center",
                                         justifyContent: "center",
                                         cursor: hasDeadline ? "pointer" : "default",
                                         transition: "all 0.2s",
-                                        border: isToday && !hasDeadline ? "2px solid #8A33A6" : "none"
+                                        border: border
                                     }}
                                     onMouseEnter={(e) => {
                                         if (hasDeadline) {
                                             e.currentTarget.style.transform = "scale(1.1)";
-                                            e.currentTarget.style.boxShadow = "0 2px 8px rgba(88, 168, 76, 0.5)";
+                                            e.currentTarget.style.boxShadow = isSelectedEvent 
+                                                ? "0 2px 8px rgba(138, 51, 166, 0.5)" 
+                                                : "0 2px 8px rgba(88, 168, 76, 0.5)";
                                         }
                                     }}
                                     onMouseLeave={(e) => {
