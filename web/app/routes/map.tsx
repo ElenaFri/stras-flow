@@ -13,7 +13,6 @@ import { MapControls } from "~/components/map/MapControls";
 import { ExportModal } from "~/components/export/ExportModal";
 import { EventSelector } from "~/components/map/EventSelector";
 import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
-import { SideMenu } from "~/components/map/SideMenu";
 
 export function meta() {
     return [
@@ -263,9 +262,6 @@ export default function MapView() {
     const [map, setMap] = useState<any>(null);
     const [osmFeatures, setOsmFeatures] = useState<any>(null);
     
-    // État du menu déployé
-    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
-
     // État de l'événement sélectionné
     const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
 
@@ -334,24 +330,18 @@ export default function MapView() {
     return (
         <div style={{
             height: "100vh",
-            width: "100%",
             position: "relative",
             backgroundColor: "#58A84C",
             overflow: "hidden"
         }}>
-            <SideMenu onExpandedChange={setIsMenuExpanded} />
-            {!isMenuExpanded && (
-                <>
-                    <DeadlinesPanel projects={projects} />
-                    <EventSelector
-                        events={projects}
-                        selectedEventId={selectedEventId}
-                        onEventChange={handleEventChange}
-                    />
-                    <SearchBar />
-                    <PlacementModeButton />
-                </>
-            )}
+            <DeadlinesPanel projects={projects} />
+            <EventSelector
+                events={projects}
+                selectedEventId={selectedEventId}
+                onEventChange={handleEventChange}
+            />
+            <SearchBar />
+            <PlacementModeButton />
 
             {isPlacementMode && (
                 <PlacementIndicator isWaitingForCoordinates={false} />
@@ -372,9 +362,9 @@ export default function MapView() {
             />
 
             <ConfirmationPopup />
-            {!isMenuExpanded && <ExportModal mapInstance={map} />}
+            <ExportModal mapInstance={map} />
 
-            {!isMenuExpanded && <MapControls mapInstance={map} />}
+            <MapControls mapInstance={map} />
 
             {/* Routes enfants pour les modals - passer osmFeatures via context */}
             <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, projects }} />
