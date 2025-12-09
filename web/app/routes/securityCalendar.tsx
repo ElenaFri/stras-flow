@@ -1,0 +1,588 @@
+import { useState } from "react";
+import { redirect, useLoaderData } from "react-router";
+import type { Route } from "./+types/securityCalendar";
+import { API_BASE_URL } from "~/components/map/constants";
+import { InterventionModal } from "~/components/intervention/InterventionModal";
+import { ProjectSelector } from "~/components/intervention/ProjectSelector";
+
+interface PointOfInterest {
+    id: number;
+    name: string;
+    address?: string;
+    lat: number;
+    lon: number;
+    comment?: string;
+    photos?: any;
+    expectedInstall?: string;
+    expectedRemove?: string;
+    geometryId: number;
+    equipments?: Array<{
+        id: number;
+        quantity: number;
+        type: {
+            id: number;
+            name: string;
+        };
+    }>
+}
+
+interface Project {
+    id: number;
+    name: string;
+    date: string;
+    startDate?: string;
+    endDate?: string;
+    geometries: Array<{
+        id: number;
+        type: string;
+        points: PointOfInterest[];
+    }>;
+}
+
+export function meta() {
+    return [
+        { title: "Interventions - Stras' Flow" },
+        { name: "description", content: "Calendrier des interventions de sécurité" },
+    ];
+}
+
+export async function loader() {
+    const [projectsResponse, pointsResponse, equipmentsResponse] = await Promise.all([
+        fetch(`${API_BASE_URL}/projects`),
+        fetch(`${API_BASE_URL}/points`),
+        fetch(`${API_BASE_URL}/equipments`)
+    ]);
+    
+    if (!projectsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok) {
+        throw new Error("Erreur lors du chargement des données");
+    }
+    
+    const projects: Project[] = await projectsResponse.json();
+    const allPoints: PointOfInterest[] = await pointsResponse.json();
+    const equipments = await equipmentsResponse.json();
+    
+    // Associer les équipements aux points
+    allPoints.forEach(point => {
+        point.equipments = equipments.filter((eq: any) => eq.poiId === point.id);
+    });
+    
+    return { projects, allPoints };
+}
+
+export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<any> }) {
+    if (typeof window !== 'undefined' && sessionStorage.getItem('authenticated') !== 'true') {
+        throw redirect("/");
+    }
+    return serverLoader();
+}
+
+export default function SecurityCalendarPage({ loaderData }: Route.ComponentProps) {
+    const { projects, allPoints } = loaderData;
+    const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+    const [selectedPoint, setSelectedPoint] = useState<PointOfInterest | null>(null);
+    const [showModal, setShowModal] = useState(false);
+    const [expandedEquipments, setExpandedEquipments] = useState<Set<number>>(new Set());
+
+    const VALIDATED_DATE = '1982-03-20';
+    const now = new Date();
+    const threeDaysFromNow = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const oneDayFromNow = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+
+    // Filtrer et trier les points pour la pose (exclure les dates validées)
+    const installPoints = allPoints
+        .filter(p => p.expectedInstall && !p.expectedInstall.startsWith(VALIDATED_DATE))
+        .sort((a, b) => new Date(a.expectedInstall!).getTime() - new Date(b.expectedInstall!).getTime());
+
+    // Filtrer et trier les points pour la dépose (exclure les dates validées et projets passés sans dépose prévue)
+    const removePoints = allPoints
+        .filter(p => {
+            if (!p.expectedRemove || p.expectedRemove.startsWith(VALIDATED_DATE)) return false;
+            // Si le projet est passé et la dépose est prévue, on le cache
+            const projectPoint = projects.flatMap(proj => 
+                proj.geometries.flatMap(g => g.points)
+            ).find(pt => pt.id === p.id);
+            if (projectPoint) {
+                const geometry = projects.flatMap(proj => proj.geometries).find(g => g.id === p.geometryId);
+                const project = projects.find(proj => proj.geometries.some(g => g.id === geometry?.id));
+                if (project && new Date(project.date) < now && p.expectedRemove) {
+                    return false; // Cacher si projet passé et dépose prévue
+                }
+            }
+            return true;
+        })
+        .sort((a, b) => new Date(a.expectedRemove!).getTime() - new Date(b.expectedRemove!).getTime());
+
+    // Fonctions d'alerte pour les projets et points
+    const getProjectStatus = (project: Project) => {
+        const projectPoints = getProjectPoints(project);
+        const projectDate = new Date(project.date);
+        
+        // Projet sans points = jaune atténué
+        if (projectPoints.length === 0) {
+            return { color: 'rgba(255, 215, 0, 0.4)', message: 'Aucun point d\'intérêt', needsButton: true };
+        }
+        
+        // Vérifier si date de pose non prévue 3 jours avant l'événement
+        const hasUnscheduledInstall = projectPoints.some(p => 
+            !p.expectedInstall || p.expectedInstall.startsWith(VALIDATED_DATE)
+        );
+        if (hasUnscheduledInstall && projectDate <= threeDaysFromNow) {
+            return { color: 'rgba(255, 0, 0, 0.3)', message: 'Date de pose toujours pas prévue', needsButton: false };
+        }
+        
+        // Vérifier si date de dépose non prévue la veille de l'événement
+        const hasUnscheduledRemove = projectPoints.some(p => 
+            !p.expectedRemove || p.expectedRemove.startsWith(VALIDATED_DATE)
+        );
+        if (hasUnscheduledRemove && projectDate <= oneDayFromNow) {
+            return { color: 'rgba(255, 0, 0, 0.3)', message: 'Date de dépose toujours pas prévue', needsButton: false };
+        }
+        
+        return null;
+    };
+
+    const isDateOverdue = (dateStr: string) => {
+        if (dateStr.startsWith(VALIDATED_DATE)) return false;
+        return new Date(dateStr) < now;
+    };
+
+    const getPointStatus = (point: PointOfInterest) => {
+        const geometry = projects.flatMap(proj => proj.geometries).find(g => g.id === point.geometryId);
+        const project = projects.find(proj => proj.geometries.some(g => g.id === geometry?.id));
+        if (!project) return null;
+        
+        const projectDate = new Date(project.date);
+        
+        // Date de pose non prévue 3 jours avant
+        if ((!point.expectedInstall || point.expectedInstall.startsWith(VALIDATED_DATE)) && projectDate <= threeDaysFromNow) {
+            return { color: 'rgba(255, 0, 0, 0.7)', message: 'Date de pose toujours pas prévue' };
+        }
+        
+        // Date de dépose non prévue la veille
+        if ((!point.expectedRemove || point.expectedRemove.startsWith(VALIDATED_DATE)) && projectDate <= oneDayFromNow) {
+            return { color: 'rgba(255, 0, 0, 0.7)', message: 'Date de dépose toujours pas prévue' };
+        }
+        
+        return null;
+    };
+
+    const formatDateTime = (dateStr: string) => {
+        const date = new Date(dateStr);
+        return date.toLocaleString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
+
+    const getDaysUntil = (dateStr: string) => {
+        const date = new Date(dateStr);
+        const now = new Date();
+        const diffTime = date.getTime() - now.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        
+        if (diffDays < 0) return `il y a ${Math.abs(diffDays)} jour${Math.abs(diffDays) > 1 ? 's' : ''}`;
+        if (diffDays === 0) return "aujourd'hui";
+        return `dans ${diffDays} jour${diffDays > 1 ? 's' : ''}`;
+    };
+
+    const handleUpdateDates = async (pointId: number, expectedInstall?: string, expectedRemove?: string) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ expectedInstall, expectedRemove })
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                alert("Erreur lors de la mise à jour");
+            }
+        } catch (error) {
+            console.error('Erreur:', error);
+            alert("Erreur lors de la mise à jour");
+        }
+    };
+
+    const handleValidateInstall = async (pointId: number) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ expectedInstall: '1982-03-20T00:00:00.000Z' })
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                alert("Erreur lors de la validation");
+            }
+        } catch (error) {
+            console.error('Erreur:', error);
+            alert("Erreur lors de la validation");
+        }
+    };
+
+    const handleValidateRemove = async (pointId: number) => {
+        try {
+            const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ expectedRemove: '1982-03-20T00:00:00.000Z' })
+            });
+
+            if (response.ok) {
+                window.location.reload();
+            } else {
+                alert("Erreur lors de la validation");
+            }
+        } catch (error) {
+            console.error('Erreur:', error);
+            alert("Erreur lors de la validation");
+        }
+    };
+
+    // Obtenir tous les points d'un projet
+    const getProjectPoints = (project: Project): PointOfInterest[] => {
+        const geometryIds = project.geometries.map(g => g.id);
+        return allPoints.filter(p => geometryIds.includes(p.geometryId));
+    };
+
+    return (
+        <div style={{
+            minHeight: "100vh",
+            backgroundColor: "rgba(88, 168, 76, 0.85)",
+            padding: "2rem"
+        }}>
+            <div style={{
+                maxWidth: "1600px",
+                margin: "0 auto"
+            }}>
+                    <h1 style={{
+                        fontSize: "2rem",
+                        fontWeight: "bold",
+                        marginBottom: "2rem",
+                        color: "#000"
+                    }}>
+                        Interventions
+                    </h1>
+
+                    {/* Grille trois colonnes : Sélecteur | Poses | Déposes */}
+                    <div style={{
+                        display: "grid",
+                        gridTemplateColumns: "400px 1fr 1fr",
+                        gap: "2rem"
+                    }}>
+                        {/* Colonne Sélecteur de projet */}
+                        <ProjectSelector
+                            projects={projects}
+                            selectedProject={selectedProject}
+                            onSelectProject={setSelectedProject}
+                            onSelectPoint={(point) => {
+                                setSelectedPoint(point);
+                                setShowModal(true);
+                            }}
+                            getDaysUntil={getDaysUntil}
+                            getProjectPoints={getProjectPoints}
+                            getProjectStatus={getProjectStatus}
+                        />
+
+                        {/* Colonne Poses */}
+                        <div>
+                            <div style={{
+                                backgroundColor: "white",
+                                borderRadius: "8px",
+                                overflow: "hidden"
+                            }}>
+                                <div style={{
+                                    backgroundColor: "#C997EA",
+                                    padding: "1rem",
+                                    borderBottom: "1px solid #ddd"
+                                }}>
+                                    <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
+                                        Poses prévues
+                                    </h2>
+                                </div>
+                                <div style={{ padding: "1rem" }}>
+                                    {installPoints.length === 0 ? (
+                                        <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>
+                                            Aucune pose prévue
+                                        </div>
+                                    ) : (
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                            {installPoints.map(point => {
+                                                const isExpanded = expandedEquipments.has(point.id);
+                                                const equipmentCount = point.equipments?.length || 0;
+                                                return (
+                                                    <div
+                                                        key={point.id}
+                                                        style={{
+                                                            border: "1px solid #e0e0e0",
+                                                            borderRadius: "4px",
+                                                            overflow: "hidden"
+                                                        }}
+                                                    >
+                                                        <div
+                                                            style={{
+                                                                padding: "1rem",
+                                                                display: "flex",
+                                                                gap: "1rem",
+                                                                alignItems: "flex-start"
+                                                            }}
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                onChange={(e) => {
+                                                                    e.stopPropagation();
+                                                                    if (e.target.checked) {
+                                                                        handleValidateInstall(point.id);
+                                                                    }
+                                                                }}
+                                                                style={{
+                                                                    width: "20px",
+                                                                    height: "20px",
+                                                                    cursor: "pointer",
+                                                                    marginTop: "0.25rem",
+                                                                    flexShrink: 0
+                                                                }}
+                                                            />
+                                                            <div
+                                                                style={{
+                                                                    flex: 1,
+                                                                    cursor: "pointer"
+                                                                }}
+                                                                onClick={() => {
+                                                                    setSelectedPoint(point);
+                                                                    setShowModal(true);
+                                                                }}
+                                                            >
+                                                            <div style={{ 
+                                                                fontWeight: 600, 
+                                                                color: getPointStatus(point)?.color || "#000", 
+                                                                marginBottom: "0.25rem", 
+                                                                fontSize: "1rem" 
+                                                            }}
+                                                            title={getPointStatus(point)?.message || ''}>
+                                                                {point.name}
+                                                            </div>
+                                                            <div style={{ fontSize: "0.85rem", color: "#666", marginBottom: "0.5rem" }}>
+                                                                {point.address || "Adresse non renseignée"}
+                                                            </div>
+                                                            <div style={{ 
+                                                                fontSize: "0.85rem", 
+                                                                color: isDateOverdue(point.expectedInstall!) ? "rgba(255, 0, 0, 0.8)" : "#8A33A6", 
+                                                                fontWeight: 500 
+                                                            }}>
+                                                                {formatDateTime(point.expectedInstall!)}
+                                                            </div>
+                                                            </div>
+                                                        </div>
+                                                        {equipmentCount > 0 && (
+                                                            <>
+                                                                <div
+                                                                    style={{
+                                                                        padding: "0.5rem 1rem",
+                                                                        backgroundColor: "#f9f9f9",
+                                                                        borderTop: "1px solid #e0e0e0",
+                                                                        cursor: "pointer",
+                                                                        fontSize: "0.85rem",
+                                                                        color: "#000",
+                                                                        display: "flex",
+                                                                        justifyContent: "space-between",
+                                                                        alignItems: "center"
+                                                                    }}
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setExpandedEquipments(prev => {
+                                                                            const newSet = new Set(prev);
+                                                                            if (newSet.has(point.id)) {
+                                                                                newSet.delete(point.id);
+                                                                            } else {
+                                                                                newSet.add(point.id);
+                                                                            }
+                                                                            return newSet;
+                                                                        });
+                                                                    }}
+                                                                >
+                                                                    <span>{equipmentCount} équipement{equipmentCount > 1 ? 's' : ''}</span>
+                                                                    <span>{isExpanded ? '▼' : '▶'}</span>
+                                                                </div>
+                                                                {isExpanded && (
+                                                                    <div style={{ padding: "0.5rem 1rem", backgroundColor: "#ffffff", borderTop: "1px solid #e0e0e0" }}>
+                                                                        {point.equipments?.map(eq => (
+                                                                            <div key={eq.id} style={{ fontSize: "0.8rem", color: "#555", padding: "0.25rem 0" }}>
+                                                                                • {eq.type.name} × {eq.quantity}
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Colonne Déposes */}
+                        <div>
+                            <div style={{
+                                backgroundColor: "white",
+                                borderRadius: "8px",
+                                overflow: "hidden"
+                            }}>
+                                <div style={{
+                                    backgroundColor: "#C997EA",
+                                    padding: "1rem",
+                                    borderBottom: "1px solid #ddd"
+                                }}>
+                                    <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
+                                        Déposes prévues
+                                    </h2>
+                                </div>
+                                <div style={{ padding: "1rem" }}>
+                                    {removePoints.length === 0 ? (
+                                        <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>
+                                            Aucune dépose prévue
+                                        </div>
+                                    ) : (
+                                        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                                            {removePoints.map(point => {
+                                                const isExpanded = expandedEquipments.has(`remove-${point.id}` as any);
+                                                const equipmentCount = point.equipments?.length || 0;
+                                                return (
+                                                    <div
+                                                        key={point.id}
+                                                        style={{
+                                                            border: "1px solid #e0e0e0",
+                                                            borderRadius: "4px",
+                                                            overflow: "hidden"
+                                                        }}
+                                                    >
+                                                        <div
+                                                            style={{
+                                                                padding: "1rem",
+                                                                display: "flex",
+                                                                gap: "1rem",
+                                                                alignItems: "flex-start"
+                                                            }}
+                                                        >
+                                                            <input
+                                                                type="checkbox"
+                                                                onChange={(e) => {
+                                                                    e.stopPropagation();
+                                                                    if (e.target.checked) {
+                                                                        handleValidateRemove(point.id);
+                                                                    }
+                                                                }}
+                                                                style={{
+                                                                    width: "20px",
+                                                                    height: "20px",
+                                                                    cursor: "pointer",
+                                                                    marginTop: "0.25rem",
+                                                                    flexShrink: 0
+                                                                }}
+                                                            />
+                                                            <div
+                                                                style={{
+                                                                    flex: 1,
+                                                                    cursor: "pointer"
+                                                                }}
+                                                                onClick={() => {
+                                                                    setSelectedPoint(point);
+                                                                    setShowModal(true);
+                                                                }}
+                                                            >
+                                                            <div style={{ 
+                                                                fontWeight: 600, 
+                                                                color: getPointStatus(point)?.color || "#000", 
+                                                                marginBottom: "0.25rem", 
+                                                                fontSize: "1rem" 
+                                                            }}
+                                                            title={getPointStatus(point)?.message || ''}>
+                                                                {point.name}
+                                                            </div>
+                                                            <div style={{ fontSize: "0.85rem", color: "#666", marginBottom: "0.5rem" }}>
+                                                                {point.address || "Adresse non renseignée"}
+                                                            </div>
+                                                            <div style={{ 
+                                                                fontSize: "0.85rem", 
+                                                                color: isDateOverdue(point.expectedRemove!) ? "rgba(255, 0, 0, 0.8)" : "#d32f2f", 
+                                                                fontWeight: 500 
+                                                            }}>
+                                                                {formatDateTime(point.expectedRemove!)}
+                                                            </div>
+                                                            </div>
+                                                        </div>
+                                                        {equipmentCount > 0 && (
+                                                            <>
+                                                                <div
+                                                                    style={{
+                                                                        padding: "0.5rem 1rem",
+                                                                        backgroundColor: "#f9f9f9",
+                                                                        borderTop: "1px solid #e0e0e0",
+                                                                        cursor: "pointer",
+                                                                        fontSize: "0.85rem",
+                                                                        color: "#000",
+                                                                        display: "flex",
+                                                                        justifyContent: "space-between",
+                                                                        alignItems: "center"
+                                                                    }}
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        setExpandedEquipments(prev => {
+                                                                            const newSet = new Set(prev);
+                                                                            const key = `remove-${point.id}` as any;
+                                                                            if (newSet.has(key)) {
+                                                                                newSet.delete(key);
+                                                                            } else {
+                                                                                newSet.add(key);
+                                                                            }
+                                                                            return newSet;
+                                                                        });
+                                                                    }}
+                                                                >
+                                                                    <span>{equipmentCount} équipement{equipmentCount > 1 ? 's' : ''}</span>
+                                                                    <span>{isExpanded ? '▼' : '▶'}</span>
+                                                                </div>
+                                                                {isExpanded && (
+                                                                    <div style={{ padding: "0.5rem 1rem", backgroundColor: "#ffffff", borderTop: "1px solid #e0e0e0" }}>
+                                                                        {point.equipments?.map(eq => (
+                                                                            <div key={eq.id} style={{ fontSize: "0.8rem", color: "#555", padding: "0.25rem 0" }}>
+                                                                                • {eq.type.name} × {eq.quantity}
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                            </>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                    {showModal && selectedPoint && (
+                        <InterventionModal
+                            point={selectedPoint}
+                            onClose={() => {
+                                setShowModal(false);
+                                setSelectedPoint(null);
+                            }}
+                            onSave={handleUpdateDates}
+                        />
+                    )}
+                </div>
+            </div>
+        </div>
+    );
+}

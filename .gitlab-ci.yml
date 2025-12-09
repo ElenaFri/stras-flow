@@ -33,14 +33,9 @@ code-lint:
   stage: test
   image: node:24-alpine
   script:
-    - |
-      if [ -f "package.json" ]; then
-        npm ci || npm install
-        ./scripts/validate-code.sh
-      else
-        echo "Aucun package.json trouve - validation ignoree"
-        exit 0
-      fi
+    - cd web && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..
+    - if [ -d "mobile" ]; then cd mobile && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..; fi
+    - ./scripts/validate-code.sh
   allow_failure: true
   rules:
     # Executer uniquement si des fichiers TS/JS ont ete modifies
@@ -50,16 +45,21 @@ code-lint:
         - "**/*.tsx" 
         - "**/*.js"
         - "**/*.jsx"
+        - "**/package.json"
+        - "**/package-lock.json"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
         - "**/*.ts"
         - "**/*.tsx"
         - "**/*.js" 
         - "**/*.jsx"
+        - "**/package.json"
+        - "**/package-lock.json"
   cache:
+    key: ${CI_COMMIT_REF_SLUG}-web
     paths:
-      - web/*/node_modules/
-      - mobile/*/node_modules/ # pour ne pas recharger tous les modules dans le conteneur
+      - web/node_modules/
+      - mobile/node_modules/
 
 # Tests unitaires TS/JS
 unit-tests:
@@ -67,24 +67,24 @@ unit-tests:
   stage: test
   image: node:24-alpine
   script:
-    - |
-      if [ -f "package.json" ]; then
-        npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-        ./scripts/run-tests.sh
-      else
-        echo "Aucun package.json trouve - tests ignores"
-        exit 0
-      fi
-  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)%/'
+    - cd web
+    - npm ci --legacy-peer-deps --ignore-scripts
+    - npm rebuild
+    - npm test -- --coverage
+  coverage: '/All files\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*([\d\.]+)/'
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-web-tests
+    paths:
+      - web/node_modules/
+      - mobile/node_modules/
   artifacts:
     when: on_success
     reports:
-      junit: junit.xml
       coverage_report:
         coverage_format: cobertura
-        path: coverage/lcov.info  # Jest genere du lcov natif
+        path: web/coverage/cobertura-coverage.xml
     paths:
-      - coverage/
+      - web/coverage/
     expire_in: 1 week
   rules:
     # Executer uniquement si des fichiers TS/JS ont ete modifies
@@ -108,10 +108,6 @@ unit-tests:
         - "**/tsconfig*.json"
         - "**/*.test.*"
         - "**/*.spec.*"
-  cache:
-    paths:
-      - web/*/node_modules/
-      - mobile/*/node_modules/
 
 backup:
   extends: .base-job

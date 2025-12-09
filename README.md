@@ -1,8 +1,8 @@
-# StrasFlow - Version 0 "Hlin"
+# StrasFlow - Version 1 "Frigg"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/develop/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
-![Runner](https://img.shields.io/badge/runner-docker%20node:20--alpine-blue?logo=docker)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/31-repo/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
 
@@ -11,6 +11,22 @@
 - **_Frontend mobile :_** [Amine BENOMAR](https://git.unistra.fr/abenomar) + [Matthias SAMI](https://git.unistra.fr/msami)
 - **_Cheffe de projet :_** Elena FRISON
 
+## Screenshots
+
+![Client lourd - Lancement](visuals/screenshots/web_launch.png)
+
+![Client lourd - Carte](visuals/screenshots/project_geometry.png)
+
+![Client lourd - Personnels](visuals/screenshots/staff.png)
+
+<p>
+  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="35%" />
+  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="15%" />
+    <img src="visuals/screenshots/menu.png" alt="Client lourd - Menu" width="45%" />
+</p>
+
+![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
+
 ## Règles de collaboration Git
 
 ### Branches protégées
@@ -18,6 +34,9 @@
 - `main` : Production - Push direct interdit - Merge requests uniquement
 - `develop` : Intégration - Réservé aux mainteneurs
 - `feature/<ticket_n>-<feature_name>` : Fonctionnalités - Push autorisé par le créateur uniquement
+- `git push --force` est interdit (sur GitLab)
+- Les _Git hooks_ sont recommandés
+- Les branches `feature/*` sont backupées tous les jours sur un autre dépôt, privé
 
 ### Workflow recommandé
 
@@ -36,16 +55,17 @@
 ├── .gitlab-ci.yml
 ├── docker-compose.yml
 │
-├── docs/                           # Documentation 
-├── visuals/                        # Maquettes et design
-├── web/                            # Application web (React Router Framework) + backend (Prisma)
+├── api/                            # API
+├── docs/                           # Documentation
+├── mobile/                         # Client mobile
+│   └── tests                       # Tests
+├── scripts/                        # Scripts (notamment pour la CI/CD)
+├── visuals/                        # Maquettes, design, screenshoot
+├── web/                            # Client lourd
+│   ├── public/                     # Données (carte)
+│   ├── tests/                      # Tests
 │   └── Dockerfile
-├── mobile/                         # Application mobile (React Native)
-├── data/                           # Données locales
-│   ├── maps/
-│   ├── equipment/
-│   └── exports/ 
-└── scripts/                        # Scripts (pour la CI/CD)
+└── websocket-server/               # Mini-serveur de synchronisation
 ```
 
 ## Cahier des charges
@@ -71,6 +91,37 @@ Aussi, afin de faciliter les différentes étapes de ce travail, il est proposé
 - Opérations de logistique sur les voies publiques de la ville de Strasbourg (zone pouvant être étendue à l'Eurométropole).
 - Liste des équipements nécessaires pour la logistique (barrières, etc.) : voir le document [ici](https://docs.google.com/document/d/1egM0YkQwXpFQsU0ZBYZg0PJSASqp9LlioGetXlEXbEg/edit).
 
+## Sprint Backlog (du 24 novembre au 5 décembre)
+
+Cette version vient compléter le prototype précédent en ajoutant les fonctionnalités nécessaires pour obtenir une première version exploitable de l'outil. Pour cela, il convient d'ajouter la possibilité de s'authentifier de manière sécurisée, de sauvegarder différents projets d'événements et d'enregistrer les informations chronologiques de pose et dépose des équipements liés aux points à sécuriser.
+
+#### Fonctionnalités attendues (application lourde)
+
+- [x] Authentification via login/mot de passe sécurisé pour accéder à l'application compte admin créé à l'installation (le mot de passe est demandé lors de l'installation)
+    
+**Gestion des personnels**
+
+- [x] création, modification, suppression d'une personne (nom, prénom)
+- [xx] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
+    
+**Gestion des projets d'événement**
+
+- [x] création, modification, suppression d'un projet d'événement, identifié par un nom, une date et un ensemble de géométries permettant de le décrire (zone de couverture, tracé de la course, etc.)
+- [ ] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
+- [x] sélection et visualisation d'un projet existant
+- [x] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
+    
+**Gestion des points à sécuriser**
+
+- [x] ajout d'indications temporelles liée à un point (dates et heures prévues de pose et de dépose)
+- [x] affichage chronologique (listes) des points à sécuriser (une liste de pose et une liste de dépose)
+
+#### Fonctionnalités attendues (application mobile)
+
+- [x] Affectation du mobile à un projet d'événement via QRCode sur l'application lourde (transfert des informations globales sur le projet)
+- [x] Visualisation des géométries liés au projet courant
+- [x] Fonctionnalités de la v0 : saisie de points, géolocalistation, transfert vers l'application lourde
+
 ## Sprint Backlog (du 12 au 21 novembre 2025)
 
 Cette version constituera un prototype permettant de valider les choix technologiques (notamment sur les outils de cartographie et d'export des fichiers Excel).
@@ -79,18 +130,19 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 
 #### Fonctionnalités attendues (application lourde)
 
-- [ ] affichage et navigation dans une carte de la ville de Strasbourg
-- [ ] recherche d'une adresse ou d'un lieu
-- [ ] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
-- [ ] export possible des informations au format Excel (à définir avec le client)
-- [ ] génération d'un fichier PDF pour impression de la carte avec les informations pertinentes
+- [x] affichage d'une carte offline de Strasbourg
+- [x] navigation
+- [x] recherche d'une adresse ou d'un lieu
+- [x] placement sur la carte d'un type équipement sélectionné dans une liste de choix (barrière, bloc béton, etc.) en indiquant le nombre d'éléments de ce type placés
+- [x] export possible des informations au format Excel (à définir avec le client)
+- [x] génération d'un fichier PDF pour impression de la carte avec les informations pertinentes
 
 #### Fonctionnalités attendues (application mobile)
 
-- [ ] affichage de sa position actuelle
-- [ ] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
-- [ ] affichage et ordonnancement de la liste des points d'intérêt
-- [ ] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
+- [x] affichage de sa position actuelle
+- [x] enregistrement d'un point d'intérêt (coordonnées GPS + commentaire textuel + photos)
+- [x] affichage et ordonnancement de la liste des points d'intérêt
+- [x] simulation d'un déplacement ordonné dans la liste des points d'intérêt (détection automatique de l'arrivée à un point puis guidage vers le suivant)
 
 #### Qualité de développement
 
@@ -101,4 +153,88 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
   - Les tests (linting et tests unitaires) ne sont réalisés que si un fichier de code a changé.
   - La couverture de code est affichée dans le readme.
   - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
-- [ ] Concevoir une image docker conteneurisant votre application oueb et qui puisse être déployée rapidement et facilement.
+- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement :
+
+## Déploiement
+
+1. Installer les dépendances (au premier run) :
+
+```bash
+./docker.sh install
+```
+
+2. Configurer l'environnement de l'API :
+
+```bash
+cp api/.env.example api/.env
+```
+
+3. Construire l'image Docker :
+
+```
+./docker.sh build
+```
+
+3. Tester (optionnel) :
+
+```
+./docker.sh test
+```
+
+4. Déployer :
+
+```
+./docker.sh deploy
+```
+
+5. Vérifier :
+
+```
+./docker.sh status
+```
+
+6. Accéder à l'application :
+
+- Client : <http://localhost:3000>
+- API : <http://localhost:4000>
+
+7. Gestion de l'application :
+
+```
+./docker.sh logs
+./docker.sh stop
+./docker.sh clean
+```
+
+### Image Docker
+
+Description de l'image Docker obtenue :
+
+- Build multi-stage (Node.js 22-alpine)
+- Taille (API + client lourd) : 1.32Go
+- Tuiles + données OSM (fonctionnement offline)
+- `tini` pour gérer les signaux
+
+### Fonctionnalités d'export
+
+#### Export Excel
+
+Bouton en bas à droite de la carte. Exporte, au format `.xlsx`, tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant :
+
+- Tableau formaté avec filtres automatiques
+- En-tête aux couleurs de la charte graphique
+- Ligne de total avec formule `SUBTOTAL()` dynamique
+- Bordures et mise en page
+- **Bibliothèque utilisée :** `xlsx-js-style` (support complet des styles Excel)
+
+#### Export PDF
+
+Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
+
+- Page 1 : Capture d'écran de la carte
+- Page 2+ : Tableau de tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant, avec commentaires et nombre de photos
+- En-tête avec titre, dates de l'événement et date de génération
+- Numérotation des pages et total général des équipements
+- Bibliothèques utilisées :
+  - `jspdf` : Génération du PDF
+  - `modern-screenshot` : Capture de la carte (support natif des couleurs `oklch()` de Tailwind CSS v4)
