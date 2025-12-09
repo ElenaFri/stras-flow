@@ -1,7 +1,7 @@
 # StrasFlow - Version 1 "Frigg"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/refactore/web-service/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/31-repo/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -15,13 +15,17 @@
 
 ![Client lourd - Lancement](visuals/screenshots/web_launch.png)
 
-![Client lourd - Écran principal](visuals/screenshots/web_main.png)
+![Client lourd - Carte](visuals/screenshots/project_geometry.png)
+
+![Client lourd - Personnels](visuals/screenshots/staff.png)
 
 <p>
-  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="30%" />
-  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="30%" />
-  <img src="visuals/screenshots/web_select_to_print.png" alt="Client lourd - Sélection des points à imprimer" width="30%" />  
+  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="35%" />
+  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="15%" />
+    <img src="visuals/screenshots/menu.png" alt="Client lourd - Menu" width="45%" />
 </p>
+
+![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
 
 ## Règles de collaboration Git
 
@@ -165,8 +169,6 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 cp api/.env.example api/.env
 ```
 
-> Modifier `api/.env` pour changer `JWT_SECRET` ultérieurement.
-
 3. Construire l'image Docker :
 
 ```
@@ -209,20 +211,20 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 672Mo
-- Données OSM incluses (fonctionnement offline)
+- Taille (API + client lourd) : 1.32Go
+- Tuiles + données OSM (fonctionnement offline)
 - `tini` pour gérer les signaux
 
 ### Fonctionnalités d'export
 
 #### Export Excel
 
-Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équipements au format `.xlsx` avec :
+Bouton en bas à droite de la carte. Exporte, au format `.xlsx`, tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant :
 
 - Tableau formaté avec filtres automatiques
 - En-tête aux couleurs de la charte graphique
 - Ligne de total avec formule `SUBTOTAL()` dynamique
-- Bordures et mise en page professionnelle
+- Bordures et mise en page
 - **Bibliothèque utilisée :** `xlsx-js-style` (support complet des styles Excel)
 
 #### Export PDF
@@ -230,7 +232,7 @@ Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équ
 Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
 
 - Page 1 : Capture d'écran de la carte
-- Page 2+ : Tableau de tous les points d'intérêt avec leurs équipements, commentaires et nombre de photos
+- Page 2+ : Tableau de tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant, avec commentaires et nombre de photos
 - En-tête avec titre, dates de l'événement et date de génération
 - Numérotation des pages et total général des équipements
 - Bibliothèques utilisées :
