@@ -1,7 +1,7 @@
-# StrasFlow - Version 2 "Gefjun"
+# StrasFlow - Version 1 "Frigg"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/develop/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/31-repo/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -90,27 +90,8 @@ Aussi, afin de faciliter les différentes étapes de ce travail, il est proposé
 
 - Opérations de logistique sur les voies publiques de la ville de Strasbourg (zone pouvant être étendue à l'Eurométropole).
 - Liste des équipements nécessaires pour la logistique (barrières, etc.) : voir le document [ici](https://docs.google.com/document/d/1egM0YkQwXpFQsU0ZBYZg0PJSASqp9LlioGetXlEXbEg/edit).
-- Terminologie : page [Wiki](https://git.unistra.fr/fenrir/stras-flow/-/wikis/Vocabulaire) ci-contre.
 
-## Sprint 3 Backlog (du 10 au 19 décembre)
-
-Cette évolution de l'application concerne principalement la manière d'afficher les informations chronologiques des poses et déposes des équipement, l'ajout d'informations sur la carte et la gestion des plannings des équipes.
-
-#### Fonctionnalités attendues
-
-- [ ] Saisie sous forme de polyligne des éléments de type barrière ou bloc de béton sur la carte
-- [ ] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
-- [ ] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
-- [ ] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
-- [ ] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
-- [ ] Possibilité d'ajouter des points d'attention sur la carte (symbole ! par exemple avec une description associée, pas de notion de temps pour ces éléments)
-- [ ] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
-- [ ] Génération d'un planning par équipe (PDF)
-- [ ] Récupération d'un planning sur l'application mobile
-
----
-
-## Sprint 2 Backlog (du 24 novembre au 5 décembre)
+## Sprint Backlog (du 24 novembre au 5 décembre)
 
 Cette version vient compléter le prototype précédent en ajoutant les fonctionnalités nécessaires pour obtenir une première version exploitable de l'outil. Pour cela, il convient d'ajouter la possibilité de s'authentifier de manière sécurisée, de sauvegarder différents projets d'événements et d'enregistrer les informations chronologiques de pose et dépose des équipements liés aux points à sécuriser.
 
@@ -141,7 +122,7 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
 - [x] Visualisation des géométries liés au projet courant
 - [x] Fonctionnalités de la v0 : saisie de points, géolocalistation, transfert vers l'application lourde
 
-## Sprint 1 Backlog (du 12 au 21 novembre 2025)
+## Sprint Backlog (du 12 au 21 novembre 2025)
 
 Cette version constituera un prototype permettant de valider les choix technologiques (notamment sur les outils de cartographie et d'export des fichiers Excel).
 
@@ -172,11 +153,9 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
   - Les tests (linting et tests unitaires) ne sont réalisés que si un fichier de code a changé.
   - La couverture de code est affichée dans le readme.
   - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
-- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement.
-- [ ] Trouver (ou concevoir) une solution technique permettant d'automatiser complètement l'intégration des modifications et le déploiement de votre application.
-- [ ] Ce déploiement automatique doit s'effectuer dès qu'une nouvelle version stable est disponible.
+- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement :
 
-## Conteneurisation
+## Déploiement
 
 1. Installer les dépendances (au premier run) :
 
