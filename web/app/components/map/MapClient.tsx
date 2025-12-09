@@ -689,32 +689,14 @@ export function MapClient({
                             const button = popupElement.querySelector('div[title="Ajouter comme point d\'intérêt"]');
                             if (button) {
                                 (button as HTMLElement).onclick = () => {
-                                    const form = document.createElement('form');
-                                    form.method = 'POST';
-                                    form.action = '/map';
-                                    form.style.display = 'none';
+                                    // Utiliser setSearchParams au lieu de form.requestSubmit
+                                    const currentParams = new URLSearchParams(window.location.search);
+                                    currentParams.set('lat', result.lat.toString());
+                                    currentParams.set('lon', result.lon.toString());
                                     
-                                    const intentInput = document.createElement('input');
-                                    intentInput.type = 'hidden';
-                                    intentInput.name = 'intent';
-                                    intentInput.value = 'map-click';
-                                    form.appendChild(intentInput);
-                                    
-                                    const latInput = document.createElement('input');
-                                    latInput.type = 'hidden';
-                                    latInput.name = 'lat';
-                                    latInput.value = result.lat.toString();
-                                    form.appendChild(latInput);
-                                    
-                                    const lonInput = document.createElement('input');
-                                    lonInput.type = 'hidden';
-                                    lonInput.name = 'lon';
-                                    lonInput.value = result.lon.toString();
-                                    form.appendChild(lonInput);
-                                    
-                                    document.body.appendChild(form);
-                                    form.requestSubmit();
-                                    document.body.removeChild(form);
+                                    // Naviguer vers /map/poi/new avec les params
+                                    const path = `/map/poi/new?${currentParams.toString()}`;
+                                    window.location.href = path;
                                 };
                             }
                         }

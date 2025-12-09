@@ -1,7 +1,6 @@
 import { useLoaderData, redirect, Link } from "react-router";
 import type { Route } from "./+types/eventsDetails.$eventId";
 import { API_BASE_URL } from "~/components/map/constants";
-import { SideMenu } from "~/components/map/SideMenu";
 import { Timeline } from "~/components/Timeline";
 
 interface User {
@@ -103,14 +102,11 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
     }, {});
     
     return (
-        <>
-            <SideMenu />
-            <div style={{
-                minHeight: "100vh",
-                backgroundColor: "rgba(88, 168, 76, 0.85)",
-                padding: "2rem",
-                paddingLeft: "80px"
-            }}>
+        <div style={{
+            minHeight: "100vh",
+            backgroundColor: "rgba(88, 168, 76, 0.85)",
+            padding: "2rem"
+        }}>
                 <div style={{
                     maxWidth: "1200px",
                     margin: "0 auto"
@@ -315,7 +311,6 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                         </div>
                     )}
                 </div>
-            </div>
-        </>
+        </div>
     );
 }

@@ -1,5 +1,4 @@
 import { redirect, useLoaderData } from "react-router";
-import { SideMenu } from "~/components/map/SideMenu";
 import { useEffect, useRef, useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
 
@@ -84,17 +83,13 @@ export default function DataTransferPage() {
     }, [selectedProjectId, localIp, apiPort]);
 
     return (
-        <>
-            <SideMenu />
-
-            <div
-                style={{
-                    minHeight: "100vh",
-                    backgroundColor: "rgba(88,168,76,0.85)",
-                    padding: "2rem",
-                    paddingLeft: "80px",
-                }}
-            >
+        <div
+            style={{
+                minHeight: "100vh",
+                backgroundColor: "rgba(88,168,76,0.85)",
+                padding: "2rem",
+            }}
+        >
                 <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
                     <h1
                         style={{
@@ -213,7 +208,6 @@ export default function DataTransferPage() {
                         </div>
                     </div>
                 </div>
-            </div>
-        </>
+        </div>
     );
 }

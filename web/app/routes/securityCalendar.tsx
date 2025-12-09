@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { redirect, useLoaderData } from "react-router";
 import type { Route } from "./+types/securityCalendar";
-import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
 import { InterventionModal } from "~/components/intervention/InterventionModal";
 import { ProjectSelector } from "~/components/intervention/ProjectSelector";
@@ -253,18 +252,15 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
     };
 
     return (
-        <>
-            <SideMenu />
+        <div style={{
+            minHeight: "100vh",
+            backgroundColor: "rgba(88, 168, 76, 0.85)",
+            padding: "2rem"
+        }}>
             <div style={{
-                minHeight: "100vh",
-                backgroundColor: "rgba(88, 168, 76, 0.85)",
-                padding: "2rem",
-                paddingLeft: "80px"
+                maxWidth: "1600px",
+                margin: "0 auto"
             }}>
-                <div style={{
-                    maxWidth: "1600px",
-                    margin: "0 auto"
-                }}>
                     <h1 style={{
                         fontSize: "2rem",
                         fontWeight: "bold",
@@ -574,20 +570,19 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                 </div>
                             </div>
                         </div>
-                    </div>
+
+                    {showModal && selectedPoint && (
+                        <InterventionModal
+                            point={selectedPoint}
+                            onClose={() => {
+                                setShowModal(false);
+                                setSelectedPoint(null);
+                            }}
+                            onSave={handleUpdateDates}
+                        />
+                    )}
                 </div>
             </div>
-
-            {showModal && selectedPoint && (
-                <InterventionModal
-                    point={selectedPoint}
-                    onClose={() => {
-                        setShowModal(false);
-                        setSelectedPoint(null);
-                    }}
-                    onSave={handleUpdateDates}
-                />
-            )}
-        </>
+        </div>
     );
 }
