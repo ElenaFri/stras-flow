@@ -1,7 +1,7 @@
-# StrasFlow - Version 1 "Frigg"
+# StrasFlow - Version 2 "Gefjun"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/refactore/web-service/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/develop/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -15,13 +15,17 @@
 
 ![Client lourd - Lancement](visuals/screenshots/web_launch.png)
 
-![Client lourd - Écran principal](visuals/screenshots/web_main.png)
+![Client lourd - Carte](visuals/screenshots/project_geometry.png)
+
+![Client lourd - Personnels](visuals/screenshots/staff.png)
 
 <p>
-  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="30%" />
-  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="30%" />
-  <img src="visuals/screenshots/web_select_to_print.png" alt="Client lourd - Sélection des points à imprimer" width="30%" />  
+  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="35%" />
+  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="15%" />
+    <img src="visuals/screenshots/menu.png" alt="Client lourd - Menu" width="45%" />
 </p>
+
+![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
 
 ## Règles de collaboration Git
 
@@ -86,8 +90,27 @@ Aussi, afin de faciliter les différentes étapes de ce travail, il est proposé
 
 - Opérations de logistique sur les voies publiques de la ville de Strasbourg (zone pouvant être étendue à l'Eurométropole).
 - Liste des équipements nécessaires pour la logistique (barrières, etc.) : voir le document [ici](https://docs.google.com/document/d/1egM0YkQwXpFQsU0ZBYZg0PJSASqp9LlioGetXlEXbEg/edit).
+- Terminologie : page [Wiki](https://git.unistra.fr/fenrir/stras-flow/-/wikis/Vocabulaire) ci-contre.
 
-## Sprint Backlog (du 24 novembre au 5 décembre)
+## Sprint 3 Backlog (du 10 au 19 décembre)
+
+Cette évolution de l'application concerne principalement la manière d'afficher les informations chronologiques des poses et déposes des équipement, l'ajout d'informations sur la carte et la gestion des plannings des équipes.
+
+#### Fonctionnalités attendues
+
+- [ ] Saisie sous forme de polyligne des éléments de type barrière ou bloc de béton sur la carte
+- [ ] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
+- [ ] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
+- [ ] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
+- [ ] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
+- [ ] Possibilité d'ajouter des points d'attention sur la carte (symbole ! par exemple avec une description associée, pas de notion de temps pour ces éléments)
+- [ ] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
+- [ ] Génération d'un planning par équipe (PDF)
+- [ ] Récupération d'un planning sur l'application mobile
+
+---
+
+## Sprint 2 Backlog (du 24 novembre au 5 décembre)
 
 Cette version vient compléter le prototype précédent en ajoutant les fonctionnalités nécessaires pour obtenir une première version exploitable de l'outil. Pour cela, il convient d'ajouter la possibilité de s'authentifier de manière sécurisée, de sauvegarder différents projets d'événements et d'enregistrer les informations chronologiques de pose et dépose des équipements liés aux points à sécuriser.
 
@@ -118,7 +141,7 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
 - [x] Visualisation des géométries liés au projet courant
 - [x] Fonctionnalités de la v0 : saisie de points, géolocalistation, transfert vers l'application lourde
 
-## Sprint Backlog (du 12 au 21 novembre 2025)
+## Sprint 1 Backlog (du 12 au 21 novembre 2025)
 
 Cette version constituera un prototype permettant de valider les choix technologiques (notamment sur les outils de cartographie et d'export des fichiers Excel).
 
@@ -149,9 +172,11 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
   - Les tests (linting et tests unitaires) ne sont réalisés que si un fichier de code a changé.
   - La couverture de code est affichée dans le readme.
   - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
-- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement :
+- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement.
+- [ ] Trouver (ou concevoir) une solution technique permettant d'automatiser complètement l'intégration des modifications et le déploiement de votre application.
+- [ ] Ce déploiement automatique doit s'effectuer dès qu'une nouvelle version stable est disponible.
 
-## Déploiement
+## Conteneurisation
 
 1. Installer les dépendances (au premier run) :
 
@@ -164,8 +189,6 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
 ```bash
 cp api/.env.example api/.env
 ```
-
-> Modifier `api/.env` pour changer `JWT_SECRET` ultérieurement.
 
 3. Construire l'image Docker :
 
@@ -209,20 +232,20 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 672Mo
-- Données OSM incluses (fonctionnement offline)
+- Taille (API + client lourd) : 1.32Go
+- Tuiles + données OSM (fonctionnement offline)
 - `tini` pour gérer les signaux
 
 ### Fonctionnalités d'export
 
 #### Export Excel
 
-Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équipements au format `.xlsx` avec :
+Bouton en bas à droite de la carte. Exporte, au format `.xlsx`, tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant :
 
 - Tableau formaté avec filtres automatiques
 - En-tête aux couleurs de la charte graphique
 - Ligne de total avec formule `SUBTOTAL()` dynamique
-- Bordures et mise en page professionnelle
+- Bordures et mise en page
 - **Bibliothèque utilisée :** `xlsx-js-style` (support complet des styles Excel)
 
 #### Export PDF
@@ -230,7 +253,7 @@ Bouton en bas à droite de la carte. Exporte tous les points d'intérêt et équ
 Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
 
 - Page 1 : Capture d'écran de la carte
-- Page 2+ : Tableau de tous les points d'intérêt avec leurs équipements, commentaires et nombre de photos
+- Page 2+ : Tableau de tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant, avec commentaires et nombre de photos
 - En-tête avec titre, dates de l'événement et date de génération
 - Numérotation des pages et total général des équipements
 - Bibliothèques utilisées :

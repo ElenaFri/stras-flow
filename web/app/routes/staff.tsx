@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useLoaderData, redirect, useNavigate, Outlet, useSearchParams } from "react-router";
 import type { Route } from "./+types/staff";
 import { API_BASE_URL } from "~/components/map/constants";
-import { SideMenu } from "~/components/map/SideMenu";
 import { TeamCard } from "~/components/staff/TeamCard";
 import { UserListItem } from "~/components/staff/UserListItem";
 import { AddUserModal } from "~/components/staff/AddUserModal";
@@ -152,12 +151,10 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     return (
         <>
             <style>{tooltipStyles}</style>
-            <SideMenu />
             <div style={{
                 minHeight: "100vh",
                 backgroundColor: "rgba(88, 168, 76, 0.85)",
-                padding: "2rem",
-                paddingLeft: "80px"
+                padding: "2rem"
             }}>
                 <div style={{
                     maxWidth: "1600px",

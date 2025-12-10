@@ -13,7 +13,6 @@ import { MapControls } from "~/components/map/MapControls";
 import { ExportModal } from "~/components/export/ExportModal";
 import { EventSelector } from "~/components/map/EventSelector";
 import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
-import { SideMenu } from "~/components/map/SideMenu";
 
 export function meta() {
     return [
@@ -119,18 +118,36 @@ export async function action({ request }: ActionFunctionArgs) {
         if (geometry.data.type === 'Polygon' && geometry.data.coordinates[0]) {
             // Créer une copie des coordonnées et enlever le point de fermeture
             const coords = [...geometry.data.coordinates[0]];
-            const closingPoint = coords.pop(); // Enlever le dernier point (fermeture)
+            coords.pop(); // Enlever le dernier point (fermeture)
             
-            // Ajouter le nouveau point
-            coords.push([pointLng, pointLat]);
+            // Calculer le centroïde du polygone existant
+            const centroidLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
+            const centroidLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
             
-            // Remettre le point de fermeture (doit être identique au premier)
-            coords.push(coords[0]);
+            // Calculer l'angle de chaque point par rapport au centroïde
+            const pointsWithAngles = coords.map(([lng, lat]) => ({
+                lng,
+                lat,
+                angle: Math.atan2(lat - centroidLat, lng - centroidLng)
+            }));
+            
+            // Ajouter le nouveau point avec son angle
+            const newAngle = Math.atan2(pointLat - centroidLat, pointLng - centroidLng);
+            pointsWithAngles.push({ lng: pointLng, lat: pointLat, angle: newAngle });
+            
+            // Trier les points par angle pour maintenir l'ordre du polygone
+            pointsWithAngles.sort((a, b) => a.angle - b.angle);
+            
+            // Reconstruire les coordonnées triées
+            const sortedCoords = pointsWithAngles.map(p => [p.lng, p.lat]);
+            
+            // Ajouter le point de fermeture (identique au premier)
+            sortedCoords.push(sortedCoords[0]);
             
             // Mettre à jour la géométrie avec les nouvelles coordonnées
             const updatedData = {
                 ...geometry.data,
-                coordinates: [coords]
+                coordinates: [sortedCoords]
             };
             
             const updateResponse = await fetch(`${API_BASE_URL}/geometries/${geometry.id}`, {
@@ -202,13 +219,6 @@ export async function action({ request }: ActionFunctionArgs) {
         params.delete("eqType");
         params.delete("eqQty");
         params.delete("mode");
-        
-        // Centrer et zoomer sur le POI (zoom 19 pour bien voir les équipements)
-        if (poi) {
-            params.set("centerLat", poi.lat.toString());
-            params.set("centerLon", poi.lon.toString());
-            params.set("zoom", "19");
-        }
 
         return redirect(`/map?${params}`);
     }
@@ -252,9 +262,6 @@ export default function MapView() {
     const [map, setMap] = useState<any>(null);
     const [osmFeatures, setOsmFeatures] = useState<any>(null);
     
-    // État du menu déployé
-    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
-
     // État de l'événement sélectionné
     const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
 
@@ -271,12 +278,7 @@ export default function MapView() {
         return formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
     }, [searchTrigger, searchTerm, osmFeatures]);
 
-    // Effet uniquement pour centrer la carte sur le premier résultat
-    useEffect(() => {
-        if (searchResults.length > 0 && map) {
-            map.setView([searchResults[0].lat, searchResults[0].lon], 17);
-        }
-    }, [searchResults, map]);
+    // Recentrage supprimé : la carte reste à sa position actuelle
 
     // Types frontend
     const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
@@ -297,56 +299,56 @@ export default function MapView() {
         setSearchParams(params);
     };
 
-    // Filtrer les POI par événement sélectionné
+    // Filtrer les POI par événement sélectionné (avec useMemo pour optimisation)
     const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
-    const filteredPois = selectedEventId
-        ? pois.filter((poi: any) => {
+    
+    const filteredPois = useMemo(() => {
+        if (!selectedEventId) return pois;
+        return pois.filter((poi: any) => {
             // Filtrer les POI qui appartiennent à ce projet via leur geometryId
             return poi.geometry?.project?.id === selectedEventId;
-        })
-        : pois;
+        });
+    }, [selectedEventId, pois]);
 
     // Filtrer les équipements pour ne garder que ceux associés aux POIs filtrés
-    const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
-    const filteredEquipments = equipments.filter((eq: BackendEquipment) => 
-        filteredPoiIds.has(eq.poiId)
-    );
+    const filteredEquipments = useMemo(() => {
+        const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
+        return equipments.filter((eq: BackendEquipment) => 
+            filteredPoiIds.has(eq.poiId)
+        );
+    }, [filteredPois, equipments]);
 
     // Extraire les géométries du projet sélectionné uniquement
-    const allProjectGeometries = selectedEventId
-        ? (selectedEvent?.geometries || []).map((geom: any) => ({
+    const allProjectGeometries = useMemo(() => {
+        if (!selectedEventId) return [];
+        return (selectedEvent?.geometries || []).map((geom: any) => ({
             data: geom.data,
             projectId: selectedEventId
-        }))
-        : [];
+        }));
+    }, [selectedEventId, selectedEvent]);
 
     return (
         <div style={{
             height: "100vh",
-            width: "100%",
             position: "relative",
             backgroundColor: "#58A84C",
             overflow: "hidden"
         }}>
-            <SideMenu onExpandedChange={setIsMenuExpanded} />
-            {!isMenuExpanded && (
-                <>
-                    <DeadlinesPanel projects={projects} />
-                    <EventSelector
-                        events={projects}
-                        selectedEventId={selectedEventId}
-                        onEventChange={handleEventChange}
-                    />
-                    <SearchBar />
-                    <PlacementModeButton />
-                </>
-            )}
+            <DeadlinesPanel projects={projects} />
+            <EventSelector
+                events={projects}
+                selectedEventId={selectedEventId}
+                onEventChange={handleEventChange}
+            />
+            <SearchBar />
+            <PlacementModeButton />
 
             {isPlacementMode && (
                 <PlacementIndicator isWaitingForCoordinates={false} />
             )}
 
             <MapClient
+                key={`map-${selectedEventId || 'all'}`}
                 pois={filteredPois}
                 equipments={filteredEquipments}
                 frontendTypes={frontendTypes}
@@ -360,9 +362,9 @@ export default function MapView() {
             />
 
             <ConfirmationPopup />
-            {!isMenuExpanded && <ExportModal mapInstance={map} />}
+            <ExportModal mapInstance={map} />
 
-            {!isMenuExpanded && <MapControls mapInstance={map} />}
+            <MapControls mapInstance={map} />
 
             {/* Routes enfants pour les modals - passer osmFeatures via context */}
             <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, projects }} />
