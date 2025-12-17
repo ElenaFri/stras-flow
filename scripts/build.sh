@@ -88,5 +88,6 @@ cp -r web/build/client/* src/renderer/
 # Installe et package
 npm install
 npm run dist
+npx electron-builder --win --x64 --publish never
 
 echo "Build Electron terminé. Fichier dans dist/"
