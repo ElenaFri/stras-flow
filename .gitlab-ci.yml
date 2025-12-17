@@ -130,7 +130,7 @@ backup:
 build-web:
   stage: build
   tags:
-    - shell
+    - shell # Utiliser un runner avec executant shell
   script:
     - if (Get-Command bash -ErrorAction SilentlyContinue) { bash --noprofile --norc scripts/build.sh } elseif (Test-Path 'C:\\Program Files\\Git\\bin\\bash.exe') { & 'C:\\Program Files\\Git\\bin\\bash.exe' --noprofile --norc scripts/build.sh } else { Write-Error 'bash not found; install Git for Windows'; exit 1 }
   artifacts:
