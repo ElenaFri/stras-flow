@@ -129,10 +129,10 @@ backup:
 
 build-web:
   stage: build
-  extends: .base-job
   tags:
     - shell
-  shell: bash
+  before_script:
+    - chmod +x ./scripts/*.sh
   script:
     - cd web
     - npm ci --legacy-peer-deps --ignore-scripts
