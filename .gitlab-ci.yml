@@ -18,6 +18,7 @@ stages:
   - validate
   - test
   - backup
+  - build
 
 # S'assurer que le message de commit est normalisé
 commit-lint:
@@ -125,3 +126,18 @@ backup:
   allow_failure: true
   variables:
     GIT_DEPTH: 0  # Clone complet necessaire pour acceder aux branches
+
+build-web:
+  stage: build
+  extends: .base-job
+  image: node:24-alpine
+  script:
+    - cd web
+    - npm ci --legacy-peer-deps --ignore-scripts
+    - npm install --save-dev electron
+    - npm install --save-dev electron-builder
+    - ./script/build.sh
+  artifacts:
+    paths:
+      - web/dist/ # Artifacts de build
+    expire_in: 1 week
