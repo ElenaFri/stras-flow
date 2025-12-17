@@ -133,13 +133,12 @@ build-web:
   image: node:24
   tags:
     - shell
-  shell: bash
   script:
     - cd web
     - npm ci --legacy-peer-deps --ignore-scripts
     - npm install --save-dev electron
     - npm install --save-dev electron-builder
-    - ./script/build.sh
+    - ../scripts/build.sh
   artifacts:
     paths:
       - web/dist/ # Artifacts de build web
