@@ -131,8 +131,6 @@ build-web:
   stage: build
   tags:
     - shell
-  before_script:
-    - chmod +x ./scripts/*.sh
   script:
     - bash --noprofile --norc scripts/build.sh 
   artifacts:
