@@ -138,8 +138,8 @@ build-web:
     - npm ci --legacy-peer-deps --ignore-scripts
     - npm install --save-dev electron
     - npm install --save-dev electron-builder
-    - ../scripts/build.sh
+    - bash --noprofile --norc ../scripts/build.sh
   artifacts:
     paths:
-      - web/dist/ # Artifacts de build
+      - web/di st/ # Artifacts de build
     expire_in: 1 week
