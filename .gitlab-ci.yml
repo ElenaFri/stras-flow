@@ -130,7 +130,9 @@ backup:
 build-web:
   stage: build
   extends: .base-job
-  image: node:24-alpine
+  image: node:24
+  tags:
+    - shell
   script:
     - cd web
     - npm ci --legacy-peer-deps --ignore-scripts
