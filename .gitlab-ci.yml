@@ -134,12 +134,8 @@ build-web:
   before_script:
     - chmod +x ./scripts/*.sh
   script:
-    - cd web
-    - npm ci --legacy-peer-deps --ignore-scripts
-    - npm install --save-dev electron
-    - npm install --save-dev electron-builder
-    - bash --noprofile --norc ../scripts/build.sh
+    - bash --noprofile --norc scripts/build.sh 
   artifacts:
     paths:
-      - web/di st/ # Artifacts de build
+      - desktop/dist/
     expire_in: 1 week
