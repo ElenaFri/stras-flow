@@ -132,7 +132,16 @@ build-web:
   tags:
     - shell # Utiliser un runner avec executant shell juste
   script:
-    - if (Get-Command bash -ErrorAction SilentlyContinue) { bash --noprofile --norc scripts/build.sh } elseif (Test-Path 'C:\\Program Files\\Git\\bin\\bash.exe') { & 'C:\\Program Files\\Git\\bin\\bash.exe' --noprofile --norc scripts/build.sh } else { Write-Error 'bash not found; install Git for Windows'; exit 1 }
+    - Write-Host "PSVersion: $($PSVersionTable.PSVersion)"
+    - Write-Host "PWD: $(Get-Location)"
+    - if (Test-Path scripts/build.sh) { Write-Host "Found scripts/build.sh" } else { Write-Host "scripts/build.sh NOT FOUND"; Get-ChildItem -Recurse -Depth 2; exit 1 }
+    - if (Get-Command node -ErrorAction SilentlyContinue) { node -v } else { Write-Warning "node not found in PATH" }
+    - if (Get-Command npm -ErrorAction SilentlyContinue) { npm -v } else { Write-Warning "npm not found in PATH" }
+    - $bashPath = (Get-Command bash -ErrorAction SilentlyContinue).Path
+    - if (-not $bashPath) { $candidate = 'C:\\Program Files\\Git\\bin\\bash.exe'; if (Test-Path $candidate) { $bashPath = $candidate } }
+    - if (-not $bashPath) { Write-Error 'bash not found; install Git for Windows (adds C:\\Program Files\\Git\\bin\\bash.exe)'; exit 1 }
+    - Write-Host "Using bash: $bashPath"
+    - & $bashPath -x --noprofile --norc scripts/build.sh
   artifacts:
     paths:
       - desktop/dist/
