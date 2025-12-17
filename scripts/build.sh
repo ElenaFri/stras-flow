@@ -1,22 +1,34 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 set -x
 
-# Répertoires de référence
+# Dossiers
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 WEB_DIR="$REPO_ROOT/web"
-ELECTRON_DIR="$REPO_ROOT/desktop"
+DESKTOP_DIR="$REPO_ROOT/desktop"
 
 echo "Repo root: $REPO_ROOT"
 echo "Web dir:   $WEB_DIR"
-echo "Electron:  $ELECTRON_DIR"
+echo "Desktop:   $DESKTOP_DIR"
 
-# 1) Crée l'arborescence Electron dans desktop/
-mkdir -p "$ELECTRON_DIR/src/main" "$ELECTRON_DIR/src/renderer" "$ELECTRON_DIR/build"
+# 0) Prérequis
+command -v node >/dev/null 2>&1 || { echo "Node.js introuvable dans le runner"; exit 1; }
+command -v npm >/dev/null 2>&1 || { echo "npm introuvable dans le runner"; exit 1; }
 
-# 2) Génère le package.json Electron
-cat > "$ELECTRON_DIR/package.json" << 'EOF'
+# 1) Build Web (React Router -> build/{client,server})
+cd "$WEB_DIR"
+# Installe les deps si node_modules absent
+if [ ! -d "node_modules" ]; then
+  npm ci --legacy-peer-deps --ignore-scripts || npm install --legacy-peer-deps
+fi
+npm run build
+
+# 2) Prépare l'app Electron
+mkdir -p "$DESKTOP_DIR/src/main" "$DESKTOP_DIR/src/renderer" "$DESKTOP_DIR/build"
+
+# 3) package.json Electron
+cat > "$DESKTOP_DIR/package.json" << 'EOF'
 {
   "name": "strasflow-desktop",
   "version": "1.0.0",
@@ -36,8 +48,8 @@ cat > "$ELECTRON_DIR/package.json" << 'EOF'
 }
 EOF
 
-# 3) Fichier de config electron-builder
-cat > "$ELECTRON_DIR/electron-builder.yml" << 'EOF'
+# 4) electron-builder (sans icône pour éviter erreur si manquante)
+cat > "$DESKTOP_DIR/electron-builder.yml" << 'EOF'
 appId: com.strasflow.app
 productName: StrasFlow
 directories:
@@ -47,41 +59,38 @@ files:
   - package.json
 win:
   target: nsis
-  icon: build/icon.ico
 EOF
 
-# 4) main.js avec serveur Express (sert build client React Router)
-cat > "$ELECTRON_DIR/src/main/main.js" << 'EOF'
+# 5) main.js (sert le client RRv7 en statique + fallback index.html)
+cat > "$DESKTOP_DIR/src/main/main.js" << 'EOF'
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
 const express = require('express');
 
 let server;
 
-const createWindow = () => {
+function createWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 800,
     webPreferences: {
-      nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      nodeIntegration: false
     }
   });
-  win.loadURL('http://localhost:3456');
-};
+  win.loadURL('http://127.0.0.1:3456');
+}
 
 app.whenReady().then(() => {
   const serverApp = express();
   const buildPath = path.join(__dirname, '../renderer');
 
   serverApp.use(express.static(buildPath));
-  serverApp.get('*', (req, res) => {
+  serverApp.get('*', (_req, res) => {
     res.sendFile(path.join(buildPath, 'index.html'));
   });
 
-  server = serverApp.listen(3456, () => {
-    createWindow();
-  });
+  server = serverApp.listen(3456, () => createWindow());
 });
 
 app.on('window-all-closed', () => {
@@ -90,23 +99,17 @@ app.on('window-all-closed', () => {
 });
 EOF
 
-# 5) Build du front React Router
-echo "Building web app..."
-pushd "$WEB_DIR" >/dev/null
-npm ci --legacy-peer-deps --ignore-scripts || npm install
-npm run build
-popd >/dev/null
+# 6) Copie du build client dans renderer
+CLIENT_BUILD="$WEB_DIR/build/client"
+test -d "$CLIENT_BUILD" || { echo "Dossier client introuvable: $CLIENT_BUILD"; exit 1; }
 
-# 6) Copie du build client vers renderer
-echo "Copying client build to Electron renderer..."
-mkdir -p "$ELECTRON_DIR/src/renderer"
-cp -r "$WEB_DIR/build/client/"* "$ELECTRON_DIR/src/renderer/"
+# Nettoie le renderer et copie
+rm -rf "$DESKTOP_DIR/src/renderer/"*
+cp -r "$CLIENT_BUILD/"* "$DESKTOP_DIR/src/renderer/"
 
-# 7) Installation deps + packaging Electron
-echo "Installing Electron deps and packaging..."
-pushd "$ELECTRON_DIR" >/dev/null
+# 7) Installe deps Electron et package
+cd "$DESKTOP_DIR"
 npm install
 npm run dist
-popd >/dev/null
 
-echo "Build Electron terminé. Installeur dans: $ELECTRON_DIR/dist/"
+echo "OK - Installeur généré dans: $DESKTOP_DIR/dist"
