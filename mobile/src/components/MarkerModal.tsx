@@ -33,7 +33,7 @@ export const MarkerModal = ({ markers, editions }: MarkerModalProps) => {
 
                         <Text style={styles.titleModal}>Coordonnées</Text>
                         <Text style={{ marginLeft: 5, marginBottom: 10, fontSize: 12 }}>
-                            {marker.coordinate.latitude.toFixed(6)}, {marker.coordinate.longitude.toFixed(6)}
+                            {marker.coordinate?.latitude.toFixed(6)}, {marker.coordinate?.longitude.toFixed(6)}
                         </Text>
 
                         <Text style={styles.titleModal}>Description</Text>
