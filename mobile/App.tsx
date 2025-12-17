@@ -179,6 +179,7 @@ export default function App() {
 
       {/* SCANNER QR : sens 1 & sens 2 */}
       <ScannQrCode project={projectHook} setSyncUrl={setSyncUrl}  modals={modals} />
+      <ConnectionModal modals={modals} markers={markers.markers} handleSendData={handleSendData}/>
       <ListModal modals={modals} markers={markers} slideAnim={slideAnim}/>
       <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
       <Toast />
