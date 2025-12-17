@@ -140,8 +140,7 @@ build-web:
     - $bashPath = (Get-Command bash -ErrorAction SilentlyContinue).Path
     - if (-not $bashPath) { $candidate = 'C:\\Program Files\\Git\\bin\\bash.exe'; if (Test-Path $candidate) { $bashPath = $candidate } }
     - if (-not $bashPath) { Write-Error 'bash not found; install Git for Windows (adds C:\\Program Files\\Git\\bin\\bash.exe)'; exit 1 }
-    - Write-Host "Using bash: $bashPath"
-    - & $bashPath -x --noprofile --norc scripts/build.sh
+    - Write-Host "Using bash: $bashPath" & $bashPath -x --noprofile --norc scripts/build.sh
   artifacts:
     paths:
       - desktop/dist/
