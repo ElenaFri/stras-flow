@@ -132,6 +132,7 @@ build-web:
   extends: .base-job
   tags:
     - shell
+  shell: bash
   script:
     - cd web
     - npm ci --legacy-peer-deps --ignore-scripts
