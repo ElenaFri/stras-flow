@@ -141,5 +141,5 @@ build-web:
     - ./script/build.sh
   artifacts:
     paths:
-      - web/dist/ # Artifacts de build
+      - web/dist/ # Artifacts de build web
     expire_in: 1 week
