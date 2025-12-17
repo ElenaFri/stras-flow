@@ -15,10 +15,10 @@ variables:
     - chmod +x ./scripts/*.sh
 
 stages:
+  - build
   - validate
   - test
   - backup
-  - build
 
 # S'assurer que le message de commit est normalisé
 commit-lint:
@@ -130,7 +130,6 @@ backup:
 build-web:
   stage: build
   extends: .base-job
-  image: node:24
   tags:
     - shell
   script:
