@@ -233,7 +233,7 @@ release-desktop-manual:
       echo ""
       echo "📧 Sending download link by email (no attachment)..."
       if [ -n "$SMTP_URL" ] && [ -n "$SMTP_FROM" ] && [ -n "$SMTP_TO" ] && [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASS" ]; then
-        cat > /tmp/email.txt << EOF
+        cat > /tmp/email.txt <<'EOF'
 Subject: StrasFlow build ${CI_PIPELINE_ID} (${CI_COMMIT_REF_NAME})
 From: ${SMTP_FROM}
 To: ${SMTP_TO}
