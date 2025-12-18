@@ -196,12 +196,27 @@ release-desktop-manual:
   image: node:24
   before_script:
     - apt-get update
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates mailutils
     - chmod +x ./scripts/*.sh
   script:
     - echo "Manual desktop build (no release) on ${CI_COMMIT_REF_NAME}"
     - chmod +x ./scripts/build.sh
     - ./scripts/build.sh
+    - |
+      if [ -z "$STRASFLOW_EMAIL" ]; then
+        echo "⚠️ STRASFLOW_EMAIL not configured; skipping email"
+      else
+        echo "📧 Preparing email with installers..."
+        cd desktop/dist
+        tar -czf StrasFlow-installers.tar.gz *.AppImage *.tar.gz 2>/dev/null || true
+        SIZE=$(du -h StrasFlow-installers.tar.gz | cut -f1)
+        echo "Build succeeded with installers (size: $SIZE)" | mail \
+          -s "StrasFlow build #${CI_PIPELINE_ID} - $CI_COMMIT_SHORT_SHA" \
+          -a "Content-Type: text/plain; charset=UTF-8" \
+          -a StrasFlow-installers.tar.gz \
+          "$STRASFLOW_EMAIL"
+        echo "✅ Email sent to $STRASFLOW_EMAIL"
+      fi
   artifacts:
     paths:
       - desktop/dist/*.AppImage
