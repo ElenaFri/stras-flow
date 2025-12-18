@@ -18,6 +18,8 @@ stages:
   - validate
   - test
   - backup
+  - build
+  - deploy
 
 # S'assurer que le message de commit est normalisé
 commit-lint:
@@ -125,3 +127,63 @@ backup:
   allow_failure: true
   variables:
     GIT_DEPTH: 0  # Clone complet necessaire pour acceder aux branches
+
+# Build APK
+build-android-apk:
+  stage: build
+  image: node:24
+  before_script:
+    - apt-get update
+    - apt-get install -y openjdk-17-jdk unzip wget
+  script:
+    - cd mobile
+    - npm install --legacy-peer-deps
+    - echo "===== Running Expo Prebuild ====="
+    - npx expo prebuild --platform android --clean
+    - echo "===== Installing Android SDK ====="
+    - wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
+    - mkdir -p $HOME/android-sdk/cmdline-tools
+    - unzip -q /tmp/cmdtools.zip -d $HOME/android-sdk/cmdline-tools
+    - mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
+    - export ANDROID_HOME=$HOME/android-sdk
+    - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
+    - yes | sdkmanager --licenses || true
+    - sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+    - echo "===== Building APK ====="
+    - cd android
+    - chmod +x gradlew
+    - ./gradlew assembleDebug --warning-mode all --stacktrace
+    - echo "===== Verifying APK ====="
+    - ls -lh app/build/outputs/apk/debug/
+    - file app/build/outputs/apk/debug/app-debug.apk
+    - cp app/build/outputs/apk/debug/app-debug.apk ../mobile-app.apk
+    - cd ..
+    - ls -lh mobile-app.apk
+    - echo "===== APK Build Complete ====="
+  artifacts:
+    paths:
+      - mobile/mobile-app.apk
+    expire_in: 30 days
+  #rules:
+   # - if: $CI_COMMIT_BRANCH == "main"
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-mobile-android
+    paths:
+      - mobile/node_modules/
+
+# Deploiement de l'APK
+deploy-android-apk:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - echo "APK disponible dans les artifacts du job build-android-apk"
+    - echo "Telechargement via GitLab UI ou API"
+    - echo "URL artifacts - $CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  dependencies:
+    - build-android-apk
+  needs:
+    - build-android-apk
