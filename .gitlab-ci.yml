@@ -149,14 +149,16 @@ build-android-apk:
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     - yes | sdkmanager --licenses || true
     - sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+    - echo "===== Exporting Expo Bundle ====="
+    - npx expo export --platform android
     - echo "===== Building APK ====="
     - cd android
     - chmod +x gradlew
-    - ./gradlew assembleDebug --warning-mode all --stacktrace
+    - ./gradlew assembleRelease --warning-mode all --stacktrace
     - echo "===== Verifying APK ====="
-    - ls -lh app/build/outputs/apk/debug/
-    - file app/build/outputs/apk/debug/app-debug.apk
-    - cp app/build/outputs/apk/debug/app-debug.apk ../mobile-app.apk
+    - ls -lh app/build/outputs/apk/release/
+    - file app/build/outputs/apk/release/app-release.apk
+    - cp app/build/outputs/apk/release/app-release.apk ../mobile-app.apk
     - cd ..
     - ls -lh mobile-app.apk
     - echo "===== APK Build Complete ====="
