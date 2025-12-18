@@ -181,7 +181,11 @@ release-desktop:
       else
         echo "No tag detected; skipping release creation."
       fi
-  # Artifacts not uploaded to avoid 413 error; access via Job Artifacts Browse or job details
+  artifacts:
+    paths:
+      - desktop/dist/*.AppImage
+      - desktop/dist/*.tar.gz
+    expire_in: 2 weeks
   rules:
     - if: $CI_COMMIT_TAG
 
@@ -198,7 +202,11 @@ release-desktop-manual:
     - echo "Manual desktop build (no release) on ${CI_COMMIT_REF_NAME}"
     - chmod +x ./scripts/build.sh
     - ./scripts/build.sh
-  # Artifacts not uploaded to avoid 413 error; access via Job Artifacts Browse or job details
+  artifacts:
+    paths:
+      - desktop/dist/*.AppImage
+      - desktop/dist/*.tar.gz
+    expire_in: 1 week
   rules:
     - if: $CI_COMMIT_TAG
       when: never
