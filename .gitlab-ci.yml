@@ -19,6 +19,7 @@ stages:
   - validate
   - test
   - backup
+  - release
 
 # S'assurer que le message de commit est normalisé
 commit-lint:
@@ -153,3 +154,32 @@ build-web:
     paths:
       - web/node_modules/
       - desktop/node_modules/
+
+release-desktop:
+  extends: .base-job
+  stage: release
+  image: node:24
+  before_script:
+    - apt-get update
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates
+    - chmod +x ./scripts/*.sh
+  script:
+    - echo "Building desktop release for tag ${CI_COMMIT_TAG}"
+    - chmod +x ./scripts/build.sh
+    - ./scripts/build.sh
+  artifacts:
+    paths:
+      - desktop/dist/StrasFlow*
+      - desktop/dist/*.AppImage
+      - desktop/dist/*.tar.gz
+      - desktop/dist/*.exe
+    expire_in: 2 weeks
+  rules:
+    - if: $CI_COMMIT_TAG
+  release:
+    tag_name: "$CI_COMMIT_TAG"
+    description: "Release $CI_COMMIT_TAG"
+    assets:
+      links:
+        - name: "Desktop artifacts (browse)"
+          url: "${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/browse/desktop/dist/"
