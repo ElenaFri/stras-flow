@@ -182,11 +182,15 @@ release-desktop:
         echo "No tag detected; skipping release creation."
       fi
   artifacts:
+    # Upload only final installers to avoid huge artifacts (exclude unpacked dirs)
     paths:
-      - desktop/dist/StrasFlow*
       - desktop/dist/*.AppImage
       - desktop/dist/*.tar.gz
       - desktop/dist/*.exe
+    exclude:
+      - desktop/dist/*unpacked*/
+      - desktop/dist/*.blockmap
+      - desktop/dist/*.yml
     expire_in: 2 weeks
   rules:
     - if: $CI_COMMIT_TAG
@@ -205,11 +209,15 @@ release-desktop-manual:
     - chmod +x ./scripts/build.sh
     - ./scripts/build.sh
   artifacts:
+    # Upload only final installers to avoid huge artifacts (exclude unpacked dirs)
     paths:
-      - desktop/dist/StrasFlow*
       - desktop/dist/*.AppImage
       - desktop/dist/*.tar.gz
       - desktop/dist/*.exe
+    exclude:
+      - desktop/dist/*unpacked*/
+      - desktop/dist/*.blockmap
+      - desktop/dist/*.yml
     expire_in: 1 week
   rules:
     - if: $CI_COMMIT_TAG
