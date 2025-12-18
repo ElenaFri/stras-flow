@@ -1,3 +1,4 @@
+// expo-camera fournit le scan de QR code via onBarcodeScanned
 import { useCameraPermissions, CameraView } from "expo-camera";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
