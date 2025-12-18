@@ -174,8 +174,10 @@ release-desktop:
       - desktop/dist/*.tar.gz
       - desktop/dist/*.exe
     expire_in: 2 weeks
+  # Auto on tags; manual trigger visible on branches for testing
   rules:
     - if: $CI_COMMIT_TAG
+    - when: manual
   release:
     tag_name: "$CI_COMMIT_TAG"
     description: "Release $CI_COMMIT_TAG"
