@@ -24,7 +24,12 @@ echo ""
 echo "🏗️ Building web application..."
 cd "$WEB_DIR"
 echo "📦 Installing web dependencies..."
-npm ci --legacy-peer-deps
+if [ -f "package-lock.json" ] || [ -f "npm-shrinkwrap.json" ]; then
+  npm ci --legacy-peer-deps
+else
+  echo "ℹ️ No lockfile found; using npm install"
+  npm install --legacy-peer-deps
+fi
 echo "✅ Web dependencies installed"
 echo ""
 
@@ -135,7 +140,12 @@ echo ""
 # 7) Installe deps Electron et package
 echo "📦 Installing Electron dependencies..."
 cd "$DESKTOP_DIR"
-npm ci --legacy-peer-deps || { echo "❌ Failed to install Electron deps"; exit 1; }
+if [ -f "package-lock.json" ] || [ -f "npm-shrinkwrap.json" ]; then
+  npm ci --legacy-peer-deps || { echo "❌ Failed to install Electron deps"; exit 1; }
+else
+  echo "ℹ️ No lockfile for desktop; using npm install"
+  npm install --legacy-peer-deps || { echo "❌ Failed to install Electron deps"; exit 1; }
+fi
 echo "✅ Electron dependencies installed"
 echo ""
 
