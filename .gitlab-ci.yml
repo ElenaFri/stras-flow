@@ -158,13 +158,13 @@ build-android-apk:
     - echo "===== Verifying APK ====="
     - ls -lh app/build/outputs/apk/release/
     - file app/build/outputs/apk/release/app-release.apk
-    - cp app/build/outputs/apk/release/app-release.apk ../mobile-app.apk
+    - cp app/build/outputs/apk/release/app-release.apk ../stras-flow.apk
     - cd ..
-    - ls -lh mobile-app.apk
+    - ls -lh stras-flow.apk
     - echo "===== APK Build Complete ====="
   artifacts:
     paths:
-      - mobile/mobile-app.apk
+      - mobile/stras-flow.apk
     expire_in: 30 days
   #rules:
    # - if: $CI_COMMIT_BRANCH == "main"

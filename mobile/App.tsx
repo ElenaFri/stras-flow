@@ -32,22 +32,27 @@ export default function App() {
 
   const [syncUrl, setSyncUrl] = useState<string | null>(null);
   const [tempCoordinate, setTempCoordinate] = useState<LatLng | null>(null);
+  
   useEffect(() => {
-    const project = projectHook.project;
-    if (!project) return;
+    try {
+      const project = projectHook.project;
+      if (!project) return;
 
-    projectHook.setGeometries(project.geometries);
+      projectHook.setGeometries(project.geometries || []);
 
-    const allPoints = project.geometries.flatMap((g) => g.points || []);
-    const markersProject = allPoints.map((point) => ({
-      coordinate: { latitude: point.lat, longitude: point.lon },
-      title: point.name,
-      description: point.comment,
-      id: point.id,
-      imageUri: point.photos?.[0] ?? null,
-    }));
+      const allPoints = (project.geometries || []).flatMap((g) => g.points || []);
+      const markersProject = allPoints.map((point) => ({
+        coordinate: { latitude: point.lat, longitude: point.lon },
+        title: point.name,
+        description: point.comment,
+        id: point.id,
+        imageUri: point.photos?.[0] ?? null,
+      }));
 
-    markers.setMarkers(markersProject);
+      markers.setMarkers(markersProject);
+    } catch (error) {
+      console.error("Error loading project:", error);
+    }
   }, [projectHook.project]);
 
   const handleSendData = async () => {
