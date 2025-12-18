@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-set -x
 
 # Dossiers
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -8,26 +7,40 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 WEB_DIR="$REPO_ROOT/web"
 DESKTOP_DIR="$REPO_ROOT/desktop"
 
-echo "Repo root: $REPO_ROOT"
-echo "Web dir:   $WEB_DIR"
-echo "Desktop:   $DESKTOP_DIR"
+echo "📂 Repo root: $REPO_ROOT"
+echo "📂 Web dir:   $WEB_DIR"
+echo "📂 Desktop:   $DESKTOP_DIR"
+echo ""
 
-# 0) Prérequis
-command -v node >/dev/null 2>&1 || { echo "Node.js introuvable dans le runner"; exit 1; }
-command -v npm >/dev/null 2>&1 || { echo "npm introuvable dans le runner"; exit 1; }
+# 0) Vérifier les prérequis
+echo "🔍 Checking prerequisites..."
+command -v node >/dev/null 2>&1 || { echo "❌ Node.js not found"; exit 1; }
+command -v npm >/dev/null 2>&1 || { echo "❌ npm not found"; exit 1; }
+echo "✅ node $(node --version)"
+echo "✅ npm $(npm --version)"
+echo ""
 
-# 1) Build Web (React Router -> build/{client,server})
+# 1) Build Web
+echo "🏗️ Building web application..."
 cd "$WEB_DIR"
-# Installe les deps si node_modules absent
-if [ ! -d "node_modules" ]; then
-  npm ci --legacy-peer-deps --ignore-scripts || npm install --legacy-peer-deps
-fi
-npm run build
+echo "📦 Installing web dependencies..."
+npm ci --legacy-peer-deps
+echo "✅ Web dependencies installed"
+echo ""
+
+echo "🔨 Running web build..."
+npm run build || { echo "❌ Web build failed"; exit 1; }
+echo "✅ Web build completed"
+echo ""
 
 # 2) Prépare l'app Electron
+echo "📁 Creating Electron app structure..."
 mkdir -p "$DESKTOP_DIR/src/main" "$DESKTOP_DIR/src/renderer" "$DESKTOP_DIR/build"
+echo "✅ Electron directories created"
+echo ""
 
 # 3) package.json Electron
+echo "📝 Creating Electron package.json..."
 cat > "$DESKTOP_DIR/package.json" << 'EOF'
 {
   "name": "strasflow-desktop",
@@ -47,8 +60,11 @@ cat > "$DESKTOP_DIR/package.json" << 'EOF'
   }
 }
 EOF
+echo "✅ package.json created"
+echo ""
 
-# 4) electron-builder (sans icône pour éviter erreur si manquante)
+# 4) electron-builder.yml
+echo "⚙️ Creating electron-builder configuration..."
 cat > "$DESKTOP_DIR/electron-builder.yml" << 'EOF'
 appId: com.strasflow.app
 productName: StrasFlow
@@ -60,8 +76,11 @@ files:
 win:
   target: nsis
 EOF
+echo "✅ electron-builder.yml created"
+echo ""
 
-# 5) main.js (sert le client RRv7 en statique + fallback index.html)
+# 5) main.js
+echo "📄 Creating Electron main process..."
 cat > "$DESKTOP_DIR/src/main/main.js" << 'EOF'
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
@@ -98,18 +117,32 @@ app.on('window-all-closed', () => {
   app.quit();
 });
 EOF
+echo "✅ main.js created"
+echo ""
 
 # 6) Copie du build client dans renderer
+echo "📦 Copying web build to renderer..."
 CLIENT_BUILD="$WEB_DIR/build/client"
-test -d "$CLIENT_BUILD" || { echo "Dossier client introuvable: $CLIENT_BUILD"; exit 1; }
-
-# Nettoie le renderer et copie
+if [ ! -d "$CLIENT_BUILD" ]; then
+  echo "❌ Client build not found at: $CLIENT_BUILD"
+  exit 1
+fi
 rm -rf "$DESKTOP_DIR/src/renderer/"*
 cp -r "$CLIENT_BUILD/"* "$DESKTOP_DIR/src/renderer/"
+echo "✅ Web build copied to renderer"
+echo ""
 
 # 7) Installe deps Electron et package
+echo "📦 Installing Electron dependencies..."
 cd "$DESKTOP_DIR"
-npm install
-npm run dist
+npm ci --legacy-peer-deps || { echo "❌ Failed to install Electron deps"; exit 1; }
+echo "✅ Electron dependencies installed"
+echo ""
 
-echo "OK - Installeur généré dans: $DESKTOP_DIR/dist"
+echo "📦 Building Electron installer..."
+npm run dist || { echo "❌ Electron build failed"; exit 1; }
+echo "✅ Electron build completed"
+echo ""
+
+echo "✅ Build completed successfully!"
+echo "📦 Installer generated at: $DESKTOP_DIR/dist"
