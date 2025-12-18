@@ -130,9 +130,11 @@ backup:
 build-web:
   extends: .base-job
   stage: build
-  image: node:24-alpine
+  image: node:24
   before_script:
-    - apk add --no-cache git bash npm
+    - apt-get update
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates
+    - chmod +x ./scripts/*.sh
   script:
     - echo "🔍 Checking environment..."
     - node --version

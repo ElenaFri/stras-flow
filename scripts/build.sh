@@ -80,6 +80,10 @@ files:
   - package.json
 win:
   target: nsis
+linux:
+  target:
+    - AppImage
+    - tar.gz
 EOF
 echo "✅ electron-builder.yml created"
 echo ""
