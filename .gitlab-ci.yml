@@ -148,7 +148,7 @@ build-web:
     - ./scripts/build.sh
   # Artifacts disabled to avoid upload size limit (~250-500MB for all platforms)
   # To retrieve installers: clone repo, run `npm install && npm run build` in web/,
-  # then scripts/build.sh in root to generate desktop/dist/
+  # then scripts/build.sh in root to generate desktop/dist/ test
   cache:
     key: ${CI_COMMIT_REF_SLUG}-build
     paths:
