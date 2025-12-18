@@ -145,12 +145,9 @@ build-web:
     - echo "🏗️ Building web application..."
     - chmod +x ./scripts/build.sh
     - ./scripts/build.sh
-  artifacts:
-    paths:
-      - desktop/dist/StrasFlow*
-      - desktop/dist/*.AppImage
-      - desktop/dist/*.tar.gz
-    expire_in: 1 week
+  # Artifacts disabled to avoid upload size limit (~250-500MB for all platforms)
+  # To retrieve installers: clone repo, run `npm install && npm run build` in web/,
+  # then scripts/build.sh in root to generate desktop/dist/
   cache:
     key: ${CI_COMMIT_REF_SLUG}-build
     paths:
