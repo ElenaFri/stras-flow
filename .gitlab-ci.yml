@@ -137,7 +137,6 @@ build-web:
     - echo "🔍 Checking environment..."
     - node --version
     - npm --version
-    - echo "📂 Current directory: $(pwd)"
     - echo "📋 Contents of scripts/:"
     - ls -la scripts/
     - echo ""
