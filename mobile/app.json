@@ -22,7 +22,12 @@
       },
       "edgeToEdgeEnabled": true,
       "newArchEnabled": false,
-      "package": "com.amine_benomar.mobile"
+      "package": "com.amine_benomar.mobile",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "CAMERA"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
