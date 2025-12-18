@@ -147,7 +147,9 @@ build-web:
     - ./scripts/build.sh
   artifacts:
     paths:
-      - desktop/dist/
+      - desktop/dist/StrasFlow*
+      - desktop/dist/*.AppImage
+      - desktop/dist/*.tar.gz
     expire_in: 1 week
   cache:
     key: ${CI_COMMIT_REF_SLUG}-build

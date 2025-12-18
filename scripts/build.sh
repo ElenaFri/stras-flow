@@ -158,5 +158,13 @@ npm run dist || { echo "❌ Electron build failed"; exit 1; }
 echo "✅ Electron build completed"
 echo ""
 
+echo "🧹 Cleaning up intermediate build artifacts..."
+cd "$DESKTOP_DIR/dist"
+find . -type f \( -name "*.blockmap" -o -name "*.yml" -o -name "*.yaml" -o -name "SHA256SUMS*" \) -delete 2>/dev/null || true
+echo "✅ Cleanup completed"
+echo ""
+
 echo "✅ Build completed successfully!"
 echo "📦 Installer generated at: $DESKTOP_DIR/dist"
+echo "📊 Final artifact size:"
+du -sh "$DESKTOP_DIR/dist"
