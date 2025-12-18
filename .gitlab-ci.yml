@@ -196,7 +196,7 @@ release-desktop-manual:
   image: node:24
   before_script:
     - apt-get update
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates mailutils
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates mutt
     - chmod +x ./scripts/*.sh
   script:
     - echo "Manual desktop build (no release) on ${CI_COMMIT_REF_NAME}"
@@ -210,12 +210,19 @@ release-desktop-manual:
         cd desktop/dist
         tar -czf StrasFlow-installers.tar.gz *.AppImage *.tar.gz 2>/dev/null || true
         SIZE=$(du -h StrasFlow-installers.tar.gz | cut -f1)
-        echo "Build succeeded with installers (size: $SIZE)" | mail \
-          -s "StrasFlow build #${CI_PIPELINE_ID} - $CI_COMMIT_SHORT_SHA" \
-          -a "Content-Type: text/plain; charset=UTF-8" \
+        
+        # Create email with attachment using mutt
+        echo "Build #${CI_PIPELINE_ID} completed successfully" > email.txt
+        echo "" >> email.txt
+        echo "Commit: $CI_COMMIT_SHORT_SHA" >> email.txt
+        echo "Branch: $CI_COMMIT_REF_NAME" >> email.txt
+        echo "Installer size: $SIZE" >> email.txt
+        
+        mutt -s "StrasFlow build #${CI_PIPELINE_ID}" \
           -a StrasFlow-installers.tar.gz \
-          "$STRASFLOW_EMAIL"
-        echo "✅ Email sent to $STRASFLOW_EMAIL"
+          -b "$STRASFLOW_EMAIL" < email.txt 2>&1 || echo "⚠️ Email delivery attempted (check server logs)"
+        
+        echo "✅ Email preparation complete"
       fi
   artifacts:
     paths:
