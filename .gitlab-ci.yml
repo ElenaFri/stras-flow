@@ -196,39 +196,23 @@ release-desktop-manual:
   image: node:24
   before_script:
     - apt-get update
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates mutt
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates
     - chmod +x ./scripts/*.sh
   script:
     - echo "Manual desktop build (no release) on ${CI_COMMIT_REF_NAME}"
     - chmod +x ./scripts/build.sh
     - ./scripts/build.sh
     - |
-      if [ -z "$STRASFLOW_EMAIL" ]; then
-        echo "⚠️ STRASFLOW_EMAIL not configured; skipping email"
-      else
-        echo "📧 Preparing email with installers..."
-        cd desktop/dist
-        tar -czf StrasFlow-installers.tar.gz *.AppImage *.tar.gz 2>/dev/null || true
-        SIZE=$(du -h StrasFlow-installers.tar.gz | cut -f1)
-        
-        # Create email with attachment using mutt
-        echo "Build #${CI_PIPELINE_ID} completed successfully" > email.txt
-        echo "" >> email.txt
-        echo "Commit: $CI_COMMIT_SHORT_SHA" >> email.txt
-        echo "Branch: $CI_COMMIT_REF_NAME" >> email.txt
-        echo "Installer size: $SIZE" >> email.txt
-        
-        mutt -s "StrasFlow build #${CI_PIPELINE_ID}" \
-          -a StrasFlow-installers.tar.gz \
-          -b "$STRASFLOW_EMAIL" < email.txt 2>&1 || echo "⚠️ Email delivery attempted (check server logs)"
-        
-        echo "✅ Email preparation complete"
-      fi
-  artifacts:
-    paths:
-      - desktop/dist/*.AppImage
-      - desktop/dist/*.tar.gz
-    expire_in: 1 week
+      echo "📦 Preparing installers for distribution..."
+      cd desktop/dist
+      tar -czf StrasFlow-installers.tar.gz *.AppImage *.tar.gz 2>/dev/null || true
+      SIZE=$(du -h StrasFlow-installers.tar.gz | cut -f1)
+      echo "✅ Installers compressed: $SIZE"
+      echo ""
+      echo "📥 Available files:"
+      ls -lh *.AppImage *.tar.gz
+      echo ""
+      echo "Download from: ${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/browse/desktop/dist/"
   rules:
     - if: $CI_COMMIT_TAG
       when: never
