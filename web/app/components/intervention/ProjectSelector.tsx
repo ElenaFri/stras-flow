@@ -12,7 +12,8 @@ interface PointOfInterest {
     geometryId: number;
     equipments?: Array<{
         id: number;
-        quantity: number;
+        elements: number;
+        elementLength?: number | null;
         type: {
             id: number;
             name: string;
@@ -129,7 +130,7 @@ export function ProjectSelector({
                                             <ul style={{ margin: "0.25rem 0 0 0", paddingLeft: "1.5rem" }}>
                                                 {point.equipments.map(eq => (
                                                     <li key={eq.id} style={{ marginBottom: "0.25rem" }}>
-                                                        {eq.type.name} : {eq.quantity}
+                                                        {eq.type.name} : {eq.elements}{eq.elementLength ? ` (${eq.elementLength}m/élément)` : ''}
                                                     </li>
                                                 ))}
                                             </ul>

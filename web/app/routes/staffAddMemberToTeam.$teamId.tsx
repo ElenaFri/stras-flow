@@ -17,6 +17,12 @@ interface Team {
     number: number;
     name: string;
     users: User[];
+    event?: {
+        id: number;
+        title: string;
+        startDate: string;
+    };
+    eventId?: number;
 }
 
 export async function loader({ params }: Route.LoaderArgs) {

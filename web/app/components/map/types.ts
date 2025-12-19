@@ -2,7 +2,8 @@ export interface Equipment {
     id: string;
     name: string;
     type: string;
-    quantity: number;
+    elements: number;
+    elementLength?: number | null;
     coordinates: [number, number];
     timestamp: string;
     poiId?: number;
@@ -11,11 +12,14 @@ export interface Equipment {
 export interface BackendEquipment {
     id: number;
     typeId: number;
-    quantity: number;
+    eventId: number;
+    poiId: number;
+    elements: number;
+    elementLength?: number | null;
     lat: number;
     lon: number;
-    createdAt: string;
-    poiId?: number;
+    installAt?: string | null;
+    removeAt?: string | null;
     type?: {
         id: number;
         name: string;

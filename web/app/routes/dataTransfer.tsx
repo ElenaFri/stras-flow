@@ -16,20 +16,20 @@ export async function clientLoader() {
         throw redirect("/");
     }
 
-    const res = await fetch(`${API_BASE_URL}/projects`);
-    const projects = res.ok ? await res.json() : [];
+    const res = await fetch(`${API_BASE_URL}/events`);
+    const events = res.ok ? await res.json() : [];
 
-    return { projects };
+    return { events };
 }
 
 export default function DataTransferPage() {
-    const { projects } = useLoaderData<typeof clientLoader>();
+    const { events } = useLoaderData<typeof clientLoader>();
 
     const sendCanvasRef = useRef<HTMLCanvasElement>(null);
     const receiveCanvasRef = useRef<HTMLCanvasElement>(null);
 
-    const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
-    const selectedProject = projects.find((p: any) => p.id === selectedProjectId);
+    const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+    const selectedEvent = events.find((e: any) => e.id === selectedEventId);
 
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
     const [localIp, setLocalIp] = useState<string | null>(null);
@@ -69,11 +69,11 @@ export default function DataTransferPage() {
   
     useEffect(() => {
         const loadQR = async () => {
-            if (!localIp || !selectedProjectId || !sendCanvasRef.current) return;
+            if (!localIp || !selectedEventId || !sendCanvasRef.current) return;
 
             const QRCode = (await import("qrcode")).default;
 
-            const sendUrl = `http://${localIp}:${apiPort}/api/mobile-sync/project/${selectedProjectId}`;
+            const sendUrl = `http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`;
 
             QRCode.toCanvas(sendCanvasRef.current, sendUrl, {
                 width: 250,
@@ -82,7 +82,7 @@ export default function DataTransferPage() {
         };
 
         loadQR();
-    }, [selectedProjectId, localIp, apiPort]);
+    }, [selectedEventId, localIp, apiPort]);
 
     return (
         <>
@@ -136,15 +136,15 @@ export default function DataTransferPage() {
                                     color: "#8A33A6",
                                 }}
                             >
-                                Envoyer un projet au mobile
+                                Envoyer un événement au mobile
                             </h2>
 
                             <p style={{ fontSize: "0.95rem", color: "#666", marginBottom: "1.5rem" }}>
-                                Sélectionnez un projet puis scannez le QR avec l'application mobile.
+                                Sélectionnez un événement puis scannez le QR avec l'application mobile.
                             </p>
 
                             <select
-                                onChange={(e) => setSelectedProjectId(Number(e.target.value))}
+                                onChange={(e) => setSelectedEventId(Number(e.target.value))}
                                 defaultValue=""
                                 style={{
                                     width: "100%",
@@ -155,27 +155,27 @@ export default function DataTransferPage() {
                                     fontSize: "1rem",
                                 }}
                             >
-                                <option value="" disabled>Choisir un projet…</option>
+                                <option value="" disabled>Choisir un événement…</option>
 
-                                {projects.map((p: any) => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.name}
+                                {events.map((e: any) => (
+                                    <option key={e.id} value={e.id}>
+                                        {e.title}
                                     </option>
                                 ))}
                             </select>
 
                             <div style={{ display: "flex", justifyContent: "center", minHeight: "260px" }}>
-                                {selectedProjectId ? (
+                                {selectedEventId ? (
                                     <canvas ref={sendCanvasRef} />
                                 ) : (
                                     <div style={{ color: "#aaa", marginTop: "60px" }}>
-                                        Choisissez un projet
+                                        Choisissez un événement
                                     </div>
                                 )}
                             </div>
 
                             <div style={{ fontSize: "0.85rem", color: "#999", fontStyle: "italic" }}>
-                                Le mobile téléchargera ce projet
+                                Le mobile téléchargera cet événement
                             </div>
                         </div>
 
@@ -208,10 +208,10 @@ export default function DataTransferPage() {
                             </div>
 
                             <div style={{ fontSize: "0.85rem", color: "#999", fontStyle: "italic" }}>
-                                {selectedProject ? (
-                                    <>Import dans le projet : <b>{selectedProject.name}</b></>
+                                {selectedEvent ? (
+                                    <>Import dans l'événement : <b>{selectedEvent.title}</b></>
                                 ) : (
-                                    <>Sélectionnez un projet à gauche</>
+                                    <>Sélectionnez un événement à gauche</>
                                 )}
                             </div>
                         </div>

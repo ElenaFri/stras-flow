@@ -58,7 +58,8 @@ export default function EquipmentModal() {
 
     // État local pour les champs du formulaire
     const [type, setType] = useState("");
-    const [quantity, setQuantity] = useState(1);
+    const [elements, setElements] = useState(1);
+    const [elementLength, setElementLength] = useState<number | null>(null);
 
     const handleCancel = () => {
         navigate("/map?" + searchParams.toString());
@@ -130,15 +131,44 @@ export default function EquipmentModal() {
                     fontWeight: "bold",
                     color: "#2E2E2E"
                 }}>
-                    Quantité * :
+                    Nombre d'éléments * :
                 </label>
                 <input
                     type="number"
                     min="1"
                     max="10000"
-                    value={quantity}
-                    onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
+                    value={elements}
+                    onChange={(e) => setElements(parseInt(e.target.value) || 1)}
                     required
+                    style={{
+                        width: "100%",
+                        padding: "10px",
+                        border: "1px solid #ddd",
+                        borderRadius: "4px",
+                        fontSize: "14px",
+                        color: "#2E2E2E",
+                        backgroundColor: "white",
+                        boxSizing: "border-box"
+                    }}
+                />
+            </div>
+
+            <div style={{ marginBottom: "24px" }}>
+                <label style={{
+                    display: "block",
+                    marginBottom: "8px",
+                    fontWeight: "bold",
+                    color: "#2E2E2E"
+                }}>
+                    Longueur par élément (m) <small>(optionnel)</small> :
+                </label>
+                <input
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={elementLength ?? ""}
+                    onChange={(e) => setElementLength(e.target.value ? parseFloat(e.target.value) : null)}
+                    placeholder="Ex: 2.5"
                     style={{
                         width: "100%",
                         padding: "10px",
@@ -201,26 +231,29 @@ export default function EquipmentModal() {
                     </button>
                     <button
                         type="button"
-                        disabled={!type || quantity < 1}
+                        disabled={!type || elements < 1}
                         onClick={() => {
-                            if (!type || quantity < 1) return;
+                            if (!type || elements < 1) return;
                             const selectedType = equipmentTypes.find(t => t.value === type);
                             if (!selectedType) return;
                             
                             const params = new URLSearchParams(searchParams);
                             params.set("mode", "equipmentPlacement");
                             params.set("eqType", selectedType.backendId.toString());
-                            params.set("eqQty", quantity.toString());
+                            params.set("eqElements", elements.toString());
+                            if (elementLength !== null) {
+                                params.set("eqLength", elementLength.toString());
+                            }
                             params.set("poiId", poiId || "");
                             navigate(`/map?${params}`);
                         }}
                         style={{
                             padding: "10px 20px",
                             border: "none",
-                            background: (type && quantity >= 1) ? "#8A33A6" : "#ccc",
+                            background: (type && elements >= 1) ? "#8A33A6" : "#ccc",
                             color: "white",
                             borderRadius: "4px",
-                            cursor: (type && quantity >= 1) ? "pointer" : "not-allowed",
+                            cursor: (type && elements >= 1) ? "pointer" : "not-allowed",
                             fontSize: "14px",
                             fontWeight: "bold"
                         }}

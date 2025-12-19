@@ -31,8 +31,8 @@ export function isPointInGeometries(
     }
 
     return geometries.some(geom => {
-        // Support pour format avec .data (production)
-        const geoJSON = geom?.data || geom;
+        // Le schéma Prisma utilise `coordinates` directement (pas data)
+        const geoJSON = geom?.coordinates || geom;
         
         if (geoJSON?.type === 'Polygon' && geoJSON?.coordinates?.[0]) {
             return isPointInPolygon(point, geoJSON.coordinates[0]);

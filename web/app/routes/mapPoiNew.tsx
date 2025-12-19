@@ -32,13 +32,13 @@ export async function action({ request }: ActionFunctionArgs) {
             throw new Error("ID d'événement invalide");
         }
 
-        // Récupérer la géométrie du projet si un eventId est fourni
+        // Récupérer la géométrie de l'événement si un eventId est fourni
         let geometryId: number | undefined;
         if (eventId) {
-            const projectResponse = await fetch(`${API_BASE_URL}/projects/${eventId}`);
-            if (projectResponse.ok) {
-                const project = await projectResponse.json();
-                geometryId = project?.geometries?.[0]?.id;
+            const eventResponse = await fetch(`${API_BASE_URL}/events/${eventId}`);
+            if (eventResponse.ok) {
+                const event = await eventResponse.json();
+                geometryId = event?.geometries?.[0]?.id;
             }
         }
 

@@ -5,7 +5,7 @@ export function PlacementModeButton() {
     const isPlacementMode = searchParams.get("mode") === "placement";
     const eventId = searchParams.get("eventId");
 
-    // Ne pas afficher le bouton si aucun projet n'est sélectionné
+    // Ne pas afficher le bouton si aucun événement n'est sélectionné
     if (!eventId) {
         return null;
     }

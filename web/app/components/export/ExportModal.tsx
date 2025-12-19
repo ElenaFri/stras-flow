@@ -10,7 +10,7 @@ interface ExportModalProps {
 
 export function ExportModal({ mapInstance }: ExportModalProps) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const { pois, projects } = useLoaderData() as { pois: POI[], projects: any[] };
+    const { pois, events } = useLoaderData() as { pois: POI[], events: any[] };
     const [isGenerating, setIsGenerating] = useState(false);
     const hasGenerated = useRef(false);
     
@@ -19,7 +19,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
     const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
     
     // Récupérer l'événement sélectionné et filtrer les POIs
-    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const selectedEvent = selectedEventId ? events.find((e: any) => e.id === selectedEventId) : null;
     const filteredPois = selectedEventId 
         ? pois.filter((poi: POI) => {
             return selectedEvent?.geometries?.some((geom: any) => 
@@ -36,7 +36,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
             
             // Capturer les valeurs au moment du déclenchement
             const poisToExport = filteredPois;
-            const eventName = selectedEvent?.name || "Tous les projets";
+            const eventName = selectedEvent?.title || "Tous les événements";
             
             generatePOIPDF({
                 pois: poisToExport,
@@ -96,10 +96,10 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                         border: "2px solid #C997EA"
                     }}>
                         <p style={{ margin: "0 0 8px 0", fontWeight: "bold", color: "#2E2E2E" }}>
-                            Projet sélectionné:
+                            Événement sélectionné:
                         </p>
                         <p style={{ margin: 0, fontSize: "16px", color: "#8A33A6", fontWeight: "600" }}>
-                            {selectedEvent?.name || "Aucun projet sélectionné"}
+                            {selectedEvent?.title || "Aucun événement sélectionné"}
                         </p>
                     </div>
                 </div>

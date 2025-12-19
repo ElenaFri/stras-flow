@@ -2,8 +2,9 @@ import { Form, Link } from "react-router";
 
 interface Event {
     id: number;
-    name: string;
-    date: string;
+    title: string;
+    startDate: string;
+    endDate: string;
 }
 
 interface EventSelectorProps {
@@ -53,11 +54,11 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                     }}
                 >
                     <option value="" style={{ color: "#999" }}>
-                        Tous les projets
+                        Tous les événements
                     </option>
                     {events.map((event) => (
                         <option key={event.id} value={event.id} style={{ color: "#333" }}>
-                            {event.name}
+                            {event.title}
                         </option>
                     ))}
                 </select>
@@ -81,13 +82,13 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                                 padding: 0,
                                 textDecoration: "none"
                             }}
-                            title="Voir les détails du projet"
+                            title="Voir les détails de l'événement"
                         >
                             ℹ️
                         </Link>
                         <Form method="POST" action="/map">
-                            <input type="hidden" name="intent" value="edit-project" />
-                            <input type="hidden" name="projectId" value={selectedEventId} />
+                            <input type="hidden" name="intent" value="edit-event" />
+                            <input type="hidden" name="eventId" value={selectedEventId} />
                             <button
                                 type="submit"
                                 style={{
@@ -105,7 +106,7 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                                     cursor: "pointer",
                                     padding: 0
                                 }}
-                                title="Modifier le projet"
+                                title="Modifier l'événement"
                             >
                                 ✏️
                             </button>
@@ -114,13 +115,13 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                             method="POST" 
                             action="/map"
                             onSubmit={(e) => {
-                                if (!confirm(`Êtes-vous sûr de vouloir supprimer le projet "${selectedEvent.name}" ?`)) {
+                                if (!confirm(`Êtes-vous sûr de vouloir supprimer l'événement "${selectedEvent.title}" ?`)) {
                                     e.preventDefault();
                                 }
                             }}
                         >
-                            <input type="hidden" name="intent" value="delete-project" />
-                            <input type="hidden" name="projectId" value={selectedEventId} />
+                            <input type="hidden" name="intent" value="delete-event" />
+                            <input type="hidden" name="eventId" value={selectedEventId} />
                             <button
                                 type="submit"
                                 style={{
@@ -138,7 +139,7 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                                     cursor: "pointer",
                                     padding: 0
                                 }}
-                                title="Supprimer le projet"
+                                title="Supprimer l'événement"
                             >
                                 🗑️
                             </button>
@@ -163,7 +164,7 @@ export function EventSelector({ events, selectedEventId, onEventChange }: EventS
                         justifyContent: "center",
                         cursor: "pointer"
                     }}
-                    title="Créer un nouveau projet"
+                    title="Créer un nouvel événement"
                 >
                     +
                 </a>

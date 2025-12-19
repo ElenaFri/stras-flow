@@ -28,11 +28,12 @@ export interface Team {
     number: number;
     name: string;
     users: User[];
-    projects: Array<{
+    event?: {
         id: number;
-        name: string;
-        date: string;
-    }>;
+        title: string;
+        startDate: string;
+    };
+    eventId?: number;
 }
 
 export function meta() {
@@ -65,11 +66,11 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
     
     const data = await serverLoader();
     
-    // Filtrer les équipes selon le projet sélectionné
+    // Filtrer les équipes selon l'événement sélectionné
     const selectedEventId = sessionStorage.getItem('selectedEventId');
     if (selectedEventId) {
         const filteredTeams = data.teams.filter((team: Team) => 
-            team.projects?.some((project: any) => project.id === parseInt(selectedEventId))
+            team.eventId === parseInt(selectedEventId)
         );
         return { teams: filteredTeams, allUsers: data.allUsers };
     }
@@ -201,7 +202,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                                 borderRadius: "8px",
                                 color: "#666"
                             }}>
-                                Aucune équipe affectée à ce projet
+                                Aucune équipe affectée à cet événement
                             </div>
                         )}
                     </div>

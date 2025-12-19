@@ -18,29 +18,25 @@ export async function action({ request }: ActionFunctionArgs) {
         
         const geometry = JSON.parse(geometryStr);
 
-        const projectResponse = await fetch(`${API_BASE_URL}/projects`, {
+        const eventResponse = await fetch(`${API_BASE_URL}/events`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                name: formData.get("name"),
+                title: formData.get("name"),
                 description: formData.get("description") || "",
                 startDate: formData.get("startDate"),
                 endDate: formData.get("endDate"),
-                date: new Date().toISOString(),
-                firstGeometry: {
-                    type: "polygon",
-                    data: geometry
-                }
+                firstGeometry: geometry
             })
         });
 
-        if (!projectResponse.ok) {
+        if (!eventResponse.ok) {
             return null;
         }
 
-        const newProject = await projectResponse.json();
+        const newEvent = await eventResponse.json();
 
-        return redirect(`/map?eventId=${newProject.id}`);
+        return redirect(`/map?eventId=${newEvent.id}`);
     }
 
     return null;
@@ -323,15 +319,26 @@ export default function CreateEvent() {
                             </p>
                             <ZoneDrawingMap
                                 onZoneDrawn={(coords) => {
-                                    // coords est déjà en format GeoJSON [lng, lat]
-                                    const params = new URLSearchParams(searchParams);
-                                    params.set("geometry", JSON.stringify({
+                                    // coords est le tableau de coordonnées [lng, lat][]
+                                    // Créer un objet GeoJSON Polygon complet
+                                    const geoJson = {
                                         type: "Polygon",
                                         coordinates: [coords]
-                                    }));
+                                    };
+                                    const params = new URLSearchParams(searchParams);
+                                    params.set("geometry", JSON.stringify(geoJson));
                                     setSearchParams(params);
                                 }}
-                                initialZone={geometry ? JSON.parse(geometry).coordinates[0] : undefined}
+                                initialZone={geometry && geometry.trim() ? (() => {
+                                    try {
+                                        const parsed = JSON.parse(geometry);
+                                        // parsed est un GeoJSON Polygon {type, coordinates}
+                                        // coordinates[0] est le premier anneau (exterior ring)
+                                        return parsed.coordinates?.[0] || undefined;
+                                    } catch {
+                                        return undefined;
+                                    }
+                                })() : undefined}
                             />
                         </div>
                         <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end", marginTop: "16px" }}>

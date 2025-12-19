@@ -4,10 +4,12 @@ import equipmentTypeRoutes from "./equipmentType.routes";
 import placedEquipmentRoutes from "./placedEquipment.routes";
 import pointOfInterestRoutes from "./pointOfInterest.routes";
 import mobileSyncRoutes from "./mobileSync.routes";
-import projectRoutes from "./project.routes";
 import userRoutes from "./user.routes";
 import teamRoutes from "./team.routes";
 import geometryRoutes from "./geometry.routes";
+import actionRoutes from "./action.routes";
+import planningRoutes from "./planning.routes";
+import eventRoutes from "./event.routes";
 
 const router = Router();
 
@@ -22,9 +24,11 @@ router.use("/types", equipmentTypeRoutes);
 router.use("/equipments", placedEquipmentRoutes);
 router.use("/points", pointOfInterestRoutes);
 router.use("/mobile-sync", mobileSyncRoutes);
-router.use("/projects", projectRoutes);
+router.use("/events", eventRoutes);
 router.use("/users", userRoutes);
 router.use("/teams", teamRoutes);
 router.use("/geometries", geometryRoutes);
+router.use("/actions", actionRoutes);
+router.use("/plannings", planningRoutes);
 
 export default router;

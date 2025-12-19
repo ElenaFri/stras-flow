@@ -20,14 +20,14 @@ export async function clientLoader() {
         throw redirect("/");
     }
 
-    const res = await fetch(`${API_BASE_URL}/projects`);
-    const projects = res.ok ? await res.json() : [];
+    const res = await fetch(`${API_BASE_URL}/events`);
+    const events = res.ok ? await res.json() : [];
 
-    return { projects };
+    return { events };
 }
 
 export default function DataExportRoute({ loaderData }: Route.ComponentProps) {
-    const [selectedProjectId] = useState<number | null>(Number(loaderData.exportId));
+    const [selectedEventId] = useState<number | null>(Number(loaderData.exportId));
     const sendCanvasRef = useRef<HTMLCanvasElement>(null);
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
     const [localIp, setLocalIp] = useState<string | null>(null);
@@ -43,10 +43,10 @@ export default function DataExportRoute({ loaderData }: Route.ComponentProps) {
     // Générer uniquement le QR code centré
     useEffect(() => {
         const loadQR = async () => {
-            if (!localIp || !selectedProjectId || !sendCanvasRef.current) return;
+            if (!localIp || !selectedEventId || !sendCanvasRef.current) return;
 
             const QR = await import("qrcode");
-            const sendUrl = `http://${localIp}:${apiPort}/api/mobile-sync/project/${selectedProjectId}`;
+            const sendUrl = `http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`;
 
             // Utiliser la fonction nommée toCanvas du module
             QR.toCanvas(sendCanvasRef.current, sendUrl, {
@@ -56,7 +56,7 @@ export default function DataExportRoute({ loaderData }: Route.ComponentProps) {
             });
         };
         loadQR();
-    }, [selectedProjectId, localIp, apiPort]);
+    }, [selectedEventId, localIp, apiPort]);
     return (
         <>
             <EventHeader color="violet" isMenuExpanded={isMenuExpanded} offsetFromMenu={20} />
@@ -108,7 +108,7 @@ export default function DataExportRoute({ loaderData }: Route.ComponentProps) {
                                     color: "#8A33A6",
                                 }}
                             >
-                                Envoyer un projet au mobile
+                                Envoyer un événement au mobile
                             </h2>
 
                             {/* QR code uniquement, centré */}
@@ -122,7 +122,7 @@ export default function DataExportRoute({ loaderData }: Route.ComponentProps) {
                             </div>
 
                             <div style={{ fontSize: "0.85rem", color: "#999", fontStyle: "italic", marginTop: "0.75rem" }}>
-                                Le mobile téléchargera ce projet
+                                Le mobile téléchargera cet événement
                             </div>
                         </div>
                     </div>

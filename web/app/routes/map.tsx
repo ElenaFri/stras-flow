@@ -26,18 +26,18 @@ export function meta() {
 
 // Loader
 export async function loader() {
-    const [typesRes, poisRes, equipmentsRes, projectsRes] = await Promise.all([
+    const [typesRes, poisRes, equipmentsRes, eventsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/types`),
         fetch(`${API_BASE_URL}/points`),
         fetch(`${API_BASE_URL}/equipments`),
-        fetch(`${API_BASE_URL}/projects`)
+        fetch(`${API_BASE_URL}/events`)
     ]);
 
     return {
         equipmentTypes: typesRes.ok ? await typesRes.json() : [],
         pois: poisRes.ok ? await poisRes.json() : [],
         equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
-        projects: projectsRes.ok ? await projectsRes.json() : [],
+        events: eventsRes.ok ? await eventsRes.json() : [],
         osmFeatures: null // Sera chargé côté client
     };
 }
@@ -66,30 +66,30 @@ export async function action({ request }: ActionFunctionArgs) {
         return redirect(url.pathname + url.search);
     }
 
-    if (intent === "edit-project") {
-        const projectId = formData.get("projectId");
-        return redirect(`/map/events/${projectId}/edit`);
+    if (intent === "edit-event") {
+        const eventId = formData.get("eventId");
+        return redirect(`/map/events/${eventId}/edit`);
     }
 
-    if (intent === "delete-project") {
-        const projectId = formData.get("projectId");
-        if (!projectId) {
-            throw new Error("ID de projet manquant");
+    if (intent === "delete-event") {
+        const eventId = formData.get("eventId");
+        if (!eventId) {
+            throw new Error("ID d'événement manquant");
         }
 
-        const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
+        const response = await fetch(`${API_BASE_URL}/events/${eventId}`, {
             method: 'DELETE'
         });
 
         if (!response.ok) {
-            throw new Error("Erreur lors de la suppression du projet");
+            throw new Error("Erreur lors de la suppression de l'événement");
         }
 
         // Rediriger vers /map en nettoyant l'eventId si nécessaire
         // React Router revalidera automatiquement le loader
         const currentEventId = url.searchParams.get("eventId");
-        if (currentEventId === projectId) {
-            // Le projet supprimé était sélectionné, on désélectionne
+        if (currentEventId === eventId) {
+            // L'événement supprimé était sélectionné, on désélectionne
             return redirect("/map");
         }
         // Sinon, garder les autres paramètres
@@ -97,30 +97,30 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     if (intent === "expand-geometry") {
-        const projectId = formData.get("projectId");
+        const eventId = formData.get("eventId");
         const pointLng = parseFloat(formData.get("pointLng") as string);
         const pointLat = parseFloat(formData.get("pointLat") as string);
 
-        if (!projectId || isNaN(pointLng) || isNaN(pointLat)) {
+        if (!eventId || isNaN(pointLng) || isNaN(pointLat)) {
             throw new Error("Données invalides pour l'extension de géométrie");
         }
 
-        // Récupérer le projet et ses géométries
-        const projectResponse = await fetch(`${API_BASE_URL}/projects/${projectId}`);
-        if (!projectResponse.ok) {
-            throw new Error("Projet non trouvé");
+        // Récupérer l'événement et ses géométries
+        const eventResponse = await fetch(`${API_BASE_URL}/events/${eventId}`);
+        if (!eventResponse.ok) {
+            throw new Error("Événement non trouvé");
         }
-        const project = await projectResponse.json();
+        const event = await eventResponse.json();
 
-        if (!project.geometries || project.geometries.length === 0) {
-            throw new Error("Le projet n'a pas de géométrie à étendre");
+        if (!event.geometries || event.geometries.length === 0) {
+            throw new Error("L'événement n'a pas de géométrie à étendre");
         }
 
         // Étendre la première géométrie en ajoutant le point
-        const geometry = project.geometries[0];
-        if (geometry.data.type === 'Polygon' && geometry.data.coordinates[0]) {
+        const geometry = event.geometries[0];
+        if (geometry.coordinates.type === 'Polygon' && geometry.coordinates.coordinates[0]) {
             // Créer une copie des coordonnées et enlever le point de fermeture
-            const coords = [...geometry.data.coordinates[0]];
+            const coords = [...geometry.coordinates.coordinates[0]];
             coords.pop(); // Enlever le dernier point (fermeture)
             
             // Calculer le centroïde du polygone existant
@@ -149,7 +149,7 @@ export async function action({ request }: ActionFunctionArgs) {
             
             // Mettre à jour la géométrie avec les nouvelles coordonnées
             const updatedData = {
-                ...geometry.data,
+                ...geometry.coordinates,
                 coordinates: [sortedCoords]
             };
             
@@ -157,7 +157,7 @@ export async function action({ request }: ActionFunctionArgs) {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    data: updatedData
+                    coordinates: updatedData
                 })
             });
 
@@ -170,26 +170,27 @@ export async function action({ request }: ActionFunctionArgs) {
         // Le loader sera automatiquement revalidé après cette action
         const params = new URLSearchParams(url.searchParams);
         params.set('mode', 'placement');
-        params.set('eventId', String(projectId));
+        params.set('eventId', String(eventId));
         params.set('lat', String(pointLat));
         params.set('lon', String(pointLng));
         return redirect(`/map/poi/new?${params}`);
     }
 
     if (intent === "create-equipment") {
-        // Validation: quantité doit être >= 1
-        const quantity = parseInt(formData.get("quantity") as string);
+        // Validation: éléments doit être >= 1
+        const elements = parseInt(formData.get("elements") as string);
+        const elementLength = formData.get("elementLength") ? parseFloat(formData.get("elementLength") as string) : null;
         const typeId = parseInt(formData.get("typeId") as string);
         const poiId = parseInt(formData.get("poiId") as string);
         const lat = parseFloat(formData.get("lat") as string);
         const lon = parseFloat(formData.get("lon") as string);
         
-        if (isNaN(quantity) || quantity < 1) {
-            throw new Error("La quantité doit être au moins 1");
+        if (isNaN(elements) || elements < 1) {
+            throw new Error("Le nombre d'éléments doit être au moins 1");
         }
         
-        if (quantity > 10000) {
-            throw new Error("La quantité ne peut pas dépasser 10000");
+        if (elements > 10000) {
+            throw new Error("Le nombre d'éléments ne peut pas dépasser 10000");
         }
         
         if (isNaN(typeId) || isNaN(poiId)) {
@@ -210,7 +211,8 @@ export async function action({ request }: ActionFunctionArgs) {
             body: JSON.stringify({
                 typeId: typeId,
                 poiId: poiId,
-                quantity: quantity,
+                elements: elements,
+                elementLength: elementLength,
                 lat: lat,
                 lon: lon
             })
@@ -231,7 +233,8 @@ export async function action({ request }: ActionFunctionArgs) {
         }
         params.delete("poiId");
         params.delete("eqType");
-        params.delete("eqQty");
+        params.delete("eqElements");
+        params.delete("eqLength");
         params.delete("mode");
 
         return redirect(`/map?${params}`);
@@ -262,7 +265,7 @@ export async function action({ request }: ActionFunctionArgs) {
 export const ssr = false;
 
 export default function MapView() {
-    const { equipmentTypes, pois, equipments, projects } = useLoaderData<typeof clientLoader>();
+    const { equipmentTypes, pois, equipments, events } = useLoaderData<typeof clientLoader>();
     const [searchParams, setSearchParams] = useSearchParams();
 
     // État Leaflet (nécessaire pour DOM)
@@ -379,13 +382,13 @@ export default function MapView() {
     };
 
     // Filtrer les POI par événement sélectionné (avec useMemo pour optimisation)
-    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const selectedEvent = selectedEventId ? events.find((e: any) => e.id === selectedEventId) : null;
     
     const filteredPois = useMemo(() => {
         if (!selectedEventId) return pois;
         return pois.filter((poi: any) => {
-            // Filtrer les POI qui appartiennent à ce projet via leur geometryId
-            return poi.geometry?.project?.id === selectedEventId;
+            // Filtrer les POI qui appartiennent à cet événement via leur geometryId
+            return poi.geometry?.event?.id === selectedEventId;
         });
     }, [selectedEventId, pois]);
 
@@ -397,12 +400,12 @@ export default function MapView() {
         );
     }, [filteredPois, equipments, selectedTypeIds]);
 
-    // Extraire les géométries du projet sélectionné uniquement
+    // Extraire les géométries de l'événement sélectionné uniquement
     const allProjectGeometries = useMemo(() => {
         if (!selectedEventId) return [];
         return (selectedEvent?.geometries || []).map((geom: any) => ({
-            data: geom.data,
-            projectId: selectedEventId
+            coordinates: geom.coordinates,
+            eventId: selectedEventId
         }));
     }, [selectedEventId, selectedEvent]);
 
@@ -489,7 +492,7 @@ export default function MapView() {
             {!isMenuExpanded && <MapControls mapInstance={map} />}
 
             {/* Routes enfants pour les modals - passer osmFeatures via context */}
-            <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, projects }} />
+            <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, events }} />
         </div>
     );
 }

@@ -4,7 +4,7 @@ import type { Route } from "./+types/securityCalendar";
 import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
 import { InterventionModal } from "~/components/intervention/InterventionModal";
-import { ProjectSelector } from "~/components/intervention/ProjectSelector";
+import { EventSelector } from "~/components/intervention/EventSelector";
 import { EventHeader } from "~/components/shared/EventHeader";
 
 interface PointOfInterest {
@@ -20,7 +20,8 @@ interface PointOfInterest {
     geometryId: number;
     equipments?: Array<{
         id: number;
-        quantity: number;
+        elements: number;
+        elementLength?: number | null;
         type: {
             id: number;
             name: string;
@@ -28,11 +29,11 @@ interface PointOfInterest {
     }>
 }
 
-interface Project {
+interface Event {
     id: number;
-    name?: string;
     title?: string;
-    date?: string;
+    startDate?: string;
+    endDate?: string;
     geometries?: Array<{
         id: number;
         type: string;
@@ -48,17 +49,17 @@ export function meta() {
 }
 
 export async function loader() {
-    const [projectsResponse, pointsResponse, equipmentsResponse] = await Promise.all([
-        fetch(`${API_BASE_URL}/projects`),
+    const [eventsResponse, pointsResponse, equipmentsResponse] = await Promise.all([
+        fetch(`${API_BASE_URL}/events`),
         fetch(`${API_BASE_URL}/points`),
         fetch(`${API_BASE_URL}/equipments`)
     ]);
     
-    if (!projectsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok) {
+    if (!eventsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok) {
         throw new Error("Erreur lors du chargement des données");
     }
     
-    const projects: Project[] = await projectsResponse.json();
+    const events: Event[] = await eventsResponse.json();
     const allPoints: PointOfInterest[] = await pointsResponse.json();
     const equipments = await equipmentsResponse.json();
     
@@ -67,7 +68,7 @@ export async function loader() {
         point.equipments = equipments.filter((eq: any) => eq.poiId === point.id);
     });
     
-    return { projects, allPoints };
+    return { events, allPoints };
 }
 
 export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<any> }) {
@@ -78,9 +79,9 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
 }
 
 export default function SecurityCalendarPage({ loaderData }: Route.ComponentProps) {
-    const { projects, allPoints } = loaderData;
+    const { events, allPoints } = loaderData;
     const revalidator = useRevalidator();
-    const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+    const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
     const [selectedPoint, setSelectedPoint] = useState<PointOfInterest | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [expandedEquipments, setExpandedEquipments] = useState<Set<number>>(new Set());
@@ -99,9 +100,9 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
     // Filtrer les points pour l'événement sélectionné
     const filteredPoints = selectedEventId 
         ? allPoints.filter(point => {
-            const geometry = projects.flatMap(proj => (proj.geometries || [])).find(g => g.id === point.geometryId);
-            const project = projects.find(proj => (proj.geometries || []).some(g => g.id === geometry?.id));
-            return project?.id === selectedEventId;
+            const geometry = events.flatMap(evt => (evt.geometries || [])).find(g => g.id === point.geometryId);
+            const event = events.find(evt => (evt.geometries || []).some(g => g.id === geometry?.id));
+            return event?.id === selectedEventId;
           })
         : [];
 
@@ -120,13 +121,13 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
         .filter(p => {
             if (!p.expectedRemove || p.expectedRemove.startsWith(VALIDATED_DATE)) return false;
             // Si l'événement est passé et la dépose est prévue, on le cache
-            const projectPoint = projects.flatMap(proj => 
-                (proj.geometries || []).flatMap(g => g.points || [])
+            const eventPoint = events.flatMap(evt => 
+                (evt.geometries || []).flatMap(g => g.points || [])
             ).find(pt => pt.id === p.id);
-            if (projectPoint) {
-                const geometry = projects.flatMap(proj => (proj.geometries || [])).find(g => g.id === p.geometryId);
-                const project = projects.find(proj => (proj.geometries || []).some(g => g.id === geometry?.id));
-                if (project && new Date(project.date || '') < now && p.expectedRemove) {
+            if (eventPoint) {
+                const geometry = events.flatMap(evt => (evt.geometries || [])).find(g => g.id === p.geometryId);
+                const event = events.find(evt => (evt.geometries || []).some(g => g.id === geometry?.id));
+                if (event && new Date(event.startDate || '') < now && p.expectedRemove) {
                     return false; // Cacher si événement passé et dépose prévue
                 }
             }
@@ -135,29 +136,29 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
         .sort((a, b) => new Date(a.expectedRemove!).getTime() - new Date(b.expectedRemove!).getTime());
 
     // Fonctions d'alerte pour les événements et points
-    const getProjectStatus = (project: Project) => {
-        const projectPoints = getProjectPoints(project);
-        if (!project.date) return null;
-        const projectDate = new Date(project.date || '');
+    const getEventStatus = (event: Event) => {
+        const eventPoints = getEventPoints(event);
+        if (!event.startDate) return null;
+        const eventDate = new Date(event.startDate || '');
         
-        // Projet sans points = jaune atténué
-        if (projectPoints.length === 0) {
+        // Événement sans points = jaune atténué
+        if (eventPoints.length === 0) {
             return { color: 'rgba(255, 215, 0, 0.4)', message: 'Aucun point d\'intérêt', needsButton: true };
         }
         
         // Vérifier si date de pose non prévue 3 jours avant l'événement
-        const hasUnscheduledInstall = projectPoints.some(p => 
+        const hasUnscheduledInstall = eventPoints.some(p => 
             !p.expectedInstall || p.expectedInstall.startsWith(VALIDATED_DATE)
         );
-        if (hasUnscheduledInstall && projectDate <= threeDaysFromNow) {
+        if (hasUnscheduledInstall && eventDate <= threeDaysFromNow) {
             return { color: 'rgba(255, 0, 0, 0.3)', message: 'Date de pose toujours pas prévue', needsButton: false };
         }
         
         // Vérifier si date de dépose non prévue la veille de l'événement
-        const hasUnscheduledRemove = projectPoints.some(p => 
+        const hasUnscheduledRemove = eventPoints.some(p => 
             !p.expectedRemove || p.expectedRemove.startsWith(VALIDATED_DATE)
         );
-        if (hasUnscheduledRemove && projectDate <= oneDayFromNow) {
+        if (hasUnscheduledRemove && eventDate <= oneDayFromNow) {
             return { color: 'rgba(255, 0, 0, 0.3)', message: 'Date de dépose toujours pas prévue', needsButton: false };
         }
         
@@ -170,19 +171,19 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
     };
 
     const getPointStatus = (point: PointOfInterest) => {
-        const geometry = projects.flatMap(proj => (proj.geometries || [])).find(g => g.id === point.geometryId);
-        const project = projects.find(proj => (proj.geometries || []).some(g => g.id === geometry?.id));
-        if (!project || !project.date) return null;
+        const geometry = events.flatMap(evt => (evt.geometries || [])).find(g => g.id === point.geometryId);
+        const event = events.find(evt => (evt.geometries || []).some(g => g.id === geometry?.id));
+        if (!event || !event.startDate) return null;
         
-        const projectDate = new Date(project.date || '');
+        const eventDate = new Date(event.startDate || '');
         
         // Date de pose non prévue 3 jours avant
-        if ((!point.expectedInstall || point.expectedInstall.startsWith(VALIDATED_DATE)) && projectDate <= threeDaysFromNow) {
+        if ((!point.expectedInstall || point.expectedInstall.startsWith(VALIDATED_DATE)) && eventDate <= threeDaysFromNow) {
             return { color: 'rgba(255, 0, 0, 0.7)', message: 'Date de pose toujours pas prévue' };
         }
         
         // Date de dépose non prévue la veille
-        if ((!point.expectedRemove || point.expectedRemove.startsWith(VALIDATED_DATE)) && projectDate <= oneDayFromNow) {
+        if ((!point.expectedRemove || point.expectedRemove.startsWith(VALIDATED_DATE)) && eventDate <= oneDayFromNow) {
             return { color: 'rgba(255, 0, 0, 0.7)', message: 'Date de dépose toujours pas prévue' };
         }
         
@@ -269,10 +270,10 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
         }
     };
 
-    // Obtenir tous les points d'un projet
-    const getProjectPoints = (project: Project): PointOfInterest[] => {
-        if (!project.geometries) return [];
-        const geometryIds = project.geometries.map(g => g.id);
+    // Obtenir tous les points d'un événement
+    const getEventPoints = (event: Event): PointOfInterest[] => {
+        if (!event.geometries) return [];
+        const geometryIds = event.geometries.map(g => g.id);
         return allPoints.filter(p => geometryIds.includes(p.geometryId));
     };
 
@@ -307,18 +308,18 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                         gridTemplateColumns: "400px 1fr 1fr",
                         gap: "3rem"
                     }}>
-                        {/* Colonne Sélecteur de projet */}
-                        <ProjectSelector
-                            projects={projects}
-                            selectedProject={selectedProject}
-                            onSelectProject={setSelectedProject}
+                        {/* Colonne Sélecteur d'événement */}
+                        <EventSelector
+                            events={events}
+                            selectedEvent={selectedEvent}
+                            onSelectEvent={setSelectedEvent}
                             onSelectPoint={(point) => {
                                 setSelectedPoint(point);
                                 setShowModal(true);
                             }}
                             getDaysUntil={getDaysUntil}
-                            getProjectPoints={getProjectPoints}
-                            getProjectStatus={getProjectStatus}
+                            getEventPoints={getEventPoints}
+                            getEventStatus={getEventStatus}
                             filteredPoints={selectedEventId ? filteredPoints : undefined}
                         />
 
@@ -453,7 +454,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                                                     <div style={{ padding: "0.5rem 1rem", backgroundColor: "#ffffff", borderTop: "1px solid #e0e0e0" }}>
                                                                         {point.equipments?.map(eq => (
                                                                             <div key={eq.id} style={{ fontSize: "0.8rem", color: "#555", padding: "0.25rem 0" }}>
-                                                                                • {eq.type.name} × {eq.quantity}
+                                                                                • {eq.type.name} × {eq.elements}{eq.elementLength ? ` (${eq.elementLength}m)` : ''}
                                                                             </div>
                                                                         ))}
                                                                     </div>
@@ -601,7 +602,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                                                     <div style={{ padding: "0.5rem 1rem", backgroundColor: "#ffffff", borderTop: "1px solid #e0e0e0" }}>
                                                                         {point.equipments?.map(eq => (
                                                                             <div key={eq.id} style={{ fontSize: "0.8rem", color: "#555", padding: "0.25rem 0" }}>
-                                                                                • {eq.type.name} × {eq.quantity}
+                                                                                • {eq.type.name} × {eq.elements}{eq.elementLength ? ` (${eq.elementLength}m)` : ''}
                                                                             </div>
                                                                         ))}
                                                                     </div>

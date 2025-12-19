@@ -2,14 +2,14 @@ import { useNavigate, useSearchParams } from "react-router";
 import { useState } from "react";
 
 interface DeadlinesPanelProps {
-    projects: any[];
+    events: any[];
 }
 
-export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
+export function DeadlinesPanel({ events }: DeadlinesPanelProps) {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
     const [showModal, setShowModal] = useState(false);
-    const [selectedDayProjects, setSelectedDayProjects] = useState<any[]>([]);
+    const [selectedDayEvents, setSelectedDayEvents] = useState<any[]>([]);
     
     const today = new Date();
     
@@ -17,54 +17,54 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
     const [currentMonth, setCurrentMonth] = useState(today.getMonth());
     const [lastSelectedEventId, setLastSelectedEventId] = useState<string | null>(null);
     
-    // Dériver le projet sélectionné
+    // Dériver l'événement sélectionné
     const eventId = searchParams.get("eventId");
-    const selectedProject = eventId ? projects.find(p => p.id.toString() === eventId) : null;
+    const selectedEvent = eventId ? events.find(e => e.id.toString() === eventId) : null;
     
-    // Mettre à jour le mois UNIQUEMENT quand un nouveau projet est sélectionné (pas à chaque render)
+    // Mettre à jour le mois UNIQUEMENT quand un nouvel événement est sélectionné (pas à chaque render)
     if (eventId !== lastSelectedEventId) {
         setLastSelectedEventId(eventId);
-        if (selectedProject?.endDate) {
-            const endDate = new Date(selectedProject.endDate);
+        if (selectedEvent?.endDate) {
+            const endDate = new Date(selectedEvent.endDate);
             setCurrentYear(endDate.getFullYear());
             setCurrentMonth(endDate.getMonth());
         }
     }
 
-    // Créer un map des projets par jour (date de fin)
-    const projectsByDay = new Map<string, any[]>();
-    projects.forEach(project => {
-        if (project.endDate) {
-            const endDate = new Date(project.endDate);
+    // Créer un map des événements par jour (date de fin)
+    const eventsByDay = new Map<string, any[]>();
+    events.forEach(event => {
+        if (event.endDate) {
+            const endDate = new Date(event.endDate);
             const dateKey = `${endDate.getFullYear()}-${String(endDate.getMonth()).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`;
-            if (!projectsByDay.has(dateKey)) {
-                projectsByDay.set(dateKey, []);
+            if (!eventsByDay.has(dateKey)) {
+                eventsByDay.set(dateKey, []);
             }
-            projectsByDay.get(dateKey)!.push(project);
+            eventsByDay.get(dateKey)!.push(event);
         }
     });
 
     const handleDayClick = (day: number) => {
         const dateKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const dayProjects = projectsByDay.get(dateKey) || [];
+        const dayEvents = eventsByDay.get(dateKey) || [];
 
-        if (dayProjects.length === 0) {
-            return; // Pas de projet ce jour
-        } else if (dayProjects.length === 1) {
-            // Un seul projet : sélectionner directement
+        if (dayEvents.length === 0) {
+            return; // Pas d'événement ce jour
+        } else if (dayEvents.length === 1) {
+            // Un seul événement : sélectionner directement
             const params = new URLSearchParams(searchParams);
-            params.set("eventId", dayProjects[0].id.toString());
+            params.set("eventId", dayEvents[0].id.toString());
             setSearchParams(params);
         } else {
-            // Plusieurs projets : afficher le modal
-            setSelectedDayProjects(dayProjects);
+            // Plusieurs événements : afficher le modal
+            setSelectedDayEvents(dayEvents);
             setShowModal(true);
         }
     };
 
-    const selectProject = (projectId: number) => {
+    const selectEvent = (eventId: number) => {
         const params = new URLSearchParams(searchParams);
-        params.set("eventId", projectId.toString());
+        params.set("eventId", eventId.toString());
         setSearchParams(params);
         setShowModal(false);
     };
@@ -202,13 +202,13 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                                            currentMonth === today.getMonth() && 
                                            currentYear === today.getFullYear();
                             const dateKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                            const hasDeadline = projectsByDay.has(dateKey);
+                            const hasDeadline = eventsByDay.has(dateKey);
                             
                             // Vérifier si c'est la date de l'événement sélectionné
-                            const isSelectedEvent = selectedProject?.endDate && 
-                                new Date(selectedProject.endDate).getDate() === day &&
-                                new Date(selectedProject.endDate).getMonth() === currentMonth &&
-                                new Date(selectedProject.endDate).getFullYear() === currentYear;
+                            const isSelectedEvent = selectedEvent?.endDate && 
+                                new Date(selectedEvent.endDate).getDate() === day &&
+                                new Date(selectedEvent.endDate).getMonth() === currentMonth &&
+                                new Date(selectedEvent.endDate).getFullYear() === currentYear;
                             
                             // Déterminer la couleur de fond
                             let backgroundColor = "transparent";
@@ -297,13 +297,13 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                         onClick={(e) => e.stopPropagation()}
                     >
                         <h3 style={{ margin: "0 0 15px 0", color: "#8A33A6" }}>
-                            Plusieurs projets ce jour
+                            Plusieurs événements ce jour
                         </h3>
                         <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                            {selectedDayProjects.map(project => (
+                            {selectedDayEvents.map(event => (
                                 <button
-                                    key={project.id}
-                                    onClick={() => selectProject(project.id)}
+                                    key={event.id}
+                                    onClick={() => selectEvent(event.id)}
                                     style={{
                                         padding: "12px",
                                         background: "#58A84C",
@@ -323,7 +323,7 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                                         e.currentTarget.style.background = "#58A84C";
                                     }}
                                 >
-                                    {project.name}
+                                    {event.title}
                                 </button>
                             ))}
                         </div>

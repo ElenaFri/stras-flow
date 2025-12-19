@@ -16,11 +16,12 @@ interface Team {
     number: number;
     name: string;
     users: User[];
-    projects: Array<{
+    event?: {
         id: number;
-        name: string;
-        date: string;
-    }>;
+        title: string;
+        startDate: string;
+    };
+    eventId?: number;
 }
 
 interface TeamCardProps {

@@ -16,7 +16,8 @@ export const action: ActionFunction = async ({ request }) => {
                 body: JSON.stringify({
                     typeId: equipment.typeId,
                     typeName: equipment.typeName,
-                    quantity: equipment.quantity,
+                    elements: equipment.elements,
+                    elementLength: equipment.elementLength || null,
                     lat: equipment.lat,
                     lon: equipment.lon,
                     poiId: equipment.poiId || null,

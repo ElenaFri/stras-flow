@@ -1,32 +1,23 @@
 import { Router } from "express";
 import {
-  listGeometries,
+  listGeometriesByEvent,
   createGeometry,
   updateGeometry,
-  deleteGeometry
+  deleteGeometry,
 } from "../controllers/geometry.controller";
 
 import { validate } from "../middleware/validate";
 import {
   geometryCreateSchema,
-  geometryUpdateSchema
+  geometryUpdateSchema,
 } from "../schemas/geometry.schema";
 
 const router = Router();
 
-router.get("/:projectId", listGeometries);
+router.get("/event/:eventId", listGeometriesByEvent);
+router.post("/", validate(geometryCreateSchema), createGeometry);
 
-router.post(
-  "/",
-  validate(geometryCreateSchema),
-  createGeometry
-);
-
-router.put(
-  "/:id",
-  validate(geometryUpdateSchema),
-  updateGeometry
-);
+router.put("/:id", validate(geometryUpdateSchema), updateGeometry);
 
 router.delete("/:id", deleteGeometry);
 

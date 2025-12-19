@@ -53,6 +53,7 @@ export function DraggableModal({
             <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 9999 }} onClick={onClose} />
             <div
                 ref={modalRef}
+                onClick={(e) => e.stopPropagation()}
                 style={{
                     position: "fixed",
                     left: "50%",
@@ -85,7 +86,10 @@ export function DraggableModal({
                 >
                     <h2 style={{ margin: 0, fontSize: "1.25rem", fontWeight: 600 }}>{title}</h2>
                     <button
-                        onClick={onClose}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            onClose();
+                        }}
                         style={{
                             background: "none",
                             border: "none",

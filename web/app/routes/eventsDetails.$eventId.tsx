@@ -17,6 +17,12 @@ interface Team {
     number: number;
     name: string;
     users: User[];
+    event?: {
+        id: number;
+        title: string;
+        startDate: string;
+    };
+    eventId?: number;
 }
 
 interface POI {
@@ -30,17 +36,19 @@ interface POI {
 
 interface Equipment {
     id: number;
-    quantity: number;
+    elements: number;
+    elementLength?: number | null;
     type: {
         id: number;
         name: string;
     };
 }
 
-interface Project {
+interface Event {
     id: number;
-    name: string;
-    date: string;
+    title: string;
+    startDate: string;
+    endDate: string;
     teams: Team[];
     geometries: Array<{
         id: number;
@@ -49,9 +57,9 @@ interface Project {
 }
 
 export function meta({ data }: Route.MetaArgs) {
-    const project = data?.project;
+    const event = data?.event;
     return [
-        { title: project ? `${project.name} - Stras' Flow` : "Événement - Stras' Flow" },
+        { title: event ? `${event.title} - Stras' Flow` : "Événement - Stras' Flow" },
         { name: "description", content: "Détails de l'événement" },
     ];
 }
@@ -59,31 +67,31 @@ export function meta({ data }: Route.MetaArgs) {
 export async function loader({ params }: Route.LoaderArgs) {
     const { eventId } = params;
     
-    const [projectResponse, equipmentsResponse] = await Promise.all([
-        fetch(`${API_BASE_URL}/projects/${eventId}`),
+    const [eventResponse, equipmentsResponse] = await Promise.all([
+        fetch(`${API_BASE_URL}/events/${eventId}`),
         fetch(`${API_BASE_URL}/equipments`)
     ]);
     
-    if (!projectResponse.ok) {
-        throw new Error("Projet non trouvé");
+    if (!eventResponse.ok) {
+        throw new Error("Événement non trouvé");
     }
     
-    const project: Project = await projectResponse.json();
+    const event: Event = await eventResponse.json();
     const allEquipments = equipmentsResponse.ok ? await equipmentsResponse.json() : [];
     
-    // S'assurer que project.teams existe
-    if (!project.teams) {
-        project.teams = [];
+    // S'assurer que event.teams existe
+    if (!event.teams) {
+        event.teams = [];
     }
     
-    // Extraire tous les POIs du projet
-    const pois = project.geometries?.flatMap(geom => geom.points || []) || [];
+    // Extraire tous les POIs de l'événement
+    const pois = event.geometries?.flatMap(geom => geom.points || []) || [];
     const poiIds = new Set(pois.map(p => p.id));
     
     // Filtrer les équipements par POI
     const equipments = allEquipments.filter((eq: any) => poiIds.has(eq.poiId));
     
-    return { project, pois, equipments };
+    return { event, pois, equipments };
 }
 
 export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<any> }) {
@@ -95,7 +103,7 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
 
 export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
     const [isMenuExpanded, setIsMenuExpanded] = useState(false);
-    const { project, pois, equipments } = loaderData;
+    const { event, pois, equipments } = loaderData;
     
     // Grouper les équipements par POI
     const equipmentsByPoi = (equipments || []).reduce((acc: any, eq: any) => {
@@ -130,10 +138,10 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                             fontWeight: "bold",
                             color: "#000"
                         }}>
-                            {project.name}
+                            {event.title}
                         </h1>
                         <Link
-                            to={`/map?eventId=${project.id}`}
+                            to={`/map?eventId=${event.id}`}
                             style={{
                                 backgroundColor: "#8A33A6",
                                 color: "#fff",
@@ -157,7 +165,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                     }}>
                         <span style={{ fontWeight: "600", color: "#8A33A6" }}>Date : </span>
                         <span style={{ color: "#000" }}>
-                            {new Date(project.date).toLocaleDateString("fr-FR", {
+                            {new Date(event.startDate).toLocaleDateString("fr-FR", {
                                 weekday: "long",
                                 year: "numeric",
                                 month: "long",
@@ -167,7 +175,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                     </div>
                     
                     {/* Équipes */}
-                    {project.teams && project.teams.length > 0 && (
+                    {event.teams && event.teams.length > 0 && (
                         <div style={{
                             backgroundColor: "white",
                             padding: "1.5rem",
@@ -184,7 +192,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                                 Équipes assignées
                             </h2>
                             <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                                {project.teams.map(team => (
+                                {event.teams.map(team => (
                                     <div key={team.id} style={{
                                         padding: "1rem",
                                         backgroundColor: "#f9f9f9",
@@ -294,7 +302,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                                                         color: "#000",
                                                         marginLeft: "0.5rem"
                                                     }}>
-                                                        • {eq.type.name} : {eq.quantity}
+                                                        • {eq.type.name} : {eq.elements}{eq.elementLength ? ` (${eq.elementLength}m/élément)` : ''}
                                                     </div>
                                                 ))}
                                             </div>

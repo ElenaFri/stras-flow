@@ -6,9 +6,9 @@ import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
 import { UserListItem } from "~/components/staff/UserListItem";
 import { AddUserModal } from "~/components/staff/AddUserModal";
 
-interface Project {
+interface Event {
     id: number;
-    name: string;
+    title: string;
     description: string;
     startDate: string;
     endDate: string;
@@ -26,18 +26,18 @@ export interface User {
 
 export function meta() {
     return [
-        { title: "Sélection du Projet - Stras' Flow" },
-        { name: "description", content: "Sélectionnez un projet" },
+        { title: "Sélection de l'Événement - Stras' Flow" },
+        { name: "description", content: "Sélectionnez un événement" },
     ];
 }
 
 export async function loader() {
-    const [projectsRes, usersRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/projects`),
+    const [eventsRes, usersRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/events`),
         fetch(`${API_BASE_URL}/users`)
     ]);
     
-    const projects = projectsRes.ok ? await projectsRes.json() : [];
+    const events = eventsRes.ok ? await eventsRes.json() : [];
     const users: User[] = usersRes.ok ? await usersRes.json() : [];
     
     // Trier les utilisateurs par ordre alphabétique
@@ -47,7 +47,7 @@ export async function loader() {
         return a.firstName.localeCompare(b.firstName);
     });
     
-    return { projects, users };
+    return { events, users };
 }
 
 export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<any> }) {
@@ -61,9 +61,9 @@ export default function ProjectSelection({ loaderData }: any) {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const ld = loaderData || useLoaderData?.();
-    const projects = (ld && (ld as any).projects) ? (ld as any).projects : [];
+    const events = (ld && (ld as any).events) ? (ld as any).events : [];
     const users = (ld && (ld as any).users) ? (ld as any).users : [];
-    const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+    const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [editingUserId, setEditingUserId] = useState<number | null>(null);
     const [showAddUserModal, setShowAddUserModal] = useState(false);
@@ -72,62 +72,62 @@ export default function ProjectSelection({ loaderData }: any) {
     useEffect(() => {
         const eventId = searchParams.get('eventId');
         if (eventId) {
-            const project = projects.find((p: Project) => p.id.toString() === eventId);
-            if (project) {
-                setSelectedProject(project);
-                localStorage.setItem('selectedProjectId', eventId);
+            const event = events.find((e: Event) => e.id.toString() === eventId);
+            if (event) {
+                setSelectedEvent(event);
+                localStorage.setItem('selectedEventId', eventId);
             }
         } else {
-            const savedProjectId = localStorage.getItem('selectedProjectId');
-            if (savedProjectId) {
-                const project = projects.find((p: Project) => p.id.toString() === savedProjectId);
-                if (project) setSelectedProject(project);
+            const savedEventId = localStorage.getItem('selectedEventId');
+            if (savedEventId) {
+                const event = events.find((e: Event) => e.id.toString() === savedEventId);
+                if (event) setSelectedEvent(event);
             }
         }
-    }, [projects, searchParams]);
+    }, [events, searchParams]);
 
-    const handleProjectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const projectId = e.target.value;
-        if (projectId) {
-            const project = projects.find((p: Project) => p.id.toString() === projectId);
-            if (project) {
-                setSelectedProject(project);
-                localStorage.setItem('selectedProjectId', projectId);
+    const handleEventChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+        const eventId = e.target.value;
+        if (eventId) {
+            const event = events.find((ev: Event) => ev.id.toString() === eventId);
+            if (event) {
+                setSelectedEvent(event);
+                localStorage.setItem('selectedEventId', eventId);
             }
         } else {
-            setSelectedProject(null);
-            localStorage.removeItem('selectedProjectId');
+            setSelectedEvent(null);
+            localStorage.removeItem('selectedEventId');
         }
     };
 
-    const handleSelectProject = () => {
-        if (selectedProject) navigate(`/map?eventId=${selectedProject.id}`);
+    const handleSelectEvent = () => {
+        if (selectedEvent) navigate(`/map?eventId=${selectedEvent.id}`);
     };
 
-    const handleAddProject = () => {
+    const handleAddEvent = () => {
         navigate('/projectSelection/events/new?step=1');
     };
 
-    const handleEditProject = () => {
-        if (!selectedProject) {
+    const handleEditEvent = () => {
+        if (!selectedEvent) {
             alert('Veuillez d\'abord sélectionner un événement à modifier');
             return;
         }
-        navigate(`/projectSelection/events/${selectedProject.id}/edit`);
+        navigate(`/projectSelection/events/${selectedEvent.id}/edit`);
     };
 
-    const handleDeleteProject = async () => {
-        if (!selectedProject) {
+    const handleDeleteEvent = async () => {
+        if (!selectedEvent) {
             alert('Veuillez d\'abord sélectionner un événement à supprimer');
             return;
         }
 
-        if (!confirm(`Supprimer l'événement "${selectedProject.name}" ?`)) {
+        if (!confirm(`Supprimer l'événement "${selectedEvent.title}" ?`)) {
             return;
         }
 
         try {
-            const response = await fetch(`${API_BASE_URL}/projects/${selectedProject.id}`, {
+            const response = await fetch(`${API_BASE_URL}/events/${selectedEvent.id}`, {
                 method: 'DELETE'
             });
 
@@ -135,7 +135,7 @@ export default function ProjectSelection({ loaderData }: any) {
                 throw new Error('Erreur lors de la suppression');
             }
 
-            // Recharger les projets
+            // Recharger les événements
             window.location.reload();
         } catch (error) {
             console.error('Erreur:', error);
@@ -145,7 +145,7 @@ export default function ProjectSelection({ loaderData }: any) {
 
     const handleLogout = () => {
         sessionStorage.removeItem('authenticated');
-        localStorage.removeItem('selectedProjectId');
+        localStorage.removeItem('selectedEventId');
         navigate("/");
     };
 
@@ -216,7 +216,7 @@ export default function ProjectSelection({ loaderData }: any) {
                 <LogOut size={16} />
                 Déconnexion
             </button>
-            {/* Panneau gauche : Sélection de projet */}
+            {/* Panneau gauche : Sélection d'événement */}
             <div 
                 onMouseEnter={() => setHoveredPanel('events')}
                 style={{
@@ -245,47 +245,47 @@ export default function ProjectSelection({ loaderData }: any) {
                     </h2>
                     <div style={{ display: 'flex', gap: '8px' }}>
                         <button
-                            onClick={handleEditProject}
-                            disabled={!selectedProject}
+                            onClick={handleEditEvent}
+                            disabled={!selectedEvent}
                             style={{
                                 width: '32px',
                                 height: '32px',
                                 borderRadius: '50%',
                                 border: 'none',
-                                backgroundColor: selectedProject ? '#58A84C' : '#ccc',
-                                cursor: selectedProject ? 'pointer' : 'not-allowed',
+                                backgroundColor: selectedEvent ? '#58A84C' : '#ccc',
+                                cursor: selectedEvent ? 'pointer' : 'not-allowed',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 color: '#000',
-                                opacity: selectedProject ? 1 : 0.6
+                                opacity: selectedEvent ? 1 : 0.6
                             }}
                             title="Modifier l'événement sélectionné"
                         >
                             <Pencil size={18} />
                         </button>
                         <button
-                            onClick={handleDeleteProject}
-                            disabled={!selectedProject}
+                            onClick={handleDeleteEvent}
+                            disabled={!selectedEvent}
                             style={{
                                 width: '32px',
                                 height: '32px',
                                 borderRadius: '50%',
                                 border: 'none',
-                                backgroundColor: selectedProject ? '#E74C3C' : '#ccc',
-                                cursor: selectedProject ? 'pointer' : 'not-allowed',
+                                backgroundColor: selectedEvent ? '#E74C3C' : '#ccc',
+                                cursor: selectedEvent ? 'pointer' : 'not-allowed',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 color: '#000',
-                                opacity: selectedProject ? 1 : 0.6
+                                opacity: selectedEvent ? 1 : 0.6
                             }}
                             title="Supprimer l'événement sélectionné"
                         >
                             <Trash2 size={18} />
                         </button>
                         <button
-                            onClick={handleAddProject}
+                            onClick={handleAddEvent}
                             style={{
                                 width: '32px',
                                 height: '32px',
@@ -315,34 +315,34 @@ export default function ProjectSelection({ loaderData }: any) {
                         Sur quel événement allez-vous travailler ?
                     </p>
 
-                    <ProjectSelector
-                        projects={projects}
-                        selectedProject={selectedProject}
-                        onChange={handleProjectChange}
+                    <EventSelector
+                        events={events}
+                        selectedEvent={selectedEvent}
+                        onChange={handleEventChange}
                     />
 
-                    <ProjectDescription description={selectedProject?.description || ""} />
+                    <EventDescription description={selectedEvent?.description || ""} />
 
                     <button
-                        onClick={handleSelectProject}
-                        disabled={!selectedProject}
+                        onClick={handleSelectEvent}
+                        disabled={!selectedEvent}
                         style={{
                             width: '100%',
                             padding: '10px',
-                            background: selectedProject ? '#8A33A6' : '#ccc',
+                            background: selectedEvent ? '#8A33A6' : '#ccc',
                             color: 'white',
                             border: 'none',
                             borderRadius: '6px',
                             fontSize: '14px',
                             fontWeight: '600',
-                            cursor: selectedProject ? 'pointer' : 'not-allowed',
+                            cursor: selectedEvent ? 'pointer' : 'not-allowed',
                             marginBottom: '16px'
                         }}
                     >
                         Accéder à l'événement
                     </button>
 
-                    <DeadlinesPanel projects={projects} />
+                    <DeadlinesPanel events={events} />
                 </div>
             </div>
 
@@ -447,13 +447,13 @@ function Header({ onLogout }: { onLogout: () => void }) {
     return null; // Intégré dans le composant principal
 }
 
-function ProjectSelector({ 
-    projects, 
-    selectedProject, 
+function EventSelector({ 
+    events, 
+    selectedEvent, 
     onChange
 }: { 
-    projects: Project[]; 
-    selectedProject: Project | null;
+    events: Event[]; 
+    selectedEvent: Event | null;
     onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
 }) {
     return (
@@ -466,7 +466,7 @@ function ProjectSelector({
                 marginBottom: '6px'
             }}>Événement</label>
             <select
-                value={selectedProject?.id || ''}
+                value={selectedEvent?.id || ''}
                 onChange={onChange}
                 style={{
                     width: '100%',
@@ -479,9 +479,9 @@ function ProjectSelector({
                 }}
             >
                 <option value="">Sélectionner</option>
-                {projects.map((project: Project) => (
-                    <option key={project.id} value={project.id}>
-                        {project.name}
+                {events.map((event: Event) => (
+                    <option key={event.id} value={event.id}>
+                        {event.title}
                     </option>
                 ))}
             </select>
@@ -489,7 +489,7 @@ function ProjectSelector({
     );
 }
 
-function ProjectDescription({ description }: { description: string }) {
+function EventDescription({ description }: { description: string }) {
     if (!description) return null;
     
     return (

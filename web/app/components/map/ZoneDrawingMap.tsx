@@ -71,6 +71,7 @@ export function ZoneDrawingMap({ onZoneDrawn, initialZone }: ZoneDrawingMapProps
                     if (distance < 0.005) {
                         setIsDrawing(false);
                         isDrawingRef.current = false;
+                        // GeoJSON requiert que le premier et dernier point soient identiques
                         const closedPolygon = [...pointsRef.current, pointsRef.current[0]];
                         onZoneDrawn(closedPolygon);
                         return;

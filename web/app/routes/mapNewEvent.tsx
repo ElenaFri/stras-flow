@@ -16,28 +16,24 @@ export async function action({ request }: ActionFunctionArgs) {
         
         const geometry = JSON.parse(geometryStr);
 
-        const projectResponse = await fetch(`${API_BASE_URL}/projects`, {
+        const eventResponse = await fetch(`${API_BASE_URL}/events`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                name: formData.get("name"),
+                title: formData.get("name"),
                 startDate: formData.get("startDate"),
                 endDate: formData.get("endDate"),
-                date: new Date().toISOString(),
-                firstGeometry: {
-                    type: "polygon",
-                    data: geometry
-                }
+                firstGeometry: geometry
             })
         });
 
-        if (!projectResponse.ok) {
+        if (!eventResponse.ok) {
             return null;
         }
 
-        const newProject = await projectResponse.json();
+        const newEvent = await eventResponse.json();
 
-        return redirect(`/map?eventId=${newProject.id}`);
+        return redirect(`/map?eventId=${newEvent.id}`);
     }
 
     return null;
@@ -131,7 +127,7 @@ export default function CreateEvent() {
                     alignItems: "center"
                 }}>
                     <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
-                        Nouveau projet - Étape {step}/4
+                        Nouvel événement - Étape {step}/4
                     </h2>
                     <button
                         onClick={handleClose}
@@ -162,12 +158,12 @@ export default function CreateEvent() {
                             params.set("step", "2");
                             setSearchParams(params);
                         } else {
-                            alert("Le nom du projet doit contenir au moins 2 caractères.");
+                            alert("Le nom de l'événement doit contenir au moins 2 caractères.");
                         }
                     }}>
                         <div style={{ marginBottom: "20px" }}>
                             <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
-                                Nom du projet *
+                                Nom de l'événement *
                             </label>
                             <input
                                 type="text"
@@ -345,7 +341,7 @@ export default function CreateEvent() {
                                     resize: "vertical",
                                     color: "black"
                                 }}
-                                placeholder="Décrivez votre projet..."
+                                placeholder="Décrivez votre événement..."
                             />
                         </div>
                         <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
@@ -386,7 +382,7 @@ export default function CreateEvent() {
                     <div>
                         <div style={{ marginBottom: "20px" }}>
                             <p style={{ marginBottom: "16px", color: "#555" }}>
-                                Définissez la zone de votre projet en cliquant sur la carte pour créer un polygone.
+                                Définissez la zone de votre événement en cliquant sur la carte pour créer un polygone.
                             </p>
                             {geometry && (
                                 <div style={{
@@ -456,7 +452,7 @@ export default function CreateEvent() {
                                             zIndex: 2000
                                         }}
                                     >
-                                        Créer le projet
+                                        Créer l'événement
                                     </button>
                                 </Form>
                             )}

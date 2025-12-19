@@ -7,12 +7,12 @@ interface ExportButtonProps {
 }
 
 export function ExportButton({ className = "" }: ExportButtonProps) {
-    const { pois, projects } = useLoaderData() as { pois: POI[], projects: any[] };
+    const { pois, events } = useLoaderData() as { pois: POI[], events: any[] };
     const [searchParams] = useSearchParams();
     const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
     
     // Récupérer l'événement sélectionné et filtrer les POIs
-    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const selectedEvent = selectedEventId ? events.find((p: any) => p.id === selectedEventId) : null;
     const filteredPois = selectedEventId 
         ? pois.filter((poi: POI) => {
             return selectedEvent?.geometries?.some((geom: any) => 
@@ -28,21 +28,23 @@ export function ExportButton({ className = "" }: ExportButtonProps) {
             const data: any[][] = [];
 
             // En-têtes
-            data.push(['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Quantité']);
+            data.push(['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Éléments', 'Longueur/élément (m)']);
 
             // Données
             filteredPois.forEach((poi: any) => {
                 if (poi.equipments && poi.equipments.length > 0) {
                     poi.equipments.forEach((eq: any) => {
                         const typeName = eq.type?.name || 'N/A';
-                        const quantity = eq.quantity || 0;
+                        const elements = eq.elements || 0;
+                        const elementLength = eq.elementLength || '';
 
                         data.push([
                             poi.name || 'N/A',
                             poi.address || 'N/A',
                             poi.comment || '',
                             typeName,
-                            quantity
+                            elements,
+                            elementLength
                         ]);
                     });
                 } else {
@@ -50,6 +52,7 @@ export function ExportButton({ className = "" }: ExportButtonProps) {
                         poi.name || 'N/A',
                         poi.address || 'N/A',
                         poi.comment || '',
+                        '',
                         '',
                         ''
                     ]);
@@ -176,7 +179,7 @@ export function ExportButton({ className = "" }: ExportButtonProps) {
 
             // Télécharger le fichier
             const fileName = selectedEvent 
-                ? `${selectedEvent.name}_${new Date().toISOString().split('T')[0]}.xlsx`
+                ? `${selectedEvent.title}_${new Date().toISOString().split('T')[0]}.xlsx`
                 : `points_interet_${new Date().toISOString().split('T')[0]}.xlsx`;
             XLSX.writeFile(wb, fileName, writeOptions);
         } catch (error) {

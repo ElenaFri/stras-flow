@@ -85,7 +85,7 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance, startDa
     pdf.text(selectedEvent, pageWidth / 2, yPosition, { align: 'center' });
     yPosition += 8;
 
-    // Dates du projet (sous-titre)
+    // Dates de l'événement (sous-titre)
     if (startDate || endDate) {
         pdf.setFontSize(12);
         pdf.setTextColor(80, 80, 80);
@@ -242,11 +242,11 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance, startDa
                 const eqLines = pdf.splitTextToSize(typeName, colWidths[5] - 4);
                 pdf.text(eqLines, startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + 2, eqY);
 
-                // Quantité
-                pdf.text(eq.quantity.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + colWidths[5] + 2, eqY);
+                // Éléments (au lieu de Quantité)
+                pdf.text(eq.elements.toString(), startX + colWidths[0] + colWidths[1] + colWidths[2] + colWidths[3] + colWidths[4] + colWidths[5] + 2, eqY);
 
                 eqY += Math.max(5, eqLines.length * 4.5);
-                poiTotal += eq.quantity;
+                poiTotal += eq.elements;
             });
         } else {
             pdf.setFontSize(8);

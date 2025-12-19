@@ -8,40 +8,40 @@ interface EventHeaderProps {
     offsetFromMenu?: number; // Décalage supplémentaire par rapport au menu (en px)
 }
 
-interface ProjectData {
-    name: string;
+interface EventData {
+    title: string;
     startDate?: string;
     endDate?: string;
 }
 
 export function EventHeader({ className = "", isMenuExpanded = false, color = 'green', offsetFromMenu = -40 }: EventHeaderProps) {
-    const [projectData, setProjectData] = useState<ProjectData | null>(null);
+    const [eventData, setEventData] = useState<EventData | null>(null);
 
     useEffect(() => {
         const selectedEventId = sessionStorage.getItem('selectedEventId');
         
         if (selectedEventId) {
-            fetch(`${API_BASE_URL}/projects`)
+            fetch(`${API_BASE_URL}/events`)
                 .then(res => res.json())
-                .then(projects => {
-                    const selectedProject = projects.find((p: any) => p.id === parseInt(selectedEventId));
-                    if (selectedProject) {
-                        setProjectData({
-                            name: selectedProject.name,
-                            startDate: selectedProject.startDate,
-                            endDate: selectedProject.endDate
+                .then(events => {
+                    const selectedEvent = events.find((e: any) => e.id === parseInt(selectedEventId));
+                    if (selectedEvent) {
+                        setEventData({
+                            title: selectedEvent.title,
+                            startDate: selectedEvent.startDate,
+                            endDate: selectedEvent.endDate
                         });
                     }
                 })
                 .catch(() => {
-                    setProjectData(null);
+                    setEventData(null);
                 });
         } else {
-            setProjectData(null);
+            setEventData(null);
         }
     }, []);
 
-    if (!projectData) {
+    if (!eventData) {
         return null;
     }
 
@@ -51,10 +51,10 @@ export function EventHeader({ className = "", isMenuExpanded = false, color = 'g
     };
 
     const getDateText = () => {
-        if (!projectData.startDate) return '';
+        if (!eventData.startDate) return '';
         
-        const start = new Date(projectData.startDate);
-        const end = projectData.endDate ? new Date(projectData.endDate) : null;
+        const start = new Date(eventData.startDate);
+        const end = eventData.endDate ? new Date(eventData.endDate) : null;
         
         // Comparer les dates (jour uniquement)
         const sameDay = end && 
@@ -63,11 +63,11 @@ export function EventHeader({ className = "", isMenuExpanded = false, color = 'g
             start.getFullYear() === end.getFullYear();
         
         if (sameDay) {
-            return `le ${formatDate(projectData.startDate)}`;
+            return `le ${formatDate(eventData.startDate)}`;
         } else if (end) {
-            return `du ${formatDate(projectData.startDate)} au ${formatDate(projectData.endDate!)}`;
+            return `du ${formatDate(eventData.startDate)} au ${formatDate(eventData.endDate!)}`;
         } else {
-            return `le ${formatDate(projectData.startDate)}`;
+            return `le ${formatDate(eventData.startDate)}`;
         }
     };
 
@@ -88,8 +88,8 @@ export function EventHeader({ className = "", isMenuExpanded = false, color = 'g
                 borderRadius: '0 0 8px 8px'
             }}>
             <div style={{ wordWrap: 'break-word', whiteSpace: 'normal' }}>
-                {projectData.name}
-                {projectData.startDate && (
+                {eventData.title}
+                {eventData.startDate && (
                     <div style={{ fontSize: '0.875rem', fontWeight: 'normal', marginTop: '0.25rem', opacity: 0.95 }}>
                         {getDateText()}
                     </div>

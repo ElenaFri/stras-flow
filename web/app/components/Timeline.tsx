@@ -1,16 +1,16 @@
 import React from "react";
 
-interface Project {
+interface Event {
     id: number;
-    name: string;
-    date: string;
+    title: string;
+    startDate: string;
 }
 
 interface TimelineProps {
-    projects: Project[];
+    events: Event[];
 }
 
-export function Timeline({ projects }: TimelineProps) {
+export function Timeline({ events }: TimelineProps) {
     const now = new Date();
     
     return (
@@ -66,16 +66,16 @@ export function Timeline({ projects }: TimelineProps) {
                     return months;
                 })()}
                 
-                {/* Projets sur la frise */}
+                {/* Événements sur la frise */}
                 {(() => {
                     // Plage de 6 mois : 3 mois avant aujourd'hui jusqu'à 3 mois après
                     const startMonth = new Date(now.getFullYear(), now.getMonth() - 3, 1);
                     const endMonth = new Date(now.getFullYear(), now.getMonth() + 3, 0);
                     const totalRange = endMonth.getTime() - startMonth.getTime();
                     
-                    return projects.map((project) => {
-                        const projectDate = new Date(project.date);
-                        const offset = projectDate.getTime() - startMonth.getTime();
+                    return events.map((event) => {
+                        const eventDate = new Date(event.startDate);
+                        const offset = eventDate.getTime() - startMonth.getTime();
                         const position = (offset / totalRange) * 100;
                         
                         // Afficher seulement si dans la plage visible
@@ -83,7 +83,7 @@ export function Timeline({ projects }: TimelineProps) {
                         
                         return (
                             <div
-                                key={project.id}
+                                key={event.id}
                                 style={{
                                     position: "absolute",
                                     left: `${position}%`,
@@ -93,7 +93,7 @@ export function Timeline({ projects }: TimelineProps) {
                                 }}
                             >
                                 <div 
-                                    className="project-marker"
+                                    className="event-marker"
                                     style={{
                                         width: "18px",
                                         height: "18px",
@@ -106,7 +106,7 @@ export function Timeline({ projects }: TimelineProps) {
                                     }}
                                 >
                                     {/* Bulle au survol */}
-                                    <div className="project-tooltip" style={{
+                                    <div className="event-tooltip" style={{
                                         position: "absolute",
                                         bottom: "calc(100% + 10px)",
                                         left: "50%",
@@ -125,10 +125,10 @@ export function Timeline({ projects }: TimelineProps) {
                                         border: "1px solid #ddd"
                                     }}>
                                         <div style={{ fontWeight: "600", marginBottom: "2px", color: "#000" }}>
-                                            {project.name}
+                                            {event.title}
                                         </div>
                                         <div style={{ color: "#666" }}>
-                                            {projectDate.toLocaleDateString("fr-FR")}
+                                            {eventDate.toLocaleDateString("fr-FR")}
                                         </div>
                                         {/* Flèche de la bulle */}
                                         <div style={{

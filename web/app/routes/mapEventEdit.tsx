@@ -7,10 +7,10 @@ import { DraggableModal } from "~/components/common/DraggableModal";
 
 export async function loader({ params }: LoaderFunctionArgs) {
   const id = params.eventId!;
-  const res = await fetch(`${API_BASE_URL}/projects/${id}`);
-  if (!res.ok) throw new Error("Projet introuvable");
+  const res = await fetch(`${API_BASE_URL}/events/${id}`);
+  if (!res.ok) throw new Error("Événement introuvable");
 
-  return { project: await res.json(), eventId: id };
+  return { event: await res.json(), eventId: id };
 }
 
 export async function action({ params, request }: ActionFunctionArgs) {
@@ -18,12 +18,12 @@ export async function action({ params, request }: ActionFunctionArgs) {
   const formData = await request.formData();
 
   const updated = {
-    name: formData.get("name"),
+    title: formData.get("title"),
     description: formData.get("description"),
     endDate: formData.get("endDate"),
   };
 
-  await fetch(`${API_BASE_URL}/projects/${id}`, {
+  await fetch(`${API_BASE_URL}/events/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(updated),
@@ -33,11 +33,11 @@ export async function action({ params, request }: ActionFunctionArgs) {
 }
 
 export default function EditEvent() {
-  const { project, eventId } = useLoaderData<typeof loader>();
+  const { event, eventId } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
 
   const [date, setDate] = useState(
-    project.endDate ? project.endDate.slice(0, 10) : ""
+    event.endDate ? event.endDate.slice(0, 10) : ""
   );
 
   return (
@@ -50,8 +50,8 @@ export default function EditEvent() {
       <Form method="post">
         <label style={{ fontWeight: 600, color: "#000" }}>Nom</label>
             <input
-              name="name"
-              defaultValue={project.name}
+              name="title"
+              defaultValue={event.title}
               required
               style={{
                 width: "100%",
@@ -77,7 +77,7 @@ export default function EditEvent() {
             <label style={{ fontWeight: 600 }}>Description</label>
             <textarea
               name="description"
-              defaultValue={project.description || ""}
+              defaultValue={event.description || ""}
               rows={3}
               style={{
                 width: "100%",

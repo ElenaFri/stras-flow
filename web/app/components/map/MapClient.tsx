@@ -12,7 +12,7 @@ export interface MapClientProps {
     searchResults?: SearchResult[];
     onMapReady: (map: any) => void;
     onOsmFeaturesLoad: (features: any) => void;
-    eventPerimeters?: Array<{ data: any; projectId: number }>;
+    eventPerimeters?: Array<{ data: any; eventId: number }>;
     selectedEventId?: number | null;
     searchParams?: URLSearchParams;
 }
@@ -220,10 +220,11 @@ export function MapClient({
             // Mode placement équipement
             if (searchParams.get('mode') === 'equipmentPlacement') {
                 const typeId = searchParams.get('eqType');
-                const quantity = searchParams.get('eqQty');
+                const elements = searchParams.get('eqElements');
+                const elementLength = searchParams.get('eqLength');
                 const poiId = searchParams.get('poiId');
                 
-                if (!typeId || !quantity || !poiId) {
+                if (!typeId || !elements || !poiId) {
                     alert('Paramètres manquants pour placer l\'équipement.');
                     return;
                 }
@@ -237,7 +238,8 @@ export function MapClient({
                             body: JSON.stringify({
                                 typeId: Number(typeId),
                                 poiId: Number(poiId),
-                                quantity: Number(quantity),
+                                elements: Number(elements),
+                                elementLength: elementLength ? Number(elementLength) : null,
                                 lat: e.latlng.lat,
                                 lon: e.latlng.lng
                             })
@@ -252,7 +254,8 @@ export function MapClient({
                         const params = new URLSearchParams(searchParams);
                         params.delete("poiId");
                         params.delete("eqType");
-                        params.delete("eqQty");
+                        params.delete("eqElements");
+                        params.delete("eqLength");
                         params.delete("mode");
                         
                         navigate(`/map?${params.toString()}`, { replace: true });
@@ -272,7 +275,7 @@ export function MapClient({
             if (searchParams.get('mode') === 'placement') {
                 const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
                 
-                // Vérifier si un projet est sélectionné
+                // Vérifier si un événement est sélectionné
                 if (!selectedEventId) {
                     alert('Veuillez sélectionner un projet avant de placer un point d\'intérêt.');
                     return;
@@ -294,7 +297,7 @@ export function MapClient({
                             const params = new URLSearchParams(searchParams);
                             const formData = new FormData();
                             formData.append('intent', 'expand-geometry');
-                            formData.append('projectId', String(selectedEventId));
+                            formData.append('eventId', String(selectedEventId));
                             formData.append('pointLng', String(clickedPoint[0]));
                             formData.append('pointLat', String(clickedPoint[1]));
                             
@@ -398,11 +401,11 @@ export function MapClient({
                 const marker = L.marker([eq.lat, eq.lon], {
                     icon: L.divIcon({
                         className: 'equipment-marker',
-                        html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.quantity}</div>`,
+                        html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.elements}${eq.elementLength ? ` (${eq.elementLength}m)` : ''}</div>`,
                         iconSize: [150, 24],
                         iconAnchor: [75, 12]
                     })
-                }).addTo(map).bindPopup(`<strong>${typeLabel}</strong><br>Quantité : ${eq.quantity}<br>Pour : ${poiName}`);
+                }).addTo(map).bindPopup(`<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ''}<br>Pour : ${poiName}`);
                 
                 equipmentMarkers.push(marker);
             });
@@ -445,9 +448,9 @@ export function MapClient({
             const isPlacementMode = mode === 'placement' || mode === 'equipmentPlacement';
             
             eventPerimeters.forEach((perimeter: any) => {
-                if (perimeter && perimeter.data && perimeter.data.type) {
-                    const isSelected = selectedEventId === perimeter.projectId;
-                    const perimeterLayer = L.geoJSON(perimeter.data, {
+                if (perimeter && perimeter.coordinates && perimeter.coordinates.type) {
+                    const isSelected = selectedEventId === perimeter.eventId;
+                    const perimeterLayer = L.geoJSON(perimeter.coordinates, {
                         style: {
                             color: isSelected ? '#8A33A6' : '#58A84C',
                             weight: isSelected ? 4 : 2,
@@ -462,7 +465,7 @@ export function MapClient({
 
                     // Ajouter un clic sur le périmètre pour ouvrir la page de l'événement
                     // Seulement si on n'est PAS en mode placement
-                    if (perimeter.projectId && !isPlacementMode) {
+                    if (perimeter.eventId && !isPlacementMode) {
                         perimeterLayer.on('click', (e: any) => {
                             // Empêcher le clic de se propager à la carte
                             if (e.originalEvent) {
@@ -470,7 +473,7 @@ export function MapClient({
                             }
                             L.DomEvent.stopPropagation(e);
                             // Rediriger vers la page de l'événement
-                            navigate(`/map/events/${perimeter.projectId}`);
+                            navigate(`/map/events/${perimeter.eventId}`);
                         });
                         // Changer le curseur au survol pour indiquer la zone cliquable
                         perimeterLayer.on('mouseover', function(e: any) {

@@ -3,10 +3,11 @@ import { redirect } from "react-router";
 import type { LoaderFunctionArgs } from "react-router";
 import { API_BASE_URL } from "~/components/map/constants";
 
-interface Project {
+interface Event {
     id: number;
-    name: string;
-    date: string;
+    title: string;
+    startDate: string;
+    endDate: string;
     description?: string;
     geometries?: Array<{
         id: number;
@@ -26,27 +27,27 @@ export async function clientLoader({ params }: LoaderFunctionArgs) {
         throw redirect("/map");
     }
 
-    const response = await fetch(`${API_BASE_URL}/projects/${eventId}`);
+    const response = await fetch(`${API_BASE_URL}/events/${eventId}`);
     
     if (!response.ok) {
         throw redirect("/map");
     }
 
-    const project: Project = await response.json();
-    return { project };
+    const event: Event = await response.json();
+    return { event };
 }
 
 export default function EventDetails() {
-    const { project } = useLoaderData<typeof clientLoader>();
+    const { event } = useLoaderData<typeof clientLoader>();
     const navigate = useNavigate();
 
     const handleBack = () => {
         // Retourner à la carte avec l'événement sélectionné
-        navigate(`/map?eventId=${project.id}`);
+        navigate(`/map?eventId=${event.id}`);
     };
 
-    const poiCount = project.geometries?.reduce((total: number, geom: any) => total + (geom.points?.length || 0), 0) || 0;
-    const geometryCount = project.geometries?.length || 0;
+    const poiCount = event.geometries?.reduce((total: number, geom: any) => total + (geom.points?.length || 0), 0) || 0;
+    const geometryCount = event.geometries?.length || 0;
 
     return (
         <div
@@ -90,11 +91,11 @@ export default function EventDetails() {
                 </button>
                 <div style={{ flex: 1 }}>
                     <h1 style={{ margin: "0 0 4px 0", fontSize: "24px", fontWeight: "bold" }}>
-                        {project.name}
+                        {event.title}
                     </h1>
-                    {project.date && (
+                    {event.startDate && (
                         <p style={{ margin: 0, fontSize: "14px", opacity: 0.9 }}>
-                            {new Date(project.date).toLocaleDateString('fr-FR', {
+                            {new Date(event.startDate).toLocaleDateString('fr-FR', {
                                 year: 'numeric',
                                 month: 'long',
                                 day: 'numeric'
@@ -112,13 +113,13 @@ export default function EventDetails() {
                 width: "100%",
                 margin: "0 auto"
             }}>
-                {project.description && (
+                {event.description && (
                     <div style={{ marginBottom: "24px" }}>
                         <h3 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: "bold", color: "#666" }}>
                             Description
                         </h3>
                         <p style={{ margin: 0, color: "#333", lineHeight: "1.5" }}>
-                            {project.description}
+                            {event.description}
                         </p>
                     </div>
                 )}

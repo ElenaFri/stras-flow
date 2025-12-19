@@ -6,83 +6,86 @@ import {
 
 const prisma = new PrismaClient();
 
-export const getGeometriesByProject = (projectId: number) => {
+export const getGeometriesByEvent = (eventId: number) => {
   return prisma.geometry.findMany({
-    where: { projectId },
-    include: { project: true },
+    where: { eventId },
+    orderBy: { id: "asc" },
   });
 };
-export const createNewGeometry = async (data: GeometryCreateInput) => {
-  const project = await prisma.project.findUnique({
-    where: { id: data.projectId },
+
+export const createGeometry = async (data: GeometryCreateInput) => {
+  const event = await prisma.event.findUnique({
+    where: { id: data.eventId },
   });
 
-  if (!project) {
-    throw new Error("Project does not exist");
+  if (!event) {
+    throw new Error("Event does not exist");
   }
 
   return prisma.geometry.create({
     data: {
-      projectId: data.projectId,
+      eventId: data.eventId,
       type: data.type,
-      data: data.data,
+      name: data.name,
+      color: data.color,
+      coordinates: data.coordinates,
+      startTime: data.startTime,
+      speedMin: data.speedMin,
+      speedMax: data.speedMax,
     },
-    include: { project: true },
   });
 };
 
-export const updateOneGeometry = async (
-  id: number,
-  data: GeometryUpdateInput
-) => {
-  const existing = await prisma.geometry.findUnique({
-    where: { id },
-    include: { project: true },
-  });
+export const updateGeometry = async (id: number, data: GeometryUpdateInput) => {
+  const existing = await prisma.geometry.findUnique({ where: { id } });
+  if (!existing) throw new Error("Geometry not found");
 
-  if (!existing) {
-    throw new Error("Geometry not found");
+  const wantsParcoursFields =
+    data.startTime !== undefined ||
+    data.speedMin !== undefined ||
+    data.speedMax !== undefined;
+
+  if (existing.type !== "PARCOURS" && wantsParcoursFields) {
+    throw new Error("startTime/speedMin/speedMax are only allowed for PARCOURS");
   }
 
-  // si projectId change verf que le nouveau projet existe
-  if (data.projectId && data.projectId !== existing.projectId) {
-    const newProject = await prisma.project.findUnique({
-      where: { id: data.projectId },
-    });
-    if (!newProject) {
-      throw new Error("New project does not exist");
-    }
+  const finalSpeedMin = data.speedMin !== undefined ? data.speedMin : existing.speedMin;
+const finalSpeedMax = data.speedMax !== undefined ? data.speedMax : existing.speedMax;
+
+  if (
+    finalSpeedMin !== null &&
+    finalSpeedMax !== null &&
+    finalSpeedMin !== undefined &&
+    finalSpeedMax !== undefined &&
+    finalSpeedMin > finalSpeedMax
+  ) {
+    throw new Error("speedMin must be <= speedMax");
   }
 
   return prisma.geometry.update({
     where: { id },
     data: {
-      ...(data.projectId !== undefined && { projectId: data.projectId }),
-      ...(data.type !== undefined && { type: data.type }),
-      ...(data.data !== undefined && { data: data.data }),
+      ...(data.name !== undefined && { name: data.name }),
+      ...(data.color !== undefined && { color: data.color }),
+      ...(data.startTime !== undefined && { startTime: data.startTime }),
+      ...(data.speedMin !== undefined && { speedMin: data.speedMin }),
+      ...(data.speedMax !== undefined && { speedMax: data.speedMax }),
     },
-    include: { project: true },
   });
 };
 
-export const deleteOneGeometry = async (id: number) => {
-  const existing = await prisma.geometry.findUnique({
-    where: { id },
-  });
 
-  if (!existing) {
-    throw new Error("Geometry not found");
-  }
 
-  const count = await prisma.geometry.count({
-    where: { projectId: existing.projectId },
-  });
+export const deleteGeometry = async (id: number) => {
+  return prisma.$transaction(async (tx) => {
+    // détacher les POI
+    await tx.pointOfInterest.updateMany({
+      where: { geometryId: id },
+      data: { geometryId: null },
+    });
 
-  if (count <= 1) {
-    throw new Error("Cannot delete the last geometry of a project");
-  }
-
-  return prisma.geometry.delete({
-    where: { id },
+    return tx.geometry.delete({
+      where: { id },
+    });
   });
 };

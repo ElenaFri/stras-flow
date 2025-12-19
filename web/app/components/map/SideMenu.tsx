@@ -26,7 +26,7 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
 
     const handleLogout = () => {
         sessionStorage.removeItem('authenticated');
-        localStorage.removeItem('selectedProjectId');
+        sessionStorage.removeItem('selectedEventId');
         navigate("/");
     };
 
