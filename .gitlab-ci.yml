@@ -159,12 +159,16 @@ release-desktop:
   extends: .base-job
   stage: release
   image: node:24
+  services:
+    - name: mailhog/mailhog:latest
+      alias: mailhog
   before_script:
     - apt-get update
     - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates curl
     - chmod +x ./scripts/*.sh
+  variables:
+    SMTP_URL: smtp://mailhog:1025
   script:
-    - docker run -d -p 1025:1025 -p 8025:8025 mailhog/mailhog
     - echo "Building desktop for tag ${CI_COMMIT_TAG}"
     - chmod +x ./scripts/build.sh
     - ./scripts/build.sh
