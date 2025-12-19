@@ -148,7 +148,7 @@ build-android-apk:
     - export ANDROID_HOME=$HOME/android-sdk
     - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
     - yes | sdkmanager --licenses || true
-    - sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+    - sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.0"
     - echo "===== Exporting Expo Bundle ====="
     - npx expo export --platform android
     - echo "===== Building APK ====="
