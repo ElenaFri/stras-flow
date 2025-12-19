@@ -166,8 +166,8 @@ build-android-apk:
     paths:
       - mobile/mobile-app.apk
     expire_in: 30 days
-  #rules:
-   # - if: $CI_COMMIT_BRANCH == "main"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
   cache:
     key: ${CI_COMMIT_REF_SLUG}-mobile-android
     paths:
