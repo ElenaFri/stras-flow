@@ -1,5 +1,5 @@
 // mobile/App.tsx
-import React, { use, useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { View, StyleSheet, Alert, TouchableOpacity, Animated } from "react-native";
 import Toast from "react-native-toast-message";
 import { Map } from "./src/components/Map";
@@ -167,18 +167,9 @@ export default function App() {
         geometries={projectHook.geometries}
       />
 
-      <TouchableOpacity
-        style={styles.mapBarPoint}
-        onPress={() => modals.setModalListPointsVisible(true)}
-      >
-        <FontAwesome6 name="bars" size={35} color="#D9D9D9" />
-      </TouchableOpacity>
-
-
-
       <View style={styles.mapBarPoint}>
         <TouchableOpacity style={styles.burgerButton} onPress={() => modals.setModalListPointsVisible(true)}>
-          <FontAwesome6  name="bars" size={35} color="#8A33A6" />
+          <FontAwesome6 name="bars" size={35} color="#8A33A6" />
         </TouchableOpacity>
       </View>
 
