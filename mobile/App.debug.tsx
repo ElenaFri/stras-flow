@@ -1,6 +1,70 @@
 // Version progressive - étape par étape pour identifier le crash
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+
+// Composant de test pour hooks
+function HooksTest() {
+  const [testState, setTestState] = useState("OK");
+  const testRef = useRef("ref-ok");
+  
+  useEffect(() => {
+    setTestState("effect-ok");
+  }, []);
+  
+  return <Text style={styles.success}>✓ Hooks: {testState}, ref: {testRef.current}</Text>;
+}
+
+// Test import modules natifs
+function LocationTest() {
+  const [result, setResult] = useState("loading...");
+  
+  useEffect(() => {
+    (async () => {
+      try {
+        const Location = require('expo-location');
+        setResult("✓ expo-location importé");
+      } catch (e) {
+        setResult(`✗ Erreur: ${String(e)}`);
+      }
+    })();
+  }, []);
+  
+  return <Text style={result.startsWith('✓') ? styles.success : styles.error}>{result}</Text>;
+}
+
+function CameraTest() {
+  const [result, setResult] = useState("loading...");
+  
+  useEffect(() => {
+    (async () => {
+      try {
+        const Camera = require('expo-camera');
+        setResult("✓ expo-camera importé");
+      } catch (e) {
+        setResult(`✗ Erreur: ${String(e)}`);
+      }
+    })();
+  }, []);
+  
+  return <Text style={result.startsWith('✓') ? styles.success : styles.error}>{result}</Text>;
+}
+
+function MapTest() {
+  const [result, setResult] = useState("loading...");
+  
+  useEffect(() => {
+    (async () => {
+      try {
+        const MapView = require('react-native-maps');
+        setResult("✓ react-native-maps importé");
+      } catch (e) {
+        setResult(`✗ Erreur: ${String(e)}`);
+      }
+    })();
+  }, []);
+  
+  return <Text style={result.startsWith('✓') ? styles.success : styles.error}>{result}</Text>;
+}
 
 export default function App() {
   const [step, setStep] = useState(0);
@@ -8,14 +72,10 @@ export default function App() {
 
   const steps = [
     { name: "Base OK", component: () => <Text style={styles.success}>✓ App de base fonctionne</Text> },
-    { name: "Hooks", component: () => {
-      try {
-        const [test] = useState("test");
-        return <Text style={styles.success}>✓ Hooks fonctionnent</Text>;
-      } catch (e) {
-        return <Text style={styles.error}>✗ Hooks échouent: {String(e)}</Text>;
-      }
-    }},
+    { name: "Hooks", component: () => <HooksTest /> },
+    { name: "Location Module", component: () => <LocationTest /> },
+    { name: "Camera Module", component: () => <CameraTest /> },
+    { name: "Map Module", component: () => <MapTest /> },
   ];
 
   const nextStep = () => {
