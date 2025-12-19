@@ -128,33 +128,6 @@ backup:
   variables:
     GIT_DEPTH: 0  # Clone complet necessaire pour acceder aux branches
 
-build-web:
-  extends: .base-job
-  stage: build
-  image: node:24
-  before_script:
-    - apt-get update
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates
-    - chmod +x ./scripts/*.sh
-  script:
-    - echo "🔍 Checking environment..."
-    - node --version
-    - npm --version
-    - echo "📋 Contents of scripts/:"
-    - ls -la scripts/
-    - echo ""
-    - echo "🏗️ Building web application..."
-    - chmod +x ./scripts/build.sh
-    - ./scripts/build.sh
-  # Artifacts disabled to avoid upload size limit (~250-500MB for all platforms)
-  # To retrieve installers: clone repo, run `npm install && npm run build` in web/,
-  # then scripts/build.sh in root to generate desktop/dist/ test
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-build
-    paths:
-      - web/node_modules/
-      - desktop/node_modules/
-
 release-desktop:
   extends: .base-job
   stage: release
@@ -206,7 +179,7 @@ release-desktop:
         sed -i "s|\${CI_COMMIT_SHORT_SHA}|${CI_COMMIT_SHORT_SHA}|g" /tmp/email.txt
         sed -i "s|\${CI_PIPELINE_URL}|${CI_PIPELINE_URL}|g" /tmp/email.txt
         
-        CURL_CMD="curl --url \"$SMTP_URL\" --mail-from \"$SMTP_FROM\" --mail-rcpt \"$SMTP_TO\" --upload-file /tmp/email.txt"
+        CURL_CMD="curl --url \"$SMTP_URL\" --ssl-reqd --mail-from \"$SMTP_FROM\" --mail-rcpt \"$SMTP_TO\" --upload-file /tmp/email.txt"
         if [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASS" ]; then
           CURL_CMD="$CURL_CMD --user \"$SMTP_USER:$SMTP_PASS\""
         fi
