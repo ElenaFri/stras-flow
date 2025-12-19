@@ -212,6 +212,12 @@ release-desktop:
           --upload-file /tmp/email.txt
         echo "✅ Email envoyé à ${STRASFLOW_EMAIL}"
       else
+        echo "⚠️ Variables SMTP non configurées (SMTP_URL=$SMTP_URL, SMTP_TO=$SMTP_TO), email non envoyé"
+      fi
+          --user "$SMTP_USER:$SMTP_PASS" \
+          --upload-file /tmp/email.txt
+        echo "✅ Email envoyé à ${STRASFLOW_EMAIL}"
+      else
         echo "⚠️ Variables SMTP non configurées, email non envoyé"
       fi
   rules:
