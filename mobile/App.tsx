@@ -1,6 +1,6 @@
 // mobile/App.tsx
-import React, { use, useEffect, useState, useRef } from "react";
-import { View, StyleSheet, Alert, TouchableOpacity, Animated } from "react-native";
+import React, { useEffect, useState, useRef } from "react";
+import { View, StyleSheet, Alert, TouchableOpacity, Animated, Text, ActivityIndicator } from "react-native";
 import Toast from "react-native-toast-message";
 import { Map } from "./src/components/Map";
 import { FontAwesome6 } from "@expo/vector-icons";
@@ -32,22 +32,27 @@ export default function App() {
 
   const [syncUrl, setSyncUrl] = useState<string | null>(null);
   const [tempCoordinate, setTempCoordinate] = useState<LatLng | null>(null);
+  
   useEffect(() => {
-    const project = projectHook.project;
-    if (!project) return;
+    try {
+      const project = projectHook.project;
+      if (!project) return;
 
-    projectHook.setGeometries(project.geometries);
+      projectHook.setGeometries(project.geometries || []);
 
-    const allPoints = project.geometries.flatMap((g) => g.points || []);
-    const markersProject = allPoints.map((point) => ({
-      coordinate: { latitude: point.lat, longitude: point.lon },
-      title: point.name,
-      description: point.comment,
-      id: point.id,
-      imageUri: point.photos?.[0] ?? null,
-    }));
+      const allPoints = (project.geometries || []).flatMap((g) => g.points || []);
+      const markersProject = allPoints.map((point) => ({
+        coordinate: { latitude: point.lat, longitude: point.lon },
+        title: point.name,
+        description: point.comment,
+        id: point.id,
+        imageUri: point.photos?.[0] ?? null,
+      }));
 
-    markers.setMarkers(markersProject);
+      markers.setMarkers(markersProject);
+    } catch (error) {
+      console.error("Error loading project:", error);
+    }
   }, [projectHook.project]);
 
   const handleSendData = async () => {
@@ -149,10 +154,23 @@ export default function App() {
   }, [modals.modalListPointsVisible]);
 
   
-  if (!location) return <View style={styles.center} />;
+  if (!location) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#8A33A6" />
+        <Text style={{ marginTop: 20, color: "#8A33A6" }}>Chargement de la position GPS...</Text>
+        <Toast />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: '#E0E0E0', justifyContent: 'center', alignItems: 'center' }}>
+        <Text>Map temporairement désactivée pour debug</Text>
+        <Text>Position: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</Text>
+      </View>
+      {/*
       <Map
         setTempCoordinate={setTempCoordinate}
         markers={markers}
@@ -161,23 +179,14 @@ export default function App() {
         location={location}
         geometries={projectHook.geometries}
       />
-
-      <TouchableOpacity
-        style={styles.mapBarPoint}
-        onPress={() => modals.setModalListPointsVisible(true)}
-      >
-        <FontAwesome6 name="bars" size={35} color="#D9D9D9" />
-      </TouchableOpacity>
-
-
+      */}
 
       <View style={styles.mapBarPoint}>
         <TouchableOpacity style={styles.burgerButton} onPress={() => modals.setModalListPointsVisible(true)}>
-          <FontAwesome6  name="bars" size={35} color="#8A33A6" />
+          <FontAwesome6 name="bars" size={35} color="#8A33A6" />
         </TouchableOpacity>
       </View>
 
-      {/* SCANNER QR : sens 1 & sens 2 */}
       <ScannQrCode project={projectHook} setSyncUrl={setSyncUrl}  modals={modals} />
       <ConnectionModal modals={modals} markers={markers.markers} handleSendData={handleSendData}/>
       <ListModal modals={modals} markers={markers} slideAnim={slideAnim}/>

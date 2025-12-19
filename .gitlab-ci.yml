@@ -15,11 +15,13 @@ variables:
     - chmod +x ./scripts/*.sh
 
 stages:
+  - build
   - validate
   - test
   - backup
   - build
   - deploy
+  - release
 
 # S'assurer que le message de commit est normalisé
 commit-lint:
@@ -187,3 +189,116 @@ deploy-android-apk:
     - build-android-apk
   needs:
     - build-android-apk
+
+# Build APK
+build-android-apk:
+  stage: build
+  image: reactnativecommunity/react-native-android:latest
+  before_script:
+    - node --version
+    - java -version
+  script:
+    - cd mobile
+    - npm install --legacy-peer-deps
+    - echo "===== Running Expo Prebuild ====="
+    - npx expo prebuild --platform android --clean
+    - echo "===== Exporting Expo Bundle ====="
+    - npx expo export --platform android
+    - echo "===== Building APK ====="
+    - cd android
+    - chmod +x gradlew
+    - ./gradlew assembleRelease --no-daemon --stacktrace
+    - echo "===== Verifying APK ====="
+    - ls -lh app/build/outputs/apk/release/
+    - file app/build/outputs/apk/release/app-release.apk
+    - cp app/build/outputs/apk/release/app-release.apk ../stras-flow.apk
+    - cd ..
+    - ls -lh stras-flow.apk
+    - echo "===== APK Build Complete ====="
+  artifacts:
+    paths:
+      - mobile/stras-flow.apk
+    expire_in: 30 days
+  #rules:
+   # - if: $CI_COMMIT_BRANCH == "main" # commenté en dev, à décommenter en prod
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-mobile-android
+    paths:
+      - mobile/node_modules/
+
+# Deploiement de l'APK
+deploy-android-apk:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - echo "APK disponible dans les artifacts du job build-android-apk"
+    - echo "Telechargement via GitLab UI ou API"
+    - echo "URL artifacts - $CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  dependencies:
+    - build-android-apk
+  needs:
+    - build-android-apk
+
+release-desktop:
+  extends: .base-job
+  stage: release
+  image: node:24
+  services:
+    - name: mailhog/mailhog:latest
+      alias: mailhog
+  before_script:
+    - apt-get update
+    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates curl
+    - chmod +x ./scripts/*.sh
+  variables:
+    SMTP_URL: smtp://mailhog:1025
+  script:
+    - echo "Building desktop for tag ${CI_COMMIT_TAG}"
+    - chmod +x ./scripts/build.sh
+    - ./scripts/build.sh
+    - |
+      if [ -n "$SMTP_URL" ] && [ -n "$SMTP_TO" ]; then
+        echo "📧 Sending email with download link..."
+        SIZE=$(du -sh desktop/dist | cut -f1)
+        cat > /tmp/email.txt <<'EOF'
+      From: ${SMTP_FROM}
+      To: ${SMTP_TO}
+      Subject: StrasFlow Release ${CI_COMMIT_TAG} - Build #${CI_PIPELINE_ID}
+      
+      Build réussi pour la release ${CI_COMMIT_TAG}
+      
+      Télécharger les installeurs (${SIZE}) :
+      ${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/browse/desktop/dist/
+      
+      Fichiers disponibles :
+      - StrasFlow-*.AppImage (Linux)
+      - strasflow-desktop-*.tar.gz (Linux archive)
+      
+      Tag: ${CI_COMMIT_TAG}
+      Commit: ${CI_COMMIT_SHORT_SHA}
+      Pipeline: ${CI_PIPELINE_URL}
+      EOF
+        
+         # Remplacer les variables dans le fichier
+        sed -i "s|\${SMTP_FROM}|${SMTP_FROM}|g" /tmp/email.txt
+        sed -i "s|\${SMTP_TO}|${SMTP_TO}|g" /tmp/email.txt
+        sed -i "s|\${CI_COMMIT_TAG}|${CI_COMMIT_TAG}|g" /tmp/email.txt
+        sed -i "s|\${CI_PIPELINE_ID}|${CI_PIPELINE_ID}|g" /tmp/email.txt
+        sed -i "s|\${SIZE}|${SIZE}|g" /tmp/email.txt
+        sed -i "s|\${CI_PIPELINE_URL}|${CI_PIPELINE_URL}|g" /tmp/email.txt
+        
+        CURL_CMD="curl --url \"$SMTP_URL\" --mail-from \"$SMTP_FROM\" --mail-rcpt \"$SMTP_TO\" --upload-file /tmp/email.txt"
+        if [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASS" ]; then
+          CURL_CMD="$CURL_CMD --user \"$SMTP_USER:$SMTP_PASS\""
+        fi
+        eval "$CURL_CMD"
+        echo "✅ Email envoyé à ${SMTP_TO}"
+      else
+        echo "⚠️ Variables SMTP non configurées, email non envoyé"
+      fi
+  rules:
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"

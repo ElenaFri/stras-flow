@@ -1,5 +1,16 @@
 {
+  "name": "StrasFlow",
+  "version": "1.0.0",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
   "devDependencies": {
-    "npm-check-updates": "^19.1.2"
+    "electron": "^30.0.0",
+    "electron-builder": "^24.0.0"
   }
 }
