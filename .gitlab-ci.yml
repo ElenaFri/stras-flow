@@ -131,30 +131,21 @@ backup:
 # Build APK
 build-android-apk:
   stage: build
-  image: node:24
+  image: reactnativecommunity/react-native-android:latest
   before_script:
-    - apt-get update
-    - apt-get install -y openjdk-17-jdk unzip wget
+    - node --version
+    - java -version
   script:
     - cd mobile
     - npm install --legacy-peer-deps
     - echo "===== Running Expo Prebuild ====="
     - npx expo prebuild --platform android --clean
-    - echo "===== Installing Android SDK ====="
-    - wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
-    - mkdir -p $HOME/android-sdk/cmdline-tools
-    - unzip -q /tmp/cmdtools.zip -d $HOME/android-sdk/cmdline-tools
-    - mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
-    - export ANDROID_HOME=$HOME/android-sdk
-    - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --licenses || true
-    - sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.0"
     - echo "===== Exporting Expo Bundle ====="
     - npx expo export --platform android
     - echo "===== Building APK ====="
     - cd android
     - chmod +x gradlew
-    - ./gradlew assembleRelease --warning-mode all --stacktrace
+    - ./gradlew assembleRelease --no-daemon --stacktrace
     - echo "===== Verifying APK ====="
     - ls -lh app/build/outputs/apk/release/
     - file app/build/outputs/apk/release/app-release.apk
