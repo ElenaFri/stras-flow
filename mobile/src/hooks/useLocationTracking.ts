@@ -42,7 +42,22 @@ export function useLocationTracking() {
           return;
         }
 
-        // Étape 2 : Démarrer la surveillance continue de la position
+        // Étape 2 : Obtenir la position actuelle une première fois
+        try {
+          const currentPosition = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.High,
+          });
+          if (mounted) {
+            setLocation({
+              latitude: currentPosition.coords.latitude,
+              longitude: currentPosition.coords.longitude,
+            });
+          }
+        } catch (posError) {
+          console.warn("Could not get current position:", posError);
+        }
+
+        // Étape 3 : Démarrer la surveillance continue de la position
         subscription = await Location.watchPositionAsync(
           {
             accuracy: Location.Accuracy.High, // Meilleure précision
@@ -50,7 +65,7 @@ export function useLocationTracking() {
             distanceInterval: 3, // Ou tous les 3 mètres de déplacement
           },
           (pos) => {
-            // Étape 3 : Mettre à jour la position si le composant est toujours monté
+            // Étape 4 : Mettre à jour la position si le composant est toujours monté
             if (!mounted) return;
             setLocation({
               latitude: pos.coords.latitude,
@@ -60,6 +75,7 @@ export function useLocationTracking() {
         );
       } catch (e) {
         console.error("useLocationTracking error", e);
+        // Ne pas crasher l'application, continuer sans localisation
       }
     }
 
