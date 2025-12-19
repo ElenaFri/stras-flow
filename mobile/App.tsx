@@ -166,6 +166,11 @@ export default function App() {
 
   return (
     <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, backgroundColor: '#E0E0E0', justifyContent: 'center', alignItems: 'center' }}>
+        <Text>Map temporairement désactivée pour debug</Text>
+        <Text>Position: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</Text>
+      </View>
+      {/*
       <Map
         setTempCoordinate={setTempCoordinate}
         markers={markers}
@@ -174,6 +179,7 @@ export default function App() {
         location={location}
         geometries={projectHook.geometries}
       />
+      */}
 
       <View style={styles.mapBarPoint}>
         <TouchableOpacity style={styles.burgerButton} onPress={() => modals.setModalListPointsVisible(true)}>
@@ -181,7 +187,6 @@ export default function App() {
         </TouchableOpacity>
       </View>
 
-      {/* SCANNER QR : sens 1 & sens 2 */}
       <ScannQrCode project={projectHook} setSyncUrl={setSyncUrl}  modals={modals} />
       <ConnectionModal modals={modals} markers={markers.markers} handleSendData={handleSendData}/>
       <ListModal modals={modals} markers={markers} slideAnim={slideAnim}/>
