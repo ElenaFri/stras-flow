@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router";
 import type { Route } from "./+types/staffAddMemberToTeam.$teamId";
 import { API_BASE_URL } from "~/components/map/constants";
+import { DraggableModal } from "~/components/common/DraggableModal";
 
 interface User {
     id: number;
@@ -93,43 +94,14 @@ export default function AddMemberModal({ loaderData, actionData, params }: Route
     };
     
     return (
-        <div
-            style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: "rgba(0, 0, 0, 0.5)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 1000
-            }}
-            onClick={() => navigate(`/staff?expanded=${team.id}`)}
+        <DraggableModal
+            isOpen={true}
+            onClose={() => navigate(`/staff?expanded=${team.id}`)}
+            title={`Ajouter des agents à ${team.name}`}
+            width="500px"
+            maxHeight="80vh"
         >
-            <div
-                style={{
-                    backgroundColor: "white",
-                    padding: "2rem",
-                    borderRadius: "8px",
-                    maxWidth: "500px",
-                    width: "90%",
-                    maxHeight: "80vh",
-                    overflow: "auto"
-                }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                <h2 style={{
-                    fontSize: "1.5rem",
-                    fontWeight: "600",
-                    marginBottom: "1rem",
-                    color: "#8A33A6"
-                }}>
-                    Ajouter des agents à {team.name}
-                </h2>
-                
-                {actionData?.error && (
+            {actionData?.error && (
                     <div style={{
                         padding: "0.75rem",
                         marginBottom: "1rem",
@@ -223,7 +195,6 @@ export default function AddMemberModal({ loaderData, actionData, params }: Route
                         </div>
                     </form>
                 )}
-            </div>
-        </div>
+        </DraggableModal>
     );
 }

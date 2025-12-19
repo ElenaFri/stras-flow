@@ -2,6 +2,7 @@ import { useSearchParams, useLoaderData } from "react-router";
 import { useEffect, useState, useRef } from "react";
 import type { POI } from '../map/types';
 import { generatePOIPDF } from './generatePOIPDF';
+import { DraggableModal } from '~/components/common/DraggableModal';
 
 interface ExportModalProps {
     mapInstance?: any;
@@ -40,7 +41,9 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
             generatePOIPDF({
                 pois: poisToExport,
                 selectedEvent: eventName,
-                mapInstance
+                mapInstance,
+                startDate: selectedEvent?.startDate,
+                endDate: selectedEvent?.endDate
             })
                 .then(() => {
                     // Succès - fermer le modal
@@ -77,109 +80,28 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
     };
 
     return (
-        <div
-            style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: "rgba(0, 0, 0, 0.5)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 10000,
-                cursor: isGenerating ? "wait" : "default"
-            }}
-            onClick={handleClose}
+            <DraggableModal
+            isOpen={isOpen}
+            onClose={handleClose}
+            title="Générer le PDF"
+            width="500px"
+            maxHeight="80vh"
         >
-            <div
-                style={{
-                    background: "white",
-                    borderRadius: "12px",
-                    padding: "24px",
-                    maxWidth: "500px",
-                    width: "90%",
-                    maxHeight: "80vh",
-                    overflow: "auto",
-                    boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
-                    cursor: isGenerating ? "wait" : "default"
-                }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                <div style={{
-                    background: "#C997EA",
-                    color: "#2E2E2E",
-                    padding: "16px",
-                    margin: "-24px -24px 20px -24px",
-                    borderRadius: "12px 12px 0 0",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    position: "sticky",
-                    top: "-24px",
-                    zIndex: 10
-                }}>
-                    <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
-                        Générer le PDF
-                    </h2>
-                    <button
-                        onClick={handleClose}
-                        style={{
-                            background: "none",
-                            border: "none",
-                            fontSize: "24px",
-                            cursor: "pointer",
-                            padding: "0",
-                            color: "#2E2E2E",
-                            lineHeight: "1"
-                        }}
-                    >
-                        ×
-                    </button>
-                </div>
 
                 <div style={{ marginBottom: "20px" }}>
-                    <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", color: "#2E2E2E" }}>
-                        Événement:
-                    </label>
-                    <select
-                        value={selectedEventId || ''}
-                        onChange={(e) => {
-                            const value = e.target.value;
-                            const params = new URLSearchParams(searchParams);
-                            if (value) {
-                                params.set("eventId", value);
-                            } else {
-                                params.delete("eventId");
-                            }
-                            setSearchParams(params);
-                        }}
-                        style={{
-                            width: "100%",
-                            padding: "10px 12px",
-                            border: "2px solid #C997EA",
-                            borderRadius: "8px",
-                            fontSize: "14px",
-                            backgroundColor: "white",
-                            cursor: "pointer",
-                            appearance: "none",
-                            backgroundImage: "url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23C997EA%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3e%3cpolyline points=%276 9 12 15 18 9%27%3e%3c/polyline%3e%3c/svg%3e')",
-                            backgroundRepeat: "no-repeat",
-                            backgroundPosition: "right 10px center",
-                            backgroundSize: "20px",
-                            paddingRight: "40px",
-                            color: selectedEventId ? "#2E2E2E" : "#999",
-                            fontWeight: "500"
-                        }}
-                    >
-                        <option value="" style={{ color: "#999" }}>Tous les projets</option>
-                        {projects.map((project: any) => (
-                            <option key={project.id} value={project.id} style={{ color: "#2E2E2E" }}>
-                                {project.name}
-                            </option>
-                        ))}
-                    </select>
+                    <div style={{ 
+                        padding: "16px", 
+                        background: "#f3e8ff", 
+                        borderRadius: "8px",
+                        border: "2px solid #C997EA"
+                    }}>
+                        <p style={{ margin: "0 0 8px 0", fontWeight: "bold", color: "#2E2E2E" }}>
+                            Projet sélectionné:
+                        </p>
+                        <p style={{ margin: 0, fontSize: "16px", color: "#8A33A6", fontWeight: "600" }}>
+                            {selectedEvent?.name || "Aucun projet sélectionné"}
+                        </p>
+                    </div>
                 </div>
 
                 <div style={{ 
@@ -193,9 +115,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                     <p style={{ margin: 0, fontSize: "14px" }}>
                         📍 {filteredPois.length} point{filteredPois.length > 1 ? 's' : ''} d'intérêt {filteredPois.length > 1 ? 'seront affichés' : 'sera affiché'} dans le PDF
                     </p>
-                </div>
-
-                <div style={{
+                </div>                <div style={{
                     display: "flex",
                     gap: "12px",
                     justifyContent: "flex-end",
@@ -252,7 +172,6 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
                         {isGenerating ? "Génération en cours..." : !mapInstance ? "Chargement..." : "Générer le PDF"}
                     </button>
                 </div>
-            </div>
-        </div>
+        </DraggableModal>
     );
 }

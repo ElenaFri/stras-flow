@@ -1,10 +1,12 @@
-import { type RouteConfig, index, layout, route } from "@react-router/dev/routes";
+import { type RouteConfig, index, route, layout } from "@react-router/dev/routes";
 
 export default [
     index("routes/home.tsx"),
+    route("projectSelection", "routes/projectSelection.tsx", [
+        route("events/new", "routes/eventsNew.tsx")
+    ]),
     layout("routes/navigation.tsx", [
         route("map", "routes/map.tsx", [
-            route("events/new", "routes/mapNewEvent.tsx"),
             route("events/:eventId/edit", "routes/mapEventEdit.tsx"),
             route("events/:eventId", "routes/mapEvent.tsx"),
             route("poi/new", "routes/mapPoiNew.tsx"),
@@ -16,5 +18,6 @@ export default [
         ]),
         route("securityCalendar", "routes/securityCalendar.tsx"),
         route("dataTransfer", "routes/dataTransfer.tsx"),
+        route("dataExport", "routes/dataExport.tsx"),
     ]),
 ] satisfies RouteConfig;

@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import { useLoaderData, redirect, useNavigate, Outlet, useSearchParams } from "react-router";
 import type { Route } from "./+types/staff";
 import { API_BASE_URL } from "~/components/map/constants";
+import { SideMenu } from "~/components/map/SideMenu";
 import { TeamCard } from "~/components/staff/TeamCard";
-import { UserListItem } from "~/components/staff/UserListItem";
-import { AddUserModal } from "~/components/staff/AddUserModal";
+import { EventHeader } from "~/components/shared/EventHeader";
 
 // CSS pour l'effet de survol des bulles
 const tooltipStyles = `
@@ -17,6 +17,7 @@ export interface User {
     id: number;
     firstName: string;
     lastName: string;
+    email?: string;
     phone?: string;
     address?: string;
     teams?: Array<{ id: number; number: number; name: string }>;
@@ -36,8 +37,8 @@ export interface Team {
 
 export function meta() {
     return [
-        { title: "Personnel - Stras' Flow" },
-        { name: "description", content: "Gestion du personnel et des équipes" },
+        { title: "Équipes - Stras' Flow" },
+        { name: "description", content: "Gestion des équipes et du personnel" },
     ];
 }
 
@@ -54,13 +55,6 @@ export async function loader() {
     const teams: Team[] = await teamsResponse.json();
     const allUsers: User[] = await usersResponse.json();
     
-    // Trier les utilisateurs par ordre alphabétique (nom puis prénom)
-    allUsers.sort((a, b) => {
-        const lastNameCompare = a.lastName.localeCompare(b.lastName);
-        if (lastNameCompare !== 0) return lastNameCompare;
-        return a.firstName.localeCompare(b.firstName);
-    });
-    
     return { teams, allUsers };
 }
 
@@ -68,19 +62,29 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
     if (typeof window !== 'undefined' && sessionStorage.getItem('authenticated') !== 'true') {
         throw redirect("/");
     }
-    return serverLoader();
+    
+    const data = await serverLoader();
+    
+    // Filtrer les équipes selon le projet sélectionné
+    const selectedEventId = sessionStorage.getItem('selectedEventId');
+    if (selectedEventId) {
+        const filteredTeams = data.teams.filter((team: Team) => 
+            team.projects?.some((project: any) => project.id === parseInt(selectedEventId))
+        );
+        return { teams: filteredTeams, allUsers: data.allUsers };
+    }
+    
+    return data;
 }
 
 export default function StaffPage({ loaderData }: Route.ComponentProps) {
-    const { teams, allUsers } = loaderData;
+    const { teams } = loaderData;
     const [searchParams, setSearchParams] = useSearchParams();
     const [expandedTeamId, setExpandedTeamId] = useState<number | null>(() => {
         const teamId = searchParams.get('expanded');
         return teamId ? Number(teamId) : null;
     });
-    const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
-    const [editingUserId, setEditingUserId] = useState<number | null>(null);
-    const [showAddUserModal, setShowAddUserModal] = useState(false);
+    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
     const navigate = useNavigate();
     
     useEffect(() => {
@@ -151,10 +155,15 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     return (
         <>
             <style>{tooltipStyles}</style>
+            <EventHeader color="violet" isMenuExpanded={isMenuExpanded} offsetFromMenu={20} />
+            <SideMenu onExpandedChange={setIsMenuExpanded} />
             <div style={{
                 minHeight: "100vh",
                 backgroundColor: "rgba(88, 168, 76, 0.85)",
-                padding: "2rem"
+                padding: "2rem",
+                paddingLeft: isMenuExpanded ? "260px" : "20px",
+                paddingTop: "100px",
+                transition: "padding-left 0.3s ease"
             }}>
                 <div style={{
                     maxWidth: "1600px",
@@ -166,140 +175,41 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                         marginBottom: "2rem",
                         color: "#000"
                     }}>
-                        Personnels
+                        Équipes
                     </h1>
 
-                    {/* Disposition deux colonnes */}
-                    <div style={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 400px",
-                        gap: "2rem",
-                        alignItems: "start"
-                    }}>
-                        {/* Colonne gauche : Équipes */}
-                        <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                            {teams.map((team) => (
-                                <TeamCard
-                                    key={team.id}
-                                    team={team}
-                                    isExpanded={expandedTeamId === team.id}
-                                    onToggle={toggleTeam}
-                                    onAddMembers={(teamId) => {
-                                        setSearchParams({ expanded: String(teamId) });
-                                        navigate(`/staff/addMemberToTeam/${teamId}?expanded=${teamId}`);
-                                    }}
-                                    onRemoveMember={handleRemoveMember}
-                                />
-                            ))}
-                            {teams.length === 0 && (
-                                <div style={{
-                                    padding: "3rem",
-                                    textAlign: "center",
-                                    backgroundColor: "white",
-                                    borderRadius: "8px",
-                                    color: "#666"
-                                }}>
-                                    Aucune équipe enregistrée
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Colonne droite : Liste de tous les utilisateurs */}
-                        <div style={{
-                            backgroundColor: "white",
-                            borderRadius: "8px",
-                            overflow: "hidden",
-                            maxHeight: "calc(100vh - 200px)",
-                            display: "flex",
-                            flexDirection: "column",
-                            position: "sticky",
-                            top: "2rem"
-                        }}>
-                            {/* Header violet */}
+                    {/* Liste des équipes */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+                        {teams.map((team) => (
+                            <TeamCard
+                                key={team.id}
+                                team={team}
+                                isExpanded={expandedTeamId === team.id}
+                                onToggle={toggleTeam}
+                                onAddMembers={(teamId) => {
+                                    setSearchParams({ expanded: String(teamId) });
+                                    navigate(`/staff/addMemberToTeam/${teamId}?expanded=${teamId}`);
+                                }}
+                                onRemoveMember={handleRemoveMember}
+                            />
+                        ))}
+                        {teams.length === 0 && (
                             <div style={{
-                                backgroundColor: "#C997EA",
-                                padding: "1rem",
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center"
+                                padding: "3rem",
+                                textAlign: "center",
+                                backgroundColor: "white",
+                                borderRadius: "8px",
+                                color: "#666"
                             }}>
-                                <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
-                                    Agents
-                                </h2>
-                                <button
-                                    onClick={() => setShowAddUserModal(true)}
-                                    style={{
-                                        width: "32px",
-                                        height: "32px",
-                                        borderRadius: "50%",
-                                        border: "none",
-                                        backgroundColor: "#D8B51E",
-                                        cursor: "pointer",
-                                        fontSize: "1.5rem",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                        transition: "background-color 0.2s",
-                                        color: "#000",
-                                        fontWeight: "bold"
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "#c4a31a"}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "#D8B51E"}
-                                    title="Ajouter un agent"
-                                >
-                                    +
-                                </button>
+                                Aucune équipe affectée à ce projet
                             </div>
-                            
-                            {/* Liste scrollable */}
-                            <div style={{
-                                overflowY: "auto",
-                                flex: 1
-                            }}>
-                                {allUsers.map((user) => (
-                                    <UserListItem
-                                        key={user.id}
-                                        user={user}
-                                        isSelected={selectedUserId === user.id}
-                                        isEditing={editingUserId === user.id}
-                                        onSelect={() => setSelectedUserId(selectedUserId === user.id ? null : user.id)}
-                                        onStartEdit={() => {
-                                            setEditingUserId(user.id);
-                                            setSelectedUserId(user.id);
-                                        }}
-                                        onCancelEdit={() => setEditingUserId(null)}
-                                        onSave={(updates) => handleUpdateUser(user.id, updates)}
-                                        onDelete={() => handleDeleteUser(user.id)}
-                                    />
-                                ))}
-                                {allUsers.length === 0 && (
-                                    <div style={{
-                                        padding: "2rem",
-                                        textAlign: "center",
-                                        color: "#666"
-                                    }}>
-                                        Aucun utilisateur
-                                    </div>
-                                )}
-                            </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             </div>
             
             {/* Outlet pour les routes modales */}
             <Outlet />
-            
-            {/* Modal d'ajout d'utilisateur */}
-            {showAddUserModal && (
-                <AddUserModal
-                    onClose={() => setShowAddUserModal(false)}
-                    onSuccess={() => {
-                        setShowAddUserModal(false);
-                        window.location.reload();
-                    }}
-                />
-            )}
         </>
     );
 }

@@ -6,9 +6,11 @@ interface GeneratePDFOptions {
     pois: POI[];
     selectedEvent: string;
     mapInstance: any;
+    startDate?: string;
+    endDate?: string;
 }
 
-export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: GeneratePDFOptions) {
+export async function generatePOIPDF({ pois, selectedEvent, mapInstance, startDate, endDate }: GeneratePDFOptions) {
     // Masquer les équipements et ajouter les numéros aux POI
     const equipmentMarkers = document.querySelectorAll('.equipment-marker');
     equipmentMarkers.forEach(marker => {
@@ -81,7 +83,29 @@ export async function generatePOIPDF({ pois, selectedEvent, mapInstance }: Gener
     pdf.setFontSize(20);
     pdf.setTextColor(0, 0, 0);
     pdf.text(selectedEvent, pageWidth / 2, yPosition, { align: 'center' });
-    yPosition += 12;
+    yPosition += 8;
+
+    // Dates du projet (sous-titre)
+    if (startDate || endDate) {
+        pdf.setFontSize(12);
+        pdf.setTextColor(80, 80, 80);
+        const formatDate = (dateStr: string) => {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        };
+        let dateText = '';
+        if (startDate && endDate) {
+            dateText = `Du ${formatDate(startDate)} au ${formatDate(endDate)}`;
+        } else if (startDate) {
+            dateText = `À partir du ${formatDate(startDate)}`;
+        } else if (endDate) {
+            dateText = `Jusqu'au ${formatDate(endDate)}`;
+        }
+        pdf.text(dateText, pageWidth / 2, yPosition, { align: 'center' });
+        yPosition += 10;
+    } else {
+        yPosition += 4;
+    }
 
     // Ligne sous le titre
     pdf.setDrawColor(0, 0, 0);

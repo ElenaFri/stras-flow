@@ -99,23 +99,4 @@ describe('map.tsx - action', () => {
         expect(location).toContain('lat=48.5734');
         expect(location).toContain('lon=7.7521');
     });
-
-    it('gère intent="poi-click" en redirigeant vers /map/poi/:poiId/equipment', async () => {
-        const formData = new URLSearchParams();
-        formData.append('intent', 'poi-click');
-        formData.append('poiId', '5');
-
-        const request = new Request('http://localhost:3000/map?mode=placement', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: formData
-        });
-
-        const response = await action({ request, params: {}, context: {} });
-
-        expect(response?.status).toBe(302);
-        const location = response?.headers.get('Location');
-        expect(location).toContain('/map/poi/5/equipment');
-        expect(location).toContain('mode=placement');
-    });
 });

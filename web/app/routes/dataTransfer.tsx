@@ -1,6 +1,8 @@
 import { redirect, useLoaderData } from "react-router";
+import { SideMenu } from "~/components/map/SideMenu";
 import { useEffect, useRef, useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
+import { EventHeader } from "~/components/shared/EventHeader";
 
 export function meta() {
     return [
@@ -29,7 +31,7 @@ export default function DataTransferPage() {
     const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
     const selectedProject = projects.find((p: any) => p.id === selectedProjectId);
 
-
+    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
     const [localIp, setLocalIp] = useState<string | null>(null);
     const [apiPort, setApiPort] = useState<string>("4000");
 
@@ -83,13 +85,20 @@ export default function DataTransferPage() {
     }, [selectedProjectId, localIp, apiPort]);
 
     return (
-        <div
-            style={{
-                minHeight: "100vh",
-                backgroundColor: "rgba(88,168,76,0.85)",
-                padding: "2rem",
-            }}
-        >
+        <>
+            <EventHeader color="violet" isMenuExpanded={isMenuExpanded} offsetFromMenu={20} />
+            <SideMenu onExpandedChange={setIsMenuExpanded} />
+
+            <div
+                style={{
+                    minHeight: "100vh",
+                    backgroundColor: "rgba(88,168,76,0.85)",
+                    padding: "2rem",
+                    paddingLeft: isMenuExpanded ? "260px" : "20px",
+                    paddingTop: "100px",
+                    transition: "padding-left 0.3s ease"
+                }}
+            >
                 <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
                     <h1
                         style={{
@@ -208,6 +217,7 @@ export default function DataTransferPage() {
                         </div>
                     </div>
                 </div>
-        </div>
+            </div>
+        </>
     );
 }

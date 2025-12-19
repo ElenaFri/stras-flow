@@ -4,6 +4,7 @@ interface User {
     id: number;
     firstName: string;
     lastName: string;
+    email?: string;
     phone?: string;
     address?: string;
 }
@@ -21,7 +22,7 @@ export function MemberCard({ user, teamId, onRemove }: MemberCardProps) {
         <div
             style={{
                 position: "relative",
-                padding: "1rem",
+                padding: "0.75rem",
                 backgroundColor: "#f9f9f9",
                 borderRadius: "4px",
                 border: "1px solid #e0e0e0"
@@ -33,12 +34,24 @@ export function MemberCard({ user, teamId, onRemove }: MemberCardProps) {
             <div 
                 style={{
                     fontWeight: "500",
-                    marginBottom: "0.5rem",
+                    marginBottom: "0.35rem",
                     color: "#000",
-                    padding: "0.25rem"
+                    padding: "0.15rem"
                 }}
             >
                 {user.lastName.toUpperCase()} {user.firstName}
+            </div>
+
+            {/* Email */}
+            <div 
+                style={{
+                    fontSize: "0.85rem",
+                    color: user.email ? "#666" : "#999",
+                    marginBottom: "0.2rem",
+                    padding: "0.15rem"
+                }}
+            >
+                ✉️ {user.email || "Non renseigné"}
             </div>
 
             {/* Téléphone */}
@@ -46,8 +59,8 @@ export function MemberCard({ user, teamId, onRemove }: MemberCardProps) {
                 style={{
                     fontSize: "0.85rem",
                     color: user.phone ? "#666" : "#999",
-                    marginBottom: "0.25rem",
-                    padding: "0.25rem"
+                    marginBottom: "0.2rem",
+                    padding: "0.15rem"
                 }}
             >
                 📞 {user.phone || "Non renseigné"}
@@ -58,7 +71,7 @@ export function MemberCard({ user, teamId, onRemove }: MemberCardProps) {
                 style={{
                     fontSize: "0.85rem",
                     color: user.address ? "#666" : "#999",
-                    padding: "0.25rem"
+                    padding: "0.15rem"
                 }}
             >
                 📍 {user.address || "Non renseignée"}

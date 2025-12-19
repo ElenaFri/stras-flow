@@ -16,6 +16,8 @@ export function ConfirmationPopup() {
         const params = new URLSearchParams(searchParams);
         params.delete("modal");
         params.delete("poiId");
+        params.delete("poiLat");
+        params.delete("poiLon");
         params.delete("eqType");
         params.delete("eqQty");
         setSearchParams(params);
@@ -37,29 +39,24 @@ export function ConfirmationPopup() {
             <div style={{
                 background: "white",
                 borderRadius: "8px",
-                padding: "24px",
-                minWidth: "350px",
+                padding: "20px",
+                minWidth: "320px",
                 maxWidth: "90%",
-                boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
+                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)",
                 textAlign: "center"
             }}>
-                <div style={{
-                    fontSize: "48px",
-                    marginBottom: "16px"
-                }}>
-                    ✅
-                </div>
                 <h2 style={{
-                    margin: "0 0 12px 0",
+                    margin: "0 0 8px 0",
                     color: "#2E2E2E",
-                    fontSize: "20px"
+                    fontSize: "18px",
+                    fontWeight: "600"
                 }}>
-                    Équipement enregistré !
+                    Équipement enregistré
                 </h2>
                 <p style={{
-                    margin: "0 0 24px 0",
+                    margin: "0 0 20px 0",
                     color: "#666",
-                    fontSize: "14px"
+                    fontSize: "13px"
                 }}>
                     Que souhaitez-vous faire ?
                 </p>
