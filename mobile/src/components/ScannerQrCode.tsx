@@ -1,3 +1,4 @@
+// expo-camera fournit le scan de QR code via onBarcodeScanned
 import { useCameraPermissions, CameraView } from "expo-camera";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -32,7 +33,7 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
       
       {/* Bouton QR */}
       <TouchableOpacity style={styles.qrCodeButton} onPress={handlePressScan}>
-        <MaterialCommunityIcons name="qrcode-scan" size={60} color="#D8B51E" />
+        <MaterialCommunityIcons name="qrcode-scan" size={50} color="#8A33A6" />
       </TouchableOpacity>
 
       {/* Caméra */}
@@ -73,6 +74,12 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
           />
 
           <Overlay />
+          <TouchableOpacity 
+                        style={styles.closeButton} 
+                        onPress={() => setCameraVisible(false)}
+                    >
+                        <MaterialCommunityIcons name="close" size={40} color="white" />
+                    </TouchableOpacity>
         </View>
       )}
     </View>
@@ -80,6 +87,22 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
 };
 
 const styles = StyleSheet.create({
-  container: { position: "absolute", width: "100%", height: "100%" },
-  qrCodeButton: { position: "absolute", bottom: 120, right: 30 },
+    container: {
+        position: 'absolute',
+        width: '100%',
+        height: '100%',
+    },
+    qrCodeButton: {
+        position: "absolute",
+        bottom: 120,
+        right: 30,
+    },
+    closeButton: {
+        position: "absolute",
+        top: 50,
+        right: 20,
+        backgroundColor: 'rgba(0,0,0,0.5)',
+        borderRadius: 25,
+        padding: 10,
+    }
 });

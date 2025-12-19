@@ -1,6 +1,5 @@
 // src/components/Map.tsx
 import { useRef, useState, useEffect } from "react";
-import { StyleSheet, Alert } from "react-native";
 import MapView, {
   MapPressEvent,
   Marker,
@@ -10,6 +9,7 @@ import MapView, {
   MarkerDragStartEndEvent,
 } from "react-native-maps";
 
+import { View, StyleSheet, Alert} from "react-native";
 import Toast from "react-native-toast-message";
 import type { MapProps, MarkerType } from "../types";
 import { fetchRout2 } from "../services/osrm";
@@ -227,7 +227,9 @@ export const Map = ({
         onPress={handlePressMap}
       >
         {/* Position utilisateur */}
-        <Marker style={styles.markerLocation} coordinate={location} />
+        <Marker coordinate={location}  >
+          <View style={styles.markerLocation} />
+           </Marker> 
 
         {/* 🔥 AFFICHAGE DES GÉOMÉTRIES DU PROJET (Polygon + LineString) 🔥 */}
         {geometries?.map((geom) => {
@@ -295,17 +297,68 @@ export const Map = ({
 };
 
 const styles = StyleSheet.create({
+  // Conteneur principal de la carte (remplit tout l'espace disponible)
   mapView: {
     flex: 1,
-    marginTop: 31,
-    width: "100%",
+    marginTop: 31, // Espacement par rapport au haut (status bar + header)
+    width: "100%"
   },
+
+  // Icône du marker (non utilisé actuellement)
+  markerImage: {
+    width: 35,
+    height: 35
+  },
+
+
+  // Bouton pour ajouter un nouveau point
+  plusButton: {
+    position: "absolute",
+    bottom: 40,
+    right: 30,
+  },
+
+  // Conteneur semi-transparent du modal (fond sombre)
+  modalContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.5)",
+  },
+
+  // Contenu du modal des détails du marker
+  markerModalContent: {
+    width: 300,
+    backgroundColor: "white",
+    padding: 20,
+    borderRadius: 10,
+  },
+
+  // Style pour les titres de sections dans les modals
+  titleModal: {
+    fontWeight: "bold",
+    fontSize: 14,
+    marginTop: 10,
+    marginBottom: 5,
+  },
+
+  // Bouton de fermeture (croix) en haut à droite du modal
+  closeButton: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    padding: 15, // Augmente la zone de clic
+    borderRadius: 20,
+  },
+
+  // Style pour le marker de localisation
   markerLocation: {
     width: 20,
     height: 20,
     borderRadius: 10,
     backgroundColor: "blue",
     borderWidth: 2,
-    borderColor: "white",
-  },
+    borderColor: "white"    
+  }
 });
+

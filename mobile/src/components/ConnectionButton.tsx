@@ -11,13 +11,14 @@ export const ConnectionButton = ({onPress}: ConnectionButtonProps) =>
     return(
         <View style={style.connectionButton}>
             <TouchableOpacity onPress={onPress}>
-                <Ionicons name="wifi" size={60} color="#D8B51E" />
+                <Ionicons name="wifi" size={50} color="#8A33A6" />
             </TouchableOpacity>
         </View>
     )
 }
 
 const style = StyleSheet.create({
+  // Bouton pour envoyer les données au serveur
   connectionButton: {
     position: "absolute",
     bottom: 120,

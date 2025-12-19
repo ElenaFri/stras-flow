@@ -19,6 +19,8 @@ stages:
   - validate
   - test
   - backup
+  - build
+  - deploy
   - release
 
 # S'assurer que le message de commit est normalisé
@@ -127,6 +129,59 @@ backup:
   allow_failure: true
   variables:
     GIT_DEPTH: 0  # Clone complet necessaire pour acceder aux branches
+
+# Build APK
+build-android-apk:
+  stage: build
+  image: reactnativecommunity/react-native-android:latest
+  before_script:
+    - node --version
+    - java -version
+  script:
+    - cd mobile
+    - npm install --legacy-peer-deps
+    - echo "===== Running Expo Prebuild ====="
+    - npx expo prebuild --platform android --clean
+    - echo "===== Exporting Expo Bundle ====="
+    - npx expo export --platform android
+    - echo "===== Building APK ====="
+    - cd android
+    - chmod +x gradlew
+    - ./gradlew assembleRelease --no-daemon --stacktrace
+    - echo "===== Verifying APK ====="
+    - ls -lh app/build/outputs/apk/release/
+    - file app/build/outputs/apk/release/app-release.apk
+    - cp app/build/outputs/apk/release/app-release.apk ../stras-flow.apk
+    - cd ..
+    - ls -lh stras-flow.apk
+    - echo "===== APK Build Complete ====="
+  artifacts:
+    paths:
+      - mobile/stras-flow.apk
+    expire_in: 30 days
+  #rules:
+   # - if: $CI_COMMIT_BRANCH == "main" # commenté en dev, à décommenter en prod
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-mobile-android
+    paths:
+      - mobile/node_modules/
+
+# Deploiement de l'APK
+deploy-android-apk:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache curl
+  script:
+    - echo "APK disponible dans les artifacts du job build-android-apk"
+    - echo "Telechargement via GitLab UI ou API"
+    - echo "URL artifacts - $CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download"
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  dependencies:
+    - build-android-apk
+  needs:
+    - build-android-apk
 
 release-desktop:
   extends: .base-job
