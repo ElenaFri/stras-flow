@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
+import { DraggableModal } from "~/components/common/DraggableModal";
 
 interface AddUserModalProps {
     onClose: () => void;
@@ -9,6 +10,7 @@ interface AddUserModalProps {
 export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
     const [firstName, setFirstName] = useState("");
     const [lastName, setLastName] = useState("");
+    const [email, setEmail] = useState("");
     const [phone, setPhone] = useState("");
     const [address, setAddress] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,6 +32,7 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
                 body: JSON.stringify({
                     firstName: firstName.trim(),
                     lastName: lastName.trim(),
+                    email: email.trim() || undefined,
                     phone: phone.trim() || undefined,
                     address: address.trim() || undefined
                 })
@@ -49,55 +52,17 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
     };
 
     return (
-        <div
-            style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: "rgba(0, 0, 0, 0.5)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 1000
-            }}
-            onClick={onClose}
+        <DraggableModal
+            isOpen={true}
+            onClose={onClose}
+            title="Nouvel agent"
+            width="500px"
         >
-            <div
-                style={{
-                    backgroundColor: "white",
-                    borderRadius: "8px",
-                    width: "90%",
-                    maxWidth: "500px",
-                    maxHeight: "90vh",
-                    overflow: "hidden",
-                    boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)"
-                }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                {/* Header rose */}
-                <div style={{
-                    backgroundColor: "#C997EA",
-                    padding: "1rem 2rem",
-                    borderBottom: "1px solid #ddd"
-                }}>
-                    <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
-                        Nouvel agent
-                    </h2>
-                </div>
-
-                {/* Contenu scrollable */}
-                <div style={{
-                    padding: "2rem",
-                    overflowY: "auto",
-                    maxHeight: "calc(90vh - 80px)"
-                }}>
-                <form onSubmit={handleSubmit}>
-                    <div style={{ marginBottom: "1rem" }}>
-                        <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
-                            Prénom *
-                        </label>
+            <form onSubmit={handleSubmit}>
+                <div style={{ marginBottom: "1rem" }}>
+                    <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
+                        Prénom *
+                    </label>
                         <input
                             type="text"
                             value={firstName}
@@ -111,13 +76,13 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
                                 fontSize: "1rem",
                                 color: "#000"
                             }}
-                        />
-                    </div>
+                    />
+                </div>
 
-                    <div style={{ marginBottom: "1rem" }}>
-                        <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
-                            Nom *
-                        </label>
+                <div style={{ marginBottom: "1rem" }}>
+                    <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
+                        Nom *
+                    </label>
                         <input
                             type="text"
                             value={lastName}
@@ -131,13 +96,32 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
                                 fontSize: "1rem",
                                 color: "#000"
                             }}
-                        />
-                    </div>
+                    />
+                </div>
 
-                    <div style={{ marginBottom: "1rem" }}>
-                        <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
-                            Téléphone
-                        </label>
+                <div style={{ marginBottom: "1rem" }}>
+                    <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
+                        Email
+                    </label>
+                        <input
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            style={{
+                                width: "100%",
+                                padding: "0.5rem",
+                                border: "1px solid #ddd",
+                                borderRadius: "4px",
+                                fontSize: "1rem",
+                                color: "#000"
+                            }}
+                    />
+                </div>
+
+                <div style={{ marginBottom: "1rem" }}>
+                    <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
+                        Téléphone
+                    </label>
                         <input
                             type="tel"
                             value={phone}
@@ -150,13 +134,13 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
                                 fontSize: "1rem",
                                 color: "#000"
                             }}
-                        />
-                    </div>
+                    />
+                </div>
 
-                    <div style={{ marginBottom: "1.5rem" }}>
-                        <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
-                            Adresse
-                        </label>
+                <div style={{ marginBottom: "1.5rem" }}>
+                    <label style={{ display: "block", marginBottom: "0.5rem", fontWeight: "500", color: "#000" }}>
+                        Adresse
+                    </label>
                         <input
                             type="text"
                             value={address}
@@ -169,47 +153,45 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
                                 fontSize: "1rem",
                                 color: "#000"
                             }}
-                        />
-                    </div>
-
-                    <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            disabled={isSubmitting}
-                            style={{
-                                padding: "0.5rem 1rem",
-                                border: "1px solid #ddd",
-                                borderRadius: "4px",
-                                backgroundColor: "white",
-                                color: "#000",
-                                fontWeight: "bold",
-                                cursor: isSubmitting ? "not-allowed" : "pointer",
-                                opacity: isSubmitting ? 0.5 : 1
-                            }}
-                        >
-                            Annuler
-                        </button>
-                        <button
-                            type="submit"
-                            disabled={isSubmitting}
-                            style={{
-                                padding: "0.5rem 1rem",
-                                border: "none",
-                                borderRadius: "4px",
-                                backgroundColor: "#8A33A6",
-                                color: "white",
-                                fontWeight: "bold",
-                                cursor: isSubmitting ? "not-allowed" : "pointer",
-                                opacity: isSubmitting ? 0.5 : 1
-                            }}
-                        >
-                            {isSubmitting ? "Création..." : "Ajouter"}
-                        </button>
-                    </div>
-                </form>
+                    />
                 </div>
-            </div>
-        </div>
+
+                <div style={{ display: "flex", gap: "1rem", justifyContent: "flex-end" }}>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        disabled={isSubmitting}
+                        style={{
+                            padding: "0.5rem 1rem",
+                            border: "1px solid #ddd",
+                            borderRadius: "4px",
+                            backgroundColor: "white",
+                            color: "#000",
+                            fontWeight: "bold",
+                            cursor: isSubmitting ? "not-allowed" : "pointer",
+                            opacity: isSubmitting ? 0.5 : 1
+                        }}
+                    >
+                        Annuler
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        style={{
+                            padding: "0.5rem 1rem",
+                            border: "none",
+                            borderRadius: "4px",
+                            backgroundColor: "#8A33A6",
+                            color: "white",
+                            fontWeight: "bold",
+                            cursor: isSubmitting ? "not-allowed" : "pointer",
+                            opacity: isSubmitting ? 0.5 : 1
+                        }}
+                    >
+                        {isSubmitting ? "Création..." : "Ajouter"}
+                    </button>
+                </div>
+            </form>
+        </DraggableModal>
     );
 }

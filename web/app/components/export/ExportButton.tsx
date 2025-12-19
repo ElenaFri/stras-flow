@@ -1,4 +1,4 @@
-import { useLoaderData } from "react-router";
+import { useLoaderData, useSearchParams } from "react-router";
 import * as XLSX from 'xlsx-js-style';
 import type { POI } from '../map/types';
 
@@ -7,7 +7,19 @@ interface ExportButtonProps {
 }
 
 export function ExportButton({ className = "" }: ExportButtonProps) {
-    const { pois } = useLoaderData() as { pois: POI[] };
+    const { pois, projects } = useLoaderData() as { pois: POI[], projects: any[] };
+    const [searchParams] = useSearchParams();
+    const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
+    
+    // Récupérer l'événement sélectionné et filtrer les POIs
+    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
+    const filteredPois = selectedEventId 
+        ? pois.filter((poi: POI) => {
+            return selectedEvent?.geometries?.some((geom: any) => 
+                geom.points?.some((p: any) => p.id === poi.id)
+            );
+        })
+        : pois;
 
     const exportToExcel = async () => {
         try {
@@ -19,7 +31,7 @@ export function ExportButton({ className = "" }: ExportButtonProps) {
             data.push(['Point d\'intérêt', 'Adresse', 'Commentaire', 'Type d\'équipement', 'Quantité']);
 
             // Données
-            pois.forEach((poi: any) => {
+            filteredPois.forEach((poi: any) => {
                 if (poi.equipments && poi.equipments.length > 0) {
                     poi.equipments.forEach((eq: any) => {
                         const typeName = eq.type?.name || 'N/A';
@@ -163,7 +175,10 @@ export function ExportButton({ className = "" }: ExportButtonProps) {
             };
 
             // Télécharger le fichier
-            XLSX.writeFile(wb, `points_interet_${new Date().toISOString().split('T')[0]}.xlsx`, writeOptions);
+            const fileName = selectedEvent 
+                ? `${selectedEvent.name}_${new Date().toISOString().split('T')[0]}.xlsx`
+                : `points_interet_${new Date().toISOString().split('T')[0]}.xlsx`;
+            XLSX.writeFile(wb, fileName, writeOptions);
         } catch (error) {
             console.error('Erreur lors de l\'export:', error);
             alert('Erreur lors de l\'export des données');

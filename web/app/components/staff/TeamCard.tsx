@@ -6,6 +6,7 @@ interface User {
     id: number;
     firstName: string;
     lastName: string;
+    email?: string;
     phone?: string;
     address?: string;
 }
@@ -74,13 +75,13 @@ export function TeamCard({
                         margin: 0,
                         marginBottom: "0.25rem"
                     }}>
-                        Équipe {team.number} - {team.name}
+                        {team.name}
                     </h2>
                     <div style={{
                         fontSize: "0.9rem",
                         opacity: 0.9
                     }}>
-                        {team.users.length} agent{team.users.length > 1 ? "s" : ""}
+                        {team.users.length} employé{team.users.length > 1 ? "s" : ""}
                     </div>
                 </div>
                 <span style={{
@@ -95,21 +96,6 @@ export function TeamCard({
             {/* Contenu développable */}
             {isExpanded && (
                 <div style={{ padding: "1.5rem" }}>
-                    {/* Frise temporelle */}
-                    {team.projects && team.projects.length > 0 && (
-                        <div style={{ marginBottom: "2rem" }}>
-                            <h3 style={{
-                                fontSize: "1.1rem",
-                                fontWeight: "600",
-                                marginBottom: "1rem",
-                                color: "#8A33A6"
-                            }}>
-                                Projets assignés
-                            </h3>
-                            <Timeline projects={team.projects} />
-                        </div>
-                    )}
-
                     {/* Liste des membres */}
                     <h3 style={{
                         fontSize: "1.1rem",
@@ -134,8 +120,8 @@ export function TeamCard({
                         ))}
                     </div>
                     
-                    {/* Bouton Ajouter des agents */}
-                    <div style={{ marginTop: "1.5rem", textAlign: "right" }}>
+                    {/* Bouton Ajouter des employés */}
+                    <div style={{ marginTop: "1.5rem" }}>
                         <button
                             onClick={() => onAddMembers(team.id)}
                             style={{
@@ -146,10 +132,11 @@ export function TeamCard({
                                 border: "none",
                                 cursor: "pointer",
                                 fontWeight: "500",
-                                fontSize: "0.9rem"
+                                fontSize: "0.9rem",
+                                width: "100%"
                             }}
                         >
-                            Ajouter des agents
+                            Ajouter des employés
                         </button>
                     </div>
                 </div>

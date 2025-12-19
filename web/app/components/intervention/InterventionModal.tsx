@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { DraggableModal } from "~/components/common/DraggableModal";
 
 interface Point {
     id: number;
@@ -45,50 +46,13 @@ export function InterventionModal({ point, onClose, onSave }: InterventionModalP
     };
 
     return (
-        <div
-            style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: "rgba(0, 0, 0, 0.5)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 1000
-            }}
-            onClick={onClose}
+        <DraggableModal
+            isOpen={true}
+            onClose={onClose}
+            title="Planifier les interventions"
+            width="600px"
+            maxHeight="90vh"
         >
-            <div
-                style={{
-                    backgroundColor: "white",
-                    borderRadius: "8px",
-                    width: "90%",
-                    maxWidth: "600px",
-                    maxHeight: "90vh",
-                    overflow: "hidden",
-                    boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)"
-                }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                {/* Header rose */}
-                <div style={{
-                    backgroundColor: "#C997EA",
-                    padding: "1rem 2rem",
-                    borderBottom: "1px solid #ddd"
-                }}>
-                    <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
-                        Planifier les interventions
-                    </h2>
-                </div>
-
-                {/* Contenu scrollable */}
-                <div style={{
-                    padding: "2rem",
-                    overflowY: "auto",
-                    maxHeight: "calc(90vh - 80px)"
-                }}>
                     {/* Informations du point */}
                     <div style={{ marginBottom: "1.5rem", padding: "1rem", backgroundColor: "#f9f9f9", borderRadius: "4px" }}>
                         <div style={{ fontWeight: 600, color: "#000", marginBottom: "0.5rem", fontSize: "1.1rem" }}>
@@ -182,8 +146,6 @@ export function InterventionModal({ point, onClose, onSave }: InterventionModalP
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+        </DraggableModal>
     );
 }

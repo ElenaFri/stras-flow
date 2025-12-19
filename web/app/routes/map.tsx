@@ -11,8 +11,11 @@ import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
 import { MapControls } from "~/components/map/MapControls";
 import { ExportModal } from "~/components/export/ExportModal";
-import { EventSelector } from "~/components/map/EventSelector";
 import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
+import { SideMenu } from "~/components/map/SideMenu";
+import { EquipmentTypeFilter } from "~/components/map/EquipmentTypeFilter";
+import { Filter } from "lucide-react";
+import { EventHeader } from "~/components/shared/EventHeader";
 
 export function meta() {
     return [
@@ -201,7 +204,7 @@ export async function action({ request }: ActionFunctionArgs) {
         const poiResponse = await fetch(`${API_BASE_URL}/points/${poiId}`);
         const poi = poiResponse.ok ? await poiResponse.json() : null;
 
-        await fetch(`${API_BASE_URL}/equipments`, {
+        const equipmentResponse = await fetch(`${API_BASE_URL}/equipments`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -213,8 +216,19 @@ export async function action({ request }: ActionFunctionArgs) {
             })
         });
 
+        if (!equipmentResponse.ok) {
+            const errorText = await equipmentResponse.text();
+            console.error("Erreur API equipments:", errorText);
+            throw new Error(`Erreur lors de la création de l'équipement: ${equipmentResponse.status}`);
+        }
+
         const params = new URLSearchParams(url.searchParams);
         params.set("modal", "confirm");
+        // Préserver les coordonnées du POI pour ne pas recentrer la carte
+        if (poi) {
+            params.set("poiLat", poi.lat.toString());
+            params.set("poiLon", poi.lon.toString());
+        }
         params.delete("poiId");
         params.delete("eqType");
         params.delete("eqQty");
@@ -232,13 +246,6 @@ export async function action({ request }: ActionFunctionArgs) {
         params.set("lon", lon.toString());
 
         return redirect(`/map/poi/new?${params}`);
-    }
-
-    if (intent === "poi-click") {
-        const poiId = formData.get("poiId");
-        const params = new URLSearchParams(url.searchParams);
-
-        return redirect(`/map/poi/${poiId}/equipment?${params}`);
     }
 
     if (intent === "generate-pdf") {
@@ -262,13 +269,85 @@ export default function MapView() {
     const [map, setMap] = useState<any>(null);
     const [osmFeatures, setOsmFeatures] = useState<any>(null);
     
-    // État de l'événement sélectionné
-    const selectedEventId = searchParams.get("eventId") ? Number(searchParams.get("eventId")) : null;
+    // État du menu déployé
+    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
+
+    // État de l'indicateur de placement
+    const [showSuccessIndicator, setShowSuccessIndicator] = useState(false);
+
+    // État du filtre de types d'équipements
+    const [showTypeFilter, setShowTypeFilter] = useState(false);
+    const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>(
+        equipmentTypes.map((t: EquipmentType) => t.id) // Tous sélectionnés par défaut
+    );
+
+    // État de l'événement sélectionné - persister dans sessionStorage
+    const selectedEventId = useMemo(() => {
+        if (typeof window === 'undefined') return null; // SSR safe
+        
+        const urlEventId = searchParams.get("eventId");
+        if (urlEventId) {
+            const eventId = Number(urlEventId);
+            sessionStorage.setItem('selectedEventId', eventId.toString());
+            return eventId;
+        }
+        // Restaurer depuis sessionStorage si pas dans l'URL
+        const stored = sessionStorage.getItem('selectedEventId');
+        return stored ? Number(stored) : null;
+    }, [searchParams.get("eventId")]);
 
     // État depuis URL
     const isPlacementMode = searchParams.get("mode") === "placement";
+    const isEquipmentPlacementMode = searchParams.get("mode") === "equipmentPlacement";
     const searchTerm = searchParams.get("search") || "";
     const searchTrigger = searchParams.get("searchTrigger");
+
+    // Restaurer l'événement sélectionné dans l'URL si absent
+    useEffect(() => {
+        if (!searchParams.get("eventId") && selectedEventId) {
+            const params = new URLSearchParams(searchParams);
+            params.set("eventId", selectedEventId.toString());
+            setSearchParams(params, { replace: true });
+        }
+    }, []);
+
+    // Gérer l'affichage de l'indicateur de succès après ajout
+    useEffect(() => {
+        if (searchParams.get("poiCreated") === "true") {
+            setShowSuccessIndicator(true);
+            
+            // Nettoyer le flag et masquer l'indicateur après 3 secondes
+            const params = new URLSearchParams(searchParams);
+            params.delete("poiCreated");
+            setSearchParams(params, { replace: true });
+            
+            setTimeout(() => {
+                setShowSuccessIndicator(false);
+            }, 3000);
+        }
+    }, [searchParams.get("poiCreated")]);
+
+    // Gérer la touche Échap pour annuler le mode placement
+    useEffect(() => {
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                const params = new URLSearchParams(searchParams);
+                
+                if (isPlacementMode) {
+                    // Annuler le mode placement de POI
+                    params.delete("mode");
+                    setSearchParams(params);
+                } else if (isEquipmentPlacementMode) {
+                    // Annuler le mode placement d'équipement et revenir à la modal
+                    params.delete("mode");
+                    setSearchParams(params);
+                }
+            }
+        };
+
+        window.addEventListener("keydown", handleEscape);
+        return () => window.removeEventListener("keydown", handleEscape);
+    }, [isPlacementMode, isEquipmentPlacementMode, searchParams, setSearchParams]);
 
     // Calculer les résultats de recherche de manière dérivée (pas de useState)
     const searchResults = useMemo(() => {
@@ -310,13 +389,13 @@ export default function MapView() {
         });
     }, [selectedEventId, pois]);
 
-    // Filtrer les équipements pour ne garder que ceux associés aux POIs filtrés
+    // Filtrer les équipements par POIs ET par types sélectionnés
     const filteredEquipments = useMemo(() => {
         const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
         return equipments.filter((eq: BackendEquipment) => 
-            filteredPoiIds.has(eq.poiId)
+            filteredPoiIds.has(eq.poiId) && selectedTypeIds.includes(eq.typeId)
         );
-    }, [filteredPois, equipments]);
+    }, [filteredPois, equipments, selectedTypeIds]);
 
     // Extraire les géométries du projet sélectionné uniquement
     const allProjectGeometries = useMemo(() => {
@@ -330,25 +409,68 @@ export default function MapView() {
     return (
         <div style={{
             height: "100vh",
+            width: "100%",
             position: "relative",
             backgroundColor: "#58A84C",
             overflow: "hidden"
         }}>
-            <DeadlinesPanel projects={projects} />
-            <EventSelector
-                events={projects}
-                selectedEventId={selectedEventId}
-                onEventChange={handleEventChange}
-            />
-            <SearchBar />
-            <PlacementModeButton />
+            <EventHeader isMenuExpanded={isMenuExpanded} />
+            <SideMenu onExpandedChange={setIsMenuExpanded} />
+            {!isMenuExpanded && (
+                <>
+                    <SearchBar isMenuExpanded={isMenuExpanded} />
+                    {!isPlacementMode && !showSuccessIndicator && <PlacementModeButton />}
+                    
+                    {/* Bouton filtre équipements */}
+                    <button
+                        onClick={() => setShowTypeFilter(!showTypeFilter)}
+                        style={{
+                            position: 'absolute',
+                            top: '20px',
+                            right: '20px',
+                            width: '48px',
+                            height: '48px',
+                            borderRadius: '50%',
+                            border: 'none',
+                            backgroundColor: showTypeFilter ? 'white' : '#8A33A6',
+                            color: showTypeFilter ? '#8A33A6' : 'white',
+                            cursor: 'pointer',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            zIndex: 1000,
+                            transition: 'all 0.2s'
+                        }}
+                        title="Filtrer les équipements par type"
+                    >
+                        <Filter size={24} />
+                    </button>
+
+                    {/* Panneau de filtre */}
+                    {showTypeFilter && (
+                        <EquipmentTypeFilter
+                            equipmentTypes={equipmentTypes}
+                            selectedTypeIds={selectedTypeIds}
+                            onSelectionChange={setSelectedTypeIds}
+                        />
+                    )}
+                </>
+            )}
 
             {isPlacementMode && (
                 <PlacementIndicator isWaitingForCoordinates={false} />
             )}
 
+            {showSuccessIndicator && (
+                <PlacementIndicator 
+                    isWaitingForCoordinates={false} 
+                    message="Point d'intérêt ajouté avec succès !"
+                    type="success"
+                />
+            )}
+
             <MapClient
-                key={`map-${selectedEventId || 'all'}`}
                 pois={filteredPois}
                 equipments={filteredEquipments}
                 frontendTypes={frontendTypes}
@@ -362,9 +484,9 @@ export default function MapView() {
             />
 
             <ConfirmationPopup />
-            <ExportModal mapInstance={map} />
+            {!isMenuExpanded && <ExportModal mapInstance={map} />}
 
-            <MapControls mapInstance={map} />
+            {!isMenuExpanded && <MapControls mapInstance={map} />}
 
             {/* Routes enfants pour les modals - passer osmFeatures via context */}
             <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, projects }} />

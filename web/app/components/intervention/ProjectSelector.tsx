@@ -22,11 +22,10 @@ interface PointOfInterest {
 
 interface Project {
     id: number;
-    name: string;
-    date: string;
-    startDate?: string;
-    endDate?: string;
-    geometries: Array<{
+    name?: string;
+    title?: string;
+    date?: string;
+    geometries?: Array<{
         id: number;
         type: string;
         points: PointOfInterest[];
@@ -39,8 +38,9 @@ interface ProjectSelectorProps {
     onSelectProject: (project: Project | null) => void;
     onSelectPoint: (point: PointOfInterest) => void;
     getDaysUntil: (dateStr: string) => string;
-    getProjectPoints: (project: Project) => PointOfInterest[];
+    getProjectPoints?: (project: Project) => PointOfInterest[];
     getProjectStatus?: (project: Project) => { color: string; message: string; needsButton?: boolean } | null;
+    filteredPoints?: PointOfInterest[];
 }
 
 export function ProjectSelector({
@@ -50,15 +50,24 @@ export function ProjectSelector({
     onSelectPoint,
     getDaysUntil,
     getProjectPoints,
-    getProjectStatus
+    getProjectStatus,
+    filteredPoints
 }: ProjectSelectorProps) {
-    const formatDate = (dateStr: string) => {
+    const formatDate = (dateStr: string | undefined) => {
+        if (!dateStr) return 'Date non définie';
         const date = new Date(dateStr);
         return date.toLocaleDateString('fr-FR', {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric'
         });
+    };
+    
+    // Si filteredPoints est fourni, l'utiliser. Sinon utiliser getProjectPoints
+    const getPoints = (project: Project) => {
+        if (filteredPoints) return filteredPoints;
+        if (getProjectPoints) return getProjectPoints(project);
+        return [];
     };
 
     return (
@@ -77,13 +86,97 @@ export function ProjectSelector({
                 borderBottom: "1px solid #ddd"
             }}>
                 <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
-                    Projets
+                    {filteredPoints ? "Points d'intérêt" : "Événements"}
                 </h2>
             </div>
 
-            {/* Liste des projets */}
+            {/* Liste des projets OU points filtrés */}
             <div style={{ overflowY: "auto", flex: 1 }}>
-                {projects.length === 0 ? (
+                {filteredPoints ? (
+                    /* Affichage direct des points de l'événement sélectionné */
+                    filteredPoints.length === 0 ? (
+                        <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>
+                            Aucun point d'intérêt pour cet événement
+                        </div>
+                    ) : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", padding: "1rem" }}>
+                            {filteredPoints.map(point => (
+                                <div
+                                    key={point.id}
+                                    style={{
+                                        padding: "0.75rem",
+                                        backgroundColor: "white",
+                                        borderRadius: "4px",
+                                        border: "1px solid #e0e0e0",
+                                        transition: "all 0.2s",
+                                        position: "relative"
+                                    }}
+                                >
+                                    <div 
+                                        style={{ cursor: "pointer" }}
+                                        onClick={() => onSelectPoint(point)}
+                                    >
+                                        <div style={{ fontWeight: 600, color: "#000", fontSize: "0.95rem", marginBottom: "0.5rem" }}>
+                                            {point.name}
+                                        </div>
+                                        <div style={{ fontSize: "0.85rem", color: "#666", marginBottom: "0.5rem" }}>
+                                            {point.address || "Adresse non renseignée"}
+                                        </div>
+                                    </div>
+                                    {point.equipments && point.equipments.length > 0 && (
+                                        <div style={{ fontSize: "0.8rem", color: "#555", marginTop: "0.5rem", paddingTop: "0.5rem", borderTop: "1px solid #eee" }}>
+                                            <strong>Équipements :</strong>
+                                            <ul style={{ margin: "0.25rem 0 0 0", paddingLeft: "1.5rem" }}>
+                                                {point.equipments.map(eq => (
+                                                    <li key={eq.id} style={{ marginBottom: "0.25rem" }}>
+                                                        {eq.type.name} : {eq.quantity}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                    {point.expectedInstall && (
+                                        <div style={{ fontSize: "0.75rem", color: "#8A33A6", marginTop: "0.5rem" }}>
+                                            📅 Pose prévue
+                                        </div>
+                                    )}
+                                    {point.expectedRemove && (
+                                        <div style={{ fontSize: "0.75rem", color: "#d32f2f", marginTop: "0.25rem" }}>
+                                            📅 Dépose prévue
+                                        </div>
+                                    )}
+                                    <a
+                                        href={`/map?lat=${point.lat}&lon=${point.lon}&zoom=18`}
+                                        style={{
+                                            display: "inline-block",
+                                            marginTop: "0.75rem",
+                                            padding: "0.5rem 1rem",
+                                            backgroundColor: "#8A33A6",
+                                            color: "white",
+                                            borderRadius: "4px",
+                                            fontSize: "0.85rem",
+                                            fontWeight: 500,
+                                            textDecoration: "none",
+                                            textAlign: "center",
+                                            transition: "background-color 0.2s"
+                                        }}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onMouseEnter={(e) => {
+                                            e.currentTarget.style.backgroundColor = "#6B1E7A";
+                                        }}
+                                        onMouseLeave={(e) => {
+                                            e.currentTarget.style.backgroundColor = "#8A33A6";
+                                        }}
+                                    >
+                                        🗺️ Voir sur la carte
+                                    </a>
+                                </div>
+                            ))}
+                        </div>
+                    )
+                ) : (
+                    /* Affichage normal des événements avec leurs points dépliables */
+                    projects.length === 0 ? (
                     <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>
                         Aucun projet
                     </div>
@@ -91,7 +184,7 @@ export function ProjectSelector({
                     <div style={{ display: "flex", flexDirection: "column" }}>
                         {projects.map(project => {
                             const isSelected = selectedProject?.id === project.id;
-                            const projectPoints = getProjectPoints(project);
+                            const projectPoints = getPoints(project);
 
                             return (
                                 <div key={project.id} style={{ borderBottom: "1px solid #e0e0e0" }}>
@@ -125,14 +218,14 @@ export function ProjectSelector({
                                     >
                                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                                             <div style={{ fontWeight: 600, color: "#000" }}>
-                                                {project.name}
+                                                {project.title || project.name}
                                             </div>
                                             <div style={{ fontSize: "1.2rem", color: "#000" }}>
                                                 {isSelected ? "▼" : "▶"}
                                             </div>
                                         </div>
                                         <div style={{ fontSize: "0.85rem", color: "#666", marginTop: "0.25rem" }}>
-                                            {formatDate(project.date)} <span style={{ fontStyle: "italic" }}>({getDaysUntil(project.date)})</span>
+                                            {formatDate(project.date)} {project.date && <span style={{ fontStyle: "italic" }}>({getDaysUntil(project.date)})</span>}
                                         </div>
                                         {getProjectStatus?.(project)?.needsButton && (
                                             <a 
@@ -211,6 +304,7 @@ export function ProjectSelector({
                             );
                         })}
                     </div>
+                )
                 )}
             </div>
         </div>

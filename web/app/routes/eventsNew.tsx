@@ -18,15 +18,19 @@ export async function action({ request }: ActionFunctionArgs) {
         
         const geometry = JSON.parse(geometryStr);
 
-        // 1. Créer l'Event
-        const projectResponse = await fetch(`${API_BASE_URL}/events`, {
+        const projectResponse = await fetch(`${API_BASE_URL}/projects`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                title: formData.get("name"),
+                name: formData.get("name"),
                 description: formData.get("description") || "",
                 startDate: formData.get("startDate"),
-                endDate: formData.get("endDate")
+                endDate: formData.get("endDate"),
+                date: new Date().toISOString(),
+                firstGeometry: {
+                    type: "polygon",
+                    data: geometry
+                }
             })
         });
 
@@ -36,20 +40,7 @@ export async function action({ request }: ActionFunctionArgs) {
 
         const newProject = await projectResponse.json();
 
-        // 2. Créer la première Geometry
-        await fetch(`${API_BASE_URL}/geometries`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                eventId: newProject.id,
-                name: "Zone principale",
-                color: "#3B82F6",
-                type: "ZONE",
-                coordinates: geometry
-            })
-        });
-
-        return redirect(`/projectSelection?eventId=${newProject.id}`);
+        return redirect(`/map?eventId=${newProject.id}`);
     }
 
     return null;
