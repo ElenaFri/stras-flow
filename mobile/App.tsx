@@ -1,6 +1,6 @@
 // mobile/App.tsx
 import React, { useEffect, useState, useRef } from "react";
-import { View, StyleSheet, Alert, TouchableOpacity, Animated } from "react-native";
+import { View, StyleSheet, Alert, TouchableOpacity, Animated, Text, ActivityIndicator } from "react-native";
 import Toast from "react-native-toast-message";
 import { Map } from "./src/components/Map";
 import { FontAwesome6 } from "@expo/vector-icons";
@@ -154,7 +154,15 @@ export default function App() {
   }, [modals.modalListPointsVisible]);
 
   
-  if (!location) return <View style={styles.center} />;
+  if (!location) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#8A33A6" />
+        <Text style={{ marginTop: 20, color: "#8A33A6" }}>Chargement de la position GPS...</Text>
+        <Toast />
+      </View>
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
