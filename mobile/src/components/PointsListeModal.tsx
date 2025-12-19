@@ -1,4 +1,4 @@
-import { StyleSheet, View, Modal, TouchableOpacity, Text, Image, Button, TextInput, FlatList, } from "react-native";
+import { StyleSheet, View, Modal, TouchableOpacity, Text, Image, Button, TextInput, FlatList, Animated } from "react-native";
 import { LatLng } from "react-native-maps";
 import { MarkerType } from "../types";
 import { Entypo } from "@expo/vector-icons";
@@ -8,31 +8,45 @@ import { MarkersType } from "../hooks/useMarkers";
 interface MarkerInputModalProps {
   modals: ModalType;
   markers: MarkersType;  
+  slideAnim: Animated.Value;
 }
 
-export const ListModal = ({modals, markers}: MarkerInputModalProps) => 
+
+export const ListModal = ({modals, markers, slideAnim}: MarkerInputModalProps) => 
 {
+  if (!modals.modalListPointsVisible) return null;
+
   return(
-    <Modal visible={modals.modalListPointsVisible} 
-          animationType="slide" 
-          transparent={true} > 
-          <View style={styles.modalBarContainer}>
-            <TouchableOpacity style={styles.mapCloseButton} onPress={()=>modals.setModalListPointsVisible(false)}> 
-              <Entypo style={{left: 8}} name="cross" size={35} color="#D9D9D9" /> 
-            </TouchableOpacity>
-            <FlatList              
-              data = {markers.markers}
-              keyExtractor={marker => marker.id.toString()}
-              renderItem={({item}) => (
-                <View style={styles.item}>
-                      <Text style={{ fontWeight: 'bold' }}>{item.title}</Text>
-                </View>)}
-                ItemSeparatorComponent={() => (
-                  <View style={{borderBottomWidth: 1, }} />
-                )}
-            />
-          </View>           
-    </Modal>
+    <>
+      <TouchableOpacity style={styles.overlay} activeOpacity={1} onPress={() => modals.setModalListPointsVisible(false)}>
+        <View style={{ flex: 1 }} />
+      </TouchableOpacity>
+
+      <Animated.View
+        style={[
+          styles.sidePanel,
+          { transform: [{ translateX: slideAnim }] },
+        ]}
+      >
+        <TouchableOpacity
+          onPress={() => modals.setModalListPointsVisible(false)}
+          style={styles.mapCloseButton}
+        >
+          <Entypo name="cross" size={24} color="black" />
+        </TouchableOpacity>
+
+        <FlatList
+          data={[...markers.markers]}
+          keyExtractor={(m) => m.id.toString()}
+          renderItem={({ item }) => (
+            <Text style={{ marginBottom: 10 }}>{item.title}</Text>
+          )}
+        />
+      </Animated.View>
+
+
+    </>
+        
   )
 }
 
@@ -55,10 +69,39 @@ const styles = StyleSheet.create({
   },
   mapCloseButton: 
   {
-    top: -52,
-    left: 0,
-    width: 360,
-    backgroundColor: "rgba(132, 127, 127, 1)",
     position: "absolute",
-  }
+    top: 20,
+    right: 20,
+    zIndex: 10,
+  },
+  /**
+   * Bouton du menu hamburger (coin en haut à gauche)
+   * Affiche l'icône des barres pour ouvrir le panneau de la liste des markers
+   * Positionné en absolu en haut de l'écran
+   */
+  mapBarPoint: {
+    position: "absolute",
+    top: 35,
+    left: 20,
+    backgroundColor: "#C997EA",
+    padding: 8,
+    borderRadius: 8
+  },
+
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.3)",
+  },
+  sidePanel: {
+    position: "absolute",
+    left: 0,
+    top: 50,
+    bottom: 0,
+    width: 200,
+    backgroundColor: "#C997EAE6",
+    paddingTop: 60,
+    paddingHorizontal: 20,
+    height: "90%",
+  },
+
 })

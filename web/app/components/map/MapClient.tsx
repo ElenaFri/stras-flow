@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useNavigate, useSearchParams, useRevalidator } from "react-router";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { SearchResult } from "./utils/searchHelpers";
 import { isPointInGeometries } from "./utils/geometry";
@@ -32,6 +32,7 @@ export function MapClient({
     const [map, setMap] = useState<any>(null);
     const [searchParams, setSearchParams] = useSearchParams();
     const navigate = useNavigate();
+    const revalidator = useRevalidator();
 
     useEffect(() => {
         let mounted = true;
@@ -53,39 +54,20 @@ export function MapClient({
                 zoomControl: false,
                 maxBounds: bounds,
                 maxBoundsViscosity: 1.0
-            });
-            
-            // Centrer sur Strasbourg avec un zoom qui remplit la vue
-            const center = bounds.getCenter();
-            mapInstance.setView(center, 14);
+            }).setView([48.5734, 7.7521], 15); // Position initiale : Strasbourg
 
-            // Utiliser tiles OSM locales
+            // Utiliser tuiles locales minimalistes
             L.tileLayer('/tiles/{z}/{x}/{y}.png', {
-                maxZoom: 18,
-                minZoom: 13,
-                attribution: '© OSM - Strasbourg',
-                bounds: bounds
+                maxZoom: 19,
+                minZoom: 14,
+                attribution: '© OpenStreetMap contributors © CARTO',
+                updateWhenIdle: false,
+                updateWhenZooming: false,
+                keepBuffer: 2
             }).addTo(mapInstance);
-
-            // Pas de contrôles de zoom visuels - utiliser la molette ou +/-
-
-            // Empêcher le dézoome si les bords ne touchent plus l'écran (largeur ou hauteur)
-            mapInstance.on('zoom', () => {
-                const mapBounds = mapInstance.getBounds();
-                const mapWidth = mapBounds.getEast() - mapBounds.getWest();
-                const mapHeight = mapBounds.getNorth() - mapBounds.getSouth();
-                const boundsWidth = bounds.getEast() - bounds.getWest();
-                const boundsHeight = bounds.getNorth() - bounds.getSouth();
-                
-                // Si la carte affiche toute la largeur OU toute la hauteur, on est au zoom minimum
-                if (mapWidth >= boundsWidth || mapHeight >= boundsHeight) {
-                    mapInstance.setMinZoom(mapInstance.getZoom());
-                }
-            });
             
             setMap(mapInstance);
             onMapReady(mapInstance);
-            console.log('MapClient: Carte chargée avec succès');
             
             // Charger les données OSM pour la recherche
             loadOSMData();
@@ -203,44 +185,37 @@ export function MapClient({
         };
     }, []);
 
+    // useEffect pour centrer la carte selon les paramètres lat/lon/zoom de l'URL
+    useEffect(() => {
+        if (!map) return;
+
+        const lat = searchParams.get('lat');
+        const lon = searchParams.get('lon');
+        const zoom = searchParams.get('zoom');
+
+        console.log('MapClient: Paramètres URL détectés:', { lat, lon, zoom });
+
+        if (lat && lon) {
+            const latNum = parseFloat(lat);
+            const lonNum = parseFloat(lon);
+            const zoomNum = zoom ? parseInt(zoom, 10) : 18;
+
+            if (!isNaN(latNum) && !isNaN(lonNum)) {
+                console.log('MapClient: Centrage carte sur:', latNum, lonNum, 'zoom:', zoomNum);
+                map.setView([latNum, lonNum], zoomNum);
+            } else {
+                console.log('MapClient: Coordonnées invalides');
+            }
+        }
+    }, [map, searchParams]);
+
     // useEffect supprimé : pas de recentrage automatique
 
     // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
     useEffect(() => {
         if (!map) return;
 
-        // Helper pour soumettre des actions via formulaire
-        const submitFormAction = (intent: string, data: Record<string, string>) => {
-            const params = new URLSearchParams(searchParams);
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.action = `/map?${params.toString()}`;
-            form.style.display = 'none';
-            
-            const intentInput = document.createElement('input');
-            intentInput.name = 'intent';
-            intentInput.value = intent;
-            form.appendChild(intentInput);
-            
-            Object.entries(data).forEach(([name, value]) => {
-                const input = document.createElement('input');
-                input.name = name;
-                input.value = value;
-                form.appendChild(input);
-            });
-            
-            document.body.appendChild(form);
-            form.requestSubmit();
-            document.body.removeChild(form);
-        };
-
         const handleMapClick = (e: any) => {
-            console.log('🗺️ Map clicked!', {
-                drawing: searchParams.get('drawing'),
-                mode: searchParams.get('mode'),
-                lat: e.latlng.lat,
-                lng: e.latlng.lng
-            });
             
             // Mode placement équipement
             if (searchParams.get('mode') === 'equipmentPlacement') {
@@ -253,13 +228,43 @@ export function MapClient({
                     return;
                 }
                 
-                submitFormAction('create-equipment', {
-                    typeId: typeId,
-                    quantity: quantity,
-                    poiId: poiId,
-                    lat: e.latlng.lat.toString(),
-                    lon: e.latlng.lng.toString()
-                });
+                // Créer l'équipement directement via fetch puis recharger
+                const createEquipment = async () => {
+                    try {
+                        const response = await fetch(`http://localhost:4000/api/equipments`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                typeId: Number(typeId),
+                                poiId: Number(poiId),
+                                quantity: Number(quantity),
+                                lat: e.latlng.lat,
+                                lon: e.latlng.lng
+                            })
+                        });
+
+                        if (!response.ok) {
+                            const errorText = await response.text();
+                            throw new Error(`Erreur API: ${response.status} - ${errorText}`);
+                        }
+
+                        // Nettoyer les paramètres et naviguer
+                        const params = new URLSearchParams(searchParams);
+                        params.delete("poiId");
+                        params.delete("eqType");
+                        params.delete("eqQty");
+                        params.delete("mode");
+                        
+                        navigate(`/map?${params.toString()}`, { replace: true });
+                        
+                        // Revalider pour recharger les données
+                        revalidator.revalidate();
+                    } catch (error) {
+                        alert(`Erreur lors de la création de l'équipement: ${error instanceof Error ? error.message : 'Erreur inconnue'}`);
+                    }
+                };
+                
+                createEquipment();
                 return;
             }
             
@@ -281,87 +286,42 @@ export function MapClient({
                 
                 const isInside = isPointInGeometries(clickedPoint, eventPerimeters);
                 
+                // Si le point est hors du périmètre, agrandir automatiquement la géométrie
                 if (!isInside) {
-                    const shouldExpand = confirm(
-                        '⚠️ Le point est en dehors du périmètre du projet.\n\n' +
-                        'Voulez-vous agrandir la géométrie du projet pour inclure ce point ?'
-                    );
-                    
-                    if (!shouldExpand) {
-                        return;
-                    }
-                    
-                    submitFormAction('expand-geometry', {
-                        projectId: String(selectedEventId),
-                        pointLng: String(clickedPoint[0]),
-                        pointLat: String(clickedPoint[1])
-                    });
-                    return;
-                }
-                
-                submitFormAction('map-click', {
-                    lat: e.latlng.lat.toString(),
-                    lon: e.latlng.lng.toString()
-                });
-            }
-            
-            // Mode dessin de polygone pour événement
-            if (searchParams.get('drawing') === 'true') {
-                const polygonPointsStr = searchParams.get('polygonPoints');
-                const points = polygonPointsStr ? JSON.parse(polygonPointsStr) : [];
-                
-                // Validation: coordonnées valides
-                const lng = e.latlng.lng;
-                const lat = e.latlng.lat;
-                
-                if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
-                    alert('Coordonnées invalides');
-                    return;
-                }
-                
-                // Vérifier si on clique proche du premier point pour fermer
-                if (points.length > 2) {
-                    const firstPoint = points[0];
-                    const clickedPoint = [lng, lat];
-                    const distance = Math.sqrt(
-                        Math.pow(firstPoint[0] - clickedPoint[0], 2) + 
-                        Math.pow(firstPoint[1] - clickedPoint[1], 2)
-                    );
-                    
-                    // Si la distance est < 0.001 degrés (~100m), on ferme le polygone
-                    if (distance < 0.001) {
-                        // Validation: minimum 3 points pour un polygone
-                        if (points.length < 3) {
-                            alert('Un polygone doit avoir au moins 3 points');
-                            return;
+                    // Créer et soumettre le formulaire pour expand-geometry
+                    const expandGeometry = async () => {
+                        try {
+                            const params = new URLSearchParams(searchParams);
+                            const formData = new FormData();
+                            formData.append('intent', 'expand-geometry');
+                            formData.append('projectId', String(selectedEventId));
+                            formData.append('pointLng', String(clickedPoint[0]));
+                            formData.append('pointLat', String(clickedPoint[1]));
+                            
+                            const response = await fetch(`/map?${params.toString()}`, {
+                                method: 'POST',
+                                body: formData
+                            });
+                            
+                            if (response.ok && response.redirected) {
+                                window.location.href = response.url;
+                            } else {
+                                window.location.reload();
+                            }
+                        } catch (error) {
+                            console.error('Erreur expand-geometry:', error);
+                            alert('Erreur lors de l\'extension de la géométrie');
                         }
-                        
-                        const newParams = new URLSearchParams(searchParams);
-                        newParams.delete('drawing');
-                        newParams.delete('polygonPoints');
-                        newParams.set('geometry', JSON.stringify({
-                            type: 'Polygon',
-                            coordinates: [points]
-                        }));
-                        newParams.set('step', '4');
-                        navigate(`/map/events/new?${newParams.toString()}`);
-                        return;
-                    }
-                }
-                
-                // Limite de sécurité: maximum 1000 points
-                if (points.length >= 1000) {
-                    alert('Nombre maximum de points atteint (1000)');
+                    };
+                    expandGeometry();
                     return;
                 }
                 
-                // Ajouter le nouveau point
-                points.push([lng, lat]);
-                
-                // Mettre à jour les points dans l'URL via React Router
-                const newParams = new URLSearchParams(searchParams);
-                newParams.set('polygonPoints', JSON.stringify(points));
-                setSearchParams(newParams);
+                // Naviguer vers la route de création POI avec les coordonnées
+                const params = new URLSearchParams(searchParams);
+                params.set('lat', e.latlng.lat.toString());
+                params.set('lon', e.latlng.lng.toString());
+                navigate(`/map/poi/new?${params.toString()}`);
             }
         };
 
@@ -419,27 +379,13 @@ export function MapClient({
                         return;
                     }
                     
-                    const form = document.createElement('form');
-                    form.method = 'POST';
-                    form.action = '/map';
-                    form.style.display = 'none';
-                    
-                    const intentInput = document.createElement('input');
-                    intentInput.name = 'intent';
-                    intentInput.value = 'poi-click';
-                    form.appendChild(intentInput);
-                    
-                    const poiIdInput = document.createElement('input');
-                    poiIdInput.name = 'poiId';
-                    poiIdInput.value = poi.id.toString();
-                    form.appendChild(poiIdInput);
-                    
-                    document.body.appendChild(form);
-                    form.submit();
+                    // Naviguer vers la route d'équipement du POI
+                    const params = new URLSearchParams(searchParams);
+                    navigate(`/map/poi/${poi.id}/equipment?${params.toString()}`);
                 });
             });
 
-            // Ajouter équipements (décalés légèrement pour ne pas cacher le POI)
+            // Ajouter équipements
             const equipmentMarkers: L.Marker[] = [];
             equipments.forEach((eq: BackendEquipment, index: number) => {
                 const type = frontendTypes.find((t: FrontendEquipmentType) => t.backendId === eq.typeId);
@@ -449,15 +395,12 @@ export function MapClient({
                 const associatedPoi = pois.find((p: POI) => p.id === eq.poiId);
                 const poiName = associatedPoi?.name || 'POI inconnu';
                 
-                // Décalage léger en fonction de l'index pour empiler les équipements
-                const latOffset = 0.0001 * (index + 1);
-                
-                const marker = L.marker([eq.lat + latOffset, eq.lon], {
+                const marker = L.marker([eq.lat, eq.lon], {
                     icon: L.divIcon({
                         className: 'equipment-marker',
                         html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.quantity}</div>`,
                         iconSize: [150, 24],
-                        iconAnchor: [75, 24]
+                        iconAnchor: [75, 12]
                     })
                 }).addTo(map).bindPopup(`<strong>${typeLabel}</strong><br>Quantité : ${eq.quantity}<br>Pour : ${poiName}`);
                 
@@ -483,11 +426,6 @@ export function MapClient({
 
     // useEffect pour afficher toutes les géométries de tous les projets
     useEffect(() => {
-        console.log('🔍 Geometries update:', { 
-            hasMap: !!map, 
-            eventPerimeters, 
-            selectedEventId 
-        });
         if (!map || !eventPerimeters) return;
 
         import("leaflet").then((L) => {
@@ -556,73 +494,42 @@ export function MapClient({
                 }
             });
 
-            // Zoomer seulement si un projet spécifique est sélectionné
+            // Zoomer sur le projet sélectionné UNIQUEMENT au chargement initial
             if (selectedEventId && allBounds.length > 0) {
-                setTimeout(() => {
-                    const combinedBounds = allBounds.reduce((acc, bounds) => {
-                        return acc ? acc.extend(bounds) : bounds;
-                    }, null);
-                    
-                    if (combinedBounds) {
-                        map.fitBounds(combinedBounds, { padding: [30, 30], maxZoom: 17 });
-                    }
-                }, 100);
+                const combinedBounds = allBounds.reduce((acc, bounds) => {
+                    return acc ? acc.extend(bounds) : bounds;
+                }, null);
+                
+                if (combinedBounds) {
+                    // Zoomer sur la géométrie du projet immédiatement
+                    map.fitBounds(combinedBounds, { 
+                        padding: [50, 50],
+                        maxZoom: 18,
+                        animate: false  // Pas d'animation au chargement initial pour être instantané
+                    });
+                }
             }
         });
-    }, [map, eventPerimeters, selectedEventId, searchParams]);
+    }, [map, eventPerimeters, selectedEventId]); // Retiré searchParams pour éviter les recentrages intempestifs
 
-    // useEffect pour afficher les points du polygone en cours de dessin
+    // useEffect pour recentrer sur un POI spécifique (après ajout d'équipement par exemple)
     useEffect(() => {
         if (!map) return;
         
-        const isDrawing = searchParams.get('drawing') === 'true';
-        const polygonPointsStr = searchParams.get('polygonPoints');
+        const poiLat = searchParams.get('poiLat');
+        const poiLon = searchParams.get('poiLon');
         
-        if (!isDrawing || !polygonPointsStr) {
-            map.eachLayer((layer: any) => {
-                if (layer.options?.className === 'polygon-drawing-marker' || layer.options?.className === 'polygon-drawing-line') {
-                    map.removeLayer(layer);
-                }
-            });
-            return;
-        }
-        
-        const polygonPoints = JSON.parse(polygonPointsStr);
-        
-        import("leaflet").then((L) => {
-            map.eachLayer((layer: any) => {
-                if (layer.options?.className === 'polygon-drawing-marker' || layer.options?.className === 'polygon-drawing-line') {
-                    map.removeLayer(layer);
-                }
-            });
+        if (poiLat && poiLon) {
+            const lat = parseFloat(poiLat);
+            const lon = parseFloat(poiLon);
             
-            polygonPoints.forEach((point: [number, number], index: number) => {
-                const marker = L.circleMarker([point[1], point[0]], {
-                    radius: 6,
-                    fillColor: '#58A84C',
-                    color: 'white',
-                    weight: 2,
-                    opacity: 1,
-                    fillOpacity: 1,
-                    className: 'polygon-drawing-marker'
-                } as any).addTo(map);
-                
-                if (index === 0 && polygonPoints.length > 2) {
-                    marker.setRadius(10);
-                }
-            });
-            
-            if (polygonPoints.length > 1) {
-                const latlngs = polygonPoints.map((p: [number, number]) => [p[1], p[0]]);
-                L.polyline(latlngs, {
-                    color: '#58A84C',
-                    weight: 3,
-                    opacity: 0.8,
-                    className: 'polygon-drawing-line'
-                } as any).addTo(map);
+            if (!isNaN(lat) && !isNaN(lon)) {
+                setTimeout(() => {
+                    map.setView([lat, lon], 18, { animate: true });
+                }, 100);
             }
-        });
-    }, [map, searchParams]);
+        }
+    }, [map, searchParams.get('poiLat'), searchParams.get('poiLon')]);
 
     // useEffect pour afficher les résultats de recherche avec épingles violettes
     useEffect(() => {
@@ -689,14 +596,11 @@ export function MapClient({
                             const button = popupElement.querySelector('div[title="Ajouter comme point d\'intérêt"]');
                             if (button) {
                                 (button as HTMLElement).onclick = () => {
-                                    // Utiliser setSearchParams au lieu de form.requestSubmit
                                     const currentParams = new URLSearchParams(window.location.search);
                                     currentParams.set('lat', result.lat.toString());
                                     currentParams.set('lon', result.lon.toString());
                                     
-                                    // Naviguer vers /map/poi/new avec les params
-                                    const path = `/map/poi/new?${currentParams.toString()}`;
-                                    window.location.href = path;
+                                    navigate(`/map/poi/new?${currentParams.toString()}`);
                                 };
                             }
                         }

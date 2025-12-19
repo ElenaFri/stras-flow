@@ -65,6 +65,7 @@ export async function action({ request }: ActionFunctionArgs) {
         params.delete("lat");
         params.delete("lon");
         params.delete("mode");
+        params.set("poiCreated", "true"); // Flag pour afficher le toast de succès
         return redirect(`/map?${params}`);
     }
 

@@ -4,6 +4,7 @@ interface User {
     id: number;
     firstName: string;
     lastName: string;
+    email?: string;
     phone?: string;
     address?: string;
     teams?: Array<{ id: number; number: number; name: string }>;
@@ -73,7 +74,7 @@ export function UserListItem({
         <div
             style={{
                 position: "relative",
-                padding: isSelected ? "1rem" : "0.75rem 1rem",
+                padding: isSelected ? "0.75rem 1rem" : "0.5rem 1rem",
                 borderBottom: "1px solid #e0e0e0",
                 cursor: isSelected ? "default" : "pointer",
                 backgroundColor: isSelected ? "#f9f9f9" : "transparent",
@@ -257,7 +258,41 @@ export function UserListItem({
                     </div>
 
                     {/* Détails */}
-                    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.95rem" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.3rem", fontSize: "0.9rem" }}>
+                        {/* Email */}
+                        {editingField === 'email' ? (
+                            <input
+                                type="email"
+                                value={editValue}
+                                onChange={(e) => setEditValue(e.target.value)}
+                                onKeyDown={handleKeyDown}
+                                onBlur={saveField}
+                                autoFocus
+                                style={{
+                                    padding: "0.3rem",
+                                    border: "2px solid #C997EA",
+                                    borderRadius: "4px",
+                                    fontSize: "0.9rem",
+                                    color: "#000"
+                                }}
+                            />
+                        ) : (
+                            <div 
+                                onClick={() => startEditing('email', user.email || '')}
+                                style={{
+                                    color: user.email ? "#000" : "#999",
+                                    cursor: isEditing ? "text" : "default",
+                                    padding: "0.15rem",
+                                    borderRadius: "4px",
+                                    transition: "background-color 0.2s"
+                                }}
+                                onMouseEnter={(e) => isEditing && (e.currentTarget.style.backgroundColor = "rgba(201, 151, 234, 0.1)")}
+                                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                            >
+                                <strong>📧 Email :</strong> {user.email || "Cliquer pour ajouter"}
+                            </div>
+                        )}
+
                         {/* Téléphone */}
                         {editingField === 'phone' ? (
                             <input
@@ -281,7 +316,7 @@ export function UserListItem({
                                 style={{
                                     color: user.phone ? "#000" : "#999",
                                     cursor: isEditing ? "text" : "default",
-                                    padding: "0.25rem",
+                                    padding: "0.15rem",
                                     borderRadius: "4px",
                                     transition: "background-color 0.2s"
                                 }}

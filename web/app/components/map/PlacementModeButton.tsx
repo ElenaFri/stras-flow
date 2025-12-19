@@ -23,8 +23,9 @@ export function PlacementModeButton() {
         <div
             style={{
                 position: "absolute",
-                top: "10px",
-                right: "10px",
+                bottom: "80px",
+                left: "50%",
+                transform: "translateX(-50%)",
                 zIndex: 2000,
                 pointerEvents: "auto"
             }}

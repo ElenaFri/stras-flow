@@ -11,16 +11,17 @@ export const RouteButton = ({onPress}: RouteButtonProps) =>
     return(
         <View style={style.routeButton}>
             <TouchableOpacity onPress={onPress}>
-                <MaterialCommunityIcons name="routes" size={60} color="#D8B51E" />
+                <MaterialCommunityIcons name="routes" size={50} color="#8A33A6" />
             </TouchableOpacity>
         </View>
     )
 }
 
 const style = StyleSheet.create({
+  // Bouton pour tracer un itinéraire entre les points
   routeButton: {
     position: "absolute",
     bottom: 47,
-    right: 100,
+    right: 90,
   },
 })

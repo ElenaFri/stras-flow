@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { redirect, useLoaderData } from "react-router";
+import { redirect, useRevalidator } from "react-router";
 import type { Route } from "./+types/securityCalendar";
+import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
 import { InterventionModal } from "~/components/intervention/InterventionModal";
 import { ProjectSelector } from "~/components/intervention/ProjectSelector";
+import { EventHeader } from "~/components/shared/EventHeader";
 
 interface PointOfInterest {
     id: number;
@@ -28,11 +30,10 @@ interface PointOfInterest {
 
 interface Project {
     id: number;
-    name: string;
-    date: string;
-    startDate?: string;
-    endDate?: string;
-    geometries: Array<{
+    name?: string;
+    title?: string;
+    date?: string;
+    geometries?: Array<{
         id: number;
         type: string;
         points: PointOfInterest[];
@@ -41,8 +42,8 @@ interface Project {
 
 export function meta() {
     return [
-        { title: "Interventions - Stras' Flow" },
-        { name: "description", content: "Calendrier des interventions de sécurité" },
+        { title: "Plannings - Stras' Flow" },
+        { name: "description", content: "Plannings des interventions de sécurité" },
     ];
 }
 
@@ -78,10 +79,31 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
 
 export default function SecurityCalendarPage({ loaderData }: Route.ComponentProps) {
     const { projects, allPoints } = loaderData;
+    const revalidator = useRevalidator();
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
     const [selectedPoint, setSelectedPoint] = useState<PointOfInterest | null>(null);
     const [showModal, setShowModal] = useState(false);
     const [expandedEquipments, setExpandedEquipments] = useState<Set<number>>(new Set());
+    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
+    const [highlightedItem, setHighlightedItem] = useState<{ pointId: number; type: 'install' | 'remove' } | null>(null);
+
+    // Récupérer l'événement sélectionné depuis sessionStorage
+    const [selectedEventId, setSelectedEventId] = useState<number | null>(() => {
+        if (typeof window !== 'undefined') {
+            const stored = sessionStorage.getItem('selectedEventId');
+            return stored ? parseInt(stored, 10) : null;
+        }
+        return null;
+    });
+
+    // Filtrer les points pour l'événement sélectionné
+    const filteredPoints = selectedEventId 
+        ? allPoints.filter(point => {
+            const geometry = projects.flatMap(proj => (proj.geometries || [])).find(g => g.id === point.geometryId);
+            const project = projects.find(proj => (proj.geometries || []).some(g => g.id === geometry?.id));
+            return project?.id === selectedEventId;
+          })
+        : [];
 
     const VALIDATED_DATE = '1982-03-20';
     const now = new Date();
@@ -93,29 +115,30 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
         .filter(p => p.expectedInstall && !p.expectedInstall.startsWith(VALIDATED_DATE))
         .sort((a, b) => new Date(a.expectedInstall!).getTime() - new Date(b.expectedInstall!).getTime());
 
-    // Filtrer et trier les points pour la dépose (exclure les dates validées et projets passés sans dépose prévue)
+    // Filtrer et trier les points pour la dépose (exclure les dates validées et événements passés sans dépose prévue)
     const removePoints = allPoints
         .filter(p => {
             if (!p.expectedRemove || p.expectedRemove.startsWith(VALIDATED_DATE)) return false;
-            // Si le projet est passé et la dépose est prévue, on le cache
+            // Si l'événement est passé et la dépose est prévue, on le cache
             const projectPoint = projects.flatMap(proj => 
-                proj.geometries.flatMap(g => g.points)
+                (proj.geometries || []).flatMap(g => g.points || [])
             ).find(pt => pt.id === p.id);
             if (projectPoint) {
-                const geometry = projects.flatMap(proj => proj.geometries).find(g => g.id === p.geometryId);
-                const project = projects.find(proj => proj.geometries.some(g => g.id === geometry?.id));
-                if (project && new Date(project.date) < now && p.expectedRemove) {
-                    return false; // Cacher si projet passé et dépose prévue
+                const geometry = projects.flatMap(proj => (proj.geometries || [])).find(g => g.id === p.geometryId);
+                const project = projects.find(proj => (proj.geometries || []).some(g => g.id === geometry?.id));
+                if (project && new Date(project.date || '') < now && p.expectedRemove) {
+                    return false; // Cacher si événement passé et dépose prévue
                 }
             }
             return true;
         })
         .sort((a, b) => new Date(a.expectedRemove!).getTime() - new Date(b.expectedRemove!).getTime());
 
-    // Fonctions d'alerte pour les projets et points
+    // Fonctions d'alerte pour les événements et points
     const getProjectStatus = (project: Project) => {
         const projectPoints = getProjectPoints(project);
-        const projectDate = new Date(project.date);
+        if (!project.date) return null;
+        const projectDate = new Date(project.date || '');
         
         // Projet sans points = jaune atténué
         if (projectPoints.length === 0) {
@@ -147,11 +170,11 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
     };
 
     const getPointStatus = (point: PointOfInterest) => {
-        const geometry = projects.flatMap(proj => proj.geometries).find(g => g.id === point.geometryId);
-        const project = projects.find(proj => proj.geometries.some(g => g.id === geometry?.id));
-        if (!project) return null;
+        const geometry = projects.flatMap(proj => (proj.geometries || [])).find(g => g.id === point.geometryId);
+        const project = projects.find(proj => (proj.geometries || []).some(g => g.id === geometry?.id));
+        if (!project || !project.date) return null;
         
-        const projectDate = new Date(project.date);
+        const projectDate = new Date(project.date || '');
         
         // Date de pose non prévue 3 jours avant
         if ((!point.expectedInstall || point.expectedInstall.startsWith(VALIDATED_DATE)) && projectDate <= threeDaysFromNow) {
@@ -177,7 +200,8 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
         });
     };
 
-    const getDaysUntil = (dateStr: string) => {
+    const getDaysUntil = (dateStr: string | undefined) => {
+        if (!dateStr) return 'date non définie';
         const date = new Date(dateStr);
         const now = new Date();
         const diffTime = date.getTime() - now.getTime();
@@ -216,7 +240,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
             });
 
             if (response.ok) {
-                window.location.reload();
+                revalidator.revalidate();
             } else {
                 alert("Erreur lors de la validation");
             }
@@ -235,7 +259,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
             });
 
             if (response.ok) {
-                window.location.reload();
+                revalidator.revalidate();
             } else {
                 alert("Erreur lors de la validation");
             }
@@ -247,34 +271,41 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
 
     // Obtenir tous les points d'un projet
     const getProjectPoints = (project: Project): PointOfInterest[] => {
+        if (!project.geometries) return [];
         const geometryIds = project.geometries.map(g => g.id);
         return allPoints.filter(p => geometryIds.includes(p.geometryId));
     };
 
     return (
-        <div style={{
-            minHeight: "100vh",
-            backgroundColor: "rgba(88, 168, 76, 0.85)",
-            padding: "2rem"
-        }}>
+        <>
+            <EventHeader color="violet" isMenuExpanded={isMenuExpanded} offsetFromMenu={20} />
+            <SideMenu onExpandedChange={setIsMenuExpanded} />
             <div style={{
-                maxWidth: "1600px",
-                margin: "0 auto"
+                minHeight: "100vh",
+                backgroundColor: "rgba(88, 168, 76, 0.85)",
+                padding: "2rem",
+                paddingLeft: isMenuExpanded ? "260px" : "20px",
+                paddingTop: "100px",
+                transition: "padding-left 0.3s ease"
             }}>
+                <div style={{
+                    maxWidth: "1600px",
+                    margin: "0 auto"
+                }}>
                     <h1 style={{
                         fontSize: "2rem",
                         fontWeight: "bold",
                         marginBottom: "2rem",
                         color: "#000"
                     }}>
-                        Interventions
+                        Plannings
                     </h1>
 
                     {/* Grille trois colonnes : Sélecteur | Poses | Déposes */}
                     <div style={{
                         display: "grid",
                         gridTemplateColumns: "400px 1fr 1fr",
-                        gap: "2rem"
+                        gap: "3rem"
                     }}>
                         {/* Colonne Sélecteur de projet */}
                         <ProjectSelector
@@ -288,6 +319,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                             getDaysUntil={getDaysUntil}
                             getProjectPoints={getProjectPoints}
                             getProjectStatus={getProjectStatus}
+                            filteredPoints={selectedEventId ? filteredPoints : undefined}
                         />
 
                         {/* Colonne Poses */}
@@ -320,9 +352,14 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                                     <div
                                                         key={point.id}
                                                         style={{
-                                                            border: "1px solid #e0e0e0",
+                                                            border: highlightedItem?.pointId === point.id && highlightedItem?.type === 'install' 
+                                                                ? "2px solid #4CAF50" 
+                                                                : "1px solid #e0e0e0",
                                                             borderRadius: "4px",
-                                                            overflow: "hidden"
+                                                            overflow: "hidden",
+                                                            backgroundColor: highlightedItem?.pointId === point.id && highlightedItem?.type === 'install' 
+                                                                ? "#f1f8f4" 
+                                                                : "white"
                                                         }}
                                                     >
                                                         <div
@@ -338,9 +375,11 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                                                 onChange={(e) => {
                                                                     e.stopPropagation();
                                                                     if (e.target.checked) {
+                                                                        setHighlightedItem({ pointId: point.id, type: 'install' });
                                                                         handleValidateInstall(point.id);
                                                                     }
                                                                 }}
+                                                                onClick={() => setHighlightedItem({ pointId: point.id, type: 'install' })}
                                                                 style={{
                                                                     width: "20px",
                                                                     height: "20px",
@@ -460,9 +499,14 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                                     <div
                                                         key={point.id}
                                                         style={{
-                                                            border: "1px solid #e0e0e0",
+                                                            border: highlightedItem?.pointId === point.id && highlightedItem?.type === 'remove' 
+                                                                ? "2px solid #4CAF50" 
+                                                                : "1px solid #e0e0e0",
                                                             borderRadius: "4px",
-                                                            overflow: "hidden"
+                                                            overflow: "hidden",
+                                                            backgroundColor: highlightedItem?.pointId === point.id && highlightedItem?.type === 'remove' 
+                                                                ? "#f1f8f4" 
+                                                                : "white"
                                                         }}
                                                     >
                                                         <div
@@ -478,9 +522,11 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                                                 onChange={(e) => {
                                                                     e.stopPropagation();
                                                                     if (e.target.checked) {
+                                                                        setHighlightedItem({ pointId: point.id, type: 'remove' });
                                                                         handleValidateRemove(point.id);
                                                                     }
                                                                 }}
+                                                                onClick={() => setHighlightedItem({ pointId: point.id, type: 'remove' })}
                                                                 style={{
                                                                     width: "20px",
                                                                     height: "20px",
@@ -513,7 +559,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                                             </div>
                                                             <div style={{ 
                                                                 fontSize: "0.85rem", 
-                                                                color: isDateOverdue(point.expectedRemove!) ? "rgba(255, 0, 0, 0.8)" : "#d32f2f", 
+                                                                color: isDateOverdue(point.expectedRemove!) ? "rgba(255, 0, 0, 0.8)" : "#000", 
                                                                 fontWeight: 500 
                                                             }}>
                                                                 {formatDateTime(point.expectedRemove!)}
@@ -570,19 +616,20 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                 </div>
                             </div>
                         </div>
-
-                    {showModal && selectedPoint && (
-                        <InterventionModal
-                            point={selectedPoint}
-                            onClose={() => {
-                                setShowModal(false);
-                                setSelectedPoint(null);
-                            }}
-                            onSave={handleUpdateDates}
-                        />
-                    )}
+                    </div>
                 </div>
             </div>
-        </div>
+
+            {showModal && selectedPoint && (
+                <InterventionModal
+                    point={selectedPoint}
+                    onClose={() => {
+                        setShowModal(false);
+                        setSelectedPoint(null);
+                    }}
+                    onSave={handleUpdateDates}
+                />
+            )}
+        </>
     );
 }

@@ -21,7 +21,7 @@ async function hashPassword(password: string): Promise<string> {
 export async function clientLoader() {
   // Vérifier si l'utilisateur est déjà authentifié
   if (sessionStorage.getItem('authenticated') === 'true') {
-    throw redirect("/map");
+    throw redirect("/projectSelection");
   }
 
   // Vérifier si un mot de passe existe déjà
@@ -44,13 +44,13 @@ export async function clientAction({ request }: Route.ClientActionArgs) {
     // Première connexion : créer le mot de passe
     localStorage.setItem('app_password_hash', passwordHash);
     sessionStorage.setItem('authenticated', 'true');
-    throw redirect("/map");
+    throw redirect("/projectSelection");
   } else {
     // Connexions ultérieures : vérifier le mot de passe
     const storedHash = localStorage.getItem('app_password_hash');
     if (storedHash === passwordHash) {
       sessionStorage.setItem('authenticated', 'true');
-      throw redirect("/map");
+      throw redirect("/projectSelection");
     } else {
       return { hasPassword: true, error: 'Mot de passe incorrect' };
     }

@@ -4,15 +4,15 @@ import { LatLng } from "react-native-maps";
 import { EditionFormType } from "./useEditionForm";
 import { ModalType } from "./useModals";
 
-interface useMarkerCreationProps
+interface CreateMarkerProps
 {
     markers: MarkersType;
-    tempCoordinate: LatLng;
+    tempCoordinate: LatLng | null;
     editions: EditionFormType;
     location: LatLng;
 }
 
-export const useMarkerCreation = ({location, markers, tempCoordinate, editions: editionForm} : useMarkerCreationProps) => 
+export const createMarker = ({location, markers, tempCoordinate, editions: editionForm} : CreateMarkerProps) => 
 {
     if (!location || !tempCoordinate) return;
     const newMarker: MarkerType =

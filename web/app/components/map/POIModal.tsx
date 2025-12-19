@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from "react";
 import { findNearestAddress } from "./utils/reverseGeocoding";
 import type { Route } from "./+types/POIModal"
 import { API_BASE_URL } from "./constants";
+import { DraggableModal } from '~/components/common/DraggableModal';
 
 interface POIModalProps {
     osmFeatures: any;
@@ -73,74 +74,13 @@ export function POIModal({ osmFeatures }: POIModalProps) {
     if (!isOpen) return null;
 
     return (
-        <div style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            background: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 3000
-        }}>
-            <div style={{
-                position: "relative",
-                background: "white",
-                borderRadius: "8px",
-                minWidth: "400px",
-                maxWidth: "90%",
-                boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
-                overflow: "hidden"
-            }}>
-                {/* Barre de titre draggable */}
-                <div className="modal-header" style={{
-                    background: "#C997EA",
-                    padding: "16px 24px",
-                    cursor: "grab",
-                    userSelect: "none",
-                    borderBottom: "1px solid #ddd",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center"
-                }}>
-                    <h2 style={{
-                        margin: 0,
-                        color: "#2E2E2E",
-                        fontSize: "18px",
-                        fontWeight: "600"
-                    }}>
-                        Créer un point d'intérêt
-                    </h2>
-                    <button
-                        onClick={handleCancel}
-                        type="button"
-                        style={{
-                            background: "transparent",
-                            border: "none",
-                            color: "#2E2E2E",
-                            fontSize: "24px",
-                            cursor: "pointer",
-                            padding: "0",
-                            width: "32px",
-                            height: "32px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            borderRadius: "4px",
-                            transition: "background 0.2s"
-                        }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = "rgba(46, 46, 46, 0.1)"}
-                        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                    >
-                        ×
-                    </button>
-                </div>
-
-                {/* Contenu du modal */}
-                <div style={{ padding: "24px" }}>
-                    <Form method="POST">
+        <DraggableModal
+            isOpen={isOpen}
+            onClose={handleCancel}
+            title="Créer un point d'intérêt"
+            width="400px"
+        >
+            <Form method="POST">
                         {/* Affichage des coordonnées */}
                         {poiLat && poiLon && (
                                     <div style={{
@@ -305,8 +245,6 @@ export function POIModal({ osmFeatures }: POIModalProps) {
                                 </button>
                             </div>
                         </Form>
-                    </div>
-                </div>
-            </div>
+        </DraggableModal>
     );
 }

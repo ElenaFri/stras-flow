@@ -1,6 +1,8 @@
 import { useLoaderData, redirect, Link } from "react-router";
+import { useState } from "react";
 import type { Route } from "./+types/eventsDetails.$eventId";
 import { API_BASE_URL } from "~/components/map/constants";
+import { SideMenu } from "~/components/map/SideMenu";
 import { Timeline } from "~/components/Timeline";
 
 interface User {
@@ -92,6 +94,7 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
 }
 
 export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
+    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
     const { project, pois, equipments } = loaderData;
     
     // Grouper les équipements par POI
@@ -102,11 +105,15 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
     }, {});
     
     return (
-        <div style={{
-            minHeight: "100vh",
-            backgroundColor: "rgba(88, 168, 76, 0.85)",
-            padding: "2rem"
-        }}>
+        <>
+            <SideMenu onExpandedChange={setIsMenuExpanded} />
+            <div style={{
+                minHeight: "100vh",
+                backgroundColor: "rgba(88, 168, 76, 0.85)",
+                padding: "2rem",
+                paddingLeft: isMenuExpanded ? "260px" : "20px",
+                transition: "padding-left 0.3s ease"
+            }}>
                 <div style={{
                     maxWidth: "1200px",
                     margin: "0 auto"
@@ -311,6 +318,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                         </div>
                     )}
                 </div>
-        </div>
+            </div>
+        </>
     );
 }

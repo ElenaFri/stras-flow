@@ -1,7 +1,12 @@
 import { Form, useSearchParams } from "react-router";
 import { useState } from "react";
 
-export function SearchBar() {
+interface SearchBarProps {
+    style?: React.CSSProperties;
+    isMenuExpanded?: boolean;
+}
+
+export function SearchBar({ style, isMenuExpanded = false }: SearchBarProps) {
     const [searchParams] = useSearchParams();
     const initialSearch = searchParams.get("search") || "";
     const [searchTerm, setSearchTerm] = useState(initialSearch);
@@ -15,14 +20,16 @@ export function SearchBar() {
             className="search-container"
             style={{
                 position: "absolute",
-                top: "20px",
-                left: "80px",
+                top: "100px",
+                left: isMenuExpanded ? "260px" : "20px",
                 zIndex: 2000,
                 background: "white",
                 padding: "8px",
                 borderRadius: "6px",
                 boxShadow: "0 2px 6px rgba(0,0,0,0.3)",
-                pointerEvents: "auto"
+                pointerEvents: "auto",
+                transition: "left 0.3s ease",
+                ...style
             }}
         >
             <Form method="POST" style={{ display: "flex", gap: "8px", alignItems: "center" }}>

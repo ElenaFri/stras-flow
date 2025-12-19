@@ -4,7 +4,7 @@ import { MarkersType } from "../hooks/useMarkers";
 import { EditionFormType } from "../hooks/useEditionForm";
 import { ModalType } from "../hooks/useModals";
 import { UseImageType } from "../hooks/useImage";
-import { useMarkerCreation } from "../hooks/useMarkerCreation";
+import { createMarker } from "../hooks/useMarkerCreation";
 
 interface MarkerInputModalProps {
     editions : EditionFormType;
@@ -58,7 +58,7 @@ export const MarkerInputModal = ({location, modals, tempCoordinate, markers, edi
             </TouchableOpacity>
             <View style={{ width: 20 }} />
 
-            <TouchableOpacity style={styles.validerButton} onPress={() => useMarkerCreation({markers, location, tempCoordinate, editions})}>
+            <TouchableOpacity style={styles.validerButton} onPress={() => createMarker({markers, location, tempCoordinate, editions})}>
               <Text style={styles.textValider}>Valider</Text>
             </TouchableOpacity>
           </View>

@@ -24,26 +24,25 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
     // Mettre à jour le mois UNIQUEMENT quand un nouveau projet est sélectionné (pas à chaque render)
     if (eventId !== lastSelectedEventId) {
         setLastSelectedEventId(eventId);
-        if (selectedProject?.startDate) {
-            const startDate = new Date(selectedProject.startDate);
-            setCurrentYear(startDate.getFullYear());
-            setCurrentMonth(startDate.getMonth());
+        if (selectedProject?.endDate) {
+            const endDate = new Date(selectedProject.endDate);
+            setCurrentYear(endDate.getFullYear());
+            setCurrentMonth(endDate.getMonth());
         }
     }
 
-    // Créer un map des projets par jour (date de début)
+    // Créer un map des projets par jour (date de fin)
     const projectsByDay = new Map<string, any[]>();
     projects.forEach(project => {
-        if (project.startDate) {
-            const startDate = new Date(project.startDate);
-            const dateKey = `${startDate.getFullYear()}-${String(startDate.getMonth()).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`;
+        if (project.endDate) {
+            const endDate = new Date(project.endDate);
+            const dateKey = `${endDate.getFullYear()}-${String(endDate.getMonth()).padStart(2, '0')}-${String(endDate.getDate()).padStart(2, '0')}`;
             if (!projectsByDay.has(dateKey)) {
                 projectsByDay.set(dateKey, []);
             }
             projectsByDay.get(dateKey)!.push(project);
         }
     });
-
 
     const handleDayClick = (day: number) => {
         const dateKey = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -98,14 +97,10 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
             {/* Calendrier avec échéances */}
             <div
                 style={{
-                    position: "fixed",
-                    top: "170px",
-                    left: "80px",
-                    width: "280px",
-                    zIndex: 1000,
+                    width: "100%",
                     background: "white",
                     borderRadius: "8px",
-                    boxShadow: "0 4px 20px rgba(0,0,0,0.3)",
+                    border: "1px solid #ddd",
                     pointerEvents: "auto",
                     padding: "12px"
                 }}
@@ -210,10 +205,10 @@ export function DeadlinesPanel({ projects }: DeadlinesPanelProps) {
                             const hasDeadline = projectsByDay.has(dateKey);
                             
                             // Vérifier si c'est la date de l'événement sélectionné
-                            const isSelectedEvent = selectedProject?.startDate && 
-                                new Date(selectedProject.startDate).getDate() === day &&
-                                new Date(selectedProject.startDate).getMonth() === currentMonth &&
-                                new Date(selectedProject.startDate).getFullYear() === currentYear;
+                            const isSelectedEvent = selectedProject?.endDate && 
+                                new Date(selectedProject.endDate).getDate() === day &&
+                                new Date(selectedProject.endDate).getMonth() === currentMonth &&
+                                new Date(selectedProject.endDate).getFullYear() === currentYear;
                             
                             // Déterminer la couleur de fond
                             let backgroundColor = "transparent";

@@ -3,6 +3,7 @@ import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
 import { API_BASE_URL } from "~/components/map/constants";
 import { useState } from "react";
 import { DateCalendar } from "~/components/map/DateCalendar";
+import { DraggableModal } from "~/components/common/DraggableModal";
 
 export async function loader({ params }: LoaderFunctionArgs) {
   const id = params.eventId!;
@@ -40,51 +41,14 @@ export default function EditEvent() {
   );
 
   return (
-    <div
-      onClick={() => navigate(`/map?eventId=${eventId}`)}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(0,0,0,0.45)",
-        backdropFilter: "blur(4px)",
-        zIndex: 5000,
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-      }}
+    <DraggableModal
+      isOpen={true}
+      onClose={() => navigate(`/map?eventId=${eventId}`)}
+      title="Modifier l'événement"
+      width="460px"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          width: "460px",
-          maxWidth: "90%",
-          background: "white",
-          borderRadius: "16px",
-          overflow: "hidden",
-          boxShadow: "0 12px 40px rgba(0,0,0,0.25)",
-        }}
-      >
-       
-        <div
-          style={{
-            background: "linear-gradient(135deg, #8A33A6, #B06BCC)",
-            padding: "18px 22px",
-            color: "white",
-            fontWeight: "700",
-            fontSize: "18px",
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-          }}
-        >
-          Modifier l’événement
-        </div>
-
-     
-        <div style={{ padding: "26px" }}>
-          <Form method="post">
-
-            <label style={{ fontWeight: 600 }}>Nom</label>
+      <Form method="post">
+        <label style={{ fontWeight: 600, color: "#000" }}>Nom</label>
             <input
               name="name"
               defaultValue={project.name}
@@ -97,6 +61,7 @@ export default function EditEvent() {
                 borderRadius: 10,
                 border: "1px solid #ccc",
                 fontSize: "15px",
+                color: "#000"
               }}
             />
 
@@ -125,27 +90,44 @@ export default function EditEvent() {
               }}
             />
 
-            <button
-              type="submit"
-              style={{
-                width: "100%",
-                padding: "14px",
-                background: "#8A33A6",
-                color: "white",
-                border: "none",
-                borderRadius: 10,
-                fontSize: "16px",
-                fontWeight: 700,
-                cursor: "pointer",
-                boxShadow: "0 5px 14px rgba(138,51,166,0.4)",
-              }}
-            >
-              Sauvegarder
-            </button>
+            <div style={{ display: "flex", gap: "12px", marginTop: "20px" }}>
+              <button
+                type="button"
+                onClick={() => navigate(`/map?eventId=${eventId}`)}
+                style={{
+                  flex: 1,
+                  padding: "14px",
+                  background: "white",
+                  color: "#000",
+                  border: "1px solid #ccc",
+                  borderRadius: 10,
+                  fontSize: "16px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                style={{
+                  flex: 1,
+                  padding: "14px",
+                  background: "#8A33A6",
+                  color: "white",
+                  border: "none",
+                  borderRadius: 10,
+                  fontSize: "16px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  boxShadow: "0 5px 14px rgba(138,51,166,0.4)",
+                }}
+              >
+                Sauvegarder
+              </button>
+            </div>
 
           </Form>
-        </div>
-      </div>
-    </div>
+    </DraggableModal>
   );
 }
