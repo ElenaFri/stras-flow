@@ -158,7 +158,7 @@ build-android-apk:
       - mobile/stras-flow.apk
     expire_in: 30 days
   #rules:
-   # - if: $CI_COMMIT_BRANCH == "main"
+   # - if: $CI_COMMIT_BRANCH == "main" # commenté en dev, à décommenter en prod
   cache:
     key: ${CI_COMMIT_REF_SLUG}-mobile-android
     paths:
