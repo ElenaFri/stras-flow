@@ -1,16 +1,16 @@
 import { Form, useNavigate, useSearchParams, useParams, redirect, useOutletContext } from "react-router";
-import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
+import type { Route } from "./+types/map.poi.$poiId.equipment";
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../components/map/constants";
 import { DraggableModal } from "../components/common/DraggableModal";
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params }: Route.LoaderArgs) {
     // Récupérer les données du parent (loader de /map)
     // On n'a pas besoin de refetch, les données sont déjà chargées par le parent
     return null;
 }
 
-export async function action({ request, params }: ActionFunctionArgs) {
+export async function action({ request, params }: Route.ActionArgs) {
     const url = new URL(request.url);
     const formData = await request.formData();
     const intent = formData.get("intent");

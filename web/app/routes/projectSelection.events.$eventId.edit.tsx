@@ -1,11 +1,11 @@
 import { useLoaderData, Form, redirect, useNavigate } from "react-router";
-import type { LoaderFunctionArgs, ActionFunctionArgs } from "react-router";
+import type { Route } from "./+types/projectSelection.events.$eventId.edit";
 import { API_BASE_URL } from "~/components/map/constants";
 import { useState } from "react";
 import { DateCalendar } from "~/components/map/DateCalendar";
 import { DraggableModal } from "~/components/common/DraggableModal";
 
-export async function loader({ params }: LoaderFunctionArgs) {
+export async function loader({ params }: Route.LoaderArgs) {
   const id = params.eventId!;
   const res = await fetch(`${API_BASE_URL}/events/${id}`);
   if (!res.ok) throw new Error("Événement introuvable");
@@ -13,7 +13,11 @@ export async function loader({ params }: LoaderFunctionArgs) {
   return { event: await res.json(), eventId: id };
 }
 
-export async function action({ params, request }: ActionFunctionArgs) {
+export async function clientLoader({ serverLoader }: Route.ClientLoaderArgs) {
+  return serverLoader();
+}
+
+export async function action({ params, request }: Route.ActionArgs) {
   const id = params.eventId!;
   const formData = await request.formData();
 
@@ -38,10 +42,10 @@ export default function EditEventFromSelection() {
   const navigate = useNavigate();
 
   const [startDate, setStartDate] = useState(
-    event.startDate ? event.startDate.slice(0, 10) : ""
+    event?.startDate ? String(event.startDate).slice(0, 10) : ""
   );
   const [endDate, setEndDate] = useState(
-    event.endDate ? event.endDate.slice(0, 10) : ""
+    event?.endDate ? String(event.endDate).slice(0, 10) : ""
   );
 
   return (
@@ -57,7 +61,7 @@ export default function EditEventFromSelection() {
         </label>
         <input
           name="title"
-          defaultValue={event.title}
+          defaultValue={event?.title || ""}
           required
           style={{
             width: "100%",

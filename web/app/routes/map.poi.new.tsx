@@ -1,16 +1,16 @@
 import { Form, useNavigate, useSearchParams, useNavigation, redirect, useOutletContext } from "react-router";
-import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
+import type { Route } from "./+types/map.poi.new";
 import { useState, useEffect, useMemo } from "react";
 import { findNearestAddress } from "../components/map/utils/reverseGeocoding";
 import { API_BASE_URL } from "../components/map/constants";
 
-export async function loader({ request }: LoaderFunctionArgs) {
+export async function loader({ request }: Route.LoaderArgs) {
     // Récupérer les données du parent (loader de /map)
     // On n'a pas besoin de refetch, les données sont déjà chargées par le parent
     return null;
 }
 
-export async function action({ request }: ActionFunctionArgs) {
+export async function action({ request }: Route.ActionArgs) {
     const url = new URL(request.url);
     const formData = await request.formData();
     const intent = formData.get("intent");

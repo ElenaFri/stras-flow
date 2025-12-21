@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useLoaderData, useSearchParams, useNavigate, redirect, Outlet } from "react-router";
-import type { ActionFunctionArgs } from "react-router";
+import type { Route } from "./+types/map";
 import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SearchBar } from "~/components/map/SearchBar";
@@ -54,7 +54,7 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
 }
 
 // Action
-export async function action({ request }: ActionFunctionArgs) {
+export async function action({ request }: Route.ActionArgs) {
     const formData = await request.formData();
     const intent = formData.get("intent");
     const url = new URL(request.url);
@@ -64,11 +64,6 @@ export async function action({ request }: ActionFunctionArgs) {
         url.searchParams.set("search", searchTerm);
         url.searchParams.set("searchTrigger", Date.now().toString());
         return redirect(url.pathname + url.search);
-    }
-
-    if (intent === "edit-event") {
-        const eventId = formData.get("eventId");
-        return redirect(`/map/events/${eventId}/edit`);
     }
 
     if (intent === "delete-event") {

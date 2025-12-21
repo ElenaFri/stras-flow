@@ -1,6 +1,6 @@
 import { useLoaderData, useNavigate } from "react-router";
 import { redirect } from "react-router";
-import type { LoaderFunctionArgs } from "react-router";
+import type { Route } from "./+types/map.events.$eventId";
 import { API_BASE_URL } from "~/components/map/constants";
 
 interface Event {
@@ -20,7 +20,7 @@ interface Event {
     }>;
 }
 
-export async function clientLoader({ params }: LoaderFunctionArgs) {
+export async function clientLoader({ params }: Route.ClientLoaderArgs) {
     const eventId = params.eventId;
     
     if (!eventId || isNaN(Number(eventId))) {

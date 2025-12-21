@@ -1,9 +1,11 @@
 import { Form, useSearchParams, useNavigate } from "react-router";
 import { redirect } from "react-router";
-import type { ActionFunctionArgs } from "react-router";
+import type { Route } from "./+types/projectSelection.events.new";
 import { API_BASE_URL } from "~/components/map/constants";
+import { ZoneDrawingMap } from "~/components/map/ZoneDrawingMap";
+import { DraggableModal } from "~/components/common/DraggableModal";
 
-export async function action({ request }: ActionFunctionArgs) {
+export async function action({ request }: Route.ActionArgs) {
     const formData = await request.formData();
     const intent = formData.get("intent");
 
@@ -21,6 +23,7 @@ export async function action({ request }: ActionFunctionArgs) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 title: formData.get("name"),
+                description: formData.get("description") || "",
                 startDate: formData.get("startDate"),
                 endDate: formData.get("endDate"),
                 firstGeometry: geometry
@@ -49,10 +52,9 @@ export default function CreateEvent() {
     const endDate = searchParams.get("endDate") || "";
     const description = searchParams.get("description") || "";
     const geometry = searchParams.get("geometry") || "";
-    const isDrawing = searchParams.get("drawing") === "true";
 
     const handleClose = () => {
-        navigate("/map");
+        navigate("..", { relative: "path" });
     };
 
     const goToNextStep = () => {
@@ -67,83 +69,14 @@ export default function CreateEvent() {
         setSearchParams(params);
     };
 
-    const startDrawing = () => {
-        const params = new URLSearchParams(searchParams);
-        params.set("drawing", "true");
-        params.set("polygonPoints", "[]");
-        setSearchParams(params);
-    };
-
-    const saveGeometry = (coords: any) => {
-        const params = new URLSearchParams(searchParams);
-        params.delete("drawing");
-        params.set("geometry", JSON.stringify({
-            type: "Polygon",
-            coordinates: [coords]
-        }));
-        setSearchParams(params);
-    };
-
-    // Ne pas afficher le modal pendant le dessin
-    if (isDrawing) {
-        return null;
-    }
-
     return (
-        <div
-            style={{
-                position: "fixed",
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: "rgba(0, 0, 0, 0.5)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 1000
-            }}
-            onClick={handleClose}
+        <DraggableModal
+            isOpen={true}
+            onClose={handleClose}
+            title={`Nouvel événement - Étape ${step}/4`}
+            width="600px"
+            maxHeight="90vh"
         >
-            <div
-                style={{
-                    background: "white",
-                    borderRadius: "12px",
-                    padding: "24px",
-                    maxWidth: "500px",
-                    width: "90%",
-                    boxShadow: "0 8px 32px rgba(0,0,0,0.3)"
-                }}
-                onClick={(e) => e.stopPropagation()}
-            >
-                <div style={{
-                    background: "#C997EA",
-                    color: "#2E2E2E",
-                    padding: "16px",
-                    margin: "-24px -24px 20px -24px",
-                    borderRadius: "12px 12px 0 0",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center"
-                }}>
-                    <h2 style={{ margin: 0, fontSize: "18px", fontWeight: "bold" }}>
-                        Nouvel événement - Étape {step}/4
-                    </h2>
-                    <button
-                        onClick={handleClose}
-                        style={{
-                            background: "none",
-                            border: "none",
-                            fontSize: "24px",
-                            cursor: "pointer",
-                            padding: "0",
-                            color: "#2E2E2E",
-                            lineHeight: "1"
-                        }}
-                    >
-                        ×
-                    </button>
-                </div>
 
                 {step === 1 && (
                     <Form method="POST" onSubmit={(e) => {
@@ -158,11 +91,11 @@ export default function CreateEvent() {
                             params.set("step", "2");
                             setSearchParams(params);
                         } else {
-                            alert("Le nom de l'événement doit contenir au moins 2 caractères.");
+                            alert("Le nom du projet doit contenir au moins 2 caractères.");
                         }
                     }}>
                         <div style={{ marginBottom: "20px" }}>
-                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", color: "#000" }}>
                                 Nom de l'événement *
                             </label>
                             <input
@@ -241,7 +174,7 @@ export default function CreateEvent() {
                         setSearchParams(params);
                     }}>
                         <div style={{ marginBottom: "20px" }}>
-                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", color: "#000" }}>
                                 Date de début *
                             </label>
                             <input
@@ -261,7 +194,7 @@ export default function CreateEvent() {
                             />
                         </div>
                         <div style={{ marginBottom: "20px" }}>
-                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", color: "#000" }}>
                                 Date de fin *
                             </label>
                             <input
@@ -324,7 +257,7 @@ export default function CreateEvent() {
                         setSearchParams(params);
                     }}>
                         <div style={{ marginBottom: "20px" }}>
-                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold" }}>
+                            <label style={{ display: "block", marginBottom: "8px", fontWeight: "bold", color: "#000" }}>
                                 Description (optionnelle)
                             </label>
                             <textarea
@@ -381,23 +314,34 @@ export default function CreateEvent() {
                 {step === 4 && (
                     <div>
                         <div style={{ marginBottom: "20px" }}>
-                            <p style={{ marginBottom: "16px", color: "#555" }}>
-                                Définissez la zone de votre événement en cliquant sur la carte pour créer un polygone.
+                            <p style={{ marginBottom: "16px", color: "#555", fontWeight: "bold" }}>
+                                Définissez la zone à sécuriser en cliquant sur la carte (terminez avec le premier point).
                             </p>
-                            {geometry && (
-                                <div style={{
-                                    padding: "12px",
-                                    background: "#f0f9f0",
-                                    borderRadius: "8px",
-                                    marginBottom: "16px"
-                                }}>
-                                    <p style={{ margin: 0, color: "#8A33A6", fontWeight: "bold" }}>
-                                        ✓ Zone définie
-                                    </p>
-                                </div>
-                            )}
+                            <ZoneDrawingMap
+                                onZoneDrawn={(coords) => {
+                                    // coords est le tableau de coordonnées [lng, lat][]
+                                    // Créer un objet GeoJSON Polygon complet
+                                    const geoJson = {
+                                        type: "Polygon",
+                                        coordinates: [coords]
+                                    };
+                                    const params = new URLSearchParams(searchParams);
+                                    params.set("geometry", JSON.stringify(geoJson));
+                                    setSearchParams(params);
+                                }}
+                                initialZone={geometry && geometry.trim() ? (() => {
+                                    try {
+                                        const parsed = JSON.parse(geometry);
+                                        // parsed est un GeoJSON Polygon {type, coordinates}
+                                        // coordinates[0] est le premier anneau (exterior ring)
+                                        return parsed.coordinates?.[0] || undefined;
+                                    } catch {
+                                        return undefined;
+                                    }
+                                })() : undefined}
+                            />
                         </div>
-                        <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end" }}>
+                        <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end", marginTop: "16px" }}>
                             <button
                                 type="button"
                                 onClick={goToPreviousStep}
@@ -413,23 +357,6 @@ export default function CreateEvent() {
                             >
                                 Retour
                             </button>
-                            {!geometry && (
-                                <button
-                                    type="button"
-                                    onClick={startDrawing}
-                                    style={{
-                                        padding: "10px 20px",
-                                        background: "#8A33A6",
-                                        color: "#2E2E2E",
-                                        border: "none",
-                                        borderRadius: "6px",
-                                        cursor: "pointer",
-                                        fontWeight: "bold"
-                                    }}
-                                >
-                                    Dessiner la zone
-                                </button>
-                            )}
                             {geometry && (
                                 <Form method="POST" style={{ display: "inline", position: "relative", zIndex: 2000 }}>
                                     <input type="hidden" name="intent" value="create-event" />
@@ -459,7 +386,6 @@ export default function CreateEvent() {
                         </div>
                     </div>
                 )}
-            </div>
-        </div>
+        </DraggableModal>
     );
 }
