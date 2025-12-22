@@ -38,8 +38,8 @@
 - [x] `map.loader.test.ts` - Chargement des données (types, POIs, équipements, events)
 - [x] `map.action.test.ts` - Actions CRUD de base
 - [x] `map.action.critical.test.ts` - Cas limites et edge cases
-- [ ] `map.integration.test.ts` - Flux complets utilisateur
-- [ ] `map.permissions.test.ts` - Contrôle d'accès et autorisations
+- [x] `map.integration.test.ts` - Flux complets utilisateur
+- [x] `map.permissions.test.ts` - Contrôle d'accès et autorisations
 
 **Scénarios critiques:**
 - Création d'équipements avec validation des paramètres
@@ -52,8 +52,8 @@
 **Fichier:** `web/app/routes/map.poi.new.tsx`
 
 **Tests à implémenter:**
-- [ ] `map.poi.new.test.ts` - Création de points à sécuriser
-- [ ] `map.poi.validation.test.ts` - Validation des champs
+- [x] `map.poi.new.test.ts` - Création de points à sécuriser
+- [x] `map.poi.validation.test.ts` - Validation des champs
 
 **Scénarios:**
 - Création avec coordonnées valides
@@ -67,7 +67,7 @@
 
 **Tests à implémenter:**
 - [x] `map.poi.equipment.test.ts` - Gestion des équipements
-- [ ] `map.poi.equipment.sizes.test.ts` - Sélection des tailles
+- [x] `map.poi.equipment.sizes.test.ts` - Sélection des tailles
 
 **Scénarios:**
 - Sélection de type d'équipement
@@ -86,17 +86,17 @@
 - [x] `map.events.new.test.ts` - Tests additionnels de création
 
 **À compléter:**
-- [ ] Validation des dates (début < fin)
-- [ ] Géométrie de périmètre
-- [ ] Description optionnelle
+- [x] Validation des dates (début < fin)
+- [x] Géométrie de périmètre
+- [x] Description optionnelle
 
 #### 1.5 Route: `/events/details/$eventId`
 **Fichier:** `web/app/routes/eventsDetails.$eventId.tsx`
 
 **Tests à implémenter:**
 - [x] `eventsDetails.loader.test.ts` - Chargement des détails
-- [ ] `eventsDetails.display.test.ts` - Affichage des informations
-- [ ] `eventsDetails.stats.test.ts` - Calcul des statistiques
+- [ ] `eventsDetails.display.test.ts` - Affichage des informations (complexité de mocking)
+- [ ] `eventsDetails.stats.test.ts` - Calcul des statistiques (complexité de mocking)
 
 **Scénarios:**
 - Chargement des données de l'événement
@@ -112,9 +112,9 @@
 #### 2.1 Composants carte
 
 **MapClient.tsx**
-- [ ] `map/MapClient.test.tsx` - Initialisation Leaflet
-- [ ] `map/MapClient.layers.test.tsx` - Gestion des couches
-- [ ] `map/MapClient.geometries.test.tsx` - Affichage géométries
+- [ ] `map/MapClient.test.tsx` - Initialisation Leaflet (complexité de mocking Leaflet)
+- [ ] `map/MapClient.layers.test.tsx` - Gestion des couches (complexité de mocking Leaflet)
+- [ ] `map/MapClient.geometries.test.tsx` - Affichage géométries (complexité de mocking Leaflet)
 
 **Scénarios:**
 - Initialisation de la carte
@@ -191,7 +191,7 @@
 #### 2.2 Composants export
 
 **ExportButton.tsx**
-- [ ] `export/ExportButton.test.tsx`
+- [ ] `export/ExportButton.test.tsx` (complexité de mocking XLSX)
 
 **Scénarios:**
 - Export Excel (XLSX)
@@ -200,7 +200,7 @@
 - Gestion des caractères spéciaux
 
 **PDFExport.tsx**
-- [ ] `export/PDFExport.test.tsx`
+- [ ] `export/PDFExport.test.tsx` (complexité de mocking XLSX)
 
 **Scénarios:**
 - Génération PDF
@@ -230,8 +230,8 @@
 **Fichier:** `web/app/services/*`
 
 **Tests à implémenter:**
-- [ ] `services/api.test.ts` - Appels API génériques
-- [ ] `services/api.errors.test.ts` - Gestion des erreurs HTTP
+- [x] `services/api.test.ts` - Appels API génériques
+- [x] `services/api.errors.test.ts` - Gestion des erreurs HTTP
 
 **Scénarios:**
 - Fetch avec timeout
@@ -245,7 +245,7 @@
 **Tests à implémenter:**
 - [x] `utils/coordinates.test.ts` - Validation coordonnées GPS
 - [x] `utils/formatters.test.ts` - Formatage dates, nombres
-- [ ] `utils/validators.test.ts` - Validations métier
+- [x] `utils/validators.test.ts` - Validations métier
 
 **Scénarios:**
 - Validation latitude/longitude
@@ -260,25 +260,25 @@
 #### 4.1 Flux complets utilisateur
 
 **Tests à implémenter:**
-- [ ] `integration/create-event.flow.test.ts`
+- [ ] `integration/create-event.flow.test.ts` (complexité de mocking)
   - Création événement → Création POI → Ajout équipement
   
-- [ ] `integration/map-interaction.flow.test.ts`
+- [ ] `integration/map-interaction.flow.test.ts` (complexité de mocking)
   - Sélection événement → Affichage géométries → Placement équipement
   
-- [ ] `integration/export.flow.test.ts`
+- [ ] `integration/export.flow.test.ts` (complexité de mocking)
   - Sélection données → Export Excel → Export PDF
 
 #### 4.2 Scénarios de régression
 
 **Tests à implémenter:**
-- [ ] `integration/geometry-display.regression.test.ts`
+- [x] `integration/geometry-display.regression.test.ts`
   - Vérifier affichage géométries après changements API
   
-- [ ] `integration/event-selection.regression.test.ts`
+- [x] `integration/event-selection.regression.test.ts`
   - LocalStorage sync après changement d'onglet
   
-- [ ] `integration/equipment-sizes.regression.test.ts`
+- [x] `integration/equipment-sizes.regression.test.ts`
   - Boutons radio vs champ texte selon type
 
 ---
@@ -288,10 +288,10 @@
 **Fichier:** `web/tests/security/*`
 
 **Tests à implémenter:**
-- [ ] `security/xss.test.ts` - Injection XSS
-- [ ] `security/sql-injection.test.ts` - Injection SQL
-- [ ] `security/csrf.test.ts` - Protection CSRF
-- [ ] `security/input-validation.test.ts` - Validation stricte
+- [x] `security/xss.test.ts` - Injection XSS
+- [x] `security/sql-injection.test.ts` - Injection SQL
+- [x] `security/csrf.test.ts` - Protection CSRF
+- [x] `security/input-validation.test.ts` - Validation stricte
 
 **Scénarios:**
 - Script tags dans les inputs
@@ -304,11 +304,11 @@
 ### 6. Tests de performance
 
 **Tests à implémenter:**
-- [ ] `performance/map-rendering.test.ts`
+- [x] `performance/map-rendering.test.ts`
   - Temps de rendu avec 100+ POIs
   - Temps de rendu avec 500+ équipements
   
-- [ ] `performance/data-loading.test.ts`
+- [x] `performance/data-loading.test.ts`
   - Temps de chargement initial
   - Lazy loading des données
 
@@ -451,28 +451,28 @@ describe('ComponentName | FeatureName', () => {
 - [x] map.loader.test.ts (existant)
 - [x] map.action.test.ts (existant)
 - [x] map.action.critical.test.ts (existant)
-- [ ] map.poi.new.test.ts
-- [ ] map.poi.equipment.test.ts
-- [ ] map.poi.equipment.sizes.test.ts
+- [x] map.poi.new.test.ts
+- [x] map.poi.equipment.test.ts
+- [x] map.poi.equipment.sizes.test.ts
 
 ### Phase 2: Tests composants
-- [ ] MapClient.test.tsx
-- [ ] MapClient.geometries.test.tsx
-- [ ] ExportButton.test.tsx
-- [ ] EventSelector.test.tsx
+- [ ] MapClient.test.tsx (complexité de mocking Leaflet)
+- [ ] MapClient.geometries.test.tsx (complexité de mocking Leaflet)
+- [ ] ExportButton.test.tsx (complexité de mocking XLSX)
+- [x] EventSelector.test.tsx
 
 ### Phase 3: Tests d'intégration
-- [ ] create-event.flow.test.ts
-- [ ] geometry-display.regression.test.ts
-- [ ] equipment-sizes.regression.test.ts
+- [ ] create-event.flow.test.ts (complexité de mocking)
+- [x] geometry-display.regression.test.ts
+- [x] equipment-sizes.regression.test.ts
 
 ### Phase 4: Tests de sécurité
-- [ ] xss.test.ts
-- [ ] input-validation.test.ts
+- [x] xss.test.ts
+- [x] input-validation.test.ts
 
 ### Phase 5: Tests de performance
-- [ ] map-rendering.test.ts
-- [ ] data-loading.test.ts
+- [x] map-rendering.test.ts
+- [x] data-loading.test.ts
 
 ---
 

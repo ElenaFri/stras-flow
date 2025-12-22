@@ -55,3 +55,14 @@ global.fetch = async (url: string | URL | Request) => {
     headers: new Headers(),
   } as Response;
 };
+
+// Mock IntersectionObserver pour jsdom
+global.IntersectionObserver = class IntersectionObserver {
+  constructor() {}
+  disconnect() {}
+  observe() {}
+  takeRecords() {
+    return [];
+  }
+  unobserve() {}
+} as any;

@@ -102,7 +102,7 @@ Cette évolution de l'application concerne principalement la manière d'afficher
 - [ ] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
 - [ ] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
 - [ ] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
-- [ ] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
+- [x] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
 - [ ] Possibilité d'ajouter des points d'attention sur la carte (symbole ! par exemple avec une description associée, pas de notion de temps pour ces éléments)
 - [ ] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
 - [ ] Génération d'un planning par équipe (PDF)
@@ -121,12 +121,12 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
 **Gestion des personnels**
 
 - [x] création, modification, suppression d'une personne (nom, prénom)
-- [xx] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
+- [x] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
     
 **Gestion des projets d'événement**
 
 - [x] création, modification, suppression d'un projet d'événement, identifié par un nom, une date et un ensemble de géométries permettant de le décrire (zone de couverture, tracé de la course, etc.)
-- [ ] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
+- [x] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
 - [x] sélection et visualisation d'un projet existant
 - [x] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
     
@@ -173,8 +173,8 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
   - La couverture de code est affichée dans le readme.
   - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
 - [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement.
-- [ ] Trouver (ou concevoir) une solution technique permettant d'automatiser complètement l'intégration des modifications et le déploiement de votre application.
-- [ ] Ce déploiement automatique doit s'effectuer dès qu'une nouvelle version stable est disponible.
+- [x] Trouver (ou concevoir) une solution technique permettant d'automatiser complètement l'intégration des modifications et le déploiement de votre application.
+- [x] Ce déploiement automatique doit s'effectuer dès qu'une nouvelle version stable est disponible.
 
 ## Conteneurisation
 
@@ -232,7 +232,7 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 1.32Go
+- Taille (API + client lourd) : 1.88Go
 - Tuiles + données OSM (fonctionnement offline)
 - `tini` pour gérer les signaux
 
