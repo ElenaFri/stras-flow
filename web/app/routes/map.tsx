@@ -468,7 +468,7 @@ export default function MapView() {
             {showSuccessIndicator && (
                 <PlacementIndicator 
                     isWaitingForCoordinates={false} 
-                    message="Point d'intérêt ajouté avec succès !"
+                    message="Point à sécuriser ajouté avec succès !"
                     type="success"
                 />
             )}

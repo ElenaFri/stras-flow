@@ -598,7 +598,7 @@ export function MapClient({
                     if (result.address) {
                         popupContent += `<br>${result.address}`;
                     }
-                    popupContent += `<br><div style="text-align: center; font-size: 24px; cursor: pointer; margin-top: 8px;" title="Ajouter comme point d'intérêt">➕</div>`;
+                    popupContent += `<br><div style="text-align: center; font-size: 24px; cursor: pointer; margin-top: 8px;" title="Ajouter comme point à sécuriser">➕</div>`;
                     
                     marker.bindPopup(popupContent);
                     

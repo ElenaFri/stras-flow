@@ -118,8 +118,8 @@ export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
           fontSize: "11px",
         }}
       >
-        {["L", "M", "M", "J", "V", "S", "D"].map((d) => (
-          <div key={d}>{d}</div>
+        {["L", "M", "M", "J", "V", "S", "D"].map((d, index) => (
+          <div key={`day-${index}`}>{d}</div>
         ))}
       </div>
 

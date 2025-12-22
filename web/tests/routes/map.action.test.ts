@@ -52,6 +52,7 @@ describe('map.tsx - action', () => {
         formData.append('typeId', '1');
         formData.append('poiId', '5');
         formData.append('quantity', '3');
+        formData.append('elements', '2');
         formData.append('lat', '48.5734');
         formData.append('lon', '7.7521');
 

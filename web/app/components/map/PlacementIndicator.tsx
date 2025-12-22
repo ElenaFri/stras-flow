@@ -15,7 +15,7 @@ export function PlacementIndicator({ isWaitingForCoordinates, message, type = "i
 
     const defaultMessage = isWaitingForCoordinates
         ? "Cliquez sur la carte pour placer l'équipement"
-        : "Cliquez sur la carte pour créer un point d'intérêt";
+        : "Cliquez sur la carte pour créer un point à sécuriser";
 
     const backgroundColor = type === "success" ? "#4CAF50" : "#D8B51E";
 

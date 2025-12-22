@@ -80,7 +80,7 @@ export default function EquipmentModal() {
     };
 
     const handleDelete = (e: React.FormEvent) => {
-        if (!confirm(`Supprimer le point d'intérêt "${poiName}" et tous ses équipements ?`)) {
+        if (!confirm(`Supprimer le point à sécuriser "${poiName}" et tous ses équipements ?`)) {
             e.preventDefault();
         }
     };
@@ -101,7 +101,7 @@ export default function EquipmentModal() {
                 marginBottom: "16px",
                 color: "#2E2E2E"
             }}>
-                Point d'intérêt : <strong>{poiName}</strong>
+                Point à sécuriser : <strong>{poiName}</strong>
             </div>
 
             <div style={{ marginBottom: "16px" }}>

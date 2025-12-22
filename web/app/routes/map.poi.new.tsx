@@ -58,7 +58,7 @@ export async function action({ request }: Route.ActionArgs) {
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(`Erreur lors de la création du point d'intérêt: ${errorText}`);
+            throw new Error(`Erreur lors de la création du point à sécuriser: ${errorText}`);
         }
 
         // Rediriger vers /map en préservant les params (sauf lat/lon/mode)
@@ -148,7 +148,7 @@ export default function POINewModal() {
                         fontSize: "18px",
                         fontWeight: "600"
                     }}>
-                        Nouveau point d'intérêt
+                        Nouveau point à sécuriser
                     </h2>
                 </div>
 
@@ -168,7 +168,7 @@ export default function POINewModal() {
                                 fontWeight: "bold",
                                 color: "#2E2E2E"
                             }}>
-                                Nom du point d'intérêt * :
+                                Nom du point à sécuriser * :
                             </label>
                             <input
                                 type="text"

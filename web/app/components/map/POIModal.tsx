@@ -1,31 +1,11 @@
 import { Form, useSearchParams, useNavigation } from "react-router";
 import { useState, useEffect, useMemo } from "react";
 import { findNearestAddress } from "./utils/reverseGeocoding";
-import type { Route } from "./+types/POIModal"
 import { API_BASE_URL } from "./constants";
 import { DraggableModal } from '~/components/common/DraggableModal';
 
 interface POIModalProps {
     osmFeatures: any;
-}
-
-async function Action({ request }: Route.ActionFunctionArgs) {
-    const formData = await request.formData();
-    const { intent, ...data } = Object.fromEntries(formData);
-    if (intent === "create-poi") {
-        const response = await fetch(`${API_BASE_URL}/points`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                name: data.name,
-                lat: parseFloat(data.lat),
-                lon: parseFloat(data.lon),
-                address: data.address || "",
-                comment: data.comment || ""
-            })
-        });
-    }
-
 }
 
 export function POIModal({ osmFeatures }: POIModalProps) {
