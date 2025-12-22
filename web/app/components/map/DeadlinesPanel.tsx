@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from "react-router";
-import { useState } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 
 interface DeadlinesPanelProps {
     events: any[];
@@ -10,26 +10,41 @@ export function DeadlinesPanel({ events }: DeadlinesPanelProps) {
     const [searchParams, setSearchParams] = useSearchParams();
     const [showModal, setShowModal] = useState(false);
     const [selectedDayEvents, setSelectedDayEvents] = useState<any[]>([]);
+    const previousEventId = useRef<string | null>(null);
     
     const today = new Date();
     
-    const [currentYear, setCurrentYear] = useState(today.getFullYear());
-    const [currentMonth, setCurrentMonth] = useState(today.getMonth());
-    const [lastSelectedEventId, setLastSelectedEventId] = useState<string | null>(null);
-    
-    // Dériver l'événement sélectionné
+    // Dériver l'événement sélectionné depuis les searchParams
     const eventId = searchParams.get("eventId");
     const selectedEvent = eventId ? events.find(e => e.id.toString() === eventId) : null;
     
-    // Mettre à jour le mois UNIQUEMENT quand un nouvel événement est sélectionné (pas à chaque render)
-    if (eventId !== lastSelectedEventId) {
-        setLastSelectedEventId(eventId);
-        if (selectedEvent?.endDate) {
-            const endDate = new Date(selectedEvent.endDate);
-            setCurrentYear(endDate.getFullYear());
-            setCurrentMonth(endDate.getMonth());
+    // Quand l'événement change, supprimer les paramètres de calendrier pour afficher le mois de l'événement
+    useEffect(() => {
+        if (eventId !== previousEventId.current) {
+            previousEventId.current = eventId;
+            if (eventId) {
+                const params = new URLSearchParams(searchParams);
+                params.delete("calendarYear");
+                params.delete("calendarMonth");
+                setSearchParams(params, { replace: true });
+            }
         }
-    }
+    }, [eventId]);
+    
+    // Dériver le mois/année depuis les searchParams ou depuis l'événement sélectionné
+    const currentYear = useMemo(() => {
+        const yearParam = searchParams.get("calendarYear");
+        if (yearParam) return parseInt(yearParam);
+        if (selectedEvent?.startDate) return new Date(selectedEvent.startDate).getFullYear();
+        return today.getFullYear();
+    }, [searchParams.get("calendarYear"), eventId, selectedEvent?.startDate]);
+    
+    const currentMonth = useMemo(() => {
+        const monthParam = searchParams.get("calendarMonth");
+        if (monthParam) return parseInt(monthParam);
+        if (selectedEvent?.startDate) return new Date(selectedEvent.startDate).getMonth();
+        return today.getMonth();
+    }, [searchParams.get("calendarMonth"), eventId, selectedEvent?.startDate]);
 
     // Créer un map des événements par jour (date de fin)
     const eventsByDay = new Map<string, any[]>();
@@ -70,26 +85,34 @@ export function DeadlinesPanel({ events }: DeadlinesPanelProps) {
     };
 
     const previousMonth = () => {
+        const params = new URLSearchParams(searchParams);
         if (currentMonth === 0) {
-            setCurrentMonth(11);
-            setCurrentYear(currentYear - 1);
+            params.set("calendarMonth", "11");
+            params.set("calendarYear", (currentYear - 1).toString());
         } else {
-            setCurrentMonth(currentMonth - 1);
+            params.set("calendarMonth", (currentMonth - 1).toString());
+            params.set("calendarYear", currentYear.toString());
         }
+        setSearchParams(params);
     };
 
     const nextMonth = () => {
+        const params = new URLSearchParams(searchParams);
         if (currentMonth === 11) {
-            setCurrentMonth(0);
-            setCurrentYear(currentYear + 1);
+            params.set("calendarMonth", "0");
+            params.set("calendarYear", (currentYear + 1).toString());
         } else {
-            setCurrentMonth(currentMonth + 1);
+            params.set("calendarMonth", (currentMonth + 1).toString());
+            params.set("calendarYear", currentYear.toString());
         }
+        setSearchParams(params);
     };
 
     const goToToday = () => {
-        setCurrentYear(today.getFullYear());
-        setCurrentMonth(today.getMonth());
+        const params = new URLSearchParams(searchParams);
+        params.delete("calendarMonth");
+        params.delete("calendarYear");
+        setSearchParams(params);
     };
 
     return (

@@ -450,18 +450,28 @@ export function MapClient({
             eventPerimeters.forEach((perimeter: any) => {
                 if (perimeter && perimeter.coordinates && perimeter.coordinates.type) {
                     const isSelected = selectedEventId === perimeter.eventId;
+                    const zoneColor = perimeter.color || '#58A84C';
                     const perimeterLayer = L.geoJSON(perimeter.coordinates, {
                         style: {
-                            color: isSelected ? '#8A33A6' : '#58A84C',
+                            color: zoneColor,
                             weight: isSelected ? 4 : 2,
                             opacity: isSelected ? 1 : 0.6,
-                            fillColor: isSelected ? '#8A33A6' : '#58A84C',
+                            fillColor: zoneColor,
                             fillOpacity: isSelected ? 0.3 : 0.15,
                             className: 'project-geometry'
                         } as any,
                         // Rendre non-interactif en mode placement pour laisser passer les clics
                         interactive: !isPlacementMode
                     }).addTo(map);
+                    
+                    // Ajouter un tooltip avec le nom de la zone
+                    if (perimeter.name) {
+                        perimeterLayer.bindTooltip(perimeter.name, {
+                            permanent: false,
+                            direction: 'center',
+                            className: 'zone-tooltip'
+                        });
+                    }
 
                     // Ajouter un clic sur le périmètre pour ouvrir la page de l'événement
                     // Seulement si on n'est PAS en mode placement

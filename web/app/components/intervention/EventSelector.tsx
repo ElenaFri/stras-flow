@@ -87,7 +87,7 @@ export function EventSelector({
                 borderBottom: "1px solid #ddd"
             }}>
                 <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
-                    {filteredPoints ? "Points d'intérêt" : "Événements"}
+                    {filteredPoints ? "Points à sécuriser" : "Événements"}
                 </h2>
             </div>
 
@@ -136,14 +136,19 @@ export function EventSelector({
                                             </ul>
                                         </div>
                                     )}
-                                    {point.expectedInstall && (
+                                    {point.expectedInstall && point.expectedRemove && (
                                         <div style={{ fontSize: "0.75rem", color: "#8A33A6", marginTop: "0.5rem" }}>
-                                            📅 Pose prévue
+                                            📅 Mise en place et retrait prévus
                                         </div>
                                     )}
-                                    {point.expectedRemove && (
-                                        <div style={{ fontSize: "0.75rem", color: "#d32f2f", marginTop: "0.25rem" }}>
-                                            📅 Dépose prévue
+                                    {point.expectedInstall && !point.expectedRemove && (
+                                        <div style={{ fontSize: "0.75rem", color: "#8A33A6", marginTop: "0.5rem" }}>
+                                            📅 Mise en place prévue
+                                        </div>
+                                    )}
+                                    {!point.expectedInstall && point.expectedRemove && (
+                                        <div style={{ fontSize: "0.75rem", color: "#d32f2f", marginTop: "0.5rem" }}>
+                                            📅 Retrait prévu
                                         </div>
                                     )}
                                     <a
@@ -287,12 +292,12 @@ export function EventSelector({
                                                             </div>
                                                             {point.expectedInstall && (
                                                                 <div style={{ fontSize: "0.75rem", color: "#8A33A6", marginTop: "0.25rem" }}>
-                                                                    Pose prévue
+                                                                    À mettre en place
                                                                 </div>
                                                             )}
                                                             {point.expectedRemove && (
                                                                 <div style={{ fontSize: "0.75rem", color: "#d32f2f", marginTop: "0.25rem" }}>
-                                                                    Dépose prévue
+                                                                    À retirer
                                                                 </div>
                                                             )}
                                                         </div>

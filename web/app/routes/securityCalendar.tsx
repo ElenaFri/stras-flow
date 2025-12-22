@@ -99,11 +99,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
 
     // Filtrer les points pour l'événement sélectionné
     const filteredPoints = selectedEventId 
-        ? allPoints.filter(point => {
-            const geometry = events.flatMap(evt => (evt.geometries || [])).find(g => g.id === point.geometryId);
-            const event = events.find(evt => (evt.geometries || []).some(g => g.id === geometry?.id));
-            return event?.id === selectedEventId;
-          })
+        ? allPoints.filter(point => point.eventId === selectedEventId)
         : [];
 
     const VALIDATED_DATE = '1982-03-20';
@@ -336,7 +332,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                     borderBottom: "1px solid #ddd"
                                 }}>
                                     <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
-                                        Poses prévues
+                                        À mettre en place
                                     </h2>
                                 </div>
                                 <div style={{ padding: "1rem" }}>
@@ -483,7 +479,7 @@ export default function SecurityCalendarPage({ loaderData }: Route.ComponentProp
                                     borderBottom: "1px solid #ddd"
                                 }}>
                                     <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
-                                        Déposes prévues
+                                        À retirer
                                     </h2>
                                 </div>
                                 <div style={{ padding: "1rem" }}>

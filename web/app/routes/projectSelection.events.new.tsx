@@ -54,7 +54,7 @@ export default function CreateEvent() {
     const geometry = searchParams.get("geometry") || "";
 
     const handleClose = () => {
-        navigate("..", { relative: "path" });
+        navigate("/projectSelection");
     };
 
     const goToNextStep = () => {

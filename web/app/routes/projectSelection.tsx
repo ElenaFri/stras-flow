@@ -59,45 +59,29 @@ export async function clientLoader({ serverLoader }: { serverLoader: () => Promi
 
 export default function ProjectSelection({ loaderData }: any) {
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
     const ld = loaderData || useLoaderData?.();
     const events = (ld && (ld as any).events) ? (ld as any).events : [];
     const users = (ld && (ld as any).users) ? (ld as any).users : [];
-    const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+    
+    // Dériver selectedEvent depuis l'URL (approche React Router Framework)
+    const eventId = searchParams.get('eventId');
+    const selectedEvent = eventId ? events.find((e: Event) => e.id.toString() === eventId) : null;
+    
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [editingUserId, setEditingUserId] = useState<number | null>(null);
     const [showAddUserModal, setShowAddUserModal] = useState(false);
     const [hoveredPanel, setHoveredPanel] = useState<'events' | 'users'>('events');
 
-    useEffect(() => {
-        const eventId = searchParams.get('eventId');
-        if (eventId) {
-            const event = events.find((e: Event) => e.id.toString() === eventId);
-            if (event) {
-                setSelectedEvent(event);
-                localStorage.setItem('selectedEventId', eventId);
-            }
-        } else {
-            const savedEventId = localStorage.getItem('selectedEventId');
-            if (savedEventId) {
-                const event = events.find((e: Event) => e.id.toString() === savedEventId);
-                if (event) setSelectedEvent(event);
-            }
-        }
-    }, [events, searchParams]);
-
     const handleEventChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-        const eventId = e.target.value;
-        if (eventId) {
-            const event = events.find((ev: Event) => ev.id.toString() === eventId);
-            if (event) {
-                setSelectedEvent(event);
-                localStorage.setItem('selectedEventId', eventId);
-            }
+        const newEventId = e.target.value;
+        const params = new URLSearchParams(searchParams);
+        if (newEventId) {
+            params.set('eventId', newEventId);
         } else {
-            setSelectedEvent(null);
-            localStorage.removeItem('selectedEventId');
+            params.delete('eventId');
         }
+        setSearchParams(params);
     };
 
     const handleSelectEvent = () => {
@@ -145,7 +129,6 @@ export default function ProjectSelection({ loaderData }: any) {
 
     const handleLogout = () => {
         sessionStorage.removeItem('authenticated');
-        localStorage.removeItem('selectedEventId');
         navigate("/");
     };
 

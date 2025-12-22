@@ -398,8 +398,15 @@ export default function MapView() {
     // Extraire les géométries de l'événement sélectionné uniquement
     const allProjectGeometries = useMemo(() => {
         if (!selectedEventId) return [];
+        
+        // Debug: vérifier les données
+        console.log('🔍 selectedEvent:', selectedEvent);
+        console.log('🔍 selectedEvent?.geometries:', selectedEvent?.geometries);
+        
         return (selectedEvent?.geometries || []).map((geom: any) => ({
             coordinates: geom.coordinates,
+            name: geom.name,
+            color: geom.color,
             eventId: selectedEventId
         }));
     }, [selectedEventId, selectedEvent]);
