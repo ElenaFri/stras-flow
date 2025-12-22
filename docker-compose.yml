@@ -19,7 +19,7 @@ services:
       - NODE_ENV=production
       - PORT=3000
       - API_PORT=4000
-      - DATABASE_URL=file:./data/stras-flow.db
+      - DATABASE_URL=file:/app/api/data/stras-flow.db
       - JWT_SECRET=your-secret-key-change-this-in-production
       - API_URL=http://localhost:4000/api
     healthcheck:

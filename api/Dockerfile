@@ -16,7 +16,7 @@ COPY api/src ./src
 COPY api/public ./public
 
 # Définir DATABASE_URL pour Docker (utilisé par Prisma)
-ENV DATABASE_URL="file:./data/stras-flow.db"
+ENV DATABASE_URL="file:/app/api/data/stras-flow.db"
 
 # Générer Prisma client
 RUN npx prisma generate

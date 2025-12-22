@@ -61,6 +61,20 @@ export default function EquipmentModal() {
     const [elements, setElements] = useState(1);
     const [elementLength, setElementLength] = useState<number | null>(null);
 
+    // Récupérer les tailles disponibles pour le type sélectionné
+    const selectedTypeData = rawTypes.find((t: any) => 
+        t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e') === type
+    );
+    const availableSizes = selectedTypeData?.sizes || [];
+
+    // Présélectionner automatiquement s'il n'y a qu'une seule taille
+    useEffect(() => {
+        if (availableSizes.length === 1) {
+            const sizeValue = parseFloat(availableSizes[0].replace(/[^0-9.]/g, ''));
+            setElementLength(sizeValue);
+        }
+    }, [availableSizes]);
+
     const handleCancel = () => {
         navigate("/map?" + searchParams.toString());
     };
@@ -160,26 +174,57 @@ export default function EquipmentModal() {
                     fontWeight: "bold",
                     color: "#2E2E2E"
                 }}>
-                    Longueur par élément (m) <small>(optionnel)</small> :
+                    Taille * :
                 </label>
-                <input
-                    type="number"
-                    min="0"
-                    step="0.1"
-                    value={elementLength ?? ""}
-                    onChange={(e) => setElementLength(e.target.value ? parseFloat(e.target.value) : null)}
-                    placeholder="Ex: 2.5"
-                    style={{
-                        width: "100%",
-                        padding: "10px",
-                        border: "1px solid #ddd",
-                        borderRadius: "4px",
-                        fontSize: "14px",
-                        color: "#2E2E2E",
-                        backgroundColor: "white",
-                        boxSizing: "border-box"
-                    }}
-                />
+                
+                {availableSizes.length > 0 ? (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {availableSizes.map((size: string) => {
+                            const sizeValue = parseFloat(size.replace(/[^0-9.]/g, ''));
+                            return (
+                                <label key={size} style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    cursor: "pointer",
+                                    padding: "8px",
+                                    border: "1px solid #ddd",
+                                    borderRadius: "4px",
+                                    backgroundColor: elementLength === sizeValue ? "#e3f2fd" : "white"
+                                }}>
+                                    <input
+                                        type="radio"
+                                        name="size"
+                                        value={sizeValue}
+                                        checked={elementLength === sizeValue}
+                                        onChange={() => setElementLength(sizeValue)}
+                                        style={{ marginRight: "8px" }}
+                                    />
+                                    <span style={{ color: "#2E2E2E" }}>{size}</span>
+                                </label>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <input
+                        type="number"
+                        min="0.1"
+                        step="0.1"
+                        value={elementLength || ""}
+                        onChange={(e) => setElementLength(parseFloat(e.target.value) || null)}
+                        placeholder="Longueur en mètres"
+                        required
+                        style={{
+                            width: "100%",
+                            padding: "10px",
+                            border: "1px solid #ddd",
+                            borderRadius: "4px",
+                            fontSize: "14px",
+                            color: "#2E2E2E",
+                            backgroundColor: "white",
+                            boxSizing: "border-box"
+                        }}
+                    />
+                )}
             </div>
 
             <div style={{
@@ -231,9 +276,10 @@ export default function EquipmentModal() {
                     </button>
                     <button
                         type="button"
-                        disabled={!type || elements < 1}
+                        disabled={!type || elements < 1 || elementLength === null}
                         onClick={() => {
-                            if (!type || elements < 1) return;
+                            if (!type || elements < 1 || elementLength === null) return;
+                            
                             const selectedType = equipmentTypes.find(t => t.value === type);
                             if (!selectedType) return;
                             
@@ -250,7 +296,7 @@ export default function EquipmentModal() {
                         style={{
                             padding: "10px 20px",
                             border: "none",
-                            background: (type && elements >= 1) ? "#8A33A6" : "#ccc",
+                            background: (type && elements >= 1 && elementLength !== null) ? "#8A33A6" : "#ccc",
                             color: "white",
                             borderRadius: "4px",
                             cursor: (type && elements >= 1) ? "pointer" : "not-allowed",

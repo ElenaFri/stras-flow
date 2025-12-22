@@ -53,7 +53,8 @@ export function MapClient({
             mapInstance = L.map("map", { 
                 zoomControl: false,
                 maxBounds: bounds,
-                maxBoundsViscosity: 1.0
+                maxBoundsViscosity: 1.0,
+                preferCanvas: true  // Forcer Canvas au lieu de SVG
             }).setView([48.5734, 7.7521], 15); // Position initiale : Strasbourg
 
             // Utiliser tuiles locales minimalistes
@@ -432,7 +433,7 @@ export function MapClient({
         if (!map || !eventPerimeters) return;
 
         import("leaflet").then((L) => {
-            // Supprimer les anciennes géométries (toujours nettoyer, même si eventPerimeters est vide)
+            // Supprimer les anciennes géométries
             map.eachLayer((layer: any) => {
                 if (layer.options?.className === 'project-geometry') {
                     map.removeLayer(layer);
@@ -451,6 +452,7 @@ export function MapClient({
                 if (perimeter && perimeter.coordinates && perimeter.coordinates.type) {
                     const isSelected = selectedEventId === perimeter.eventId;
                     const zoneColor = perimeter.color || '#58A84C';
+                    
                     const perimeterLayer = L.geoJSON(perimeter.coordinates, {
                         style: {
                             color: zoneColor,
@@ -460,7 +462,6 @@ export function MapClient({
                             fillOpacity: isSelected ? 0.3 : 0.15,
                             className: 'project-geometry'
                         } as any,
-                        // Rendre non-interactif en mode placement pour laisser passer les clics
                         interactive: !isPlacementMode
                     }).addTo(map);
                     
@@ -514,16 +515,15 @@ export function MapClient({
                 }, null);
                 
                 if (combinedBounds) {
-                    // Zoomer sur la géométrie du projet immédiatement
                     map.fitBounds(combinedBounds, { 
                         padding: [50, 50],
                         maxZoom: 18,
-                        animate: false  // Pas d'animation au chargement initial pour être instantané
+                        animate: false
                     });
                 }
             }
         });
-    }, [map, eventPerimeters, selectedEventId]); // Retiré searchParams pour éviter les recentrages intempestifs
+    }, [map, eventPerimeters, selectedEventId]);
 
     // useEffect pour recentrer sur un POI spécifique (après ajout d'équipement par exemple)
     useEffect(() => {

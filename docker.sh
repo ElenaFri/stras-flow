@@ -25,7 +25,7 @@ show_help() {
     echo "  test       - Construire et tester l'application"
     echo "  deploy     - Déployer l'application en production"
     echo "  stop       - Arrêter l'application"
-    echo "  clean      - Nettoyer les images et conteneurs"
+    echo "  clean      - Nettoyer les images et conteneurs (préserve les données)"
     echo "  logs       - Afficher les logs de l'application"
     echo "  status     - Voir l'état de l'application"
     echo "  help       - Afficher cette aide"
@@ -35,6 +35,10 @@ show_help() {
     echo "  ./docker.sh build      # Construire l'image"
     echo "  ./docker.sh deploy     # Déployer"
     echo "  ./docker.sh logs       # Consulter les logs"
+    echo ""
+    echo "Notes:"
+    echo "  - La base de données est persistée dans le volume stras-flow_stras-flow-db"
+    echo "  - Pour supprimer aussi les données : docker volume rm stras-flow_stras-flow-db"
     echo ""
 }
 
@@ -99,8 +103,9 @@ clean_docker() {
         echo "Image supprimée"
     fi
 
-    docker system prune -f
-    echo "Nettoyage terminé"
+    # Nettoyage sans supprimer les volumes (pour préserver la base de données)
+    docker system prune -f --volumes=false
+    echo "Nettoyage terminé (volume de données préservé)"
 }
 
 show_logs() {
@@ -139,8 +144,8 @@ show_status() {
     fi
 
     echo ""
-    if docker volume ls | grep -q strasflow-db; then
-        echo "Volume de base de données: strasflow-db (persistant)"
+    if docker volume ls | grep -q stras-flow_stras-flow-db; then
+        echo "Volume de base de données: stras-flow_stras-flow-db (persistant)"
     else
         echo "Volume de base de données: non créé"
     fi

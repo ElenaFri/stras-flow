@@ -47,6 +47,7 @@ export async function action({ request }: Route.ActionArgs) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 name,
+                eventId: parseInt(eventId as string),
                 lat: parseFloat(lat as string),
                 lon: parseFloat(lon as string),
                 address: address || "",
