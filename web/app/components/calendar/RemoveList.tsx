@@ -40,7 +40,7 @@ export function RemoveList({
     <div style={{ padding: "1rem" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
         {removePoints.map((point) => {
-          const isExpanded = expandedEquipments.has(`remove-${point.id}` as any);
+          const isExpanded = expandedEquipments.has(point.id);
           const equipmentCount = point.equipments?.length || 0;
           
           return (
@@ -194,3 +194,5 @@ export function RemoveList({
     </div>
   );
 }
+
+export default RemoveList;

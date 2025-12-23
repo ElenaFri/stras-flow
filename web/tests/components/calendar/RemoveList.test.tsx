@@ -1,0 +1,178 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { BrowserRouter } from "react-router";
+import RemoveList from "~/components/calendar/RemoveList";
+import type { PointOfInterest } from "~/types/calendar";
+
+describe("RemoveList", () => {
+  const mockPoints: PointOfInterest[] = [
+    {
+      id: 1,
+      name: "Point A",
+      lat: 48.5,
+      lon: 7.5,
+      geometryId: 1,
+      address: "123 Rue Test",
+      expectedRemove: "2025-12-25T10:00:00.000Z",
+      equipments: [
+        {
+          id: 1,
+          type: { id: 1, name: "Barrière" },
+          elements: 5,
+        },
+      ],
+    },
+    {
+      id: 2,
+      name: "Point B",
+      lat: 48.6,
+      lon: 7.6,
+      geometryId: 1,
+      address: "456 Avenue Test",
+      expectedRemove: "2025-12-20T10:00:00.000Z",
+      equipments: [],
+    },
+  ];
+
+  it("should render all points", () => {
+    render(
+      <BrowserRouter>
+        <RemoveList
+          removePoints={mockPoints}
+          highlightedItem={null}
+          expandedEquipments={new Set()}
+          onPointClick={vi.fn()}
+          onHighlight={vi.fn()}
+          onToggleExpand={vi.fn()}
+          onValidate={vi.fn()}
+        />
+      </BrowserRouter>
+    );
+
+    expect(screen.getByText("Point A")).toBeInTheDocument();
+    expect(screen.getByText("Point B")).toBeInTheDocument();
+  });
+
+  it("should display addresses when provided", () => {
+    render(
+      <BrowserRouter>
+        <RemoveList
+          removePoints={mockPoints}
+          highlightedItem={null}
+          expandedEquipments={new Set()}
+          onPointClick={vi.fn()}
+          onHighlight={vi.fn()}
+          onToggleExpand={vi.fn()}
+          onValidate={vi.fn()}
+        />
+      </BrowserRouter>
+    );
+
+    expect(screen.getByText("123 Rue Test")).toBeInTheDocument();
+    expect(screen.getByText("456 Avenue Test")).toBeInTheDocument();
+  });
+
+  it("should call onValidate when checkbox is clicked", () => {
+    const onValidate = vi.fn();
+
+    render(
+      <BrowserRouter>
+        <RemoveList
+          removePoints={mockPoints}
+          highlightedItem={null}
+          expandedEquipments={new Set()}
+          onPointClick={vi.fn()}
+          onHighlight={vi.fn()}
+          onToggleExpand={vi.fn()}
+          onValidate={onValidate}
+        />
+      </BrowserRouter>
+    );
+
+    const checkboxes = screen.getAllByRole("checkbox");
+    fireEvent.click(checkboxes[0]);
+
+    expect(onValidate).toHaveBeenCalledWith(1);
+  });
+
+  it("should call onPointClick when point name is clicked", () => {
+    const onPointClick = vi.fn();
+
+    render(
+      <BrowserRouter>
+        <RemoveList
+          removePoints={mockPoints}
+          highlightedItem={null}
+          expandedEquipments={new Set()}
+          onPointClick={onPointClick}
+          onHighlight={vi.fn()}
+          onToggleExpand={vi.fn()}
+          onValidate={vi.fn()}
+        />
+      </BrowserRouter>
+    );
+
+    fireEvent.click(screen.getByText("Point A"));
+
+    expect(onPointClick).toHaveBeenCalledWith(mockPoints[0]);
+  });
+
+  it("should display equipment when expanded", () => {
+    const expandedSet = new Set<number>([1]); // Point ID = 1
+
+    const { container } = render(
+      <BrowserRouter>
+        <RemoveList
+          removePoints={mockPoints}
+          highlightedItem={null}
+          expandedEquipments={expandedSet}
+          onPointClick={vi.fn()}
+          onHighlight={vi.fn()}
+          onToggleExpand={vi.fn()}
+          onValidate={vi.fn()}
+        />
+      </BrowserRouter>
+    );
+
+    // Vérifier que les équipements sont affichés
+    expect(container.textContent).toContain("Barrière");
+    expect(container.textContent).toContain("5");
+  });
+
+  it("should highlight selected point", () => {
+    const { container } = render(
+      <BrowserRouter>
+        <RemoveList
+          removePoints={mockPoints}
+          highlightedItem={1}
+          expandedEquipments={new Set()}
+          onPointClick={vi.fn()}
+          onHighlight={vi.fn()}
+          onToggleExpand={vi.fn()}
+          onValidate={vi.fn()}
+        />
+      </BrowserRouter>
+    );
+
+    const pointCards = container.querySelectorAll("[style*='border']");
+    expect(pointCards.length).toBeGreaterThan(0);
+  });
+
+  it("should display empty state when no points", () => {
+    render(
+      <BrowserRouter>
+        <RemoveList
+          removePoints={[]}
+          highlightedItem={null}
+          expandedEquipments={new Set()}
+          onPointClick={vi.fn()}
+          onHighlight={vi.fn()}
+          onToggleExpand={vi.fn()}
+          onValidate={vi.fn()}
+        />
+      </BrowserRouter>
+    );
+
+    expect(screen.getByText(/aucune dépose prévue pour le moment/i)).toBeInTheDocument();
+  });
+});

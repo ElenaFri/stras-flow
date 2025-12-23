@@ -193,3 +193,5 @@ export function InstallList({
     </div>
   );
 }
+
+export default InstallList;

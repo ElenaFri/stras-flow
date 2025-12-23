@@ -166,7 +166,8 @@ export function getPointStatus(
 /**
  * Vérifier si une date est dépassée
  */
-export function isDateOverdue(dateStr: string): boolean {
+export function isDateOverdue(dateStr: string | undefined): boolean {
+  if (!dateStr) return false;
   if (dateStr.startsWith(VALIDATED_DATE)) return false;
   return new Date(dateStr) < new Date();
 }
@@ -174,7 +175,8 @@ export function isDateOverdue(dateStr: string): boolean {
 /**
  * Formater une date au format français avec heure
  */
-export function formatDateTime(dateStr: string): string {
+export function formatDateTime(dateStr: string | undefined): string {
+  if (!dateStr) return "Date non définie";
   const date = new Date(dateStr);
   return date.toLocaleString("fr-FR", {
     day: "2-digit",
@@ -189,7 +191,7 @@ export function formatDateTime(dateStr: string): string {
  * Obtenir le nombre de jours jusqu'à une date
  */
 export function getDaysUntil(dateStr: string | undefined): string {
-  if (!dateStr) return "date non définie";
+  if (!dateStr) return "Date non définie";
 
   const date = new Date(dateStr);
   const now = new Date();
