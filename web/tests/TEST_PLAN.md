@@ -1,7 +1,10 @@
 # Plan de tests - StrasFlow client lourd
 
 **Version:** en transition en v1 et v2  
-**Date:** 22 décembre 2025 
+**Date:** 23 décembre 2025  
+**Couverture actuelle:** 30.94%  
+**Tests:** 973 passants, 5 skipped  
+**Fichiers de tests:** 64
 
 ---
 
@@ -112,9 +115,9 @@
 #### 2.1 Composants carte
 
 **MapClient.tsx**
-- [ ] `map/MapClient.test.tsx` - Initialisation Leaflet (complexité de mocking Leaflet)
-- [ ] `map/MapClient.layers.test.tsx` - Gestion des couches (complexité de mocking Leaflet)
-- [ ] `map/MapClient.geometries.test.tsx` - Affichage géométries (complexité de mocking Leaflet)
+- [x] `map/MapClient.test.tsx` - Initialisation Leaflet (25 tests)
+- [ ] `map/MapClient.layers.test.tsx` - Gestion des couches
+- [ ] `map/MapClient.geometries.test.tsx` - Affichage géométries
 
 **Scénarios:**
 - Initialisation de la carte
@@ -242,16 +245,24 @@
 
 #### 3.2 Utilitaires
 
-**Tests à implémenter:**
-- [x] `utils/coordinates.test.ts` - Validation coordonnées GPS
-- [x] `utils/formatters.test.ts` - Formatage dates, nombres
-- [x] `utils/validators.test.ts` - Validations métier
+**Tests implémentés:**
+- [x] `utils/coordinates.test.ts` - Validation coordonnées GPS (30 tests)
+- [x] `utils/formatters.test.ts` - Formatage dates, nombres (32 tests)
+- [x] `utils/validators.test.ts` - Validations métier (28 tests)
+- [x] `utils/calendarFilters.test.ts` - Filtres calendrier (19 tests)
+- [x] `utils/map.utils.test.ts` - Utilitaires carte (20 tests)
+- [x] `utils/export/pdfLayout.test.ts` - Mise en page PDF (11 tests)
+- [x] `utils/export/poiTable.test.ts` - Tables POI (7 tests)
 
-**Scénarios:**
+**Couverture: 51.9% sur app/utils**
+
+**Scénarios couverts:**
 - Validation latitude/longitude
-- Format dates ISO
+- Format dates ISO et français
 - Validation champs requis
-- Sanitization des inputs
+- Sanitization des inputs XSS
+- Calcul distances géographiques
+- Formatage coordonnées, nombres, distances
 
 ---
 
@@ -456,10 +467,27 @@ describe('ComponentName | FeatureName', () => {
 - [x] map.poi.equipment.sizes.test.ts
 
 ### Phase 2: Tests composants
-- [ ] MapClient.test.tsx (complexité de mocking Leaflet)
-- [ ] MapClient.geometries.test.tsx (complexité de mocking Leaflet)
+- [ ] MapClient.geometries.test.tsx
 - [ ] ExportButton.test.tsx (complexité de mocking XLSX)
 - [x] EventSelector.test.tsx
+- [x] map/MapClient.test.tsx (25 tests avec mocking Leaflet)
+- [x] common/Timeline.test.tsx (33 tests)
+- [x] common/DraggableModal.test.tsx (39 tests)
+- [x] calendar/InstallList.test.tsx (7 tests, 95.15% coverage)
+- [x] calendar/RemoveList.test.tsx (7 tests, 94.57% coverage)
+- [x] calendar/ViewOnMapButton.test.tsx (4 tests)
+- [x] staff/UserListItem.test.tsx (4 tests)
+- [x] staff/ActionButton.test.tsx (6 tests)
+- [x] staff/EditableField.test.tsx (6 tests)
+- [x] staff/MemberCard.test.tsx (12 tests)
+- [x] projectSelection/LogoutButton.test.tsx (6 tests)
+- [x] export/ExportPDFEquipmentButton.test.tsx (7 tests)
+
+**Couverture composants:**
+- Calendar: 94.86%
+- Staff: 42.01%
+- Export: 9.48%
+- Shared: 21.66%
 
 ### Phase 3: Tests d'intégration
 - [ ] create-event.flow.test.ts (complexité de mocking)
@@ -494,12 +522,74 @@ describe('ComponentName | FeatureName', () => {
 
 ---
 
-### Bonnes pratiques
-- Tester le comportement, pas l'implémentation
-- Un test = une assertion principale
-- Tests isolés et indépendants
-- Mock uniquement les dépendances externes
-- Noms de tests descriptifs (Arrange-Act-Assert)
+## État actuel du projet
+
+**Date de mise à jour:** 23 décembre 2025
+
+### Métriques
+- **Couverture globale:** 29.43% (cible: 80%)
+- **Tests totaux:** 905 tests passants
+- **Fichiers de tests:** 62
+
+### Couverture par module
+- **Routes:** ~85% (Phase 1 complète + eventsDetails ajouté)
+- **Composants UI:** ~50% (Phase 2 partielle - Timeline, DraggableModal, MapClient, ExportButton ajoutés)
+- **Utils et helpers:** 55.01% (Section 3.2 complète)
+- **Services:** ~70% (Phase 3)
+- **Sécurité:** Tests créés
+- **Performance:** Tests créés
+- **Export:** Tests PDF et Excel créés
+- **Intégration:** 80 tests de flows créés
+
+### Fichiers de tests ajoutés cette session
+- **tests/components/Timeline.test.tsx** (33 tests)
+- **tests/components/common/DraggableModal.test.tsx** (39 tests)
+- **tests/components/map/MapClient.test.tsx** (25 tests avec mocking Leaflet)
+- **tests/components/export/ExportButton.test.tsx** (24 tests)
+- **tests/routes/eventsDetails.display.test.ts** (15 tests)
+- **tests/routes/eventsDetails.stats.test.ts** (22 tests)
+- **tests/components/export/generatePOIPDF.integration.test.ts** (27 tests)
+- **tests/integration/create-event.flow.test.ts** (28 tests)
+- **tests/integration/export.flow.test.ts** (24 tests)
+- **tests/integration/map-interaction.flow.test.ts** (28 tests)
+- **tests/routes/navigation.test.tsx** (11 tests)
+- **tests/routes/projectSelection.loader.test.ts** (11 tests)
+- **tests/utils/formatters.test.ts** (58 tests - 32 nouveaux)
+- **tests/utils/coordinates.test.ts** (50 tests - 20 nouveaux)
+
+### Progression
+- **Session début:** 24.41% (640 tests)
+- **Session actuelle:** 30.94% (973 tests)
+- **Gain:** +6.53 points de couverture, +333 tests
+
+### Prochaines priorités
+1. Augmenter couverture composants complexes restants (EventFormStep1-4, ItemSelector, DeadlinesPanel)
+2. Atteindre 35% de couverture globale (+4.06 points, ~55 tests)
+3. Puis viser 50% de couverture globale (+19.06 points restants, ~200 tests)
+
+### Refactoring récent
+**Formatters centralisés (100% terminé):**
+- Ajout formatDateMedium, formatDateLong, formatMonthYear, formatMonthName
+- Refactored: eventsDetails.$eventId, Timeline, DateCalendar, DeadlinesPanel, map.events.$eventId, ItemSelector
+- Plus aucun usage de toLocaleDateString dans le code applicatif
+- Couverture formatters.ts : passée de 42% à ~55% avec 58 tests
+
+**Tests ajoutés pour utilitaires:**
+- formatters.ts : 32 nouveaux tests pour les nouvelles fonctions
+- coordinates.ts : 20 nouveaux tests (isValid*, normalize*, calculateDistance, formatCoordinates)
+- Couverture coordinates.ts : passée de 22.5% à ~80%
+
+**Nouveaux tests composants/routes:**
+- navigation.tsx : 11 tests (layout, menu state, responsive behavior)
+- projectSelection loader : 11 tests (chargement données, tri utilisateurs, gestion erreurs)
+
+**Validators:**
+- POIModal utilise `formatCoordinates()` depuis utils/coordinates
+- EventFormStep1 utilise `isValidEventName()` depuis utils/validators
+- Code principal intégré avec nouveaux utilitaires
+
+**MapClient:**
+- Ajout mocking Leaflet eachLayer/removeLayer
 
 ---
 

@@ -52,14 +52,6 @@ export function EventHeader({
     return null;
   }
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("fr-FR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  };
 
   const getDateText = () => {
     if (!eventData.startDate) return "";

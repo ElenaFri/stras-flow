@@ -1,4 +1,5 @@
 import { Form } from "react-router";
+import { isValidEventName } from "~/utils/validators";
 
 interface EventFormStep1Props {
   name: string;
@@ -22,7 +23,7 @@ export function EventFormStep1({
         const eventName = formData.get("name") as string;
 
         // Validation: nom doit avoir au moins 2 caractères
-        if (eventName && eventName.trim().length >= 2) {
+        if (eventName && isValidEventName(eventName)) {
           const params = new URLSearchParams(searchParams);
           params.set("name", eventName.trim());
           params.set("step", "2");

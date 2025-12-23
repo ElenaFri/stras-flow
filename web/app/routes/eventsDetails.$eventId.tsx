@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Route } from "./+types/eventsDetails.$eventId";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SideMenu } from "~/components/map/SideMenu";
+import { formatDateLong } from "~/utils/formatters";
 
 interface User {
   id: number;
@@ -177,12 +178,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
           >
             <span style={{ fontWeight: "600", color: "#8A33A6" }}>Date : </span>
             <span style={{ color: "#000" }}>
-              {new Date(event.startDate).toLocaleDateString("fr-FR", {
-                weekday: "long",
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+              {formatDateLong(event.startDate)}
             </span>
           </div>
 

@@ -1,5 +1,6 @@
 import React from "react";
 import { ViewOnMapButton } from "~/components/shared/ViewOnMapButton";
+import { formatDate } from "~/utils/formatters";
 
 interface PointOfInterest {
   id: number;
@@ -63,14 +64,9 @@ export function ItemSelector({
   headerTitle = "Événements",
   mode = "event",
 }: ItemSelectorProps) {
-  const formatDate = (dateStr: string | undefined) => {
+  const formatDateOrDefault = (dateStr: string | undefined) => {
     if (!dateStr) return "Date non définie";
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("fr-FR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
+    return formatDate(dateStr);
   };
 
   const getPoints = (item: SelectableItem) => {
@@ -82,12 +78,12 @@ export function ItemSelector({
   const getDisplayDates = (item: SelectableItem) => {
     if (mode === "event") {
       return {
-        start: formatDate(item.startDate),
-        end: formatDate(item.endDate),
+        start: formatDateOrDefault(item.startDate),
+        end: formatDateOrDefault(item.endDate),
       };
     }
     return {
-      single: formatDate(item.date),
+      single: formatDateOrDefault(item.date),
     };
   };
 

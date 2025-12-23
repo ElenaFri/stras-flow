@@ -1,4 +1,5 @@
 import React from "react";
+import { formatMonthName, formatDate } from "~/utils/formatters";
 
 interface Event {
   id: number;
@@ -44,9 +45,10 @@ export function Timeline({ events }: TimelineProps) {
               now.getMonth() + i,
               1,
             );
-            const monthName = monthDate.toLocaleDateString("fr-FR", {
-              month: "long",
-            });
+            const monthName = formatMonthName(
+              monthDate.getFullYear(),
+              monthDate.getMonth()
+            );
             const bgColor = (i + 3) % 2 === 0 ? "#C997EA" : "#737373";
 
             // Calculer l'opacité : passé (i < 0) = 0.4, présent/futur = 1
@@ -152,7 +154,7 @@ export function Timeline({ events }: TimelineProps) {
                       {event.title}
                     </div>
                     <div style={{ color: "#666" }}>
-                      {eventDate.toLocaleDateString("fr-FR")}
+                      {formatDate(event.startDate)}
                     </div>
                     {/* Flèche de la bulle */}
                     <div

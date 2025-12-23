@@ -1,4 +1,17 @@
 import { describe, it, expect } from "vitest";
+import {
+  formatDate,
+  formatDateLong,
+  formatDateMedium,
+  formatMonthYear,
+  formatMonthName,
+  formatDateTime,
+  formatNumber,
+  formatDistance,
+  capitalize,
+  truncate,
+  formatZipCode,
+} from "~/utils/formatters";
 
 /**
  * Tests pour les fonctions de formatage
@@ -234,6 +247,168 @@ describe("Formatage des données", () => {
       const count = 0;
       const formatted = `${count} élément${count > 1 ? "s" : ""}`;
       expect(formatted).toBe("0 élément");
+    });
+  });
+
+  describe("Tests des nouvelles fonctions formatters", () => {
+    describe("formatDate", () => {
+      it("formate une date ISO au format français court", () => {
+        const result = formatDate("2025-01-15");
+        expect(result).toBe("15/01/2025");
+      });
+
+      it("formate correctement le premier jour du mois", () => {
+        const result = formatDate("2025-03-01");
+        expect(result).toBe("01/03/2025");
+      });
+    });
+
+    describe("formatDateLong", () => {
+      it("formate une date avec nom du mois", () => {
+        const result = formatDateLong("2025-01-15");
+        expect(result).toContain("janvier");
+        expect(result).toContain("2025");
+      });
+
+      it("inclut le jour de la semaine", () => {
+        const result = formatDateLong("2025-01-01");
+        expect(result).toMatch(/(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/);
+      });
+    });
+
+    describe("formatDateMedium", () => {
+      it("formate une date sans jour de la semaine", () => {
+        const result = formatDateMedium("2025-01-15");
+        expect(result).toContain("janvier");
+        expect(result).toContain("2025");
+        expect(result).not.toMatch(/(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/);
+      });
+    });
+
+    describe("formatMonthYear", () => {
+      it("formate mois et année", () => {
+        const result = formatMonthYear(2025, 0);
+        expect(result).toContain("janvier");
+        expect(result).toContain("2025");
+      });
+
+      it("gère décembre", () => {
+        const result = formatMonthYear(2025, 11);
+        expect(result).toContain("décembre");
+      });
+    });
+
+    describe("formatMonthName", () => {
+      it("retourne uniquement le nom du mois", () => {
+        const result = formatMonthName(2025, 0);
+        expect(result).toBe("janvier");
+      });
+
+      it("gère tous les mois", () => {
+        const months = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+        months.forEach((month, index) => {
+          const result = formatMonthName(2025, index);
+          expect(result).toBe(month);
+        });
+      });
+    });
+
+    describe("formatDateTime", () => {
+      it("formate date et heure", () => {
+        const result = formatDateTime("2025-01-15T14:30:00Z");
+        expect(result).toMatch(/15\/01\/2025/);
+      });
+    });
+
+    describe("formatNumber", () => {
+      it("formate un nombre avec séparateur de milliers", () => {
+        const result = formatNumber(1000);
+        // Espace insécable en français
+        expect(result).toBe("1\u202f000");
+      });
+
+      it("gère les nombres < 1000", () => {
+        const result = formatNumber(999);
+        expect(result).toBe("999");
+      });
+
+      it("gère zéro", () => {
+        const result = formatNumber(0);
+        expect(result).toBe("0");
+      });
+    });
+
+    describe("formatDistance", () => {
+      it("formate en mètres si < 1 km", () => {
+        const result = formatDistance(0.5);
+        expect(result).toBe("500 m");
+      });
+
+      it("formate en km si >= 1 km", () => {
+        const result = formatDistance(2.5);
+        expect(result).toBe("2.5 km");
+      });
+
+      it("arrondit les mètres", () => {
+        const result = formatDistance(0.1234);
+        expect(result).toBe("123 m");
+      });
+    });
+
+    describe("capitalize", () => {
+      it("met en majuscule la première lettre", () => {
+        const result = capitalize("hello");
+        expect(result).toBe("Hello");
+      });
+
+      it("met en minuscule le reste", () => {
+        const result = capitalize("HELLO");
+        expect(result).toBe("Hello");
+      });
+
+      it("gère une chaîne vide", () => {
+        const result = capitalize("");
+        expect(result).toBe("");
+      });
+    });
+
+    describe("truncate", () => {
+      it("tronque un texte trop long", () => {
+        const result = truncate("Ceci est un texte très long", 15);
+        expect(result).toBe("Ceci est un ...");
+      });
+
+      it("ne tronque pas un texte court", () => {
+        const result = truncate("Court", 10);
+        expect(result).toBe("Court");
+      });
+
+      it("ajoute des ellipses si tronqué", () => {
+        const result = truncate("Un texte assez long", 10);
+        expect(result).toContain("...");
+      });
+    });
+
+    describe("formatZipCode", () => {
+      it("formate un code postal sans espaces", () => {
+        const result = formatZipCode("67000");
+        expect(result).toBe("67000");
+      });
+
+      it("supprime les espaces", () => {
+        const result = formatZipCode("67 000");
+        expect(result).toBe("67000");
+      });
+
+      it("garde uniquement les 5 premiers chiffres", () => {
+        const result = formatZipCode("670001234");
+        expect(result).toBe("67000");
+      });
+
+      it("supprime les caractères non numériques", () => {
+        const result = formatZipCode("67-000");
+        expect(result).toBe("67000");
+      });
     });
   });
 });
