@@ -1,20 +1,19 @@
 import { Router } from "express";
 import {
-  getProjectForMobile,
+  getEventForMobile,
   syncMobile,
-  getLocalIpForFront
+  getLocalIpForFront,
 } from "../controllers/mobileSync.controller";
 
 const router = Router();
 
-// donner l'IP locale au front
+// IP locale pour le front
 router.get("/ip", getLocalIpForFront);
 
+// PC → mobile (UNIQUEMENT les géométries)
+router.get("/event/:eventId", getEventForMobile);
 
-// sens 1 : PC → mobile
-router.get("/project/:projectId", getProjectForMobile);
-
-// sens 2 : mobile → PC
+// mobile → PC (création POI)
 router.post("/sync", syncMobile);
 
 export default router;

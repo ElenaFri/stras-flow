@@ -1,0 +1,1495 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>La Blaesheimoise 2026</name>
+    <description/>
+    <Style id="icon-1624-E65100-normal">
+      <IconStyle>
+        <scale>1</scale>
+        <Icon>
+          <href>images/icon-3.png</href>
+        </Icon>
+      </IconStyle>
+      <LabelStyle>
+        <scale>0</scale>
+      </LabelStyle>
+    </Style>
+    <Style id="icon-1624-E65100-highlight">
+      <IconStyle>
+        <scale>1</scale>
+        <Icon>
+          <href>images/icon-3.png</href>
+        </Icon>
+      </IconStyle>
+      <LabelStyle>
+        <scale>1</scale>
+      </LabelStyle>
+    </Style>
+    <StyleMap id="icon-1624-E65100">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#icon-1624-E65100-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#icon-1624-E65100-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="icon-1628-E65100-normal">
+      <IconStyle>
+        <scale>1</scale>
+        <Icon>
+          <href>images/icon-2.png</href>
+        </Icon>
+      </IconStyle>
+      <LabelStyle>
+        <scale>0</scale>
+      </LabelStyle>
+    </Style>
+    <Style id="icon-1628-E65100-highlight">
+      <IconStyle>
+        <scale>1</scale>
+        <Icon>
+          <href>images/icon-2.png</href>
+        </Icon>
+      </IconStyle>
+      <LabelStyle>
+        <scale>1</scale>
+      </LabelStyle>
+    </Style>
+    <StyleMap id="icon-1628-E65100">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#icon-1628-E65100-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#icon-1628-E65100-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="icon-1899-0288D1-nodesc-normal">
+      <IconStyle>
+        <scale>1</scale>
+        <Icon>
+          <href>images/icon-1.png</href>
+        </Icon>
+        <hotSpot x="32" xunits="pixels" y="64" yunits="insetPixels"/>
+      </IconStyle>
+      <LabelStyle>
+        <scale>0</scale>
+      </LabelStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <Style id="icon-1899-0288D1-nodesc-highlight">
+      <IconStyle>
+        <scale>1</scale>
+        <Icon>
+          <href>images/icon-1.png</href>
+        </Icon>
+        <hotSpot x="32" xunits="pixels" y="64" yunits="insetPixels"/>
+      </IconStyle>
+      <LabelStyle>
+        <scale>1</scale>
+      </LabelStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <StyleMap id="icon-1899-0288D1-nodesc">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#icon-1899-0288D1-nodesc-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#icon-1899-0288D1-nodesc-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-3949AB-3713-normal">
+      <LineStyle>
+        <color>ffab4939</color>
+        <width>3.713</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-3949AB-3713-highlight">
+      <LineStyle>
+        <color>ffab4939</color>
+        <width>5.5695</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-3949AB-3713">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-3949AB-3713-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-3949AB-3713-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-3949AB-8556-normal">
+      <LineStyle>
+        <color>ffab4939</color>
+        <width>8.556</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-3949AB-8556-highlight">
+      <LineStyle>
+        <color>ffab4939</color>
+        <width>12.834</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-3949AB-8556">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-3949AB-8556-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-3949AB-8556-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-3949AB-8762-normal">
+      <LineStyle>
+        <color>ffab4939</color>
+        <width>8.762</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-3949AB-8762-highlight">
+      <LineStyle>
+        <color>ffab4939</color>
+        <width>13.143</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-3949AB-8762">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-3949AB-8762-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-3949AB-8762-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-558B2F-4294-normal">
+      <LineStyle>
+        <color>ff2f8b55</color>
+        <width>4.294</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-558B2F-4294-highlight">
+      <LineStyle>
+        <color>ff2f8b55</color>
+        <width>6.441</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-558B2F-4294">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-558B2F-4294-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-558B2F-4294-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-9C27B0-3131-normal">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>3.131</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-9C27B0-3131-highlight">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>4.6965</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-9C27B0-3131">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-9C27B0-3131-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-9C27B0-3131-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-9C27B0-3325-normal">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>3.325</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-9C27B0-3325-highlight">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>4.9875</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-9C27B0-3325">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-9C27B0-3325-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-9C27B0-3325-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-9C27B0-3519-normal">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>3.519</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-9C27B0-3519-highlight">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>5.2785</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-9C27B0-3519">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-9C27B0-3519-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-9C27B0-3519-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-9C27B0-3529-normal">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>3.529</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-9C27B0-3529-highlight">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>5.2935</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-9C27B0-3529">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-9C27B0-3529-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-9C27B0-3529-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-9C27B0-3713-normal">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>3.713</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-9C27B0-3713-highlight">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>5.5695</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-9C27B0-3713">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-9C27B0-3713-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-9C27B0-3713-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-9C27B0-3906-normal">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>3.906</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-9C27B0-3906-highlight">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>5.859</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-9C27B0-3906">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-9C27B0-3906-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-9C27B0-3906-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-9C27B0-4100-normal">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>4.1</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-9C27B0-4100-highlight">
+      <LineStyle>
+        <color>ffb0279c</color>
+        <width>6.15</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-9C27B0-4100">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-9C27B0-4100-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-9C27B0-4100-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="line-E65100-7006-normal">
+      <LineStyle>
+        <color>ff0051e6</color>
+        <width>7.006</width>
+      </LineStyle>
+    </Style>
+    <Style id="line-E65100-7006-highlight">
+      <LineStyle>
+        <color>ff0051e6</color>
+        <width>10.509</width>
+      </LineStyle>
+    </Style>
+    <StyleMap id="line-E65100-7006">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#line-E65100-7006-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#line-E65100-7006-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="poly-000000-1200-77-normal">
+      <LineStyle>
+        <color>ff000000</color>
+        <width>1.2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>4d000000</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <Style id="poly-000000-1200-77-highlight">
+      <LineStyle>
+        <color>ff000000</color>
+        <width>1.8</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>4d000000</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <StyleMap id="poly-000000-1200-77">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#poly-000000-1200-77-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#poly-000000-1200-77-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="poly-673AB7-1200-77-normal">
+      <LineStyle>
+        <color>ffb73a67</color>
+        <width>1.2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>4db73a67</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <Style id="poly-673AB7-1200-77-highlight">
+      <LineStyle>
+        <color>ffb73a67</color>
+        <width>1.8</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>4db73a67</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <StyleMap id="poly-673AB7-1200-77">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#poly-673AB7-1200-77-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#poly-673AB7-1200-77-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="poly-7CB342-1200-171-normal">
+      <LineStyle>
+        <color>ff42b37c</color>
+        <width>1.2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>ab42b37c</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <Style id="poly-7CB342-1200-171-highlight">
+      <LineStyle>
+        <color>ff42b37c</color>
+        <width>1.8</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>ab42b37c</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <StyleMap id="poly-7CB342-1200-171">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#poly-7CB342-1200-171-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#poly-7CB342-1200-171-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="poly-F48FB1-1200-158-nodesc-normal">
+      <LineStyle>
+        <color>ffb18ff4</color>
+        <width>1.2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>9eb18ff4</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <Style id="poly-F48FB1-1200-158-nodesc-highlight">
+      <LineStyle>
+        <color>ffb18ff4</color>
+        <width>1.8</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>9eb18ff4</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+      <BalloonStyle>
+        <text><![CDATA[<h3>$[name]</h3>]]></text>
+      </BalloonStyle>
+    </Style>
+    <StyleMap id="poly-F48FB1-1200-158-nodesc">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#poly-F48FB1-1200-158-nodesc-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#poly-F48FB1-1200-158-nodesc-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Style id="poly-F48FB1-1200-77-normal">
+      <LineStyle>
+        <color>ffb18ff4</color>
+        <width>1.2</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>4db18ff4</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <Style id="poly-F48FB1-1200-77-highlight">
+      <LineStyle>
+        <color>ffb18ff4</color>
+        <width>1.8</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>4db18ff4</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+    <StyleMap id="poly-F48FB1-1200-77">
+      <Pair>
+        <key>normal</key>
+        <styleUrl>#poly-F48FB1-1200-77-normal</styleUrl>
+      </Pair>
+      <Pair>
+        <key>highlight</key>
+        <styleUrl>#poly-F48FB1-1200-77-highlight</styleUrl>
+      </Pair>
+    </StyleMap>
+    <Folder>
+      <name>Points à sécuriser</name>
+      <Placemark>
+        <name>Point 1</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6107901,48.5083158,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 2</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6118576,48.5089733,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 3</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6153156,48.513906,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 4</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6147145,48.5147284,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 5</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6045397,48.5100681,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 6</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6060329,48.5067272,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 8</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6006224,48.5043296,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 9</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6086594,48.5047938,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 10</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6086511,48.505457,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 11</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6096733,48.5059902,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 12</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6113215,48.5054452,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 13</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6104582,48.5042795,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 14</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6098547,48.5041035,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 15</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6126747,48.5033554,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 16</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6145113,48.5041664,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 17</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.611657,48.5074575,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 18</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6124891,48.5065246,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 19</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6116696,48.5096893,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 20</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6118332,48.5104463,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 21</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6122592,48.5112198,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 22</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6029821,48.5030014,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 23</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6036247,48.503093,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 24</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6049844,48.502796,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 25</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6068141,48.5027877,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 26</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6070669,48.5034166,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 27</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6077706,48.503951,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 28</name>
+        <styleUrl>#icon-1899-0288D1-nodesc</styleUrl>
+        <Point>
+          <coordinates>
+            7.6079673,48.5042902,0
+          </coordinates>
+        </Point>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name>Parcours</name>
+      <Placemark>
+        <name>Course 5km</name>
+        <description>Départ de la course le 03/10/2026 à 18h30. Vitesses estimées : plus rapide 16km/h, plus lent 2km/h</description>
+        <styleUrl>#line-E65100-7006</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.609274,48.5057038,0
+            7.6098158,48.505814,0
+            7.610363,48.5054266,0
+            7.6112964,48.5054266,0
+            7.6116612,48.5048792,0
+            7.6117578,48.5045203,0
+            7.6117296,48.5041342,0
+            7.6119548,48.503833,0
+            7.612282,48.5035971,0
+            7.6126253,48.5033755,0
+            7.6132744,48.5037523,0
+            7.6136553,48.5038482,0
+            7.6145082,48.5041432,0
+            7.613607,48.5052237,0
+            7.6124697,48.5065281,0
+            7.611657,48.5074575,0
+            7.6108242,48.5083185,0
+            7.6113841,48.5086957,0
+            7.6117177,48.5089091,0
+            7.6117893,48.5091116,0
+            7.6117537,48.5094989,0
+            7.6117362,48.5099964,0
+            7.6118513,48.5103657,0
+            7.6121005,48.5108453,0
+            7.6123068,48.5111614,0
+            7.6125211,48.5114401,0
+            7.6127677,48.5117189,0
+            7.6132929,48.5121058,0
+            7.6138232,48.5127144,0
+            7.614289,48.513323,0
+            7.6150761,48.513767,0
+            7.6152193,48.5139018,0
+            7.6151411,48.5140649,0
+            7.6149311,48.5143341,0
+            7.6147255,48.5146949,0
+            7.6141138,48.5145823,0
+            7.6134055,48.5144697,0
+            7.6129223,48.5144364,0
+            7.6124312,48.5145085,0
+            7.6121226,48.5145096,0
+            7.6114945,48.5144337,0
+            7.6098514,48.5139592,0
+            7.6090772,48.513595,0
+            7.6084747,48.5132984,0
+            7.6081174,48.5130179,0
+            7.606716,48.5121867,0
+            7.6063057,48.5118747,0
+            7.6059681,48.5114996,0
+            7.6056362,48.5110407,0
+            7.6052621,48.5106631,0
+            7.6048143,48.510249,0
+            7.6046268,48.5100771,0
+            7.6052225,48.509962,0
+            7.6057166,48.5098455,0
+            7.6057927,48.5097617,0
+            7.6057947,48.509644,0
+            7.6057452,48.5093304,0
+            7.6059547,48.5083756,0
+            7.6059066,48.5080464,0
+            7.6056979,48.5076508,0
+            7.6055723,48.5074295,0
+            7.6055539,48.5072365,0
+            7.6057587,48.5069679,0
+            7.6059957,48.5067277,0
+            7.605935,48.5064992,0
+            7.605717,48.506298,0
+            7.6050425,48.5061025,0
+            7.6043036,48.5059497,0
+            7.6030511,48.5057436,0
+            7.6019838,48.5054807,0
+            7.6017481,48.5054667,0
+            7.6002362,48.5054314,0
+            7.6003398,48.504947,0
+            7.600497,48.5043737,0
+            7.6008705,48.5043574,0
+            7.6009928,48.5032918,0
+            7.6010379,48.5027732,0
+            7.6011474,48.5021835,0
+            7.6031123,48.502465,0
+            7.6030327,48.5029825,0
+            7.6038416,48.5031048,0
+            7.6046505,48.5032057,0
+            7.604854,48.5031554,0
+            7.6052078,48.5026075,0
+            7.606838,48.5027415,0
+            7.606968,48.5030655,0
+            7.6071301,48.5033683,0
+            7.6074973,48.5037889,0
+            7.6078687,48.5042534,0
+            7.6083146,48.5045638,0
+            7.6086478,48.5048067,0
+            7.6086858,48.5051222,0
+            7.6086702,48.5054448,0
+            7.6088214,48.5054396,0
+            7.6089521,48.5054328,0
+            7.6090257,48.5055587,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>La mini-course</name>
+        <description>Départ de la course le 03/10/2026 à 16h. Vitesse estimées : plus rapide 12km/h, plus lent 3km/h</description>
+        <styleUrl>#line-558B2F-4294</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6092781,48.5056983,0
+            7.6098145,48.5058078,0
+            7.6103644,48.5054007,0
+            7.6105307,48.504928,0
+            7.6105696,48.5048027,0
+            7.6106138,48.504609,0
+            7.6107681,48.5044331,0
+            7.6104871,48.504334,0
+            7.6104405,48.5042942,0
+            7.6103738,48.5042838,0
+            7.6093183,48.5039861,0
+            7.6092057,48.5040323,0
+            7.6089643,48.5044091,0
+            7.6086679,48.5048018,0
+            7.6087028,48.5051186,0
+            7.6086948,48.5054282,0
+            7.6088242,48.5054251,0
+            7.6089657,48.5054246,0
+            7.6090407,48.5055553,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name>Équipements de sécurité</name>
+      <Placemark>
+        <name>Véhicule 1</name>
+        <description><![CDATA[Camionnette communale - accès bloqué dès le 03/10/2026 à 14h jusqu'à la fin de la manifestation prévue à 23h30 le 03/10/2026]]></description>
+        <styleUrl>#poly-673AB7-1200-77</styleUrl>
+        <Polygon>
+          <outerBoundaryIs>
+            <LinearRing>
+              <tessellate>1</tessellate>
+              <coordinates>
+                7.60962,48.5060261,0
+                7.6096355,48.5060108,0
+                7.6096871,48.5060332,0
+                7.6096717,48.5060488,0
+                7.60962,48.5060261,0
+              </coordinates>
+            </LinearRing>
+          </outerBoundaryIs>
+        </Polygon>
+      </Placemark>
+      <Placemark>
+        <name>Véhicule 2</name>
+        <description><![CDATA[Tracteur de Robert - accès ouvert pendant la mini-course - libérer l'accès au village dès le passage du dernier coureur (5km)]]></description>
+        <styleUrl>#poly-673AB7-1200-77</styleUrl>
+        <Polygon>
+          <outerBoundaryIs>
+            <LinearRing>
+              <tessellate>1</tessellate>
+              <coordinates>
+                7.6119208,48.5091439,0
+                7.6120301,48.5090458,0
+                7.6121052,48.5090835,0
+                7.6119986,48.5091777,0
+                7.6119208,48.5091439,0
+              </coordinates>
+            </LinearRing>
+          </outerBoundaryIs>
+        </Polygon>
+      </Placemark>
+      <Placemark>
+        <name>Véhicule 3</name>
+        <description>Voiture du maire</description>
+        <styleUrl>#poly-000000-1200-77</styleUrl>
+        <Polygon>
+          <outerBoundaryIs>
+            <LinearRing>
+              <tessellate>1</tessellate>
+              <coordinates>
+                7.6152571,48.5139166,0
+                7.6152433,48.513876,0
+                7.6152789,48.5138709,0
+                7.6152916,48.5139115,0
+                7.6152571,48.5139166,0
+              </coordinates>
+            </LinearRing>
+          </outerBoundaryIs>
+        </Polygon>
+      </Placemark>
+      <Placemark>
+        <name>Blocs béton 1</name>
+        <description><![CDATA[Longueur 1m - libérer l'accès au village après le passage du dernier coureur]]></description>
+        <styleUrl>#line-3949AB-8762</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6004056,48.5044376,0
+            7.6003892,48.5043318,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Blocs béton 2</name>
+        <description><![CDATA[Largeur 2m - libérer l'accès au village après le passage du dernier coureur]]></description>
+        <styleUrl>#line-3949AB-8556</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6067951,48.50272,0
+            7.6068916,48.5027247,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 1</name>
+        <description><![CDATA[Barrières Vauban<br>Doivent être présentes la veille de la manifestation (retrait des dossards) à partir de 16h le 02/10/2026]]></description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6090228,48.5057011,0
+            7.6091502,48.5057442,0
+            7.6092676,48.5057798,0
+            7.6093333,48.5058033,0
+            7.6094312,48.5058557,0
+            7.6094486,48.5058291,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 2</name>
+        <description><![CDATA[Barrière Vauban - accès bloqué dès le 03/10/2026 à 14h jusqu'à la fin de la manifestation prévue à 23h30 le 03/10/2026]]></description>
+        <styleUrl>#line-9C27B0-3131</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6085783,48.505519,0
+            7.6086949,48.5055625,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 3</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3131</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6029666,48.5029792,0
+            7.6030323,48.5030201,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 4</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3529</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6035929,48.5030396,0
+            7.6036747,48.5030547,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 5</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6050087,48.5028249,0
+            7.6050584,48.5027653,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 6</name>
+        <description><![CDATA[Barrières Vauban -  libérer l'accès au village après le passage du dernier coureur]]></description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6070636,48.5033732,0
+            7.6070931,48.5034199,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 7</name>
+        <description>Barrières Vauban -  libérer après le passage du dernier coureur</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6078745,48.5043106,0
+            7.6079114,48.5043517,0
+            7.6079757,48.5043719,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 8</name>
+        <description><![CDATA[Barrières Vauban<br>Doivent être posées entre la mini-course et le passage de la course 5km]]></description>
+        <styleUrl>#line-9C27B0-4100</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6086676,48.5047437,0
+            7.6087189,48.5048163,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 9</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6145388,48.5041831,0
+            7.614526,48.5041222,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 10</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6125021,48.5065498,0
+            7.6125336,48.5065158,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 11</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3906</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6116914,48.5074909,0
+            7.6117287,48.5074507,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 12</name>
+        <description><![CDATA[Barrières Vauban - accès ouvert pendant la mini-course - libérer l'accès au quartier dès le passage du dernier coureur (5km)]]></description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6120477,48.5089938,0
+            7.6119524,48.5088925,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 13</name>
+        <description><![CDATA[Barrières Vauban - accès ouvert pendant la mini-course - libérer l'accès au village dès le passage du dernier coureur (5km)]]></description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6108076,48.5084109,0
+            7.6107593,48.5083052,0
+            7.6108277,48.508251,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 14</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6116909,48.5097207,0
+            7.611697,48.5096638,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 15</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6118885,48.5105076,0
+            7.611851,48.5104209,0
+            7.6118114,48.5103272,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 16</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6122538,48.5111606,0
+            7.6123007,48.5112188,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 17</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6146822,48.5147105,0
+            7.6147466,48.5147071,0
+            7.6147872,48.5146783,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 18</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6046043,48.5101048,0
+            7.6046178,48.5100541,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 19</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3131</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.606025,48.5067442,0
+            7.6060267,48.5066906,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 20</name>
+        <description><![CDATA[Barrières Vauban - libérer l'accès au village après le passage du dernier coureur]]></description>
+        <styleUrl>#line-9C27B0-3325</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6009426,48.5043073,0
+            7.6009104,48.5043966,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 21</name>
+        <description>Barrières Heras - zone de stockage, à mettre en place dès le 02/10/2026 à 15h, à démonter le lendemain de la manifestation (04/10/2026 - 8h)</description>
+        <styleUrl>#line-3949AB-3713</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6094752,48.5056148,0
+            7.609427,48.5056047,0
+            7.6093854,48.5056945,0
+            7.6094384,48.5057025,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 22</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6126171,48.5033546,0
+            7.6127003,48.5033946,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 23</name>
+        <description>Barrière Vauban</description>
+        <styleUrl>#line-9C27B0-4100</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6098334,48.5040827,0
+            7.6098991,48.5041058,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 24</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3906</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6104262,48.5042648,0
+            7.6104986,48.5043128,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 25</name>
+        <description>Barrières Vauban</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6112741,48.5054551,0
+            7.6113318,48.505416,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 26</name>
+        <description>Barrières Vauban - à déplacer aux Barrières 28 après le passage du dernier coureur</description>
+        <styleUrl>#line-9C27B0-3713</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6097637,48.5058396,0
+            7.6098616,48.5058289,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 27</name>
+        <description>Barrières Vauban - à mettre en place pour la mini-course, puis à déplacer avant le départ de la course 5km à la place des Barrières 8</description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6086533,48.5047438,0
+            7.6086026,48.5048223,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Barrières 28</name>
+        <description><![CDATA[Barrières Vauban - récupérer les barrières 26 après le passage du dernier coureur et les placer ici à laisser jusqu'à la fin de la manifestation (03/10/2026 23h30)]]></description>
+        <styleUrl>#line-9C27B0-3519</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <coordinates>
+            7.6097613,48.5058257,0
+            7.6098137,48.5057806,0
+          </coordinates>
+        </LineString>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name>Zones</name>
+      <Placemark>
+        <name>Stands retrait des dossards</name>
+        <description><![CDATA[Ouvert la veille à partir de 18h jusqu'à 20h, puis le jour de la course à partir de 15h]]></description>
+        <styleUrl>#poly-7CB342-1200-171</styleUrl>
+        <Polygon>
+          <outerBoundaryIs>
+            <LinearRing>
+              <tessellate>1</tessellate>
+              <coordinates>
+                7.6094999,48.505843,0
+                7.609514,48.5058215,0
+                7.6096541,48.505853,0
+                7.6096414,48.5058768,0
+                7.6094999,48.505843,0
+              </coordinates>
+            </LinearRing>
+          </outerBoundaryIs>
+        </Polygon>
+      </Placemark>
+      <Placemark>
+        <name>Zone de départ et arrivée</name>
+        <description>Stands sponsors, ravitaillement, etc.</description>
+        <styleUrl>#poly-F48FB1-1200-77</styleUrl>
+        <Polygon>
+          <outerBoundaryIs>
+            <LinearRing>
+              <tessellate>1</tessellate>
+              <coordinates>
+                7.6086987,48.5055917,0
+                7.6087256,48.505374,0
+                7.6090756,48.5053784,0
+                7.6090541,48.5055481,0
+                7.6094752,48.5056148,0
+                7.6094283,48.5057241,0
+                7.6097153,48.5057792,0
+                7.6096603,48.5058849,0
+                7.6094873,48.5058458,0
+                7.6094605,48.5058867,0
+                7.6086987,48.5055917,0
+              </coordinates>
+            </LinearRing>
+          </outerBoundaryIs>
+        </Polygon>
+      </Placemark>
+      <Placemark>
+        <name>Zone de ravitaillement</name>
+        <styleUrl>#poly-F48FB1-1200-158-nodesc</styleUrl>
+        <Polygon>
+          <outerBoundaryIs>
+            <LinearRing>
+              <tessellate>1</tessellate>
+              <coordinates>
+                7.6056939,48.5099577,0
+                7.6058333,48.5097978,0
+                7.605828,48.509613,0
+                7.6062142,48.5095916,0
+                7.6062303,48.5098262,0
+                7.6060425,48.510043,0
+                7.6056939,48.5099577,0
+              </coordinates>
+            </LinearRing>
+          </outerBoundaryIs>
+        </Polygon>
+      </Placemark>
+    </Folder>
+    <Folder>
+      <name><![CDATA[Points d'attention]]></name>
+      <Placemark>
+        <name>Point 1</name>
+        <description>Penser à mettre une personne ici pendant la course pour guider les coureurs sur le bon chemin</description>
+        <styleUrl>#icon-1628-E65100</styleUrl>
+        <Point>
+          <coordinates>
+            7.6128854,48.514404,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 2</name>
+        <description>Croix rouge</description>
+        <styleUrl>#icon-1624-E65100</styleUrl>
+        <Point>
+          <coordinates>
+            7.605932,48.5096405,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 3</name>
+        <description>Croix-rouge</description>
+        <styleUrl>#icon-1624-E65100</styleUrl>
+        <Point>
+          <coordinates>
+            7.6092243,48.5056226,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 4</name>
+        <description>Placer une personne ici pou guider les coureurs</description>
+        <styleUrl>#icon-1628-E65100</styleUrl>
+        <Point>
+          <coordinates>
+            7.600194,48.5054613,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 5</name>
+        <description>Placer une personne ici pour guider les coureurs</description>
+        <styleUrl>#icon-1628-E65100</styleUrl>
+        <Point>
+          <coordinates>
+            7.601139,48.5021453,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 6</name>
+        <description>Placer une personne ici pour guider les coureurs</description>
+        <styleUrl>#icon-1628-E65100</styleUrl>
+        <Point>
+          <coordinates>
+            7.6031399,48.5024403,0
+          </coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Point 7</name>
+        <description>Prévoir du personnel pour guider les coureurs (course 5km et mini-course)</description>
+        <styleUrl>#icon-1628-E65100</styleUrl>
+        <Point>
+          <coordinates>
+            7.6103931,48.5054094,0
+          </coordinates>
+        </Point>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>

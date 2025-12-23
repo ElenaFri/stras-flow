@@ -17,8 +17,8 @@ import {
 const router = Router();
 
 router.get("/", getAllTypes);
-router.get("/:id", getOneType);
 router.get("/name/:name", getTypeByNameController);
+router.get("/:id", getOneType);
 
 router.post("/", validate(equipmentTypeCreateSchema), createEquipmentType);
 router.put("/:id", validate(equipmentTypeUpdateSchema), updateEquipmentType);

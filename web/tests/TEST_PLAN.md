@@ -1,0 +1,506 @@
+# Plan de tests - StrasFlow client lourd
+
+**Version:** en transition en v1 et v2  
+**Date:** 22 décembre 2025 
+
+---
+
+## Stratégie de tests
+
+### Pyramide de tests
+```
+                 /\
+                /  \  E2E (5%)
+               /    \
+              /------\  Integration (15%)
+             /        \
+            /----------\  Unit Tests (80%)
+           /            \
+```
+
+### Couverture cible
+- **Couverture globale:** ≥ 80%
+- **Code critique:** ≥ 95%
+- **Routes et actions:** ≥ 90%
+- **Composants UI:** ≥ 75%
+- **Utils et helpers:** ≥ 90%
+
+---
+
+## Modules à tester
+
+### 1. Routes
+
+#### 1.1 Route: `/map` (Principale)
+**Fichier:** `web/app/routes/map.tsx`
+
+**Tests à implémenter:**
+- [x] `map.loader.test.ts` - Chargement des données (types, POIs, équipements, events)
+- [x] `map.action.test.ts` - Actions CRUD de base
+- [x] `map.action.critical.test.ts` - Cas limites et edge cases
+- [x] `map.integration.test.ts` - Flux complets utilisateur
+- [x] `map.permissions.test.ts` - Contrôle d'accès et autorisations
+
+**Scénarios critiques:**
+- Création d'équipements avec validation des paramètres
+- Gestion des géométries (affichage, modification)
+- Filtrage par événement sélectionné
+- Synchronisation localStorage/URL
+- Gestion des erreurs API
+
+#### 1.2 Route: `/map/poi/new`
+**Fichier:** `web/app/routes/map.poi.new.tsx`
+
+**Tests à implémenter:**
+- [x] `map.poi.new.test.ts` - Création de points à sécuriser
+- [x] `map.poi.validation.test.ts` - Validation des champs
+
+**Scénarios:**
+- Création avec coordonnées valides
+- Association à un événement
+- Validation des champs obligatoires (nom, eventId, lat, lon)
+- Géocodage d'adresse optionnel
+- Gestion des erreurs de création
+
+#### 1.3 Route: `/map/poi/$poiId/equipment`
+**Fichier:** `web/app/routes/map.poi.$poiId.equipment.tsx`
+
+**Tests à implémenter:**
+- [x] `map.poi.equipment.test.ts` - Gestion des équipements
+- [x] `map.poi.equipment.sizes.test.ts` - Sélection des tailles
+
+**Scénarios:**
+- Sélection de type d'équipement
+- Tailles prédéfinies (boutons radio)
+- Taille variable (champ numérique)
+- Auto-sélection si une seule taille
+- Validation nombre d'éléments
+- Suppression du POI et cascade
+
+#### 1.4 Route: `/events/new`
+**Fichier:** `web/app/routes/eventsNew.tsx`
+
+**Tests existants:**
+- [x] `eventsNew.test.ts` - Création d'événements
+- [x] `map.events.new.test.ts` - Tests additionnels de création
+- [x] `map.events.new.test.ts` - Tests additionnels de création
+
+**À compléter:**
+- [x] Validation des dates (début < fin)
+- [x] Géométrie de périmètre
+- [x] Description optionnelle
+
+#### 1.5 Route: `/events/details/$eventId`
+**Fichier:** `web/app/routes/eventsDetails.$eventId.tsx`
+
+**Tests à implémenter:**
+- [x] `eventsDetails.loader.test.ts` - Chargement des détails
+- [ ] `eventsDetails.display.test.ts` - Affichage des informations (complexité de mocking)
+- [ ] `eventsDetails.stats.test.ts` - Calcul des statistiques (complexité de mocking)
+
+**Scénarios:**
+- Chargement des données de l'événement
+- Affichage des POIs associés
+- Affichage des équipements
+- Statistiques (nombre de POIs, équipements, etc.)
+- Gestion événement inexistant
+
+---
+
+### 2. Composants
+
+#### 2.1 Composants carte
+
+**MapClient.tsx**
+- [ ] `map/MapClient.test.tsx` - Initialisation Leaflet (complexité de mocking Leaflet)
+- [ ] `map/MapClient.layers.test.tsx` - Gestion des couches (complexité de mocking Leaflet)
+- [ ] `map/MapClient.geometries.test.tsx` - Affichage géométries (complexité de mocking Leaflet)
+
+**Scénarios:**
+- Initialisation de la carte
+- Affichage des markers (POIs, équipements)
+- Rendu des géométries (zones, parcours)
+- fitBounds automatique
+- Interactions (clic, popup)
+- Gestion des tiles offline
+
+**PlacementIndicator.tsx**
+- [x] `map/PlacementIndicator.test.tsx`
+
+**Scénarios:**
+- Affichage message de placement
+- Différenciation POI/Équipement
+
+**MapControls.tsx**
+- [x] `map/MapControls.test.tsx`
+
+**Scénarios:**
+- Boutons d'export
+- Intégration avec la carte
+
+**DateCalendar.tsx**
+- [x] `map/DateCalendar.test.tsx`
+
+**Scénarios:**
+- Navigation entre les mois
+- Sélection de date
+- Format ISO
+
+**LoadingScreen.tsx**
+- [x] `map/LoadingScreen.test.tsx`
+
+**Scénarios:**
+- Affichage du logo
+- Barre de progression
+- Overlay plein écran
+
+**EquipmentModal.tsx**
+- [x] `map/EquipmentModal.test.tsx`
+
+**Scénarios:**
+- Ouverture/fermeture modal
+- Formulaire de création
+- Validation des champs
+- Soumission
+
+**POIModal.tsx**
+- [x] `map/POIModal.test.tsx`
+
+**Scénarios:**
+- Création de POI
+- Champs obligatoires
+- Géocodage optionnel
+
+**EquipmentTypeFilter.tsx**
+- [x] `map/EquipmentTypeFilter.test.tsx`
+
+**Scénarios:**
+- Sélection/désélection de types
+- Boutons Tout/Aucun
+- Compteur de sélection
+
+**SideMenu.tsx**
+- [x] `map/SideMenu.test.tsx`
+
+**Scénarios:**
+- Navigation entre les pages
+- État réduit/étendu
+- Gestion de l'eventId
+- Déconnexion
+
+#### 2.2 Composants export
+
+**ExportButton.tsx**
+- [ ] `export/ExportButton.test.tsx` (complexité de mocking XLSX)
+
+**Scénarios:**
+- Export Excel (XLSX)
+- Format des colonnes
+- Données complètes
+- Gestion des caractères spéciaux
+
+**PDFExport.tsx**
+- [ ] `export/PDFExport.test.tsx` (complexité de mocking XLSX)
+
+**Scénarios:**
+- Génération PDF
+- Inclusion de la carte
+- Tableaux de données
+- Mise en page
+
+#### 2.3 Composants intervention
+
+**EventSelector.tsx**
+- [x] `intervention/EventSelector.test.tsx`
+
+**Scénarios:**
+- Liste des événements
+- Sélection
+- Filtrages par statut
+- Affichage des POIs associés
+
+**ProjectSelector.tsx** (legacy, à migrer vers EventSelector)
+- [ ] `intervention/ProjectSelector.test.tsx`
+
+---
+
+### 3. Services
+
+#### 3.1 Services API
+**Fichier:** `web/app/services/*`
+
+**Tests à implémenter:**
+- [x] `services/api.test.ts` - Appels API génériques
+- [x] `services/api.errors.test.ts` - Gestion des erreurs HTTP
+
+**Scénarios:**
+- Fetch avec timeout
+- Retry automatique
+- Gestion erreurs 4xx, 5xx
+- Erreurs réseau
+- Parsing JSON
+
+#### 3.2 Utilitaires
+
+**Tests à implémenter:**
+- [x] `utils/coordinates.test.ts` - Validation coordonnées GPS
+- [x] `utils/formatters.test.ts` - Formatage dates, nombres
+- [x] `utils/validators.test.ts` - Validations métier
+
+**Scénarios:**
+- Validation latitude/longitude
+- Format dates ISO
+- Validation champs requis
+- Sanitization des inputs
+
+---
+
+### 4. Tests d'intégration
+
+#### 4.1 Flux complets utilisateur
+
+**Tests à implémenter:**
+- [ ] `integration/create-event.flow.test.ts` (complexité de mocking)
+  - Création événement → Création POI → Ajout équipement
+  
+- [ ] `integration/map-interaction.flow.test.ts` (complexité de mocking)
+  - Sélection événement → Affichage géométries → Placement équipement
+  
+- [ ] `integration/export.flow.test.ts` (complexité de mocking)
+  - Sélection données → Export Excel → Export PDF
+
+#### 4.2 Scénarios de régression
+
+**Tests à implémenter:**
+- [x] `integration/geometry-display.regression.test.ts`
+  - Vérifier affichage géométries après changements API
+  
+- [x] `integration/event-selection.regression.test.ts`
+  - LocalStorage sync après changement d'onglet
+  
+- [x] `integration/equipment-sizes.regression.test.ts`
+  - Boutons radio vs champ texte selon type
+
+---
+
+### 5. Tests de sécurité
+
+**Fichier:** `web/tests/security/*`
+
+**Tests à implémenter:**
+- [x] `security/xss.test.ts` - Injection XSS
+- [x] `security/sql-injection.test.ts` - Injection SQL
+- [x] `security/csrf.test.ts` - Protection CSRF
+- [x] `security/input-validation.test.ts` - Validation stricte
+
+**Scénarios:**
+- Script tags dans les inputs
+- SQL keywords dans recherche
+- Tokens CSRF
+- Limits sur longueur des champs
+
+---
+
+### 6. Tests de performance
+
+**Tests à implémenter:**
+- [x] `performance/map-rendering.test.ts`
+  - Temps de rendu avec 100+ POIs
+  - Temps de rendu avec 500+ équipements
+  
+- [x] `performance/data-loading.test.ts`
+  - Temps de chargement initial
+  - Lazy loading des données
+
+---
+
+## Configuration des tsests
+
+### Vitest
+```typescript
+// vitest.config.ts
+export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./vitest.setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json', 'html', 'lcov'],
+      exclude: [
+        'node_modules/',
+        'build/',
+        'coverage/',
+        '**/*.d.ts',
+        '**/*.config.*',
+        '**/mockData/**'
+      ],
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        branches: 80,
+        statements: 80
+      }
+    }
+  }
+});
+```
+
+### Outils
+- **Vitest** - Test runner
+- **@testing-library/react** - Tests composants React
+- **@testing-library/user-event** - Simulation interactions
+- **msw** (à installer) - Mock Service Worker pour API
+- **vitest-fetch-mock** - Mock fetch
+
+---
+
+## Métriques de qualité
+
+### Couverture de code
+```bash
+npm test -- --coverage
+```
+
+**Seuils minimum:**
+- Statements: 80%
+- Branches: 80%
+- Functions: 80%
+- Lines: 80%
+
+### Complexité cyclomatique
+- Maximum par fonction: 10
+- Maximum par fichier: 50
+
+### Maintenance
+- Tests doivent être maintenus en parallèle du code
+- Tout bug fixé doit avoir un test de non-régression
+- Les pull requests nécessitent tests passants
+
+---
+
+## Exécution des tests
+
+### Commandes
+```bash
+# Tous les tests
+npm test
+
+# Mode watch (développement)
+npm run test:watch
+
+# Interface UI
+npm run test:ui
+
+# Avec couverture
+npm test -- --coverage
+
+# Tests spécifiques
+npm test map.loader
+npm test -- routes/
+
+# Mode verbeux
+npm test -- --reporter=verbose
+
+# Exécution parallèle
+npm test -- --threads
+```
+
+### CI/CD
+```yaml
+# .github/workflows/test.yml
+- name: Run tests
+  run: npm test -- --coverage
+  
+- name: Upload coverage
+  uses: codecov/codecov-action@v3
+```
+
+---
+
+## Conventions de nommage
+
+### Fichiers
+```
+<componentName>.test.tsx     # Composants React
+<fileName>.test.ts           # Logique TypeScript
+<routeName>.loader.test.ts   # Loaders React Router
+<routeName>.action.test.ts   # Actions React Router
+<feature>.integration.test.ts # Tests d'intégration
+<feature>.e2e.test.ts        # Tests E2E
+```
+
+### Structure des tests
+```typescript
+describe('ComponentName | FeatureName', () => {
+  describe('Feature Group', () => {
+    it('should do something specific', () => {
+      // Arrange
+      // Act
+      // Assert
+    });
+  });
+});
+```
+
+---
+
+## Checklist
+
+### Phase 1: Tests critiques
+- [x] map.loader.test.ts (existant)
+- [x] map.action.test.ts (existant)
+- [x] map.action.critical.test.ts (existant)
+- [x] map.poi.new.test.ts
+- [x] map.poi.equipment.test.ts
+- [x] map.poi.equipment.sizes.test.ts
+
+### Phase 2: Tests composants
+- [ ] MapClient.test.tsx (complexité de mocking Leaflet)
+- [ ] MapClient.geometries.test.tsx (complexité de mocking Leaflet)
+- [ ] ExportButton.test.tsx (complexité de mocking XLSX)
+- [x] EventSelector.test.tsx
+
+### Phase 3: Tests d'intégration
+- [ ] create-event.flow.test.ts (complexité de mocking)
+- [x] geometry-display.regression.test.ts
+- [x] equipment-sizes.regression.test.ts
+
+### Phase 4: Tests de sécurité
+- [x] xss.test.ts
+- [x] input-validation.test.ts
+
+### Phase 5: Tests de performance
+- [x] map-rendering.test.ts
+- [x] data-loading.test.ts
+
+---
+
+## Tests de non-régression
+
+### Problèmes connus à déboguer
+1. **Géométries non affichées**
+   - Test: Vérifier que les géométries s'affichent après sélection d'événement
+   - Test: Vérifier fitBounds appelé avec bonnes coordonnées
+   
+2. **Persistance base de données**
+   - Test: Vérifier que le volume Docker préserve les données
+   - Test: Vérifier que le seed ne s'exécute que si DB vide
+
+3. **Sélection de tailles d'équipement**
+   - Test: Boutons radio si tailles prédéfinies
+   - Test: Champ numérique si taille variable
+   - Test: Auto-sélection si une seule taille
+
+---
+
+### Bonnes pratiques
+- Tester le comportement, pas l'implémentation
+- Un test = une assertion principale
+- Tests isolés et indépendants
+- Mock uniquement les dépendances externes
+- Noms de tests descriptifs (Arrange-Act-Assert)
+
+---
+
+Ce plan est un document vivant. Mettre à jour au fur et à mesure de l'évolution du projet.

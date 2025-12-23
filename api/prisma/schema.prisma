@@ -6,89 +6,139 @@ datasource db {
 generator client {
   provider = "prisma-client-js"
 }
-model User {
-  id        Int      @id @default(autoincrement())
-  firstName String
-  lastName  String
-  phone     String?
-  address   String?
 
-  teams Team[] @relation("UserTeams")
-}
-
-model Team {
-  id       Int       @id @default(autoincrement())
-  number   Int       @unique
-  name     String
-
-  users    User[]    @relation("UserTeams")
-  projects Project[] @relation("ProjectTeams")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
-model Project {
-  id        Int        @id @default(autoincrement())
-  name      String
-  date      DateTime
-  startDate DateTime?
-  endDate   DateTime?
+model Event {
+  id          Int @id @default(autoincrement())
+  title       String
+  startDate   DateTime
+  endDate     DateTime
   description String?
-  teams     Team[]     @relation("ProjectTeams")
 
-  geometries Geometry[]
+  geometries  Geometry[]
+  points      PointOfInterest[]
+  equipments  PlacedEquipment[]
+  teams       Team[]
+}
+
+enum GeometryType {
+  ZONE
+  PARCOURS
 }
 
 model Geometry {
-  id        Int      @id @default(autoincrement())
-  type      String
-  data      Json
-  projectId Int
+  id          Int @id @default(autoincrement())
+  eventId     Int
+  type        GeometryType
+  name        String
+  color       String
+  startTime   DateTime?
+  speedMin    Float?
+  speedMax    Float?
+  coordinates Json
 
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  event  Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  points PointOfInterest[]
+}
 
-  points    PointOfInterest[]
+enum POIStatus {
+  PENDING
+  DONE
 }
 
 model PointOfInterest {
-  id         Int      @id @default(autoincrement())
-  name       String
-  address    String?
-  lat        Float
-  lon        Float
-  comment    String?
-  photos     Json?
-  orderIndex Int?
-
+  id              Int @id @default(autoincrement())
+  name            String
+  address         String?
+  eventId         Int
+  geometryId      Int?
+  lat             Float
+  lon             Float
+  orderIndex      Int?
   expectedInstall DateTime?
-  expectedRemove DateTime?
+  expectedRemove  DateTime?
+  comment         String?
+  photos          Json?
+  status          POIStatus @default(PENDING)
 
-  geometryId Int
-  geometry   Geometry @relation(fields: [geometryId], references: [id], onDelete: Cascade)
-
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  geometry  Geometry? @relation(fields: [geometryId], references: [id], onDelete: SetNull)
   equipments PlacedEquipment[]
 }
 
 model EquipmentType {
-  id          Int      @id @default(autoincrement())
-  name        String   @unique
+  id          Int @id @default(autoincrement())
+  name        String @unique
   description String?
   sizes       Json?
-  createdAt   DateTime @default(now())
 
   equipments PlacedEquipment[]
 }
 
 model PlacedEquipment {
-  id        Int      @id @default(autoincrement())
-  typeId    Int
-  poiId     Int
-  quantity  Int      @default(1)
-  lat       Float
-  lon       Float
-  createdAt DateTime @default(now())
+  id            Int @id @default(autoincrement())
+  typeId        Int
+  eventId       Int
+  poiId         Int
+  elements      Int
+  elementLength Float?
+  lat           Float
+  lon           Float
+  installAt     DateTime?
+  removeAt      DateTime?
+  comment       String?
 
-  type EquipmentType   @relation(fields: [typeId], references: [id])
-  poi  PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
+  type   EquipmentType @relation(fields: [typeId], references: [id])
+  poi    PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
+  event  Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  actions Action[]
+}
+
+model Team {
+  id        Int @id @default(autoincrement())
+  name      String
+  eventId   Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  users     User[] @relation("TeamMembers")
+  plannings Planning[]
+}
+
+model User {
+  id        Int @id @default(autoincrement())
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+  address   String?
+
+  teams Team[] @relation("TeamMembers")
+}
+
+
+
+model Planning {
+  id     Int @id @default(autoincrement())
+  teamId Int
+  route  Json?
+
+  team    Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  actions Action[]
+}
+
+enum ActionType {
+  INSTALL
+  REMOVE
+}
+
+model Action {
+  id          Int @id @default(autoincrement())
+  planningId  Int
+  equipmentId Int
+  type        ActionType
+  at          DateTime
+
+  planning  Planning @relation(fields: [planningId], references: [id], onDelete: Cascade)
+  equipment PlacedEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
 }

@@ -1,4 +1,3 @@
-// src/services/placedEquipment.service.ts
 import { PrismaClient } from "@prisma/client";
 import {
   PlacedEquipmentCreateInput,
@@ -20,56 +19,59 @@ export const createEquip = async (data: PlacedEquipmentCreateInput) => {
 
   const poi = await prisma.pointOfInterest.findUnique({
     where: { id: data.poiId },
-    include: { geometry: { include: { project: true } } },
   });
-  if (!poi) throw new Error("Point of interest not found");
-  if (!poi.geometry) throw new Error("POI must belong to a geometry");
-  if (!poi.geometry.project)
-    throw new Error("POI must belong to a project");
+  if (!poi) throw new Error("POI not found");
+
+  const finalLat =
+    (data as any).lat !== undefined && (data as any).lat !== null
+      ? (data as any).lat
+      : poi.lat;
+
+  const finalLon =
+    (data as any).lon !== undefined && (data as any).lon !== null
+      ? (data as any).lon
+      : poi.lon;
 
   return prisma.placedEquipment.create({
     data: {
       typeId: data.typeId,
       poiId: data.poiId,
-      quantity: data.quantity,
-      lat: data.lat,
-      lon: data.lon,
+      eventId: poi.eventId, 
+
+      elements: data.elements,
+      elementLength: data.elementLength ?? null,
+
+      lat: finalLat,
+      lon: finalLon,
+
+      installAt: data.installAt ?? null,
+      removeAt: data.removeAt ?? null,
     },
     include: { type: true, poi: true },
   });
 };
 
-export const updateEquip = async (
-  id: number,
-  data: PlacedEquipmentUpdateInput
-) => {
-  const exists = await prisma.placedEquipment.findUnique({
-    where: { id },
-    include: { poi: true },
-  });
-
+export const updateEquip = async (id: number, data: PlacedEquipmentUpdateInput) => {
+  const exists = await prisma.placedEquipment.findUnique({ where: { id } });
   if (!exists) throw new Error("Placed equipment not found");
 
-  // interdit  de changer le POI
-  if (data.poiId !== undefined) {
-    throw new Error("Changing the POI of a placed equipment is not allowed");
-  }
+  const newInstall = data.installAt ?? exists.installAt;
+  const newRemove = data.removeAt ?? exists.removeAt;
 
-  //check type si modifié
-  if (data.typeId !== undefined) {
-    const type = await prisma.equipmentType.findUnique({
-      where: { id: data.typeId },
-    });
-    if (!type) throw new Error("Equipment type not found");
+  if (newInstall && newRemove && newRemove <= newInstall) {
+    throw new Error("removeAt must be after installAt");
   }
 
   return prisma.placedEquipment.update({
     where: { id },
     data: {
       ...(data.typeId !== undefined && { typeId: data.typeId }),
-      ...(data.quantity !== undefined && { quantity: data.quantity }),
+      ...(data.elements !== undefined && { elements: data.elements }),
+      ...(data.elementLength !== undefined && { elementLength: data.elementLength }),
       ...(data.lat !== undefined && { lat: data.lat }),
       ...(data.lon !== undefined && { lon: data.lon }),
+      ...(data.installAt !== undefined && { installAt: data.installAt }),
+      ...(data.removeAt !== undefined && { removeAt: data.removeAt }),
     },
     include: { type: true, poi: true },
   });
