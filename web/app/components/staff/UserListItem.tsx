@@ -1,6 +1,8 @@
 import React from "react";
+import { EditableField } from "./EditableField";
+import { ActionButton } from "./ActionButton";
 
-interface User {
+export interface User {
   id: number;
   firstName: string;
   lastName: string;
@@ -201,103 +203,32 @@ export function UserListItem({
                 </h3>
               )}
 
-              {/* Boutons modifier/supprimer - round style */}
+              {/* Boutons modifier/supprimer */}
               <div
                 style={{ display: "flex", gap: "0.5rem", marginLeft: "1rem" }}
               >
                 {!isEditing ? (
-                  <button
+                  <ActionButton
                     onClick={onStartEdit}
                     disabled={isDeleting}
-                    style={{
-                      width: "32px",
-                      height: "32px",
-                      borderRadius: "50%",
-                      backgroundColor: "rgba(0, 0, 0, 0.1)",
-                      border: "none",
-                      cursor: isDeleting ? "not-allowed" : "pointer",
-                      fontSize: "1.2rem",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      transition: "background-color 0.2s",
-                      opacity: isDeleting ? 0.5 : 1,
-                    }}
-                    onMouseEnter={(e) =>
-                      !isDeleting &&
-                      (e.currentTarget.style.backgroundColor =
-                        "rgba(0, 0, 0, 0.2)")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.backgroundColor =
-                        "rgba(0, 0, 0, 0.1)")
-                    }
+                    emoji="✏️"
                     title="Modifier"
-                  >
-                    ✏️
-                  </button>
+                  />
                 ) : (
-                  <button
+                  <ActionButton
                     onClick={onCancelEdit}
                     disabled={editingField !== null}
-                    style={{
-                      width: "32px",
-                      height: "32px",
-                      borderRadius: "50%",
-                      backgroundColor: "rgba(0, 0, 0, 0.1)",
-                      border: "none",
-                      cursor: editingField !== null ? "not-allowed" : "pointer",
-                      fontSize: "1.2rem",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      transition: "background-color 0.2s",
-                      opacity: editingField !== null ? 0.5 : 1,
-                    }}
-                    onMouseEnter={(e) =>
-                      editingField === null &&
-                      (e.currentTarget.style.backgroundColor =
-                        "rgba(0, 0, 0, 0.2)")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.backgroundColor =
-                        "rgba(0, 0, 0, 0.1)")
-                    }
+                    emoji="✓"
                     title="Terminer la modification"
-                  >
-                    ✓
-                  </button>
+                  />
                 )}
-                <button
+                <ActionButton
                   onClick={handleDelete}
                   disabled={isDeleting}
-                  style={{
-                    width: "32px",
-                    height: "32px",
-                    borderRadius: "50%",
-                    backgroundColor: "rgba(0, 0, 0, 0.1)",
-                    border: "none",
-                    cursor: isDeleting ? "not-allowed" : "pointer",
-                    fontSize: "1.2rem",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    transition: "background-color 0.2s",
-                    opacity: isDeleting ? 0.5 : 1,
-                  }}
-                  onMouseEnter={(e) =>
-                    !isDeleting &&
-                    (e.currentTarget.style.backgroundColor =
-                      "rgba(255, 0, 0, 0.2)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.backgroundColor =
-                      "rgba(0, 0, 0, 0.1)")
-                  }
+                  emoji="✕"
                   title="Retirer de la liste"
-                >
-                  ✕
-                </button>
+                  isDanger
+                />
               </div>
             </div>
 
@@ -310,128 +241,48 @@ export function UserListItem({
                 fontSize: "0.9rem",
               }}
             >
-              {/* Email */}
-              {editingField === "email" ? (
-                <input
-                  type="email"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  onBlur={saveField}
-                  autoFocus
-                  style={{
-                    padding: "0.3rem",
-                    border: "2px solid #C997EA",
-                    borderRadius: "4px",
-                    fontSize: "0.9rem",
-                    color: "#000",
-                  }}
-                />
-              ) : (
-                <div
-                  onClick={() => startEditing("email", user.email || "")}
-                  style={{
-                    color: user.email ? "#000" : "#999",
-                    cursor: isEditing ? "text" : "default",
-                    padding: "0.15rem",
-                    borderRadius: "4px",
-                    transition: "background-color 0.2s",
-                  }}
-                  onMouseEnter={(e) =>
-                    isEditing &&
-                    (e.currentTarget.style.backgroundColor =
-                      "rgba(201, 151, 234, 0.1)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.backgroundColor = "transparent")
-                  }
-                >
-                  <strong>📧 Email :</strong>{" "}
-                  {user.email || "Cliquer pour ajouter"}
-                </div>
-              )}
+              <EditableField
+                label="Email"
+                emoji="📧"
+                value={user.email || ""}
+                isEditing={isEditing}
+                isEditingThisField={editingField === "email"}
+                fieldName="email"
+                type="email"
+                onStartEdit={startEditing}
+                onSave={saveField}
+                onKeyDown={handleKeyDown}
+                editValue={editValue}
+                onEditValueChange={setEditValue}
+              />
 
-              {/* Téléphone */}
-              {editingField === "phone" ? (
-                <input
-                  type="text"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  onBlur={saveField}
-                  autoFocus
-                  style={{
-                    padding: "0.5rem",
-                    border: "2px solid #C997EA",
-                    borderRadius: "4px",
-                    fontSize: "0.95rem",
-                    color: "#000",
-                  }}
-                />
-              ) : (
-                <div
-                  onClick={() => startEditing("phone", user.phone || "")}
-                  style={{
-                    color: user.phone ? "#000" : "#999",
-                    cursor: isEditing ? "text" : "default",
-                    padding: "0.15rem",
-                    borderRadius: "4px",
-                    transition: "background-color 0.2s",
-                  }}
-                  onMouseEnter={(e) =>
-                    isEditing &&
-                    (e.currentTarget.style.backgroundColor =
-                      "rgba(201, 151, 234, 0.1)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.backgroundColor = "transparent")
-                  }
-                >
-                  <strong>📞 Téléphone :</strong>{" "}
-                  {user.phone || "Cliquer pour ajouter"}
-                </div>
-              )}
+              <EditableField
+                label="Téléphone"
+                emoji="📞"
+                value={user.phone || ""}
+                isEditing={isEditing}
+                isEditingThisField={editingField === "phone"}
+                fieldName="phone"
+                onStartEdit={startEditing}
+                onSave={saveField}
+                onKeyDown={handleKeyDown}
+                editValue={editValue}
+                onEditValueChange={setEditValue}
+              />
 
-              {/* Adresse */}
-              {editingField === "address" ? (
-                <input
-                  type="text"
-                  value={editValue}
-                  onChange={(e) => setEditValue(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  onBlur={saveField}
-                  autoFocus
-                  style={{
-                    padding: "0.5rem",
-                    border: "2px solid #C997EA",
-                    borderRadius: "4px",
-                    fontSize: "0.95rem",
-                    color: "#000",
-                  }}
-                />
-              ) : (
-                <div
-                  onClick={() => startEditing("address", user.address || "")}
-                  style={{
-                    color: user.address ? "#000" : "#999",
-                    cursor: isEditing ? "text" : "default",
-                    padding: "0.25rem",
-                    borderRadius: "4px",
-                    transition: "background-color 0.2s",
-                  }}
-                  onMouseEnter={(e) =>
-                    isEditing &&
-                    (e.currentTarget.style.backgroundColor =
-                      "rgba(201, 151, 234, 0.1)")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.backgroundColor = "transparent")
-                  }
-                >
-                  <strong>📍 Adresse :</strong>{" "}
-                  {user.address || "Cliquer pour ajouter"}
-                </div>
-              )}
+              <EditableField
+                label="Adresse"
+                emoji="📍"
+                value={user.address || ""}
+                isEditing={isEditing}
+                isEditingThisField={editingField === "address"}
+                fieldName="address"
+                onStartEdit={startEditing}
+                onSave={saveField}
+                onKeyDown={handleKeyDown}
+                editValue={editValue}
+                onEditValueChange={setEditValue}
+              />
 
               {user.teams && user.teams.length > 0 && (
                 <div

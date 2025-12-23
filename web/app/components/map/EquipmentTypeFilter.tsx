@@ -5,6 +5,7 @@ interface EquipmentTypeFilterProps {
   equipmentTypes: EquipmentType[];
   selectedTypeIds: number[];
   onSelectionChange: (typeIds: number[]) => void;
+  onClose?: () => void;
 }
 
 export function EquipmentTypeFilter({

@@ -214,7 +214,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                   gap: "1rem",
                 }}
               >
-                {event.teams.map((team) => (
+                {event.teams.map((team: any) => (
                   <div
                     key={team.id}
                     style={{
@@ -245,7 +245,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                           {team.users.length} agent
                           {team.users.length > 1 ? "s" : ""} :{" "}
                           {team.users
-                            .map((u) => `${u.firstName} ${u.lastName}`)
+                            .map((u: any) => `${u.firstName} ${u.lastName}`)
                             .join(", ")}
                         </>
                       ) : (
@@ -285,7 +285,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                   gap: "1rem",
                 }}
               >
-                {pois.map((poi) => (
+                {pois.map((poi: any) => (
                   <div
                     key={poi.id}
                     style={{

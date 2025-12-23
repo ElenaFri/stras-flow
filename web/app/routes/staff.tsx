@@ -208,7 +208,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
           <div
             style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
           >
-            {teams.map((team) => (
+            {teams.map((team: any) => (
               <TeamCard
                 key={team.id}
                 team={team}
