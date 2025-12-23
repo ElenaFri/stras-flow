@@ -1,268 +1,271 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
-describe('Performance: Rendu de la carte', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
+describe("Performance: Rendu de la carte", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
-    it('devrait charger et afficher 100 POIs en moins de 500ms', async () => {
-        const generatePois = (count: number) => {
-            return Array.from({ length: count }, (_, i) => ({
-                id: `poi-${i}`,
-                name: `POI ${i}`,
-                latitude: 48.5 + (Math.random() * 0.1),
-                longitude: 7.7 + (Math.random() * 0.1),
-                eventId: 1
-            }));
-        };
+  it("devrait charger et afficher 100 POIs en moins de 500ms", async () => {
+    const generatePois = (count: number) => {
+      return Array.from({ length: count }, (_, i) => ({
+        id: `poi-${i}`,
+        name: `POI ${i}`,
+        latitude: 48.5 + Math.random() * 0.1,
+        longitude: 7.7 + Math.random() * 0.1,
+        eventId: 1,
+      }));
+    };
 
-        const pois = generatePois(100);
+    const pois = generatePois(100);
 
-        const startTime = performance.now();
-        
-        // Simulation du rendu des marqueurs
-        const markers = pois.map(poi => ({
-            position: [poi.latitude, poi.longitude],
-            popup: poi.name
-        }));
+    const startTime = performance.now();
 
-        const endTime = performance.now();
-        const renderTime = endTime - startTime;
+    // Simulation du rendu des marqueurs
+    const markers = pois.map((poi) => ({
+      position: [poi.latitude, poi.longitude],
+      popup: poi.name,
+    }));
 
-        expect(markers).toHaveLength(100);
-        expect(renderTime).toBeLessThan(500);
-    });
+    const endTime = performance.now();
+    const renderTime = endTime - startTime;
 
-    it('devrait afficher 500 équipements en moins de 1000ms', async () => {
-        const generateEquipments = (count: number) => {
-            return Array.from({ length: count }, (_, i) => ({
-                id: `eq-${i}`,
-                poiId: `poi-${Math.floor(i / 5)}`,
-                equipmentTypeId: (i % 5) + 1,
-                quantity: Math.floor(Math.random() * 10) + 1,
-                size: `${Math.floor(Math.random() * 5) + 1}m`
-            }));
-        };
+    expect(markers).toHaveLength(100);
+    expect(renderTime).toBeLessThan(500);
+  });
 
-        const equipments = generateEquipments(500);
+  it("devrait afficher 500 équipements en moins de 1000ms", async () => {
+    const generateEquipments = (count: number) => {
+      return Array.from({ length: count }, (_, i) => ({
+        id: `eq-${i}`,
+        poiId: `poi-${Math.floor(i / 5)}`,
+        equipmentTypeId: (i % 5) + 1,
+        quantity: Math.floor(Math.random() * 10) + 1,
+        size: `${Math.floor(Math.random() * 5) + 1}m`,
+      }));
+    };
 
-        const startTime = performance.now();
-        
-        // Simulation du traitement et groupement des équipements
-        const groupedByPoi = equipments.reduce((acc, eq) => {
-            if (!acc[eq.poiId]) {
-                acc[eq.poiId] = [];
-            }
-            acc[eq.poiId].push(eq);
-            return acc;
-        }, {} as Record<string, any[]>);
+    const equipments = generateEquipments(500);
 
-        const endTime = performance.now();
-        const processTime = endTime - startTime;
+    const startTime = performance.now();
 
-        expect(Object.keys(groupedByPoi).length).toBeGreaterThan(0);
-        expect(processTime).toBeLessThan(1000);
-    });
+    // Simulation du traitement et groupement des équipements
+    const groupedByPoi = equipments.reduce(
+      (acc, eq) => {
+        if (!acc[eq.poiId]) {
+          acc[eq.poiId] = [];
+        }
+        acc[eq.poiId].push(eq);
+        return acc;
+      },
+      {} as Record<string, any[]>,
+    );
 
-    it('devrait gérer efficacement le filtrage de géométries complexes', () => {
-        const generatePolygon = (pointCount: number) => {
-            const points = Array.from({ length: pointCount }, (_, i) => [
-                7.7 + (Math.cos((i / pointCount) * Math.PI * 2) * 0.1),
-                48.5 + (Math.sin((i / pointCount) * Math.PI * 2) * 0.1)
-            ]);
-            
-            return {
-                type: 'Polygon',
-                coordinates: [points]
-            };
-        };
+    const endTime = performance.now();
+    const processTime = endTime - startTime;
 
-        const complexGeometry = generatePolygon(100);
+    expect(Object.keys(groupedByPoi).length).toBeGreaterThan(0);
+    expect(processTime).toBeLessThan(1000);
+  });
 
-        const startTime = performance.now();
-        
-        // Simulation du calcul des bounds
-        const allCoords = complexGeometry.coordinates[0];
-        const lats = allCoords.map(c => c[1]);
-        const lons = allCoords.map(c => c[0]);
-        
-        const bounds = {
-            minLat: Math.min(...lats),
-            maxLat: Math.max(...lats),
-            minLon: Math.min(...lons),
-            maxLon: Math.max(...lons)
-        };
+  it("devrait gérer efficacement le filtrage de géométries complexes", () => {
+    const generatePolygon = (pointCount: number) => {
+      const points = Array.from({ length: pointCount }, (_, i) => [
+        7.7 + Math.cos((i / pointCount) * Math.PI * 2) * 0.1,
+        48.5 + Math.sin((i / pointCount) * Math.PI * 2) * 0.1,
+      ]);
 
-        const endTime = performance.now();
-        const calcTime = endTime - startTime;
+      return {
+        type: "Polygon",
+        coordinates: [points],
+      };
+    };
 
-        expect(bounds.minLat).toBeDefined();
-        expect(calcTime).toBeLessThan(100);
-    });
+    const complexGeometry = generatePolygon(100);
 
-    it('devrait optimiser le rendu avec virtualisation pour grandes listes', () => {
-        const totalItems = 1000;
-        const viewportSize = 50;
+    const startTime = performance.now();
 
-        // Simulation de virtualisation: ne rendre que les items visibles
-        const getVisibleItems = (scrollPosition: number, itemHeight: number) => {
-            const startIndex = Math.floor(scrollPosition / itemHeight);
-            const endIndex = Math.min(startIndex + viewportSize, totalItems);
-            
-            return {
-                startIndex,
-                endIndex,
-                visibleCount: endIndex - startIndex
-            };
-        };
+    // Simulation du calcul des bounds
+    const allCoords = complexGeometry.coordinates[0];
+    const lats = allCoords.map((c) => c[1]);
+    const lons = allCoords.map((c) => c[0]);
 
-        const result = getVisibleItems(0, 50);
-        
-        expect(result.visibleCount).toBe(viewportSize);
-        expect(result.visibleCount).toBeLessThan(totalItems);
-    });
+    const bounds = {
+      minLat: Math.min(...lats),
+      maxLat: Math.max(...lats),
+      minLon: Math.min(...lons),
+      maxLon: Math.max(...lons),
+    };
 
-    it('devrait mettre en cache les icônes de marqueurs', () => {
-        const iconCache = new Map<string, any>();
+    const endTime = performance.now();
+    const calcTime = endTime - startTime;
 
-        const getMarkerIcon = (typeId: number) => {
-            const cacheKey = `icon-${typeId}`;
-            
-            if (iconCache.has(cacheKey)) {
-                return iconCache.get(cacheKey);
-            }
+    expect(bounds.minLat).toBeDefined();
+    expect(calcTime).toBeLessThan(100);
+  });
 
-            const icon = { id: typeId, url: `/icons/${typeId}.png` };
-            iconCache.set(cacheKey, icon);
-            return icon;
-        };
+  it("devrait optimiser le rendu avec virtualisation pour grandes listes", () => {
+    const totalItems = 1000;
+    const viewportSize = 50;
 
-        // Première récupération: création
-        const startTime1 = performance.now();
-        const icon1 = getMarkerIcon(1);
-        const time1 = performance.now() - startTime1;
+    // Simulation de virtualisation: ne rendre que les items visibles
+    const getVisibleItems = (scrollPosition: number, itemHeight: number) => {
+      const startIndex = Math.floor(scrollPosition / itemHeight);
+      const endIndex = Math.min(startIndex + viewportSize, totalItems);
 
-        // Deuxième récupération: depuis le cache
-        const startTime2 = performance.now();
-        const icon2 = getMarkerIcon(1);
-        const time2 = performance.now() - startTime2;
+      return {
+        startIndex,
+        endIndex,
+        visibleCount: endIndex - startIndex,
+      };
+    };
 
-        expect(icon1).toBe(icon2);
-        expect(iconCache.size).toBe(1);
-        // Le cache devrait être plus rapide
-        expect(time2).toBeLessThanOrEqual(time1);
-    });
+    const result = getVisibleItems(0, 50);
 
-    it('devrait utiliser requestAnimationFrame pour les animations', () => {
-        let rafCalled = false;
-        const mockRaf = (callback: FrameRequestCallback) => {
-            rafCalled = true;
-            callback(performance.now());
-            return 1;
-        };
+    expect(result.visibleCount).toBe(viewportSize);
+    expect(result.visibleCount).toBeLessThan(totalItems);
+  });
 
-        global.requestAnimationFrame = mockRaf as any;
+  it("devrait mettre en cache les icônes de marqueurs", () => {
+    const iconCache = new Map<string, any>();
 
-        const animateMarker = (callback: () => void) => {
-            requestAnimationFrame(() => {
-                callback();
-            });
-        };
+    const getMarkerIcon = (typeId: number) => {
+      const cacheKey = `icon-${typeId}`;
 
-        animateMarker(() => {});
+      if (iconCache.has(cacheKey)) {
+        return iconCache.get(cacheKey);
+      }
 
-        expect(rafCalled).toBe(true);
-    });
+      const icon = { id: typeId, url: `/icons/${typeId}.png` };
+      iconCache.set(cacheKey, icon);
+      return icon;
+    };
 
-    it('devrait debouncer les événements de redimensionnement', () => {
-        const debounce = (fn: Function, delay: number) => {
-            let timeoutId: NodeJS.Timeout;
-            return (...args: any[]) => {
-                clearTimeout(timeoutId);
-                timeoutId = setTimeout(() => fn(...args), delay);
-            };
-        };
+    // Première récupération: création
+    const startTime1 = performance.now();
+    const icon1 = getMarkerIcon(1);
+    const time1 = performance.now() - startTime1;
 
-        let callCount = 0;
-        const debouncedFn = debounce(() => callCount++, 100);
+    // Deuxième récupération: depuis le cache
+    const startTime2 = performance.now();
+    const icon2 = getMarkerIcon(1);
+    const time2 = performance.now() - startTime2;
 
-        // Appeler plusieurs fois rapidement
-        debouncedFn();
-        debouncedFn();
-        debouncedFn();
+    expect(icon1).toBe(icon2);
+    expect(iconCache.size).toBe(1);
+    // Le cache devrait être plus rapide
+    expect(time2).toBeLessThanOrEqual(time1);
+  });
 
-        // callCount ne devrait pas avoir augmenté immédiatement
-        expect(callCount).toBe(0);
-    });
+  it("devrait utiliser requestAnimationFrame pour les animations", () => {
+    let rafCalled = false;
+    const mockRaf = (callback: FrameRequestCallback) => {
+      rafCalled = true;
+      callback(performance.now());
+      return 1;
+    };
 
-    it('devrait limiter la fréquence de mise à jour avec throttle', () => {
-        const throttle = (fn: Function, limit: number) => {
-            let inThrottle: boolean;
-            return (...args: any[]) => {
-                if (!inThrottle) {
-                    fn(...args);
-                    inThrottle = true;
-                    setTimeout(() => inThrottle = false, limit);
-                }
-            };
-        };
+    global.requestAnimationFrame = mockRaf as any;
 
-        let callCount = 0;
-        const throttledFn = throttle(() => callCount++, 100);
+    const animateMarker = (callback: () => void) => {
+      requestAnimationFrame(() => {
+        callback();
+      });
+    };
 
-        throttledFn(); // Devrait s'exécuter
-        throttledFn(); // Devrait être ignoré
-        throttledFn(); // Devrait être ignoré
+    animateMarker(() => {});
 
-        expect(callCount).toBe(1);
-    });
+    expect(rafCalled).toBe(true);
+  });
 
-    it('devrait utiliser IntersectionObserver pour le lazy loading', () => {
-        const observedElements = new Set<Element>();
+  it("devrait debouncer les événements de redimensionnement", () => {
+    const debounce = (fn: (...args: any[]) => void, delay: number) => {
+      let timeoutId: NodeJS.Timeout;
+      return (...args: any[]) => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => fn(...args), delay);
+      };
+    };
 
-        const mockIntersectionObserver = class {
-            constructor(private callback: IntersectionObserverCallback) {}
-            
-            observe(element: Element) {
-                observedElements.add(element);
-            }
-            
-            unobserve(element: Element) {
-                observedElements.delete(element);
-            }
-            
-            disconnect() {
-                observedElements.clear();
-            }
-        };
+    let callCount = 0;
+    const debouncedFn = debounce(() => callCount++, 100);
 
-        global.IntersectionObserver = mockIntersectionObserver as any;
+    // Appeler plusieurs fois rapidement
+    debouncedFn();
+    debouncedFn();
+    debouncedFn();
 
-        const observer = new IntersectionObserver(() => {});
-        const mockElement = document.createElement('div');
-        
-        observer.observe(mockElement);
-        
-        expect(observedElements.has(mockElement)).toBe(true);
-    });
+    // callCount ne devrait pas avoir augmenté immédiatement
+    expect(callCount).toBe(0);
+  });
 
-    it('devrait mesurer le temps de first contentful paint simulé', () => {
-        const measureRenderPerformance = () => {
-            const startTime = performance.now();
-            
-            // Simulation du rendu initial
-            const markers = Array.from({ length: 100 }, (_, i) => ({
-                id: i,
-                rendered: true
-            }));
+  it("devrait limiter la fréquence de mise à jour avec throttle", () => {
+    const throttle = (fn: (...args: any[]) => void, limit: number) => {
+      let inThrottle: boolean;
+      return (...args: any[]) => {
+        if (!inThrottle) {
+          fn(...args);
+          inThrottle = true;
+          setTimeout(() => (inThrottle = false), limit);
+        }
+      };
+    };
 
-            const endTime = performance.now();
-            return endTime - startTime;
-        };
+    let callCount = 0;
+    const throttledFn = throttle(() => callCount++, 100);
 
-        const renderTime = measureRenderPerformance();
-        
-        // Le rendu de 100 marqueurs devrait être rapide
-        expect(renderTime).toBeLessThan(100);
-    });
+    throttledFn(); // Devrait s'exécuter
+    throttledFn(); // Devrait être ignoré
+    throttledFn(); // Devrait être ignoré
+
+    expect(callCount).toBe(1);
+  });
+
+  it("devrait utiliser IntersectionObserver pour le lazy loading", () => {
+    const observedElements = new Set<Element>();
+
+    const mockIntersectionObserver = class {
+      constructor(private callback: IntersectionObserverCallback) {}
+
+      observe(element: Element) {
+        observedElements.add(element);
+      }
+
+      unobserve(element: Element) {
+        observedElements.delete(element);
+      }
+
+      disconnect() {
+        observedElements.clear();
+      }
+    };
+
+    global.IntersectionObserver = mockIntersectionObserver as any;
+
+    const observer = new IntersectionObserver(() => {});
+    const mockElement = document.createElement("div");
+
+    observer.observe(mockElement);
+
+    expect(observedElements.has(mockElement)).toBe(true);
+  });
+
+  it("devrait mesurer le temps de first contentful paint simulé", () => {
+    const measureRenderPerformance = () => {
+      const startTime = performance.now();
+
+      // Simulation du rendu initial
+      const _markers = Array.from({ length: 100 }, (_, i) => ({
+        id: i,
+        rendered: true,
+      }));
+
+      const endTime = performance.now();
+      return endTime - startTime;
+    };
+
+    const renderTime = measureRenderPerformance();
+
+    // Le rendu de 100 marqueurs devrait être rapide
+    expect(renderTime).toBeLessThan(100);
+  });
 });

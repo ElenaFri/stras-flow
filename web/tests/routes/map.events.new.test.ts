@@ -1,214 +1,282 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { action } from '../../app/routes/map.events.new';
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { action } from "../../app/routes/map.events.new";
 
 global.fetch = vi.fn();
 
-describe('map.events.new.tsx - action', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
+describe("map.events.new.tsx - action", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe("Création d'événement", () => {
+    it("crée un événement avec toutes les données requises", async () => {
+      const mockEvent = {
+        id: 1,
+        title: "Festival 2025",
+        startDate: "2025-06-15",
+        endDate: "2025-06-20",
+      };
+
+      (global.fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => mockEvent,
+      });
+
+      const formData = new URLSearchParams();
+      formData.append("intent", "create-event");
+      formData.append("name", "Festival 2025");
+      formData.append("startDate", "2025-06-15");
+      formData.append("endDate", "2025-06-20");
+      formData.append(
+        "geometry",
+        JSON.stringify({
+          type: "Polygon",
+          coordinates: [
+            [
+              [7.75, 48.57],
+              [7.76, 48.57],
+              [7.76, 48.58],
+              [7.75, 48.58],
+              [7.75, 48.57],
+            ],
+          ],
+        }),
+      );
+
+      const request = new Request("http://localhost:3000/map/events/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData,
+      });
+
+      const response = await action({
+        request,
+        params: {},
+        context: {},
+        unstable_pattern: "",
+      } as any);
+
+      expect(response?.status).toBe(302); // redirect
+      const location = response?.headers.get("Location");
+      expect(location).toContain("/map");
+      expect(location).toContain("eventId=1");
     });
 
-    describe('Création d\'événement', () => {
-        it('crée un événement avec toutes les données requises', async () => {
-            const mockEvent = {
-                id: 1,
-                title: 'Festival 2025',
-                startDate: '2025-06-15',
-                endDate: '2025-06-20'
-            };
+    it("envoie les bonnes données à l'API", async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: true,
+        json: async () => ({ id: 1 }),
+      });
 
-            (global.fetch as any).mockResolvedValue({
-                ok: true,
-                json: async () => mockEvent
-            });
+      const geometry = {
+        type: "Polygon",
+        coordinates: [
+          [
+            [7.75, 48.57],
+            [7.76, 48.57],
+            [7.76, 48.58],
+            [7.75, 48.57],
+          ],
+        ],
+      };
 
-            const formData = new URLSearchParams();
-            formData.append('intent', 'create-event');
-            formData.append('name', 'Festival 2025');
-            formData.append('startDate', '2025-06-15');
-            formData.append('endDate', '2025-06-20');
-            formData.append('geometry', JSON.stringify({
-                type: 'Polygon',
-                coordinates: [[[7.75, 48.57], [7.76, 48.57], [7.76, 48.58], [7.75, 48.58], [7.75, 48.57]]]
-            }));
+      const formData = new URLSearchParams();
+      formData.append("intent", "create-event");
+      formData.append("name", "Test Event");
+      formData.append("startDate", "2025-01-15");
+      formData.append("endDate", "2025-01-20");
+      formData.append("geometry", JSON.stringify(geometry));
 
-            const request = new Request('http://localhost:3000/map/events/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
+      const request = new Request("http://localhost:3000/map/events/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData,
+      });
 
-            const response = await action({ request, params: {}, context: {}, unstable_pattern: '' } as any);
+      await action({
+        request,
+        params: {},
+        context: {},
+        unstable_pattern: "",
+      } as any);
 
-            expect(response?.status).toBe(302); // redirect
-            const location = response?.headers.get('Location');
-            expect(location).toContain('/map');
-            expect(location).toContain('eventId=1');
-        });
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/events"),
+        expect.objectContaining({
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
 
-        it('envoie les bonnes données à l\'API', async () => {
-            (global.fetch as any).mockResolvedValue({
-                ok: true,
-                json: async () => ({ id: 1 })
-            });
-
-            const geometry = {
-                type: 'Polygon',
-                coordinates: [[[7.75, 48.57], [7.76, 48.57], [7.76, 48.58], [7.75, 48.57]]]
-            };
-
-            const formData = new URLSearchParams();
-            formData.append('intent', 'create-event');
-            formData.append('name', 'Test Event');
-            formData.append('startDate', '2025-01-15');
-            formData.append('endDate', '2025-01-20');
-            formData.append('geometry', JSON.stringify(geometry));
-
-            const request = new Request('http://localhost:3000/map/events/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
-
-            await action({ request, params: {}, context: {}, unstable_pattern: '' } as any);
-
-            expect(global.fetch).toHaveBeenCalledWith(
-                expect.stringContaining('/events'),
-                expect.objectContaining({
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                })
-            );
-
-            const callBody = JSON.parse((global.fetch as any).mock.calls[0][1].body);
-            expect(callBody.title).toBe('Test Event');
-            expect(callBody.startDate).toBe('2025-01-15');
-            expect(callBody.endDate).toBe('2025-01-20');
-            expect(callBody.firstGeometry).toEqual(geometry);
-        });
-
-        it('gère les événements sans géométrie', async () => {
-            const formData = new URLSearchParams();
-            formData.append('intent', 'create-event');
-            formData.append('name', 'Event sans zone');
-            formData.append('startDate', '2025-01-15');
-            formData.append('endDate', '2025-01-20');
-            // Pas de geometry
-
-            const request = new Request('http://localhost:3000/map/events/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
-
-            const response = await action({ request, params: {}, context: {}, unstable_pattern: '' } as any);
-
-            expect(response).toBeNull();
-            expect(global.fetch).not.toHaveBeenCalled();
-        });
-
-        it('gère les erreurs API lors de la création', async () => {
-            (global.fetch as any).mockResolvedValue({
-                ok: false,
-                status: 500
-            });
-
-            const formData = new URLSearchParams();
-            formData.append('intent', 'create-event');
-            formData.append('name', 'Test Event');
-            formData.append('startDate', '2025-01-15');
-            formData.append('endDate', '2025-01-20');
-            formData.append('geometry', JSON.stringify({
-                type: 'Polygon',
-                coordinates: [[[7.75, 48.57], [7.76, 48.57], [7.75, 48.57]]]
-            }));
-
-            const request = new Request('http://localhost:3000/map/events/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
-
-            const response = await action({ request, params: {}, context: {}, unstable_pattern: '' } as any);
-
-            expect(response).toBeNull();
-        });
+      const callBody = JSON.parse((global.fetch as any).mock.calls[0][1].body);
+      expect(callBody.title).toBe("Test Event");
+      expect(callBody.startDate).toBe("2025-01-15");
+      expect(callBody.endDate).toBe("2025-01-20");
+      expect(callBody.firstGeometry).toEqual(geometry);
     });
 
-    describe('Validation des dates', () => {
-        it('accepte une date de début avant la date de fin', () => {
-            const startDate = '2025-01-15';
-            const endDate = '2025-01-20';
-            expect(startDate < endDate).toBe(true);
-        });
+    it("gère les événements sans géométrie", async () => {
+      const formData = new URLSearchParams();
+      formData.append("intent", "create-event");
+      formData.append("name", "Event sans zone");
+      formData.append("startDate", "2025-01-15");
+      formData.append("endDate", "2025-01-20");
+      // Pas de geometry
 
-        it('détecte une date de début après la date de fin', () => {
-            const startDate = '2025-01-20';
-            const endDate = '2025-01-15';
-            expect(startDate > endDate).toBe(true);
-        });
+      const request = new Request("http://localhost:3000/map/events/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData,
+      });
 
-        it('accepte les mêmes dates de début et fin', () => {
-            const startDate = '2025-01-15';
-            const endDate = '2025-01-15';
-            expect(startDate === endDate).toBe(true);
-        });
+      const response = await action({
+        request,
+        params: {},
+        context: {},
+        unstable_pattern: "",
+      } as any);
+
+      expect(response).toBeNull();
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
-    describe('Géométrie', () => {
-        it('parse correctement une géométrie Polygon', () => {
-            const geometryStr = JSON.stringify({
-                type: 'Polygon',
-                coordinates: [[[7.75, 48.57], [7.76, 48.57], [7.76, 48.58], [7.75, 48.57]]]
-            });
+    it("gère les erreurs API lors de la création", async () => {
+      (global.fetch as any).mockResolvedValue({
+        ok: false,
+        status: 500,
+      });
 
-            const geometry = JSON.parse(geometryStr);
-            expect(geometry.type).toBe('Polygon');
-            expect(geometry.coordinates).toHaveLength(1);
-            expect(geometry.coordinates[0]).toHaveLength(4);
-        });
+      const formData = new URLSearchParams();
+      formData.append("intent", "create-event");
+      formData.append("name", "Test Event");
+      formData.append("startDate", "2025-01-15");
+      formData.append("endDate", "2025-01-20");
+      formData.append(
+        "geometry",
+        JSON.stringify({
+          type: "Polygon",
+          coordinates: [
+            [
+              [7.75, 48.57],
+              [7.76, 48.57],
+              [7.75, 48.57],
+            ],
+          ],
+        }),
+      );
 
-        it('détecte une géométrie invalide', () => {
-            const geometryStr = '{invalid json}';
-            expect(() => JSON.parse(geometryStr)).toThrow();
-        });
+      const request = new Request("http://localhost:3000/map/events/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData,
+      });
 
-        it('vérifie qu\'un polygone a au moins 3 points', () => {
-            const coords = [[7.75, 48.57], [7.76, 48.57], [7.76, 48.58]];
-            expect(coords.length).toBeGreaterThanOrEqual(3);
-        });
+      const response = await action({
+        request,
+        params: {},
+        context: {},
+        unstable_pattern: "",
+      } as any);
+
+      expect(response).toBeNull();
+    });
+  });
+
+  describe("Validation des dates", () => {
+    it("accepte une date de début avant la date de fin", () => {
+      const startDate = "2025-01-15";
+      const endDate = "2025-01-20";
+      expect(startDate < endDate).toBe(true);
     });
 
-    describe('Intent non reconnu', () => {
-        it('retourne null si intent inconnu', async () => {
-            const formData = new URLSearchParams();
-            formData.append('intent', 'unknown-action');
-
-            const request = new Request('http://localhost:3000/map/events/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
-
-            const response = await action({ request, params: {}, context: {}, unstable_pattern: '' } as any);
-
-            expect(response).toBeNull();
-            expect(global.fetch).not.toHaveBeenCalled();
-        });
-
-        it('retourne null sans intent', async () => {
-            const formData = new URLSearchParams();
-            // Pas d'intent
-
-            const request = new Request('http://localhost:3000/map/events/new', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: formData
-            });
-
-            const response = await action({ request, params: {}, context: {}, unstable_pattern: '' } as any);
-
-            expect(response).toBeNull();
-        });
+    it("détecte une date de début après la date de fin", () => {
+      const startDate = "2025-01-20";
+      const endDate = "2025-01-15";
+      expect(startDate > endDate).toBe(true);
     });
+
+    it("accepte les mêmes dates de début et fin", () => {
+      const startDate = "2025-01-15";
+      const endDate = "2025-01-15";
+      expect(startDate === endDate).toBe(true);
+    });
+  });
+
+  describe("Géométrie", () => {
+    it("parse correctement une géométrie Polygon", () => {
+      const geometryStr = JSON.stringify({
+        type: "Polygon",
+        coordinates: [
+          [
+            [7.75, 48.57],
+            [7.76, 48.57],
+            [7.76, 48.58],
+            [7.75, 48.57],
+          ],
+        ],
+      });
+
+      const geometry = JSON.parse(geometryStr);
+      expect(geometry.type).toBe("Polygon");
+      expect(geometry.coordinates).toHaveLength(1);
+      expect(geometry.coordinates[0]).toHaveLength(4);
+    });
+
+    it("détecte une géométrie invalide", () => {
+      const geometryStr = "{invalid json}";
+      expect(() => JSON.parse(geometryStr)).toThrow();
+    });
+
+    it("vérifie qu'un polygone a au moins 3 points", () => {
+      const coords = [
+        [7.75, 48.57],
+        [7.76, 48.57],
+        [7.76, 48.58],
+      ];
+      expect(coords.length).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  describe("Intent non reconnu", () => {
+    it("retourne null si intent inconnu", async () => {
+      const formData = new URLSearchParams();
+      formData.append("intent", "unknown-action");
+
+      const request = new Request("http://localhost:3000/map/events/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData,
+      });
+
+      const response = await action({
+        request,
+        params: {},
+        context: {},
+        unstable_pattern: "",
+      } as any);
+
+      expect(response).toBeNull();
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it("retourne null sans intent", async () => {
+      const formData = new URLSearchParams();
+      // Pas d'intent
+
+      const request = new Request("http://localhost:3000/map/events/new", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData,
+      });
+
+      const response = await action({
+        request,
+        params: {},
+        context: {},
+        unstable_pattern: "",
+      } as any);
+
+      expect(response).toBeNull();
+    });
+  });
 });

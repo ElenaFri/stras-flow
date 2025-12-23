@@ -1,1 +1,1 @@
-export { simpleMultiWordMatch } from './searchHelpers';
+export { simpleMultiWordMatch } from "./searchHelpers";

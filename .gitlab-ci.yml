@@ -36,9 +36,10 @@ code-lint:
   stage: test
   image: node:24-alpine
   script:
+    - cd api && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..
     - cd web && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..
-    - if [ -d "mobile" ]; then cd mobile && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..; fi
-    - ./scripts/validate-code.sh
+    - if [ -d "mobile" ]; then cd mobile && npm install --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..; fi
+    - bash ./scripts/validate-code.sh
   allow_failure: true
   rules:
     # Executer uniquement si des fichiers TS/JS ont ete modifies
@@ -64,8 +65,8 @@ code-lint:
       - web/node_modules/
       - mobile/node_modules/
 
-# Tests unitaires TS/JS
-unit-tests:
+# Tests unitaires et d'intégration TS/JS
+tests:
   extends: .base-job
   stage: test
   image: node:24-alpine

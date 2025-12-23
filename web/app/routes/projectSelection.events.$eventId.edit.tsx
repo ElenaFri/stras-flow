@@ -38,14 +38,14 @@ export async function action({ params, request }: Route.ActionArgs) {
 }
 
 export default function EditEventFromSelection() {
-  const { event, eventId } = useLoaderData<typeof loader>();
+  const { event, eventId: _eventId } = useLoaderData<typeof loader>();
   const navigate = useNavigate();
 
   const [startDate, setStartDate] = useState(
-    event?.startDate ? String(event.startDate).slice(0, 10) : ""
+    event?.startDate ? String(event.startDate).slice(0, 10) : "",
   );
   const [endDate, setEndDate] = useState(
-    event?.endDate ? String(event.endDate).slice(0, 10) : ""
+    event?.endDate ? String(event.endDate).slice(0, 10) : "",
   );
 
   return (
@@ -56,7 +56,14 @@ export default function EditEventFromSelection() {
       width="500px"
     >
       <Form method="post">
-        <label style={{ fontWeight: 600, color: "#000", display: "block", marginBottom: "6px" }}>
+        <label
+          style={{
+            fontWeight: 600,
+            color: "#000",
+            display: "block",
+            marginBottom: "6px",
+          }}
+        >
           Nom de l'événement
         </label>
         <input
@@ -70,27 +77,54 @@ export default function EditEventFromSelection() {
             borderRadius: 10,
             border: "1px solid #ccc",
             fontSize: "15px",
-            color: "#000"
+            color: "#000",
           }}
         />
 
-        <label style={{ fontWeight: 600, color: "#000", display: "block", marginBottom: "6px" }}>
+        <label
+          style={{
+            fontWeight: 600,
+            color: "#000",
+            display: "block",
+            marginBottom: "6px",
+          }}
+        >
           Date de début
         </label>
         <input type="hidden" name="startDate" value={startDate} />
         <div onClick={(e) => e.stopPropagation()} style={{ marginBottom: 16 }}>
-          <DateCalendar selectedDate={startDate} onSelect={(d) => setStartDate(d)} />
+          <DateCalendar
+            selectedDate={startDate}
+            onSelect={(d) => setStartDate(d)}
+          />
         </div>
 
-        <label style={{ fontWeight: 600, color: "#000", display: "block", marginBottom: "6px" }}>
+        <label
+          style={{
+            fontWeight: 600,
+            color: "#000",
+            display: "block",
+            marginBottom: "6px",
+          }}
+        >
           Date de fin
         </label>
         <input type="hidden" name="endDate" value={endDate} />
         <div onClick={(e) => e.stopPropagation()} style={{ marginBottom: 16 }}>
-          <DateCalendar selectedDate={endDate} onSelect={(d) => setEndDate(d)} />
+          <DateCalendar
+            selectedDate={endDate}
+            onSelect={(d) => setEndDate(d)}
+          />
         </div>
 
-        <label style={{ fontWeight: 600, color: "#000", display: "block", marginBottom: "6px" }}>
+        <label
+          style={{
+            fontWeight: 600,
+            color: "#000",
+            display: "block",
+            marginBottom: "6px",
+          }}
+        >
           Description (optionnelle)
         </label>
         <textarea
