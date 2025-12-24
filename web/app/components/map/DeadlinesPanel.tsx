@@ -1,5 +1,6 @@
 import { useSearchParams } from "react-router";
 import { useState, useMemo, useEffect, useRef } from "react";
+import { formatMonthYear } from "~/utils/formatters";
 
 interface DeadlinesPanelProps {
   events: any[];
@@ -168,11 +169,7 @@ export function DeadlinesPanel({ events }: DeadlinesPanelProps) {
             onClick={goToToday}
             title="Retour à aujourd'hui"
           >
-            📅{" "}
-            {new Date(currentYear, currentMonth).toLocaleDateString("fr-FR", {
-              month: "long",
-              year: "numeric",
-            })}
+            📅 {formatMonthYear(currentYear, currentMonth)}
           </h2>
 
           <button

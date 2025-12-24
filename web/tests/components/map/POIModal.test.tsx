@@ -66,9 +66,9 @@ describe("POIModal", () => {
       mockSearchParams.set("poiLat", "48.583900");
       mockSearchParams.set("poiLon", "7.745500");
 
-      render(<POIModal osmFeatures={mockOsmFeatures} />);
-      expect(screen.getByText(/Lat: 48.583900/)).toBeInTheDocument();
-      expect(screen.getByText(/Lon: 7.745500/)).toBeInTheDocument();
+      const { container } = render(<POIModal osmFeatures={mockOsmFeatures} />);
+      // Le format est maintenant: "48.583900, 7.745500"
+      expect(container.textContent).toContain("48.583900, 7.745500");
     });
 
     it("affiche l'adresse détectée automatiquement", () => {

@@ -2,6 +2,7 @@ import { useLoaderData, useNavigate } from "react-router";
 import { redirect } from "react-router";
 import type { Route } from "./+types/map.events.$eventId";
 import { API_BASE_URL } from "~/components/map/constants";
+import { formatDateMedium } from "~/utils/formatters";
 
 interface Event {
   id: number;
@@ -107,11 +108,7 @@ export default function EventDetails() {
           </h1>
           {event.startDate && (
             <p style={{ margin: 0, fontSize: "14px", opacity: 0.9 }}>
-              {new Date(event.startDate).toLocaleDateString("fr-FR", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+              {formatDateMedium(event.startDate)}
             </p>
           )}
         </div>

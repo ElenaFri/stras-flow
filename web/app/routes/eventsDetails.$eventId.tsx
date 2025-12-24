@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Route } from "./+types/eventsDetails.$eventId";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SideMenu } from "~/components/map/SideMenu";
+import { formatDateLong } from "~/utils/formatters";
 
 interface User {
   id: number;
@@ -177,12 +178,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
           >
             <span style={{ fontWeight: "600", color: "#8A33A6" }}>Date : </span>
             <span style={{ color: "#000" }}>
-              {new Date(event.startDate).toLocaleDateString("fr-FR", {
-                weekday: "long",
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
+              {formatDateLong(event.startDate)}
             </span>
           </div>
 
@@ -214,7 +210,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                   gap: "1rem",
                 }}
               >
-                {event.teams.map((team) => (
+                {event.teams.map((team: any) => (
                   <div
                     key={team.id}
                     style={{
@@ -245,7 +241,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                           {team.users.length} agent
                           {team.users.length > 1 ? "s" : ""} :{" "}
                           {team.users
-                            .map((u) => `${u.firstName} ${u.lastName}`)
+                            .map((u: any) => `${u.firstName} ${u.lastName}`)
                             .join(", ")}
                         </>
                       ) : (
@@ -285,7 +281,7 @@ export default function EventDetailsPage({ loaderData }: Route.ComponentProps) {
                   gap: "1rem",
                 }}
               >
-                {pois.map((poi) => (
+                {pois.map((poi: any) => (
                   <div
                     key={poi.id}
                     style={{

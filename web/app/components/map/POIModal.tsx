@@ -2,6 +2,7 @@ import { Form, useSearchParams, useNavigation } from "react-router";
 import { useState, useEffect, useMemo } from "react";
 import { findNearestAddress } from "./utils/reverseGeocoding";
 import { DraggableModal } from "~/components/common/DraggableModal";
+import { formatCoordinates } from "~/utils/coordinates";
 
 interface POIModalProps {
   osmFeatures: any;
@@ -90,8 +91,7 @@ export function POIModal({ osmFeatures }: POIModalProps) {
                 fontFamily: "monospace",
               }}
             >
-              Lat: {parseFloat(poiLat).toFixed(6)}, Lon:{" "}
-              {parseFloat(poiLon).toFixed(6)}
+              {formatCoordinates(parseFloat(poiLat), parseFloat(poiLon))}
             </div>
           </div>
         )}

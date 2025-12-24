@@ -2,10 +2,9 @@ import { redirect } from "react-router";
 import { SideMenu } from "~/components/map/SideMenu";
 import { useEffect, useRef, useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
-import type { Route } from "./types/dataExport";
 import { EventHeader } from "~/components/shared/EventHeader";
 
-export function loader({ request }: Route.LoaderArgs) {
+export function loader({ request }: { request: Request }) {
   const url = new URL(request.url);
   // Récupère l'ID depuis ?eventId pour rester cohérent avec le SideMenu
   const exportId = url.searchParams.get("eventId");
@@ -29,10 +28,11 @@ export async function clientLoader() {
   return { events };
 }
 
-export default function DataExportRoute({ loaderData }: Route.ComponentProps) {
-  const [selectedEventId] = useState<number | null>(
-    Number(loaderData.exportId),
-  );
+export default function DataExportRoute({ loaderData }: {
+  loaderData: { exportId: string } | { events: any };
+}) {
+  const exportId = 'exportId' in loaderData ? loaderData.exportId : null;
+  const selectedEventId = exportId ? Number(exportId) : null;
   const sendCanvasRef = useRef<HTMLCanvasElement>(null);
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [localIp, setLocalIp] = useState<string | null>(null);

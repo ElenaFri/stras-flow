@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
+import { formatDate } from "~/utils/formatters";
 
 interface EventHeaderProps {
   className?: string;
@@ -52,14 +53,6 @@ export function EventHeader({
     return null;
   }
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("fr-FR", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  };
 
   const getDateText = () => {
     if (!eventData.startDate) return "";

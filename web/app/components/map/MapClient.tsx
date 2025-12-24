@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams, useRevalidator } from "react-router";
+import { useNavigate, useRevalidator } from "react-router";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { SearchResult } from "./utils/searchHelpers";
-import { isPointInGeometries } from "./utils/geometry";
+import { initializeMap } from "./utils/mapInit";
+import { loadOSMData } from "./utils/osmLoader";
+import {
+  addPOIMarkers,
+  addEquipmentMarkers,
+  setupEquipmentVisibility,
+  clearMarkers,
+} from "./utils/markerManager";
+import { addProjectPerimeters } from "./utils/perimeterManager";
+import { createMapClickHandler } from "./handlers/mapClickHandlers";
 
 export interface MapClientProps {
   pois: POI[];
@@ -27,151 +36,30 @@ export function MapClient({
   onOsmFeaturesLoad,
   eventPerimeters,
   selectedEventId,
-  searchParams: _searchParamsFromParent,
+  searchParams: searchParamsFromParent,
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const revalidator = useRevalidator();
+  
+  // Utiliser searchParams des props ou créer un objet vide
+  const searchParams = searchParamsFromParent || new URLSearchParams();
 
   useEffect(() => {
     let mounted = true;
     let mapInstance: any = null;
 
     async function initLeaflet() {
-      const L = await import("leaflet");
-      await import("leaflet/dist/leaflet.css");
-
       if (!mounted) return;
 
-      // Créer la carte centrée sur Strasbourg avec limites de zoom
-      const bounds = L.latLngBounds(
-        L.latLng(48.5, 7.65), // Sud-Ouest
-        L.latLng(48.65, 7.85), // Nord-Est
-      );
-
-      mapInstance = L.map("map", {
-        zoomControl: false,
-        maxBounds: bounds,
-        maxBoundsViscosity: 1.0,
-        preferCanvas: true, // Forcer Canvas au lieu de SVG
-      }).setView([48.5734, 7.7521], 15); // Position initiale : Strasbourg
-
-      // Utiliser tuiles locales minimalistes
-      L.tileLayer("/tiles/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        minZoom: 14,
-        attribution: "© OpenStreetMap contributors © CARTO",
-        updateWhenIdle: false,
-        updateWhenZooming: false,
-        keepBuffer: 2,
-      }).addTo(mapInstance);
-
+      mapInstance = await initializeMap();
       setMap(mapInstance);
       onMapReady(mapInstance);
 
       // Charger les données OSM pour la recherche
-      loadOSMData();
-    }
-
-    async function loadOSMData() {
       try {
-        // Chargement des données OSM pour la recherche
-        const response = await fetch("/map.osm");
-        const osmXml = await response.text();
-
-        // Convertir OSM XML en GeoJSON simple
-        const parser = new DOMParser();
-        const xmlDoc = parser.parseFromString(osmXml, "text/xml");
-
-        const features: any[] = [];
-
-        // Extraire les nodes avec des noms (POIs, adresses, etc)
-        const nodes = xmlDoc.querySelectorAll("node");
-        nodes.forEach((node) => {
-          const nameTag = node.querySelector('tag[k="name"]');
-          const addrHouseNumberTag = node.querySelector(
-            'tag[k="addr:housenumber"]',
-          );
-          const addrStreetTag = node.querySelector('tag[k="addr:street"]');
-
-          // Inclure les nodes avec nom OU avec adresse
-          if (nameTag || addrHouseNumberTag || addrStreetTag) {
-            const lat = parseFloat(node.getAttribute("lat") || "0");
-            const lon = parseFloat(node.getAttribute("lon") || "0");
-
-            // Extraire tous les tags pertinents
-            const properties: any = {};
-            const tags = node.querySelectorAll("tag");
-            tags.forEach((tag) => {
-              const k = tag.getAttribute("k");
-              const v = tag.getAttribute("v");
-              if (k && v) {
-                properties[k] = v;
-              }
-            });
-
-            features.push({
-              type: "Feature",
-              geometry: {
-                type: "Point",
-                coordinates: [lon, lat],
-              },
-              properties,
-            });
-          }
-        });
-
-        // Extraire les ways avec des noms (rues, bâtiments, etc)
-        const ways = xmlDoc.querySelectorAll("way");
-        ways.forEach((way) => {
-          const nameTag = way.querySelector('tag[k="name"]');
-          if (nameTag) {
-            const nds = way.querySelectorAll("nd");
-            if (nds.length > 0) {
-              const coords: [number, number][] = [];
-              nds.forEach((nd) => {
-                const ref = nd.getAttribute("ref");
-                const refNode = xmlDoc.querySelector(`node[id="${ref}"]`);
-                if (refNode) {
-                  const lat = parseFloat(refNode.getAttribute("lat") || "0");
-                  const lon = parseFloat(refNode.getAttribute("lon") || "0");
-                  coords.push([lon, lat]);
-                }
-              });
-
-              if (coords.length > 0) {
-                // Extraire tous les tags du way
-                const properties: any = {};
-                const tags = way.querySelectorAll("tag");
-                tags.forEach((tag) => {
-                  const k = tag.getAttribute("k");
-                  const v = tag.getAttribute("v");
-                  if (k && v) {
-                    properties[k] = v;
-                  }
-                });
-
-                features.push({
-                  type: "Feature",
-                  geometry: {
-                    type: "LineString",
-                    coordinates: coords,
-                  },
-                  properties,
-                });
-              }
-            }
-          }
-        });
-
-        const geojson = {
-          type: "FeatureCollection",
-          features,
-        };
-
+        const geojson = await loadOSMData();
         onOsmFeaturesLoad(geojson);
-        // ${features.length} éléments OSM chargés pour la recherche
       } catch (err) {
         console.error("Erreur chargement OSM:", err);
       }
@@ -218,331 +106,73 @@ export function MapClient({
   useEffect(() => {
     if (!map) return;
 
-    const handleMapClick = (e: any) => {
-      // Mode placement équipement
-      if (searchParams.get("mode") === "equipmentPlacement") {
-        const typeId = searchParams.get("eqType");
-        const elements = searchParams.get("eqElements");
-        const elementLength = searchParams.get("eqLength");
-        const poiId = searchParams.get("poiId");
-
-        if (!typeId || !elements || !poiId) {
-          alert("Paramètres manquants pour placer l'équipement.");
-          return;
-        }
-
-        // Créer l'équipement directement via fetch puis recharger
-        const createEquipment = async () => {
-          try {
-            const response = await fetch(
-              `http://localhost:4000/api/equipments`,
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  typeId: Number(typeId),
-                  poiId: Number(poiId),
-                  elements: Number(elements),
-                  elementLength: elementLength ? Number(elementLength) : null,
-                  lat: e.latlng.lat,
-                  lon: e.latlng.lng,
-                }),
-              },
-            );
-
-            if (!response.ok) {
-              const errorText = await response.text();
-              throw new Error(`Erreur API: ${response.status} - ${errorText}`);
-            }
-
-            // Nettoyer les paramètres et naviguer
-            const params = new URLSearchParams(searchParams);
-            params.delete("poiId");
-            params.delete("eqType");
-            params.delete("eqElements");
-            params.delete("eqLength");
-            params.delete("mode");
-
-            navigate(`/map?${params.toString()}`, { replace: true });
-
-            // Revalider pour recharger les données
-            revalidator.revalidate();
-          } catch (error) {
-            alert(
-              `Erreur lors de la création de l'équipement: ${error instanceof Error ? error.message : "Erreur inconnue"}`,
-            );
-          }
-        };
-
-        createEquipment();
-        return;
-      }
-
-      // Mode placement POI
-      if (searchParams.get("mode") === "placement") {
-        const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
-
-        // Vérifier si un événement est sélectionné
-        if (!selectedEventId) {
-          alert(
-            "Veuillez sélectionner un projet avant de placer un point d'intérêt.",
-          );
-          return;
-        }
-
-        // Vérifier si le point est dans le périmètre du projet
-        if (!eventPerimeters || eventPerimeters.length === 0) {
-          alert("Le projet sélectionné n'a pas de périmètre défini.");
-          return;
-        }
-
-        const isInside = isPointInGeometries(clickedPoint, eventPerimeters);
-
-        // Si le point est hors du périmètre, agrandir automatiquement la géométrie
-        if (!isInside) {
-          // Créer et soumettre le formulaire pour expand-geometry
-          const expandGeometry = async () => {
-            try {
-              const params = new URLSearchParams(searchParams);
-              const formData = new FormData();
-              formData.append("intent", "expand-geometry");
-              formData.append("eventId", String(selectedEventId));
-              formData.append("pointLng", String(clickedPoint[0]));
-              formData.append("pointLat", String(clickedPoint[1]));
-
-              const response = await fetch(`/map?${params.toString()}`, {
-                method: "POST",
-                body: formData,
-              });
-
-              if (response.ok && response.redirected) {
-                window.location.href = response.url;
-              } else {
-                window.location.reload();
-              }
-            } catch (error) {
-              console.error("Erreur expand-geometry:", error);
-              alert("Erreur lors de l'extension de la géométrie");
-            }
-          };
-          expandGeometry();
-          return;
-        }
-
-        // Naviguer vers la route de création POI avec les coordonnées
-        const params = new URLSearchParams(searchParams);
-        params.set("lat", e.latlng.lat.toString());
-        params.set("lon", e.latlng.lng.toString());
-        navigate(`/map/poi/new?${params.toString()}`);
-      }
-    };
+    const handleMapClick = createMapClickHandler({
+      searchParams,
+      selectedEventId,
+      eventPerimeters,
+      navigate,
+      revalidate: () => revalidator.revalidate(),
+    });
 
     map.on("click", handleMapClick);
 
     return () => {
       map.off("click", handleMapClick);
     };
-  }, [map, searchParams, navigate, setSearchParams]);
+  }, [map, searchParams, navigate, selectedEventId, eventPerimeters, revalidator]);
 
   // useEffect séparé pour ajouter POIs et équipements quand les données changent
   useEffect(() => {
     if (!map) return;
 
-    // Import dynamique de Leaflet
-    import("leaflet").then((L) => {
-      // Supprimer tous les markers existants (sauf les tiles)
-      map.eachLayer((layer: any) => {
-        if (layer instanceof L.Marker) {
-          map.removeLayer(layer);
-        }
-      });
+    let cleanupVisibility: (() => void) | undefined;
 
-      // Ajouter POIs (toujours visibles, même avec équipements)
-      pois.forEach((poi: POI) => {
-        // Compter les équipements associés à ce POI
-        const equipmentCount = equipments.filter(
-          (eq: BackendEquipment) => eq.poiId === poi.id,
-        ).length;
+    async function updateMarkers() {
+      // Supprimer tous les markers existants
+      await clearMarkers(map);
 
-        const marker = L.marker([poi.lat, poi.lon], {
-          icon: L.divIcon({
-            className: "poi-marker",
-            html: `<div data-poi-id="${poi.id}" style="background: #D8B51E; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: relative; z-index: 10;"></div>`,
-            iconSize: [24, 24],
-            iconAnchor: [12, 12],
-          }),
-        }).addTo(map);
-
-        // Tooltip au survol avec nom et nombre d'équipements
-        marker.bindTooltip(`${poi.name} (${equipmentCount})`, {
-          permanent: false,
-          direction: "top",
-          offset: [0, -12],
-          className: "poi-tooltip",
-        });
-
-        marker.bindPopup(
-          `<strong>${poi.name}</strong><br>${poi.address || ""}`,
-        );
-
-        // Ne pas intercepter les clics sur POI en mode placement d'équipement
-        // pour permettre le clic sur la carte
-        marker.on("click", (_e: any) => {
-          // En mode equipmentPlacement, empêcher l'ouverture du modal POI
-          const mode = searchParams.get("mode");
-          if (mode === "equipmentPlacement") {
-            // Ne rien faire, laisser le clic passer à la carte
-            return;
-          }
-
-          // Naviguer vers la route d'équipement du POI
-          const params = new URLSearchParams(searchParams);
-          navigate(`/map/poi/${poi.id}/equipment?${params.toString()}`);
-        });
+      // Ajouter POIs
+      await addPOIMarkers({
+        map,
+        pois,
+        equipments,
+        searchParams,
+        navigate,
       });
 
       // Ajouter équipements
-      const equipmentMarkers: L.Marker[] = [];
-      equipments.forEach((eq: BackendEquipment, _index: number) => {
-        const type = frontendTypes.find(
-          (t: FrontendEquipmentType) => t.backendId === eq.typeId,
-        );
-        const typeLabel = type?.label || "Équipement";
-
-        // Trouver le POI associé
-        const associatedPoi = pois.find((p: POI) => p.id === eq.poiId);
-        const poiName = associatedPoi?.name || "POI inconnu";
-
-        const marker = L.marker([eq.lat, eq.lon], {
-          icon: L.divIcon({
-            className: "equipment-marker",
-            html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.elements}${eq.elementLength ? ` (${eq.elementLength}m)` : ""}</div>`,
-            iconSize: [150, 24],
-            iconAnchor: [75, 12],
-          }),
-        })
-          .addTo(map)
-          .bindPopup(
-            `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
-          );
-
-        equipmentMarkers.push(marker);
+      const equipmentMarkers = await addEquipmentMarkers({
+        map,
+        equipments,
+        frontendTypes,
+        pois,
       });
 
       // Gérer la visibilité des équipements selon le zoom
-      const updateEquipmentVisibility = () => {
-        const zoom = map.getZoom();
-        equipmentMarkers.forEach((marker) => {
-          if (zoom < 16) {
-            marker.remove();
-          } else if (!map.hasLayer(marker)) {
-            marker.addTo(map);
-          }
-        });
-      };
+      cleanupVisibility = setupEquipmentVisibility(map, equipmentMarkers);
+    }
 
-      map.on("zoomend", updateEquipmentVisibility);
-      updateEquipmentVisibility();
-    });
-  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId]);
+    updateMarkers();
+
+    return () => {
+      if (cleanupVisibility) {
+        cleanupVisibility();
+      }
+    };
+  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId, navigate]);
 
   // useEffect pour afficher toutes les géométries de tous les projets
   useEffect(() => {
     if (!map || !eventPerimeters) return;
 
-    import("leaflet").then((L) => {
-      // Supprimer les anciennes géométries
-      map.eachLayer((layer: any) => {
-        if (layer.options?.className === "project-geometry") {
-          map.removeLayer(layer);
-        }
-      });
-
-      // Si pas de géométries à afficher, on s'arrête ici après le nettoyage
-      if (eventPerimeters.length === 0) return;
-
-      // Ajouter tous les périmètres (geometries) du projet
-      const allBounds: any[] = [];
-      const mode = searchParams.get("mode");
-      const isPlacementMode =
-        mode === "placement" || mode === "equipmentPlacement";
-
-      eventPerimeters.forEach((perimeter: any) => {
-        if (perimeter && perimeter.coordinates && perimeter.coordinates.type) {
-          const isSelected = selectedEventId === perimeter.eventId;
-          const zoneColor = perimeter.color || "#58A84C";
-
-          const perimeterLayer = L.geoJSON(perimeter.coordinates, {
-            style: {
-              color: zoneColor,
-              weight: isSelected ? 4 : 2,
-              opacity: isSelected ? 1 : 0.6,
-              fillColor: zoneColor,
-              fillOpacity: isSelected ? 0.3 : 0.15,
-              className: "project-geometry",
-            } as any,
-            interactive: !isPlacementMode,
-          }).addTo(map);
-
-          // Ajouter un tooltip avec le nom de la zone
-          if (perimeter.name) {
-            perimeterLayer.bindTooltip(perimeter.name, {
-              permanent: false,
-              direction: "center",
-              className: "zone-tooltip",
-            });
-          }
-
-          // Ajouter un clic sur le périmètre pour ouvrir la page de l'événement
-          // Seulement si on n'est PAS en mode placement
-          if (perimeter.eventId && !isPlacementMode) {
-            perimeterLayer.on("click", (e: any) => {
-              // Empêcher le clic de se propager à la carte
-              if (e.originalEvent) {
-                e.originalEvent.stopPropagation();
-              }
-              L.DomEvent.stopPropagation(e);
-              // Rediriger vers la page de l'événement
-              navigate(`/map/events/${perimeter.eventId}`);
-            });
-            // Changer le curseur au survol pour indiquer la zone cliquable
-            perimeterLayer.on("mouseover", function (e: any) {
-              const layer = e.target;
-              if (layer._path) {
-                layer._path.style.cursor = "pointer";
-              }
-            });
-            perimeterLayer.on("mouseout", function (e: any) {
-              const layer = e.target;
-              if (layer._path) {
-                layer._path.style.cursor = "";
-              }
-            });
-          }
-
-          const bounds = perimeterLayer.getBounds();
-          if (bounds.isValid()) {
-            allBounds.push(bounds);
-          }
-        }
-      });
-
-      // Zoomer sur le projet sélectionné UNIQUEMENT au chargement initial
-      if (selectedEventId && allBounds.length > 0) {
-        const combinedBounds = allBounds.reduce((acc, bounds) => {
-          return acc ? acc.extend(bounds) : bounds;
-        }, null);
-
-        if (combinedBounds) {
-          map.fitBounds(combinedBounds, {
-            padding: [50, 50],
-            maxZoom: 18,
-            animate: false,
-          });
-        }
-      }
+    addProjectPerimeters({
+      map,
+      eventPerimeters,
+      selectedEventId,
+      searchParams,
+      navigate,
     });
-  }, [map, eventPerimeters, selectedEventId]);
+  }, [map, eventPerimeters, selectedEventId, searchParams, navigate]);
 
   // useEffect pour recentrer sur un POI spécifique (après ajout d'équipement par exemple)
   useEffect(() => {

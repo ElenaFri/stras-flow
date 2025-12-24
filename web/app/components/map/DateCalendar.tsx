@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatMonthYear } from "~/utils/formatters";
 
 interface DateCalendarProps {
   selectedDate: string;
@@ -83,10 +84,7 @@ export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
         </button>
 
         <h3 style={{ margin: 0, color: "#8A33A6", fontWeight: 700 }}>
-          {new Date(currentYear, currentMonth).toLocaleDateString("fr-FR", {
-            month: "long",
-            year: "numeric",
-          })}
+          {formatMonthYear(currentYear, currentMonth)}
         </h3>
 
         <button
