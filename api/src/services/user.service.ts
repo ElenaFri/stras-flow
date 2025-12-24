@@ -5,7 +5,13 @@ const prisma = new PrismaClient();
 
 export const getAllUsers = () =>
   prisma.user.findMany({
-    include: { teams: true },
+    include: { 
+      teams: {
+        include: {
+          event: true
+        }
+      } 
+    },
   });
 
 export const createUser = (data: UserCreateInput) =>
@@ -17,14 +23,26 @@ export const createUser = (data: UserCreateInput) =>
       phone: data.phone ?? null,
       address: data.address ?? null,
     },
-    include: { teams: true },
+    include: { 
+      teams: {
+        include: {
+          event: true
+        }
+      } 
+    },
   });
 
 export const updateUser = async (id: number, data: UserUpdateInput) =>
   prisma.user.update({
     where: { id },
     data,
-    include: { teams: true },
+    include: { 
+      teams: {
+        include: {
+          event: true
+        }
+      } 
+    },
   });
 
 export const deleteUser = async (id: number) => {
