@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
+import { formatDate } from "~/utils/formatters";
 
 interface EventHeaderProps {
   className?: string;

@@ -4,14 +4,16 @@ import {
   useNavigate,
   redirect,
   useSearchParams,
+  useFetcher,
+  useRevalidator,
   Outlet,
 } from "react-router";
+import type { ActionFunctionArgs } from "react-router";
 import { API_BASE_URL } from "~/components/map/constants";
 import { AddUserModal } from "~/components/staff/AddUserModal";
 import { LogoutButton } from "~/components/projectSelection/LogoutButton";
 import { EventsPanel } from "~/components/projectSelection/EventsPanel";
 import { UsersPanel } from "~/components/projectSelection/UsersPanel";
-import { updateUser, deleteUser, deleteEvent } from "~/components/projectSelection/handlers";
 import type { User } from "~/components/staff/UserListItem";
 
 interface Event {
@@ -62,9 +64,66 @@ export async function clientLoader({
   return serverLoader();
 }
 
+export async function action({ request }: ActionFunctionArgs) {
+  const formData = await request.formData();
+  const intent = formData.get("intent");
+
+  if (intent === "updateUser") {
+    const userId = formData.get("userId");
+    const updates = JSON.parse(formData.get("updates") as string);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updates),
+      });
+
+      return { success: response.ok };
+    } catch (error) {
+      console.error("Erreur lors de la mise à jour:", error);
+      return { success: false, error: "Network error" };
+    }
+  }
+
+  if (intent === "deleteUser") {
+    const userId = formData.get("userId");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
+        method: "DELETE",
+      });
+
+      return { success: response.ok };
+    } catch (error) {
+      console.error("Erreur lors de la suppression:", error);
+      return { success: false, error: "Network error" };
+    }
+  }
+
+  if (intent === "deleteEvent") {
+    const eventId = formData.get("eventId");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/events/${eventId}`, {
+        method: "DELETE",
+      });
+
+      return { success: response.ok };
+    } catch (error) {
+      console.error("Erreur lors de la suppression:", error);
+      return { success: false, error: "Network error" };
+    }
+  }
+
+  return { success: false, error: "Unknown intent" };
+}
+
 export default function ProjectSelection({ loaderData }: any) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const fetcher = useFetcher();
+  const revalidator = useRevalidator();
   const ld = loaderData || useLoaderData?.();
   const events = ld && (ld as any).events ? (ld as any).events : [];
   const users = ld && (ld as any).users ? (ld as any).users : [];
@@ -109,7 +168,7 @@ export default function ProjectSelection({ loaderData }: any) {
     navigate(`/projectSelection/events/${selectedEvent.id}/edit`);
   };
 
-  const handleDeleteEvent = async () => {
+  const handleDeleteEvent = () => {
     if (!selectedEvent) {
       alert("Veuillez d'abord sélectionner un événement à supprimer");
       return;
@@ -119,12 +178,11 @@ export default function ProjectSelection({ loaderData }: any) {
       return;
     }
 
-    const success = await deleteEvent(selectedEvent.id);
-    if (success) {
-      window.location.reload();
-    } else {
-      alert("Erreur lors de la suppression de l'événement");
-    }
+    const formData = new FormData();
+    formData.append("intent", "deleteEvent");
+    formData.append("eventId", selectedEvent.id.toString());
+
+    fetcher.submit(formData, { method: "post" });
   };
 
   const handleLogout = () => {
@@ -132,18 +190,24 @@ export default function ProjectSelection({ loaderData }: any) {
     navigate("/");
   };
 
-  const handleUpdateUser = async (userId: number, updates: Partial<User>) => {
-    const success = await updateUser(userId, updates);
-    if (success) {
-      window.location.reload();
-    }
+  const handleUpdateUser = async (
+    userId: number,
+    updates: Partial<User>,
+  ): Promise<void> => {
+    const formData = new FormData();
+    formData.append("intent", "updateUser");
+    formData.append("userId", userId.toString());
+    formData.append("updates", JSON.stringify(updates));
+
+    fetcher.submit(formData, { method: "post" });
   };
 
-  const handleDeleteUser = async (userId: number) => {
-    const success = await deleteUser(userId);
-    if (success) {
-      window.location.reload();
-    }
+  const handleDeleteUser = (userId: number) => {
+    const formData = new FormData();
+    formData.append("intent", "deleteUser");
+    formData.append("userId", userId.toString());
+
+    fetcher.submit(formData, { method: "post" });
   };
 
   return (
@@ -195,7 +259,7 @@ export default function ProjectSelection({ loaderData }: any) {
           onClose={() => setShowAddUserModal(false)}
           onSuccess={() => {
             setShowAddUserModal(false);
-            window.location.reload();
+            revalidator.revalidate();
           }}
         />
       )}
