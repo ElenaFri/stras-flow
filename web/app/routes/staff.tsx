@@ -138,6 +138,27 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     }
   };
 
+  const handleDeleteTeam = async (teamId: number) => {
+    if (!confirm("Êtes-vous sûr de vouloir supprimer cette équipe ? Tous les membres seront retirés de l'équipe.")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/teams/${teamId}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok) {
+        window.location.href = "/staff";
+      } else {
+        alert("Erreur lors de la suppression de l'équipe");
+      }
+    } catch (error) {
+      console.error("Erreur lors de la suppression de l'équipe:", error);
+      alert("Erreur lors de la suppression de l'équipe");
+    }
+  };
+
   const _handleUpdateUser = async (userId: number, updates: Partial<User>) => {
     try {
       const response = await fetch(`${API_BASE_URL}/users/${userId}`, {
@@ -221,6 +242,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                   );
                 }}
                 onRemoveMember={handleRemoveMember}
+                onDeleteTeam={handleDeleteTeam}
               />
             ))}
             {teams.length === 0 && (

@@ -29,6 +29,7 @@ interface TeamCardProps {
   onToggle: (teamId: number) => void;
   onAddMembers: (teamId: number) => void;
   onRemoveMember: (teamId: number, userId: number) => void;
+  onDeleteTeam: (teamId: number) => void;
 }
 
 export function TeamCard({
@@ -37,6 +38,7 @@ export function TeamCard({
   onToggle,
   onAddMembers,
   onRemoveMember,
+  onDeleteTeam,
 }: TeamCardProps) {
   return (
     <div
@@ -136,8 +138,25 @@ export function TeamCard({
               ))}
           </div>
 
-          {/* Bouton Ajouter des employés */}
-          <div style={{ marginTop: "1.5rem" }}>
+          {/* Boutons d'actions */}
+          <div style={{ marginTop: "1.5rem", display: "flex", gap: "1rem" }}>
+            <button
+              onClick={() => onDeleteTeam(team.id)}
+              style={{
+                backgroundColor: "#D32F2F",
+                color: "white",
+                padding: "0.5rem 1rem",
+                borderRadius: "4px",
+                border: "none",
+                cursor: "pointer",
+                fontWeight: "500",
+                fontSize: "0.9rem",
+                flex: "0 0 auto",
+              }}
+              title="Supprimer l'équipe"
+            >
+              Supprimer l'équipe
+            </button>
             <button
               onClick={() => onAddMembers(team.id)}
               style={{
@@ -149,7 +168,7 @@ export function TeamCard({
                 cursor: "pointer",
                 fontWeight: "500",
                 fontSize: "0.9rem",
-                width: "100%",
+                flex: "1",
               }}
             >
               Ajouter des employés

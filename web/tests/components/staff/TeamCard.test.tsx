@@ -24,6 +24,7 @@ describe("TeamCard", () => {
   const mockOnToggle = vi.fn();
   const mockOnAddMembers = vi.fn();
   const mockOnRemoveMember = vi.fn();
+  const mockOnDeleteTeam = vi.fn();
 
   const mockTeam = {
     id: 1,
@@ -71,6 +72,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -85,6 +87,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -104,6 +107,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -118,6 +122,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -132,6 +137,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -148,6 +154,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -166,6 +173,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -180,6 +188,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -194,6 +203,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -208,6 +218,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -224,6 +235,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -246,6 +258,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -262,6 +275,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -280,6 +294,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -300,6 +315,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -320,6 +336,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -346,6 +363,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -367,6 +385,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -383,6 +402,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -400,6 +420,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -416,6 +437,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -432,6 +454,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -449,6 +472,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -465,6 +489,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -481,6 +506,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -496,6 +522,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -511,6 +538,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -531,6 +559,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -549,11 +578,12 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
       const addButton = screen.getByText("Ajouter des employés");
-      expect(addButton).toHaveStyle({ width: "100%" });
+      expect(addButton).toHaveStyle({ flex: "1" });
     });
   });
 
@@ -566,6 +596,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -584,6 +615,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -601,6 +633,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
@@ -618,6 +651,7 @@ describe("TeamCard", () => {
           onToggle={mockOnToggle}
           onAddMembers={mockOnAddMembers}
           onRemoveMember={mockOnRemoveMember}
+          onDeleteTeam={mockOnDeleteTeam}
         />
       );
 
