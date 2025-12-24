@@ -10,6 +10,7 @@ import { API_BASE_URL } from "~/components/map/constants";
 import { SideMenu } from "~/components/map/SideMenu";
 import { TeamCard } from "~/components/staff/TeamCard";
 import { EventHeader } from "~/components/shared/EventHeader";
+import { CreateTeamModal } from "~/components/staff/CreateTeamModal";
 
 // CSS pour l'effet de survol des bulles
 const tooltipStyles = `
@@ -98,6 +99,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     return teamId ? Number(teamId) : null;
   });
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
+  const [showCreateTeamModal, setShowCreateTeamModal] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -225,6 +227,34 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
             Équipes
           </h1>
 
+          {/* Bouton de création d'équipe */}
+          <button
+            onClick={() => setShowCreateTeamModal(true)}
+            style={{
+              padding: "1rem 2rem",
+              backgroundColor: "#D8B51E",
+              color: "white",
+              border: "3px solid #C4A71A",
+              borderRadius: "8px",
+              cursor: "pointer",
+              fontSize: "1.1rem",
+              fontWeight: "700",
+              marginBottom: "1.5rem",
+              boxShadow: "0 4px 8px rgba(0,0,0,0.2)",
+              transition: "all 0.2s ease",
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = "#C4A71A";
+              e.currentTarget.style.transform = "scale(1.05)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = "#D8B51E";
+              e.currentTarget.style.transform = "scale(1)";
+            }}
+          >
+            ➕ Créer une équipe
+          </button>
+
           {/* Liste des équipes */}
           <div
             style={{ display: "flex", flexDirection: "column", gap: "1rem" }}
@@ -261,6 +291,18 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
           </div>
         </div>
       </div>
+
+      {/* Modal de création d'équipe */}
+      {showCreateTeamModal && (
+        <CreateTeamModal
+          onClose={() => setShowCreateTeamModal(false)}
+          onSuccess={() => {
+            setShowCreateTeamModal(false);
+            window.location.reload();
+          }}
+          eventId={parseInt(sessionStorage.getItem("selectedEventId") || "0")}
+        />
+      )}
 
       {/* Outlet pour les routes modales */}
       <Outlet />
