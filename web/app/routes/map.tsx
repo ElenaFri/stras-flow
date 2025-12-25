@@ -274,11 +274,9 @@ export default function MapView() {
         onMapReady={setMap}
         onOsmFeaturesLoad={setOsmFeatures}
         eventPerimeters={allProjectGeometries.map(g => ({
-          data: {
-            coordinates: g.coordinates,
-            name: g.name,
-            color: g.color
-          },
+          coordinates: g.coordinates,
+          name: g.name,
+          color: g.color,
           eventId: g.eventId
         }))}
         selectedEventId={selectedEventId}

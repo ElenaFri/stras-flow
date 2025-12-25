@@ -21,7 +21,12 @@ export interface MapClientProps {
   searchResults?: SearchResult[];
   onMapReady: (map: any) => void;
   onOsmFeaturesLoad: (features: any) => void;
-  eventPerimeters?: Array<{ data: any; eventId: number }>;
+  eventPerimeters?: Array<{ 
+    coordinates?: any; 
+    name?: string; 
+    color?: string; 
+    eventId: number 
+  }>;
   selectedEventId?: number | null;
   searchParams?: URLSearchParams;
 }
@@ -256,10 +261,12 @@ export function MapClient({
             const popupElement = marker.getPopup()?.getElement();
             if (popupElement) {
               const button = popupElement.querySelector(
-                'div[title="Ajouter comme point d\'intérêt"]',
+                'div[title="Ajouter comme point à sécuriser"]',
               );
               if (button) {
-                (button as HTMLElement).onclick = () => {
+                (button as HTMLElement).onclick = (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
                   const currentParams = new URLSearchParams(
                     window.location.search,
                   );
@@ -280,7 +287,7 @@ export function MapClient({
     }
 
     addSearchMarkers();
-  }, [map, searchResults]);
+  }, [map, searchResults, navigate]);
 
   const mode = searchParams.get("mode");
   const showPlacementMessage = mode === "equipmentPlacement";

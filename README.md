@@ -92,7 +92,7 @@ Aussi, afin de faciliter les différentes étapes de ce travail, il est proposé
 - Liste des équipements nécessaires pour la logistique (barrières, etc.) : voir le document [ici](https://docs.google.com/document/d/1egM0YkQwXpFQsU0ZBYZg0PJSASqp9LlioGetXlEXbEg/edit).
 - Terminologie : page [Wiki](https://git.unistra.fr/fenrir/stras-flow/-/wikis/Vocabulaire) ci-contre.
 
-## Sprint 3 Backlog (du 10 au 19 décembre)
+## Sprint 3 Backlog (du 10 décembre au 12 janvier)
 
 Cette évolution de l'application concerne principalement la manière d'afficher les informations chronologiques des poses et déposes des équipement, l'ajout d'informations sur la carte et la gestion des plannings des équipes.
 
@@ -232,7 +232,7 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 1.88Go
+- Taille (API + client lourd) : 1.91Go
 - Tuiles + données OSM (fonctionnement offline)
 - `tini` pour gérer les signaux
 

@@ -4,7 +4,7 @@ import { createEquipment } from "../services/equipmentService";
 export interface MapClickHandlerOptions {
   searchParams: URLSearchParams;
   selectedEventId?: number | null;
-  eventPerimeters?: Array<{ data: any; eventId: number }>;
+  eventPerimeters?: Array<{ coordinates?: any; name?: string; color?: string; eventId: number }>;
   navigate: (path: string, options?: any) => void;
   revalidate: () => void;
 }
@@ -94,7 +94,7 @@ async function handlePOIPlacement(
   e: any,
   searchParams: URLSearchParams,
   selectedEventId?: number | null,
-  eventPerimeters?: Array<{ data: any; eventId: number }>,
+  eventPerimeters?: Array<{ coordinates?: any; name?: string; color?: string; eventId: number }>,
   navigate?: (path: string) => void,
 ) {
   const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];

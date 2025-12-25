@@ -67,13 +67,19 @@ export function ZoneDrawingMap({
         // Si on a au moins 3 points, vérifier si on clique sur le premier point
         if (pointsRef.current.length >= 3) {
           const firstPoint = pointsRef.current[0];
-          const distance = Math.sqrt(
-            Math.pow(firstPoint[0] - clickedPoint[0], 2) +
-              Math.pow(firstPoint[1] - clickedPoint[1], 2),
+          const firstPointLatLng = LRef.current.latLng(firstPoint[1], firstPoint[0]);
+          const clickedLatLng = LRef.current.latLng(e.latlng.lat, e.latlng.lng);
+          
+          // Calculer la distance en pixels sur la carte actuelle
+          const firstPointPixel = mapRef.current.latLngToContainerPoint(firstPointLatLng);
+          const clickedPixel = mapRef.current.latLngToContainerPoint(clickedLatLng);
+          const pixelDistance = Math.sqrt(
+            Math.pow(firstPointPixel.x - clickedPixel.x, 2) +
+            Math.pow(firstPointPixel.y - clickedPixel.y, 2)
           );
 
-          // Si distance < 0.005 degrés (~500m), fermer le polygone
-          if (distance < 0.005) {
+          // Rayon de 25 pixels pour une meilleure sensibilité, indépendant du zoom
+          if (pixelDistance < 25) {
             setIsDrawing(false);
             isDrawingRef.current = false;
             // GeoJSON requiert que le premier et dernier point soient identiques
@@ -105,12 +111,12 @@ export function ZoneDrawingMap({
         const marker = LRef.current
           .circleMarker([pt[1], pt[0]], {
             // Inverser pour Leaflet
-            radius: isFirstPoint && pts.length >= 3 ? 8 : 6,
+            radius: isFirstPoint && pts.length >= 3 ? 12 : 6,
             fillColor: isFirstPoint && pts.length >= 3 ? "#D8B51E" : "#8A33A6",
             color: "#fff",
-            weight: 2,
+            weight: isFirstPoint && pts.length >= 3 ? 4 : 2,
             opacity: 1,
-            fillOpacity: 0.8,
+            fillOpacity: isFirstPoint && pts.length >= 3 ? 1 : 0.8,
           })
           .addTo(markersLayerRef.current);
 
@@ -170,6 +176,16 @@ export function ZoneDrawingMap({
     if (markersLayerRef.current) markersLayerRef.current.clearLayers();
   };
 
+  const handleValidatePolygon = () => {
+    if (pointsRef.current.length >= 3) {
+      setIsDrawing(false);
+      isDrawingRef.current = false;
+      // GeoJSON requiert que le premier et dernier point soient identiques
+      const closedPolygon = [...pointsRef.current, pointsRef.current[0]];
+      onZoneDrawn(closedPolygon);
+    }
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
       <div
@@ -210,22 +226,42 @@ export function ZoneDrawingMap({
               gap: "8px",
             }}
           >
-            <button
-              type="button"
-              onClick={handleClearPoints}
-              style={{
-                padding: "8px 16px",
-                background: "#e0e0e0",
-                color: "#2E2E2E",
-                border: "none",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: "bold",
-                fontSize: "14px",
-              }}
-            >
-              Effacer
-            </button>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={handleClearPoints}
+                style={{
+                  padding: "8px 16px",
+                  background: "#e0e0e0",
+                  color: "#2E2E2E",
+                  border: "none",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontWeight: "bold",
+                  fontSize: "14px",
+                }}
+              >
+                Effacer
+              </button>
+              {points.length >= 3 && (
+                <button
+                  type="button"
+                  onClick={handleValidatePolygon}
+                  style={{
+                    padding: "8px 16px",
+                    background: "#4CAF50",
+                    color: "white",
+                    border: "none",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                    fontWeight: "bold",
+                    fontSize: "14px",
+                  }}
+                >
+                  Valider la zone
+                </button>
+              )}
+            </div>
             {points.length >= 3 && (
               <p
                 style={{
@@ -235,7 +271,7 @@ export function ZoneDrawingMap({
                   fontWeight: "bold",
                 }}
               >
-                Cliquez sur le point jaune pour fermer le polygone
+                Cliquez sur le point jaune OU sur "Valider la zone"
               </p>
             )}
             {points.length > 0 && points.length < 3 && (
