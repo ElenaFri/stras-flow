@@ -22,26 +22,31 @@ describe("map.events.new.tsx - action", () => {
         json: async () => mockEvent,
       });
 
+      const securityZones = [
+        {
+          name: "Zone principale",
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [7.75, 48.57],
+                [7.76, 48.57],
+                [7.76, 48.58],
+                [7.75, 48.58],
+                [7.75, 48.57],
+              ],
+            ],
+          },
+          color: "#8A33A6",
+        },
+      ];
+
       const formData = new URLSearchParams();
       formData.append("intent", "create-event");
       formData.append("name", "Festival 2025");
       formData.append("startDate", "2025-06-15");
       formData.append("endDate", "2025-06-20");
-      formData.append(
-        "geometry",
-        JSON.stringify({
-          type: "Polygon",
-          coordinates: [
-            [
-              [7.75, 48.57],
-              [7.76, 48.57],
-              [7.76, 48.58],
-              [7.75, 48.58],
-              [7.75, 48.57],
-            ],
-          ],
-        }),
-      );
+      formData.append("securityZones", JSON.stringify(securityZones));
 
       const request = new Request("http://localhost:3000/map/events/new", {
         method: "POST",
@@ -68,24 +73,30 @@ describe("map.events.new.tsx - action", () => {
         json: async () => ({ id: 1 }),
       });
 
-      const geometry = {
-        type: "Polygon",
-        coordinates: [
-          [
-            [7.75, 48.57],
-            [7.76, 48.57],
-            [7.76, 48.58],
-            [7.75, 48.57],
-          ],
-        ],
-      };
+      const securityZones = [
+        {
+          name: "Zone de test",
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [7.75, 48.57],
+                [7.76, 48.57],
+                [7.76, 48.58],
+                [7.75, 48.57],
+              ],
+            ],
+          },
+          color: "#8A33A6",
+        },
+      ];
 
       const formData = new URLSearchParams();
       formData.append("intent", "create-event");
       formData.append("name", "Test Event");
       formData.append("startDate", "2025-01-15");
       formData.append("endDate", "2025-01-20");
-      formData.append("geometry", JSON.stringify(geometry));
+      formData.append("securityZones", JSON.stringify(securityZones));
 
       const request = new Request("http://localhost:3000/map/events/new", {
         method: "POST",
@@ -112,7 +123,7 @@ describe("map.events.new.tsx - action", () => {
       expect(callBody.title).toBe("Test Event");
       expect(callBody.startDate).toBe("2025-01-15");
       expect(callBody.endDate).toBe("2025-01-20");
-      expect(callBody.firstGeometry).toEqual(geometry);
+      expect(callBody.securityZones).toEqual(securityZones);
     });
 
     it("gère les événements sans géométrie", async () => {
@@ -121,7 +132,7 @@ describe("map.events.new.tsx - action", () => {
       formData.append("name", "Event sans zone");
       formData.append("startDate", "2025-01-15");
       formData.append("endDate", "2025-01-20");
-      // Pas de geometry
+      // Pas de securityZones
 
       const request = new Request("http://localhost:3000/map/events/new", {
         method: "POST",
@@ -146,24 +157,29 @@ describe("map.events.new.tsx - action", () => {
         status: 500,
       });
 
+      const securityZones = [
+        {
+          name: "Zone test",
+          geometry: {
+            type: "Polygon",
+            coordinates: [
+              [
+                [7.75, 48.57],
+                [7.76, 48.57],
+                [7.75, 48.57],
+              ],
+            ],
+          },
+          color: "#8A33A6",
+        },
+      ];
+
       const formData = new URLSearchParams();
       formData.append("intent", "create-event");
       formData.append("name", "Test Event");
       formData.append("startDate", "2025-01-15");
       formData.append("endDate", "2025-01-20");
-      formData.append(
-        "geometry",
-        JSON.stringify({
-          type: "Polygon",
-          coordinates: [
-            [
-              [7.75, 48.57],
-              [7.76, 48.57],
-              [7.75, 48.57],
-            ],
-          ],
-        }),
-      );
+      formData.append("securityZones", JSON.stringify(securityZones));
 
       const request = new Request("http://localhost:3000/map/events/new", {
         method: "POST",

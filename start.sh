@@ -5,21 +5,27 @@
 # Préparer la base de données
 cd /app/api
 
-# Exécuter les migrations
-npx prisma migrate deploy
-
 # Créer le dossier data s'il n'existe pas
 mkdir -p /app/api/data
 
-# Seed seulement si la DB n'a pas encore de données
-# Vérifier si la table Event existe et contient des données
-EVENT_COUNT=$(sqlite3 /app/api/data/stras-flow.db "SELECT COUNT(*) FROM Event;" 2>/dev/null || echo "0")
+# Vérifier si c'est le premier déploiement (DB n'existe pas)
+DB_FILE="/app/api/data/stras-flow.db"
+FIRST_DEPLOY=false
 
-if [ "$EVENT_COUNT" = "0" ]; then
+if [ ! -f "$DB_FILE" ]; then
+    echo "Premier déploiement - la base de données sera initialisée avec des données de seed"
+    FIRST_DEPLOY=true
+fi
+
+# Exécuter les migrations
+npx prisma migrate deploy
+
+# Seed uniquement au premier déploiement
+if [ "$FIRST_DEPLOY" = true ]; then
     echo "Seed de la base de données..."
     npx prisma db seed
 else
-    echo "Base de données existante avec $EVENT_COUNT événement(s), seed ignoré"
+    echo "Base de données existante, seed ignoré"
 fi
 
 # Lancer l'API en arrière-plan

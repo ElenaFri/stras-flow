@@ -9,7 +9,16 @@ export interface User {
   email?: string;
   phone?: string;
   address?: string;
-  teams?: Array<{ id: number; number: number; name: string }>;
+  teams?: Array<{ 
+    id: number; 
+    number: number; 
+    name: string;
+    event: {
+      id: number;
+      title: string;
+      startDate: string;
+    };
+  }>;
 }
 
 interface UserListItemProps {
@@ -115,7 +124,7 @@ export function UserListItem({
             </div>
             <div style={{ fontSize: "0.85rem", color: "#666" }}>
               {user.teams && user.teams.length > 0
-                ? user.teams.map((t) => t.name).join(", ")
+                ? [...new Set(user.teams.map((t) => t.event.title))].join(", ")
                 : "Non assigné"}
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { redirect, useRevalidator } from "react-router";
+import { redirect, useNavigate, useRevalidator } from "react-router";
 import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
 import { InterventionModal } from "~/components/intervention/InterventionModal";
@@ -67,6 +67,7 @@ export default function SecurityCalendarPage({
   loaderData: { events: Event[]; allPoints: PointOfInterest[] };
 }) {
   const { events, allPoints } = loaderData;
+  const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedPoint, setSelectedPoint] = useState<PointOfInterest | null>(

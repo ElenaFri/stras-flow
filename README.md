@@ -1,7 +1,7 @@
 # StrasFlow - Version 2 "Gefjun"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/31-merge-before/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/fix/24-misc/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -15,15 +15,9 @@
 
 ![Client lourd - Lancement](visuals/screenshots/web_launch.png)
 
-![Client lourd - Carte](visuals/screenshots/project_geometry.png)
+![Client lourd - Carte](visuals/screenshots/map_with_controls.png)
 
 ![Client lourd - Personnels](visuals/screenshots/staff.png)
-
-<p>
-  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="35%" />
-  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="15%" />
-    <img src="visuals/screenshots/menu.png" alt="Client lourd - Menu" width="45%" />
-</p>
 
 ![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
 
@@ -92,7 +86,7 @@ Aussi, afin de faciliter les différentes étapes de ce travail, il est proposé
 - Liste des équipements nécessaires pour la logistique (barrières, etc.) : voir le document [ici](https://docs.google.com/document/d/1egM0YkQwXpFQsU0ZBYZg0PJSASqp9LlioGetXlEXbEg/edit).
 - Terminologie : page [Wiki](https://git.unistra.fr/fenrir/stras-flow/-/wikis/Vocabulaire) ci-contre.
 
-## Sprint 3 Backlog (du 10 au 19 décembre)
+## Sprint 3 Backlog (du 10 décembre au 12 janvier)
 
 Cette évolution de l'application concerne principalement la manière d'afficher les informations chronologiques des poses et déposes des équipement, l'ajout d'informations sur la carte et la gestion des plannings des équipes.
 
@@ -232,7 +226,7 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 1.88Go
+- Taille (API + client lourd) : 1.83Go
 - Tuiles + données OSM (fonctionnement offline)
 - `tini` pour gérer les signaux
 

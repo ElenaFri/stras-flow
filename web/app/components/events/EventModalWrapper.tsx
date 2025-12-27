@@ -34,6 +34,8 @@ export function EventModalWrapper({
           padding: "24px",
           maxWidth: "500px",
           width: "90%",
+          maxHeight: "90vh",
+          overflow: "auto",
           boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
         }}
         onClick={(e) => e.stopPropagation()}

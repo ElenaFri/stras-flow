@@ -49,6 +49,9 @@ visuals/
 screenshots/
 maquette/
 
+# Photos lourdes dans l'API (ne pas copier)
+api/public/photos/
+
 # Scripts de développement et déploiement
 scripts/
 docker.sh

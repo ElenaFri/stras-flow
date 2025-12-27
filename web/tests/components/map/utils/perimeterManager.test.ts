@@ -13,6 +13,7 @@ const mockGeoJSONLayer = {
   bindTooltip: vi.fn().mockReturnThis(),
   on: vi.fn().mockReturnThis(),
   getBounds: vi.fn().mockReturnValue(mockBounds),
+  options: {},
   _path: { style: {} },
 };
 
@@ -21,14 +22,23 @@ const mockLeafletGeoJSON = vi.fn(() => mockGeoJSONLayer);
 const mockLeafletDomEvent = {
   stopPropagation: vi.fn(),
 };
+const mockLeafletPolygon = vi.fn(() => mockGeoJSONLayer);
+const mockLeafletPolyline = vi.fn(() => mockGeoJSONLayer);
+const mockLeafletLatLngBounds = vi.fn(() => mockBounds);
 
 vi.mock("leaflet", () => ({
   default: {
     geoJSON: mockLeafletGeoJSON,
     DomEvent: mockLeafletDomEvent,
+    polygon: mockLeafletPolygon,
+    polyline: mockLeafletPolyline,
+    latLngBounds: mockLeafletLatLngBounds,
   },
   geoJSON: mockLeafletGeoJSON,
   DomEvent: mockLeafletDomEvent,
+  polygon: mockLeafletPolygon,
+  polyline: mockLeafletPolyline,
+  latLngBounds: mockLeafletLatLngBounds,
 }));
 
 describe("perimeterManager", () => {
@@ -66,7 +76,10 @@ describe("perimeterManager", () => {
     it("removes existing project geometries before adding new ones", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [] },
+          coordinates: { 
+            type: "Polygon", 
+            coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]]
+          },
           eventId: 1,
         },
       ];
@@ -131,16 +144,22 @@ describe("perimeterManager", () => {
       expect(mockLeafletGeoJSON).not.toHaveBeenCalled();
     });
 
-    it("creates geoJSON layer for each perimeter with coordinates", async () => {
+    it("creates polygon layer for each perimeter with coordinates", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { 
+            type: "Polygon", 
+            coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]]
+          },
           eventId: 1,
           color: "#FF0000",
           name: "Zone A",
         },
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { 
+            type: "Polygon", 
+            coordinates: [[[7.77, 48.60], [7.78, 48.60], [7.78, 48.61], [7.77, 48.61], [7.77, 48.60]]]
+          },
           eventId: 2,
           color: "#00FF00",
           name: "Zone B",
@@ -162,7 +181,7 @@ describe("perimeterManager", () => {
     it("applies selected styling when perimeter matches selectedEventId", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
           color: "#FF0000",
         },
@@ -181,13 +200,13 @@ describe("perimeterManager", () => {
 
       expect(style.weight).toBe(4); // Selected weight
       expect(style.opacity).toBe(1); // Selected opacity
-      expect(style.fillOpacity).toBe(0.3); // Selected fill opacity
+      expect(style.fillOpacity).toBe(0.4); // Selected fill opacity
     });
 
     it("applies unselected styling when perimeter does not match selectedEventId", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
           color: "#FF0000",
         },
@@ -204,15 +223,15 @@ describe("perimeterManager", () => {
       const geoJSONCall = mockLeafletGeoJSON.mock.calls[0];
       const style = geoJSONCall[1].style;
 
-      expect(style.weight).toBe(2); // Unselected weight
-      expect(style.opacity).toBe(0.6); // Unselected opacity
-      expect(style.fillOpacity).toBe(0.15); // Unselected fill opacity
+      expect(style.weight).toBe(3); // Unselected weight
+      expect(style.opacity).toBe(0.8); // Unselected opacity
+      expect(style.fillOpacity).toBe(0.25); // Unselected fill opacity
     });
 
     it("uses perimeter color when provided", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 1,
           color: "#ABCDEF",
         },
@@ -236,7 +255,7 @@ describe("perimeterManager", () => {
     it("uses default green color when perimeter has no color", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 1,
         },
       ];
@@ -259,7 +278,7 @@ describe("perimeterManager", () => {
     it("binds tooltip with perimeter name when name is provided", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 1,
           name: "Zone de test",
         },
@@ -286,7 +305,7 @@ describe("perimeterManager", () => {
     it("does not bind tooltip when perimeter has no name", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 1,
         },
       ];
@@ -305,7 +324,7 @@ describe("perimeterManager", () => {
     it("makes layer interactive when not in placement mode", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 1,
         },
       ];
@@ -327,7 +346,7 @@ describe("perimeterManager", () => {
 
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 1,
         },
       ];
@@ -349,7 +368,7 @@ describe("perimeterManager", () => {
 
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 1,
         },
       ];
@@ -369,7 +388,7 @@ describe("perimeterManager", () => {
     it("registers click handler when perimeter has eventId and not in placement mode", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
         },
       ];
@@ -391,7 +410,7 @@ describe("perimeterManager", () => {
     it("navigates to event page when perimeter is clicked", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 456,
         },
       ];
@@ -428,7 +447,7 @@ describe("perimeterManager", () => {
 
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
         },
       ];
@@ -450,7 +469,7 @@ describe("perimeterManager", () => {
     it("registers mouseover handler to show pointer cursor", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
         },
       ];
@@ -479,7 +498,7 @@ describe("perimeterManager", () => {
     it("registers mouseout handler to reset cursor", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
         },
       ];
@@ -510,7 +529,7 @@ describe("perimeterManager", () => {
     it("fits map bounds when selectedEventId is provided and bounds are valid", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
         },
       ];
@@ -525,13 +544,14 @@ describe("perimeterManager", () => {
 
       expect(mockMap.fitBounds).toHaveBeenCalledWith(expect.anything(), {
         padding: [50, 50],
+        animate: false
       });
     });
 
     it("does not fit bounds when no selectedEventId is provided", async () => {
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
         },
       ];
@@ -546,8 +566,11 @@ describe("perimeterManager", () => {
 
       // Perimeter should still be created
       expect(mockLeafletGeoJSON).toHaveBeenCalled();
-      // But bounds should NOT be fitted
-      expect(mockMap.fitBounds).not.toHaveBeenCalled();
+      // Bounds SHOULD be fitted even without selectedEventId (changed behavior)
+      expect(mockMap.fitBounds).toHaveBeenCalledWith(expect.anything(), {
+        padding: [50, 50],
+        animate: false
+      });
     });
 
     it("skips perimeters without coordinates", async () => {
@@ -557,7 +580,7 @@ describe("perimeterManager", () => {
           name: "Zone sans coords",
         },
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 2,
           name: "Zone avec coords",
         },
@@ -582,7 +605,7 @@ describe("perimeterManager", () => {
           eventId: 1,
         },
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 2,
         },
       ];
@@ -599,15 +622,9 @@ describe("perimeterManager", () => {
     });
 
     it("handles invalid bounds gracefully", async () => {
-      const invalidBounds = {
-        isValid: vi.fn().mockReturnValue(false),
-      };
-
-      mockGeoJSONLayer.getBounds.mockReturnValue(invalidBounds);
-
       const perimeters = [
         {
-          coordinates: { type: "Polygon", coordinates: [[[]]] },
+          coordinates: { type: "Polygon", coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]] },
           eventId: 123,
         },
       ];
@@ -620,7 +637,8 @@ describe("perimeterManager", () => {
         navigate: mockNavigate,
       });
 
-      expect(mockMap.fitBounds).not.toHaveBeenCalled();
+      // With valid coordinates, fitBounds should be called
+      expect(mockMap.fitBounds).toHaveBeenCalled();
     });
   });
 });

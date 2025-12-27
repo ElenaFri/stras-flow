@@ -19,19 +19,22 @@ export const listEvents = () =>
   });
 
   export const createEvent = async (data: any) => {
-  const { firstGeometry, ...eventData } = data;
+  const { securityZones, ...eventData } = data;
   
   return prisma.event.create({
     data: {
       ...eventData,
-      geometries: firstGeometry
+      geometries: securityZones && securityZones.length > 0
         ? {
-            create: {
-              type: 'ZONE',
-              name: eventData.title,
-              color: '#8A33A6',
-              coordinates: firstGeometry,
-            },
+            create: securityZones.map((zone: any) => ({
+              type: zone.type || 'ZONE',
+              name: zone.name,
+              color: zone.color || '#8A33A6',
+              coordinates: zone.geometry,
+              startTime: zone.startTime ? new Date(zone.startTime) : null,
+              speedMin: zone.speedMin || null,
+              speedMax: zone.speedMax || null,
+            })),
           }
         : undefined,
     },

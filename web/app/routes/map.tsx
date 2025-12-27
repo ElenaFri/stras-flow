@@ -104,21 +104,23 @@ export default function MapView() {
     [searchParams.get("eventId")],
   );
 
+  // Restaurer l'événement sélectionné dans l'URL si absent
+  useEffect(() => {
+    if (!searchParams.get("eventId") && selectedEventId) {
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+        params.set("eventId", selectedEventId.toString());
+        return params;
+      }, { replace: true });
+    }
+  }, [selectedEventId, searchParams, setSearchParams]);
+
   // État depuis URL
   const isPlacementMode = searchParams.get("mode") === "placement";
   const isEquipmentPlacementMode =
     searchParams.get("mode") === "equipmentPlacement";
   const searchTerm = searchParams.get("search") || "";
   const searchTrigger = searchParams.get("searchTrigger");
-
-  // Restaurer l'événement sélectionné dans l'URL si absent
-  useEffect(() => {
-    if (!searchParams.get("eventId") && selectedEventId) {
-      const params = new URLSearchParams(searchParams);
-      params.set("eventId", selectedEventId.toString());
-      setSearchParams(params, { replace: true });
-    }
-  }, []);
 
   // Gérer l'affichage de l'indicateur de succès après ajout
   useEffect(() => {
@@ -274,11 +276,10 @@ export default function MapView() {
         onMapReady={setMap}
         onOsmFeaturesLoad={setOsmFeatures}
         eventPerimeters={allProjectGeometries.map(g => ({
-          data: {
-            coordinates: g.coordinates,
-            name: g.name,
-            color: g.color
-          },
+          coordinates: g.coordinates,
+          name: g.name,
+          color: g.color,
+          type: g.type,
           eventId: g.eventId
         }))}
         selectedEventId={selectedEventId}

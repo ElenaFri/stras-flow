@@ -12,13 +12,13 @@ export async function action({ request }: Route.ActionArgs) {
   const intent = formData.get("intent");
 
   if (intent === "create-event") {
-    const geometryStr = formData.get("geometry") as string;
+    const securityZonesStr = formData.get("securityZones") as string;
 
-    if (!geometryStr) {
+    if (!securityZonesStr) {
       return null;
     }
 
-    const geometry = JSON.parse(geometryStr);
+    const securityZones = JSON.parse(securityZonesStr);
 
     const eventResponse = await fetch(`${API_BASE_URL}/events`, {
       method: "POST",
@@ -27,7 +27,8 @@ export async function action({ request }: Route.ActionArgs) {
         title: formData.get("name"),
         startDate: formData.get("startDate"),
         endDate: formData.get("endDate"),
-        firstGeometry: geometry,
+        description: formData.get("description"),
+        securityZones,
       }),
     });
 
@@ -52,7 +53,9 @@ export default function CreateEvent() {
   const startDate = searchParams.get("startDate") || "";
   const endDate = searchParams.get("endDate") || "";
   const description = searchParams.get("description") || "";
-  const geometry = searchParams.get("geometry") || "";
+  const securityZonesStr = searchParams.get("securityZones") || "[]";
+  const securityZones = JSON.parse(securityZonesStr);
+  const currentZoneName = searchParams.get("currentZoneName") || "";
   const isDrawing = searchParams.get("drawing") === "true";
 
   const handleClose = () => {
@@ -113,9 +116,12 @@ export default function CreateEvent() {
           startDate={startDate}
           endDate={endDate}
           description={description}
-          geometry={geometry}
+          securityZones={securityZones}
+          currentZoneName={currentZoneName}
           onBack={goToPreviousStep}
           onStartDrawing={startDrawing}
+          searchParams={searchParams}
+          onZonesUpdate={setSearchParams}
         />
       )}
     </EventModalWrapper>
