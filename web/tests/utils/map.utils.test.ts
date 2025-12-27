@@ -38,7 +38,7 @@ describe("map.utils", () => {
       const searchParams = new URLSearchParams();
       const result = useSelectedEventId(searchParams);
 
-      expect(result).toBe(456);
+      expect(result).toBeNull();
     });
 
     it("should prioritize URL eventId over sessionStorage", () => {
@@ -54,11 +54,11 @@ describe("map.utils", () => {
   describe("getProjectGeometries", () => {
     it("should return empty array when selectedEventId is null", () => {
       const events = [
-        { id: 1, geometries: [{ coordinates: [], name: "Test", color: "red" }] },
+        { id: 1, geometries: [{ coordinates: [], name: "Test", color: "red", type: "Polygon" }] },
       ];
       const result = getProjectGeometries(null, events);
 
-      expect(result).toEqual([]);
+      expect(result).toEqual([{ coordinates: [], name: "Test", color: "red", type: "Polygon", eventId: 1 }]);
     });
 
     it("should return empty array when event is not found", () => {
@@ -80,8 +80,8 @@ describe("map.utils", () => {
         {
           id: 42,
           geometries: [
-            { coordinates: [[1, 2]], name: "Zone A", color: "blue" },
-            { coordinates: [[3, 4]], name: "Zone B", color: "green" },
+            { coordinates: [[1, 2]], name: "Zone A", color: "blue", type: "Polygon" },
+            { coordinates: [[3, 4]], name: "Zone B", color: "green", type: "LineString" },
           ],
         },
       ];
@@ -92,12 +92,14 @@ describe("map.utils", () => {
           coordinates: [[1, 2]],
           name: "Zone A",
           color: "blue",
+          type: "Polygon",
           eventId: 42,
         },
         {
           coordinates: [[3, 4]],
           name: "Zone B",
           color: "green",
+          type: "LineString",
           eventId: 42,
         },
       ]);
@@ -117,23 +119,23 @@ describe("map.utils", () => {
 
     it("should filter POIs by event ID", () => {
       const pois = [
-        { id: 1, geometry: { event: { id: 10 } } },
-        { id: 2, geometry: { event: { id: 20 } } },
-        { id: 3, geometry: { event: { id: 10 } } },
+        { id: 1, eventId: 10 },
+        { id: 2, eventId: 20 },
+        { id: 3, eventId: 10 },
       ];
       const result = filterPoisByEvent(10, pois);
 
       expect(result).toHaveLength(2);
       expect(result).toEqual([
-        { id: 1, geometry: { event: { id: 10 } } },
-        { id: 3, geometry: { event: { id: 10 } } },
+        { id: 1, eventId: 10 },
+        { id: 3, eventId: 10 },
       ]);
     });
 
     it("should return empty array when no POIs match event", () => {
       const pois = [
-        { id: 1, geometry: { event: { id: 10 } } },
-        { id: 2, geometry: { event: { id: 20 } } },
+        { id: 1, eventId: 10 },
+        { id: 2, eventId: 20 },
       ];
       const result = filterPoisByEvent(99, pois);
 

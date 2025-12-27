@@ -129,7 +129,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
       >
         <p style={{ margin: 0, fontSize: "14px" }}>
           📍 {filteredPois.length} point{filteredPois.length > 1 ? "s" : ""}{" "}
-          d'intérêt{" "}
+          à sécuriser{" "}
           {filteredPois.length > 1 ? "seront affichés" : "sera affiché"} dans le
           PDF
         </p>

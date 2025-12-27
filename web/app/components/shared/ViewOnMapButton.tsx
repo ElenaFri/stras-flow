@@ -6,7 +6,7 @@ interface ViewOnMapButtonProps {
   zoom?: number;
 }
 
-export function ViewOnMapButton({ lat, lon, zoom = 18 }: ViewOnMapButtonProps) {
+export function ViewOnMapButton({ lat, lon, zoom = 19 }: ViewOnMapButtonProps) {
   return (
     <a
       href={`/map?lat=${lat}&lon=${lon}&zoom=${zoom}`}

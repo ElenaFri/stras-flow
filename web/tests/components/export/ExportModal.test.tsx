@@ -51,9 +51,9 @@ describe("ExportModal", () => {
   const mockMapInstance = { on: vi.fn(), off: vi.fn() };
 
   const mockPois = [
-    { id: 1, name: "POI 1", lat: 48.5, lon: 7.5 },
-    { id: 2, name: "POI 2", lat: 48.6, lon: 7.6 },
-    { id: 3, name: "POI 3", lat: 48.7, lon: 7.7 },
+    { id: 1, name: "POI 1", lat: 48.5, lon: 7.5, eventId: 1 },
+    { id: 2, name: "POI 2", lat: 48.6, lon: 7.6, eventId: 1 },
+    { id: 3, name: "POI 3", lat: 48.7, lon: 7.7, eventId: 2 },
   ];
 
   const mockEvents = [
@@ -147,7 +147,7 @@ describe("ExportModal", () => {
       render(<ExportModal mapInstance={mockMapInstance} />);
 
       expect(
-        screen.getByText(/3 points d'intérêt seront affichés dans le PDF/)
+        screen.getByText(/3 points à sécuriser seront affichés dans le PDF/)
       ).toBeInTheDocument();
     });
 
@@ -157,7 +157,7 @@ describe("ExportModal", () => {
       render(<ExportModal mapInstance={mockMapInstance} />);
 
       expect(
-        screen.getByText(/2 points d'intérêt seront affichés dans le PDF/)
+        screen.getByText(/2 points à sécuriser seront affichés dans le PDF/)
       ).toBeInTheDocument();
     });
 
@@ -167,7 +167,7 @@ describe("ExportModal", () => {
       render(<ExportModal mapInstance={mockMapInstance} />);
 
       expect(
-        screen.getByText(/1 point d'intérêt sera affiché dans le PDF/)
+        screen.getByText(/1 point à sécuriser sera affiché dans le PDF/)
       ).toBeInTheDocument();
     });
 
@@ -515,13 +515,13 @@ describe("ExportModal", () => {
     it("handles events without geometries", () => {
       mockLoaderData = {
         pois: mockPois,
-        events: [{ id: 1, title: "Event Without Geometries" }],
+        events: [{ id: 999, title: "Event Without Geometries" }], // Use event ID that has no matching POIs
       };
-      mockSearchParams = new URLSearchParams("exportModal=pdf&eventId=1");
+      mockSearchParams = new URLSearchParams("exportModal=pdf&eventId=999");
 
       render(<ExportModal mapInstance={mockMapInstance} />);
 
-      // Should show 0 POIs since event has no geometries
+      // Should show 0 POIs since event ID 999 has no matching POIs
       expect(screen.getByText(/0 point/)).toBeInTheDocument();
     });
 

@@ -50,6 +50,11 @@ export function MapClient({
   
   // Utiliser searchParams des props ou créer un objet vide
   const searchParams = searchParamsFromParent || new URLSearchParams();
+  
+  // Extraire les valeurs pour les dépendances
+  const urlLat = searchParams.get("lat");
+  const urlLon = searchParams.get("lon");
+  const urlZoom = searchParams.get("zoom");
 
   useEffect(() => {
     let mounted = true;
@@ -84,27 +89,16 @@ export function MapClient({
 
   // useEffect pour centrer la carte selon les paramètres lat/lon/zoom de l'URL
   useEffect(() => {
-    if (!map) return;
+    if (!map || !urlLat || !urlLon) return;
 
-    const lat = searchParams.get("lat");
-    const lon = searchParams.get("lon");
-    const zoom = searchParams.get("zoom");
+    const latNum = parseFloat(urlLat);
+    const lonNum = parseFloat(urlLon);
+    const zoomNum = urlZoom ? parseInt(urlZoom, 10) : 18;
 
-    // MapClient: Paramètres URL détectés
-
-    if (lat && lon) {
-      const latNum = parseFloat(lat);
-      const lonNum = parseFloat(lon);
-      const zoomNum = zoom ? parseInt(zoom, 10) : 18;
-
-      if (!isNaN(latNum) && !isNaN(lonNum)) {
-        // MapClient: Centrage carte sur: latNum, lonNum, zoomNum
-        map.setView([latNum, lonNum], zoomNum);
-      } else {
-        // MapClient: Coordonnées invalides
-      }
+    if (!isNaN(latNum) && !isNaN(lonNum)) {
+      map.setView([latNum, lonNum], zoomNum);
     }
-  }, [map, searchParams]);
+  }, [map, urlLat, urlLon, urlZoom]);
 
   // useEffect supprimé : pas de recentrage automatique
 

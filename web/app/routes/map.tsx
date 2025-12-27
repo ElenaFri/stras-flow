@@ -107,11 +107,13 @@ export default function MapView() {
   // Restaurer l'événement sélectionné dans l'URL si absent
   useEffect(() => {
     if (!searchParams.get("eventId") && selectedEventId) {
-      const params = new URLSearchParams(searchParams);
-      params.set("eventId", selectedEventId.toString());
-      setSearchParams(params, { replace: true });
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+        params.set("eventId", selectedEventId.toString());
+        return params;
+      }, { replace: true });
     }
-  }, [selectedEventId]);
+  }, [selectedEventId, searchParams, setSearchParams]);
 
   // État depuis URL
   const isPlacementMode = searchParams.get("mode") === "placement";

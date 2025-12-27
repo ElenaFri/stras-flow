@@ -36,7 +36,7 @@ describe("ViewOnMapButton", () => {
       const link = container.querySelector("a");
       expect(link).toHaveAttribute(
         "href",
-        "/map?lat=48.5734&lon=7.7521&zoom=18",
+        "/map?lat=48.5734&lon=7.7521&zoom=19",
       );
     });
 
@@ -45,7 +45,7 @@ describe("ViewOnMapButton", () => {
         <ViewOnMapButton lat={48.5734} lon={7.7521} />,
       );
       const link = container.querySelector("a");
-      expect(link?.getAttribute("href")).toContain("zoom=18");
+      expect(link?.getAttribute("href")).toContain("zoom=19");
     });
 
     it("uses custom zoom when provided", () => {

@@ -49,7 +49,7 @@ describe("EventFormStep4", () => {
     it("affiche les instructions par défaut sans zones", () => {
       renderWithRouter(<EventFormStep4 {...defaultProps} />);
       expect(
-        screen.getByText(/Définissez au moins une zone de sécurité/)
+        screen.getByText(/Définissez au moins une géométrie/)
       ).toBeInTheDocument();
     });
 
@@ -60,7 +60,7 @@ describe("EventFormStep4", () => {
 
     it("affiche le bouton Ajouter une zone", () => {
       renderWithRouter(<EventFormStep4 {...defaultProps} />);
-      expect(screen.getByText("Ajouter une zone")).toBeInTheDocument();
+      expect(screen.getByText("Ajouter une géométrie")).toBeInTheDocument();
     });
 
     it("affiche les zones créées", () => {
@@ -79,7 +79,7 @@ describe("EventFormStep4", () => {
       renderWithRouter(<EventFormStep4 {...props} />);
       
       expect(screen.getByText(/Zone 1/)).toBeInTheDocument();
-      expect(screen.getByText(/1 zone créée/)).toBeInTheDocument();
+      expect(screen.getByText(/1 géométrie créée/)).toBeInTheDocument();
     });
 
     it("affiche plusieurs zones créées", () => {
@@ -109,7 +109,7 @@ describe("EventFormStep4", () => {
       
       expect(screen.getByText(/Zone A/)).toBeInTheDocument();
       expect(screen.getByText(/Zone B/)).toBeInTheDocument();
-      expect(screen.getByText(/2 zones créées/)).toBeInTheDocument();
+      expect(screen.getByText(/2 géométries créées/)).toBeInTheDocument();
     });
 
     it("affiche le bouton Créer l'événement si au moins une zone existe", () => {
@@ -145,7 +145,7 @@ describe("EventFormStep4", () => {
       renderWithRouter(<EventFormStep4 {...props} />);
       
       expect(screen.getByTestId("zone-drawing-map")).toBeInTheDocument();
-      expect(screen.getByText(/Définissez la zone "Ma Zone"/)).toBeInTheDocument();
+      expect(screen.getByText(/Définissez la géométrie "Ma Zone"/)).toBeInTheDocument();
     });
 
     it("appelle onZonesUpdate après avoir dessiné une zone", () => {
