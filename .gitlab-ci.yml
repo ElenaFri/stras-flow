@@ -21,8 +21,8 @@ variables:
 
 stages:
   - validate
-  - build
   - test
+  - build
   - backup
   - deploy
   - release
@@ -142,6 +142,8 @@ build-android-apk:
   before_script:
     - node --version
     - java -version
+    # Export de la variable d'environnement pour app.config.js
+    - export GOOGLE_MAPS_API_KEY="${GOOGLE_MAPS_API_KEY}"
   script:
     - cd mobile
     - npm install --legacy-peer-deps

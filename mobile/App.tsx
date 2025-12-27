@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { View, StyleSheet, Alert, TouchableOpacity, Animated, Text, ActivityIndicator } from "react-native";
 import Toast from "react-native-toast-message";
 import { Map } from "./src/components/Map";
+import { MapErrorBoundary } from "./src/components/MapErrorBoundary";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useLocationTracking } from "./src/hooks/useLocationTracking";
 import { LatLng } from "react-native-maps";
@@ -166,20 +167,16 @@ export default function App() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, backgroundColor: '#E0E0E0', justifyContent: 'center', alignItems: 'center' }}>
-        <Text>Map temporairement désactivée pour debug</Text>
-        <Text>Position: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</Text>
-      </View>
-      {/*
-      <Map
-        setTempCoordinate={setTempCoordinate}
-        markers={markers}
-        modals={modals}
-        editions={editions}
-        location={location}
-        geometries={projectHook.geometries}
-      />
-      */}
+      <MapErrorBoundary>
+        <Map
+          setTempCoordinate={setTempCoordinate}
+          markers={markers}
+          modals={modals}
+          editions={editions}
+          location={location}
+          geometries={projectHook.geometries}
+        />
+      </MapErrorBoundary>
 
       <View style={styles.mapBarPoint}>
         <TouchableOpacity style={styles.burgerButton} onPress={() => modals.setModalListPointsVisible(true)}>
