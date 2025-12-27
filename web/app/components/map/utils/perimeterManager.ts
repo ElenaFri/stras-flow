@@ -33,27 +33,74 @@ export async function addProjectPerimeters({
   // Si pas de géométries à afficher, on s'arrête ici
   if (!eventPerimeters || eventPerimeters.length === 0) return;
 
-  const allBounds: any[] = [];
   const mode = searchParams.get("mode");
   const isPlacementMode =
     mode === "placement" || mode === "equipmentPlacement";
 
+  // Calculer les bounds des géométries
+  let minLat = Infinity, maxLat = -Infinity;
+  let minLon = Infinity, maxLon = -Infinity;
+
   eventPerimeters.forEach((perimeter: any) => {
+    if (perimeter?.coordinates?.coordinates) {
+      const coords = perimeter.coordinates.type === "LineString" 
+        ? perimeter.coordinates.coordinates 
+        : perimeter.coordinates.coordinates[0];
+      
+      coords.forEach((c: number[]) => {
+        const [lon, lat] = c;
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+        if (lon < minLon) minLon = lon;
+        if (lon > maxLon) maxLon = lon;
+      });
+    }
+  });
+
+  // Si bounds valides, zoomer PUIS créer les layers
+  if (minLat !== Infinity) {
+    const bounds = L.latLngBounds([minLat, minLon], [maxLat, maxLon]);
+    
+    // Repositionnement synchrone sans animation
+    map.fitBounds(bounds, { 
+      padding: [50, 50],
+      animate: false
+    });
+    
+    // Création immédiate des layers
+    createLayers();
+  } else {
+    createLayers();
+  }
+
+  function createLayers() {
+    eventPerimeters.forEach((perimeter: any) => {
     if (perimeter && perimeter.coordinates && perimeter.coordinates.type) {
       const isSelected = selectedEventId === perimeter.eventId;
       const zoneColor = perimeter.color || "#58A84C";
+      const isLineString = perimeter.coordinates.type === "LineString";
 
-      const perimeterLayer = L.geoJSON(perimeter.coordinates, {
-        style: {
+      let perimeterLayer;
+
+      if (isLineString) {
+        // LineString: convertir [lon, lat] -> [lat, lon]
+        const coords = perimeter.coordinates.coordinates.map((c: number[]) => [c[1], c[0]]);
+        perimeterLayer = L.polyline(coords, {
           color: zoneColor,
-          weight: isSelected ? 4 : 2,
-          opacity: isSelected ? 1 : 0.6,
+          weight: isSelected ? 4 : 3,
+          opacity: isSelected ? 1 : 0.8,
+        }).addTo(map);
+      } else {
+        // Polygon: convertir [lon, lat] -> [lat, lon]
+        const coords = perimeter.coordinates.coordinates[0].map((c: number[]) => [c[1], c[0]]);
+        perimeterLayer = L.polygon(coords, {
+          color: zoneColor,
+          weight: isSelected ? 4 : 3,
+          opacity: isSelected ? 1 : 0.8,
           fillColor: zoneColor,
-          fillOpacity: isSelected ? 0.3 : 0.15,
-          className: "project-geometry",
-        } as any,
-        interactive: !isPlacementMode,
-      }).addTo(map);
+          fillOpacity: isSelected ? 0.4 : 0.25,
+        }).addTo(map);
+      }
 
       // Ajouter un tooltip avec le nom de la zone
       if (perimeter.name) {
@@ -91,22 +138,7 @@ export async function addProjectPerimeters({
           }
         });
       }
-
-      const bounds = perimeterLayer.getBounds();
-      if (bounds.isValid()) {
-        allBounds.push(bounds);
-      }
     }
   });
-
-  // Zoomer sur le projet sélectionné UNIQUEMENT au chargement initial
-  if (selectedEventId && allBounds.length > 0) {
-    const combinedBounds = allBounds.reduce((acc, bounds) => {
-      return acc ? acc.extend(bounds) : bounds;
-    });
-
-    if (combinedBounds && combinedBounds.isValid()) {
-      map.fitBounds(combinedBounds, { padding: [50, 50] });
-    }
   }
 }

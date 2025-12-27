@@ -13,13 +13,13 @@ export function useSelectedEventId(
     return eventId;
   }
 
-  // Restaurer depuis sessionStorage si pas dans l'URL
-  const stored = sessionStorage.getItem("selectedEventId");
-  return stored ? Number(stored) : null;
+  // Si pas d'eventId dans l'URL, ne pas restaurer depuis sessionStorage
+  // Afficher tous les événements par défaut
+  return null;
 }
 
 /**
- * Calcule les géométries de l'événement sélectionné
+ * Calcule les géométries de l'événement sélectionné (ou de tous si aucun sélectionné)
  */
 export function getProjectGeometries(
   selectedEventId: number | null,
@@ -28,10 +28,25 @@ export function getProjectGeometries(
   coordinates: any;
   name: string;
   color: string;
+  type: string;
   eventId: number;
 }> {
-  if (!selectedEventId) return [];
+  // Si aucun événement sélectionné, afficher toutes les géométries
+  if (!selectedEventId) {
+    return events.flatMap((event: any) => {
+      if (!event || !event.geometries) return [];
+      
+      return event.geometries.map((geom: any) => ({
+        coordinates: geom.coordinates,
+        name: geom.name,
+        color: geom.color,
+        type: geom.type,
+        eventId: event.id,
+      }));
+    });
+  }
 
+  // Sinon, afficher uniquement les géométries de l'événement sélectionné
   const event = events.find((e: any) => e.id === selectedEventId);
   if (!event || !event.geometries) return [];
 
@@ -39,6 +54,7 @@ export function getProjectGeometries(
     coordinates: geom.coordinates,
     name: geom.name,
     color: geom.color,
+    type: geom.type,
     eventId: selectedEventId,
   }));
 }

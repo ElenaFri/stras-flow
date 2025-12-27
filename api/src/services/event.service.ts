@@ -27,10 +27,13 @@ export const listEvents = () =>
       geometries: securityZones && securityZones.length > 0
         ? {
             create: securityZones.map((zone: any) => ({
-              type: 'ZONE',
+              type: zone.type || 'ZONE',
               name: zone.name,
               color: zone.color || '#8A33A6',
               coordinates: zone.geometry,
+              startTime: zone.startTime ? new Date(zone.startTime) : null,
+              speedMin: zone.speedMin || null,
+              speedMax: zone.speedMax || null,
             })),
           }
         : undefined,

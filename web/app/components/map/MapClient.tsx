@@ -24,7 +24,8 @@ export interface MapClientProps {
   eventPerimeters?: Array<{ 
     coordinates?: any; 
     name?: string; 
-    color?: string; 
+    color?: string;
+    type?: string;
     eventId: number 
   }>;
   selectedEventId?: number | null;
@@ -177,7 +178,7 @@ export function MapClient({
       searchParams,
       navigate,
     });
-  }, [map, eventPerimeters, selectedEventId, searchParams, navigate]);
+  }, [map, eventPerimeters, selectedEventId, searchParams.get("mode")]);
 
   // useEffect pour recentrer sur un POI spécifique (après ajout d'équipement par exemple)
   useEffect(() => {

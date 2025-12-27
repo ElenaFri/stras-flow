@@ -4,11 +4,15 @@ import { useState } from "react";
 
 interface SecurityZone {
   name: string;
+  type?: string;
   geometry: {
-    type: "Polygon";
-    coordinates: number[][][];
+    type: "Polygon" | "LineString";
+    coordinates: number[][][] | number[][];
   };
   color?: string;
+  startTime?: string;
+  speedMin?: number;
+  speedMax?: number;
 }
 
 interface EventFormStep4Props {
@@ -38,8 +42,13 @@ export function EventFormStep4({
 }: EventFormStep4Props) {
   const isZoneDrawingMode = searchParams?.get("drawing") === "true";
   const storedColor = searchParams?.get("currentZoneColor") || "#8A33A6";
+  const storedType = searchParams?.get("currentZoneType") || "ZONE";
   const [zoneName, setZoneName] = useState(currentZoneName || "");
   const [zoneColor, setZoneColor] = useState(storedColor);
+  const [zoneType, setZoneType] = useState(storedType);
+  const [startTime, setStartTime] = useState("");
+  const [speedMin, setSpeedMin] = useState("");
+  const [speedMax, setSpeedMax] = useState("");
   const [showNameInput, setShowNameInput] = useState(false);
 
   const handleAddZone = () => {
@@ -48,12 +57,40 @@ export function EventFormStep4({
 
   const handleStartDrawingWithName = () => {
     if (!zoneName.trim()) {
-      alert("Veuillez donner un nom à la zone");
+      alert("Veuillez donner un nom à la géométrie");
       return;
     }
+    
+    if (zoneType === "PARCOURS") {
+      if (!startTime) {
+        alert("Veuillez indiquer la date et heure de début du parcours");
+        return;
+      }
+      if (!speedMax || parseFloat(speedMax) <= 0) {
+        alert("Veuillez indiquer la vitesse du participant le plus rapide");
+        return;
+      }
+      if (!speedMin || parseFloat(speedMin) <= 0) {
+        alert("Veuillez indiquer la vitesse du participant le plus lent");
+        return;
+      }
+      if (parseFloat(speedMin) > parseFloat(speedMax)) {
+        alert("La vitesse du plus lent ne peut pas être supérieure à celle du plus rapide");
+        return;
+      }
+    }
+    
     const params = new URLSearchParams(searchParams || "");
     params.set("currentZoneName", zoneName);
     params.set("currentZoneColor", zoneColor);
+    params.set("currentZoneType", zoneType);
+    
+    if (zoneType === "PARCOURS") {
+      params.set("currentStartTime", startTime);
+      params.set("currentSpeedMin", speedMin);
+      params.set("currentSpeedMax", speedMax);
+    }
+    
     params.set("drawing", "true");
     params.set("polygonPoints", "[]");
     onZonesUpdate?.(params);
@@ -69,10 +106,6 @@ export function EventFormStep4({
   return (
     <div>
       <div style={{ marginBottom: "20px" }}>
-        <h3 style={{ marginBottom: "16px", color: "#8A33A6" }}>
-          Zones de sécurité
-        </h3>
-
         {/* Liste des zones déjà créées */}
         {securityZones.length > 0 && (
           <div style={{ marginBottom: "16px" }}>
@@ -138,24 +171,51 @@ export function EventFormStep4({
                 fontWeight: "bold",
               }}
             >
-              Définissez la zone "{currentZoneName}" en cliquant sur la carte (terminez avec le premier point jaune).
+              Définissez la géométrie "{currentZoneName}" en cliquant sur la carte (terminez avec le premier point jaune).
             </p>
             <ZoneDrawingMap
               onZoneDrawn={(coords) => {
+                const geomType = searchParams?.get("currentZoneType") || "ZONE";
                 const newZone: SecurityZone = {
                   name: currentZoneName,
+                  type: geomType,
                   geometry: {
                     type: "Polygon",
                     coordinates: [coords],
                   },
                   color: zoneColor,
                 };
+                
+                // Ajouter les champs spécifiques aux parcours
+                if (geomType === "PARCOURS") {
+                  newZone.startTime = searchParams?.get("currentStartTime") || undefined;
+                  newZone.speedMin = searchParams?.get("currentSpeedMin") 
+                    ? parseFloat(searchParams.get("currentSpeedMin")!) 
+                    : undefined;
+                  newZone.speedMax = searchParams?.get("currentSpeedMax") 
+                    ? parseFloat(searchParams.get("currentSpeedMax")!) 
+                    : undefined;
+                }
+                
                 const updatedZones = [...securityZones, newZone];
                 const params = new URLSearchParams(searchParams);
                 params.set("securityZones", JSON.stringify(updatedZones));
                 params.set("currentZoneName", "");
                 params.delete("drawing");
+                params.delete("currentZoneType");
+                params.delete("currentStartTime");
+                params.delete("currentSpeedMin");
+                params.delete("currentSpeedMax");
                 onZonesUpdate?.(params);
+                
+                // Réinitialiser les états locaux
+                setShowNameInput(false);
+                setZoneName("");
+                setZoneColor("#8A33A6");
+                setZoneType("ZONE");
+                setStartTime("");
+                setSpeedMin("");
+                setSpeedMax("");
               }}
             />
           </>
@@ -169,13 +229,13 @@ export function EventFormStep4({
                 color: "#2E2E2E",
               }}
             >
-              Nom de la zone *
+              Nom *
             </label>
             <input
               type="text"
               value={zoneName}
               onChange={(e) => setZoneName(e.target.value)}
-              placeholder="Ex: Zone de départ, Zone de ravitaillement..."
+              placeholder="Ex: Zone de départ, Parcours 5km..."
               style={{
                 width: "100%",
                 padding: "10px",
@@ -194,7 +254,121 @@ export function EventFormStep4({
                 color: "#2E2E2E",
               }}
             >
-              Couleur de la zone *
+              Type de géométrie *
+            </label>
+            <select
+              value={zoneType}
+              onChange={(e) => setZoneType(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px",
+                border: "1px solid #ccc",
+                borderRadius: "6px",
+                fontSize: "14px",
+                color: "#2E2E2E",
+                backgroundColor: "white",
+              }}
+            >
+              <option value="ZONE">Zone de sécurité</option>
+              <option value="PARCOURS">Parcours</option>
+            </select>
+            
+            {/* Champs spécifiques aux parcours */}
+            {zoneType === "PARCOURS" && (
+              <>
+                <label
+                  style={{
+                    display: "block",
+                    marginTop: "12px",
+                    marginBottom: "8px",
+                    fontWeight: "bold",
+                    color: "#2E2E2E",
+                  }}
+                >
+                  Date et heure de début *
+                </label>
+                <input
+                  type="datetime-local"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    border: "1px solid #ccc",
+                    borderRadius: "6px",
+                    fontSize: "14px",
+                    color: "#2E2E2E",
+                  }}
+                />
+                
+                <label
+                  style={{
+                    display: "block",
+                    marginTop: "12px",
+                    marginBottom: "8px",
+                    fontWeight: "bold",
+                    color: "#2E2E2E",
+                  }}
+                >
+                  Vitesse du plus rapide (km/h) *
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={speedMax}
+                  onChange={(e) => setSpeedMax(e.target.value)}
+                  placeholder="Ex: 15"
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    border: "1px solid #ccc",
+                    borderRadius: "6px",
+                    fontSize: "14px",
+                    color: "#2E2E2E",
+                  }}
+                />
+                
+                <label
+                  style={{
+                    display: "block",
+                    marginTop: "12px",
+                    marginBottom: "8px",
+                    fontWeight: "bold",
+                    color: "#2E2E2E",
+                  }}
+                >
+                  Vitesse du plus lent (km/h) *
+                </label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={speedMin}
+                  onChange={(e) => setSpeedMin(e.target.value)}
+                  placeholder="Ex: 8"
+                  style={{
+                    width: "100%",
+                    padding: "10px",
+                    border: "1px solid #ccc",
+                    borderRadius: "6px",
+                    fontSize: "14px",
+                    color: "#2E2E2E",
+                  }}
+                />
+              </>
+            )}
+            
+            <label
+              style={{
+                display: "block",
+                marginTop: "12px",
+                marginBottom: "8px",
+                fontWeight: "bold",
+                color: "#2E2E2E",
+              }}
+            >
+              Couleur *
             </label>
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
               <input
@@ -276,8 +450,8 @@ export function EventFormStep4({
           }}>
             <p style={{ color: "#555", margin: 0 }}>
               {securityZones.length === 0
-                ? "📍 Définissez au moins une zone de sécurité pour votre événement."
-                : `✓ ${securityZones.length} zone${securityZones.length > 1 ? 's' : ''} créée${securityZones.length > 1 ? 's' : ''}. Vous pouvez en ajouter d'autres ou créer l'événement.`}
+                ? "📍 Définissez au moins une géométrie (zone ou parcours) pour votre événement."
+                : `✓ ${securityZones.length} géométrie${securityZones.length > 1 ? 's' : ''} créée${securityZones.length > 1 ? 's' : ''}. Vous pouvez en ajouter d'autres ou créer l'événement.`}
             </p>
           </div>
         )}
@@ -321,7 +495,7 @@ export function EventFormStep4({
               fontWeight: "bold",
             }}
           >
-            {securityZones.length === 0 ? "Ajouter une zone" : "Ajouter une autre zone"}
+            {securityZones.length === 0 ? "Ajouter une géométrie" : "Ajouter une autre géométrie"}
           </button>
         )}
 

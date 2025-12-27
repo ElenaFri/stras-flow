@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.4
+
 # ========================================
 # Stage 1: Build de l'API (Backend)
 # ========================================
@@ -7,25 +9,23 @@ WORKDIR /api
 
 # Copier les fichiers de l'API (depuis le contexte racine)
 COPY api/package*.json ./
-RUN npm config set registry https://registry.npmmirror.com && \
-    npm ci --legacy-peer-deps
+RUN --mount=type=cache,target=/root/.npm \
+    npm config set registry https://registry.npmmirror.com && \
+    npm ci --legacy-peer-deps --prefer-offline --no-audit
 
 COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
 COPY api/src ./src
-COPY api/public ./public
+# Ne copier que les fichiers nécessaires de public (pas les photos)
+COPY api/public/*.html ./public/
 
 # Définir DATABASE_URL pour Docker (utilisé par Prisma)
 ENV DATABASE_URL="file:/app/api/data/stras-flow.db"
 
-# Générer Prisma client
-RUN npx prisma generate
-
-# Builder l'application d'abord (avant le seed pour éviter les conflits)
-RUN npm run build
-
-# Nettoyer le cache (seed au démarrage, pas au build)
-RUN rm -rf /root/.npm /tmp/*
+# Générer Prisma client et builder l'application
+RUN --mount=type=cache,target=/root/.cache \
+    npx prisma generate && \
+    npm run build
 
 # ========================================
 # Stage 2: Build du client web (Frontend)
@@ -36,26 +36,26 @@ WORKDIR /web
 
 # Dépendances de développement
 COPY web/package*.json ./
-RUN npm config set registry https://registry.npmmirror.com && \
-    npm ci --legacy-peer-deps
+RUN --mount=type=cache,target=/root/.npm \
+    npm config set registry https://registry.npmmirror.com && \
+    npm ci --legacy-peer-deps --prefer-offline --no-audit
 
-# Build du frontend
-COPY web/ ./
-RUN npm run build
-
-# Nettoyer le cache
-RUN rm -rf /root/.npm /tmp/*
+# Build du frontend (copier uniquement ce qui est nécessaire)
+COPY web/tsconfig.json web/vite.config.ts web/react-router.config.ts ./
+COPY web/app ./app
+COPY web/public ./public
+RUN --mount=type=cache,target=/web/node_modules/.vite \
+    --mount=type=cache,target=/root/.cache \
+    npm run build
 
 # ========================================
 # Stage 3: Image finale (Production)
 # ========================================
 FROM node:22-alpine
 
-# Installer tini et sqlite pour une meilleure gestion des processus et vérification de la base de données
-RUN apk add --no-cache tini sqlite && rm -rf /var/cache/apk/*
-
-# L'utilisateur avec UID 1000 existe déjà dans l'image de base (node)
-# On l'utilise directement pour correspondre aux permissions de l'hôte
+# Installer uniquement tini pour la gestion des processus
+RUN apk add --no-cache tini && \
+    rm -rf /var/cache/apk/*
 
 WORKDIR /app
 
@@ -67,8 +67,8 @@ COPY --from=api-builder /api/public ./api/public
 
 # Installer uniquement les dépendances de production pour l'API
 WORKDIR /app/api
-RUN npm install --omit=dev --ignore-scripts && \
-    rm -rf /root/.npm /tmp/*
+RUN --mount=type=cache,target=/root/.npm \
+    npm install --omit=dev --ignore-scripts --prefer-offline --no-audit
 
 # Copier le Prisma Client déjà généré depuis le builder
 COPY --from=api-builder /api/node_modules/.prisma ./node_modules/.prisma
@@ -83,8 +83,8 @@ COPY --from=web-builder /web/public ./web/public
 
 # Installer uniquement les dépendances de production pour le web
 WORKDIR /app/web
-RUN npm install --omit=dev --legacy-peer-deps --ignore-scripts && \
-    rm -rf /root/.npm /tmp/*
+RUN --mount=type=cache,target=/root/.npm \
+    npm install --omit=dev --legacy-peer-deps --ignore-scripts --prefer-offline --no-audit
 
 WORKDIR /app
 
@@ -92,36 +92,10 @@ WORKDIR /app
 COPY start.sh /app/start.sh
 RUN chmod +x /app/start.sh
 
-# Nettoyer les fichiers inutiles dans node_modules
-RUN find /app/node_modules -name "*.md" -type f -delete 2>/dev/null || true && \
-    find /app/node_modules -name "LICENSE*" -type f -delete 2>/dev/null || true && \
-    find /app/node_modules -name "CHANGELOG*" -type f -delete 2>/dev/null || true && \
-    find /app/node_modules -type d -name "test" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "tests" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "__tests__" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "example" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "examples" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "benchmark" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "docs" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "*-darwin-*" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "*-win32-*" -exec rm -rf {} + 2>/dev/null || true
-
-# Supprimer les gros packages de dev qui ne servent plus après le build
-RUN rm -rf /app/api/node_modules/typescript \
-           /app/api/node_modules/@typescript-eslint \
-           /app/api/node_modules/eslint \
-           /app/api/node_modules/ts-node-dev \
-           /app/web/node_modules/typescript \
-           /app/web/node_modules/@typescript-eslint \
-           /app/web/node_modules/eslint \
-           /app/web/node_modules/prettier \
-           /app/web/node_modules/vite \
-           /app/web/node_modules/@vitejs \
-           /app/web/node_modules/vitest \
-           /app/web/node_modules/@vitest \
-           /app/web/node_modules/jsdom \
-           /app/web/node_modules/@testing-library \
-           2>/dev/null || true
+# Nettoyer les fichiers inutiles dans node_modules (une seule passe optimisée)
+RUN find /app -type f \( -name "*.md" -o -name "LICENSE*" -o -name "CHANGELOG*" -o -name "*.ts" ! -name "*.d.ts" \) -delete 2>/dev/null || true && \
+    find /app -type d \( -name "test" -o -name "tests" -o -name "__tests__" -o -name "example" -o -name "examples" -o -name "benchmark" -o -name "docs" -o -name ".github" -o -name "coverage" -o -name "*-darwin-*" -o -name "*-win32-*" \) -prune -exec rm -rf {} + 2>/dev/null || true && \
+    rm -rf /app/*/node_modules/.cache /app/*/.npm /root/.npm
 
 # Changer propriétaire pour /app/api (nécessaire pour Prisma et la DB)
 RUN mkdir -p /app/api/data && \

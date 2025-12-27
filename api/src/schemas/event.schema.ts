@@ -14,8 +14,12 @@ const geometrySchema = z.object({
 
 const securityZoneSchema = z.object({
   name: z.string().min(1),
+  type: z.enum(["ZONE", "PARCOURS"]).optional(),
   geometry: geometrySchema,
   color: z.string().optional(),
+  startTime: z.string().optional(),
+  speedMin: z.number().optional(),
+  speedMax: z.number().optional(),
 });
 
 export const eventCreateSchema = eventBaseSchema.extend({

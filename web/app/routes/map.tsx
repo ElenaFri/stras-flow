@@ -104,13 +104,6 @@ export default function MapView() {
     [searchParams.get("eventId")],
   );
 
-  // État depuis URL
-  const isPlacementMode = searchParams.get("mode") === "placement";
-  const isEquipmentPlacementMode =
-    searchParams.get("mode") === "equipmentPlacement";
-  const searchTerm = searchParams.get("search") || "";
-  const searchTrigger = searchParams.get("searchTrigger");
-
   // Restaurer l'événement sélectionné dans l'URL si absent
   useEffect(() => {
     if (!searchParams.get("eventId") && selectedEventId) {
@@ -118,7 +111,14 @@ export default function MapView() {
       params.set("eventId", selectedEventId.toString());
       setSearchParams(params, { replace: true });
     }
-  }, []);
+  }, [selectedEventId]);
+
+  // État depuis URL
+  const isPlacementMode = searchParams.get("mode") === "placement";
+  const isEquipmentPlacementMode =
+    searchParams.get("mode") === "equipmentPlacement";
+  const searchTerm = searchParams.get("search") || "";
+  const searchTrigger = searchParams.get("searchTrigger");
 
   // Gérer l'affichage de l'indicateur de succès après ajout
   useEffect(() => {
@@ -277,6 +277,7 @@ export default function MapView() {
           coordinates: g.coordinates,
           name: g.name,
           color: g.color,
+          type: g.type,
           eventId: g.eventId
         }))}
         selectedEventId={selectedEventId}
