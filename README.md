@@ -15,15 +15,9 @@
 
 ![Client lourd - Lancement](visuals/screenshots/web_launch.png)
 
-![Client lourd - Carte](visuals/screenshots/project_geometry.png)
+![Client lourd - Carte](visuals/screenshots/map_with_controls.png)
 
 ![Client lourd - Personnels](visuals/screenshots/staff.png)
-
-<p>
-  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="35%" />
-  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="15%" />
-    <img src="visuals/screenshots/menu.png" alt="Client lourd - Menu" width="45%" />
-</p>
 
 ![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
 
