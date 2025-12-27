@@ -69,7 +69,7 @@ export function filterPoisByEvent(
   if (!selectedEventId) return pois;
 
   return pois.filter((poi: any) => {
-    return poi.geometry?.event?.id === selectedEventId;
+    return poi.eventId === selectedEventId;
   });
 }
 

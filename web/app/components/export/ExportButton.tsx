@@ -18,11 +18,7 @@ export function ExportButton(_props: ExportButtonProps) {
     ? events.find((p: any) => p.id === selectedEventId)
     : null;
   const filteredPois = selectedEventId
-    ? pois.filter((poi: POI) => {
-        return selectedEvent?.geometries?.some((geom: any) =>
-          geom.points?.some((p: any) => p.id === poi.id),
-        );
-      })
+    ? pois.filter((poi: POI) => poi.eventId === selectedEventId)
     : pois;
 
   const exportToExcel = async () => {

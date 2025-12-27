@@ -25,11 +25,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
     ? events.find((e: any) => e.id === selectedEventId)
     : null;
   const filteredPois = selectedEventId
-    ? pois.filter((poi: POI) => {
-        return selectedEvent?.geometries?.some((geom: any) =>
-          geom.points?.some((p: any) => p.id === poi.id),
-        );
-      })
+    ? pois.filter((poi: POI) => poi.eventId === selectedEventId)
     : pois;
 
   // Générer le PDF quand le flag est activé
