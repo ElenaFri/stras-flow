@@ -117,6 +117,9 @@ tests:
         - "**/tsconfig*.json"
         - "**/*.test.*"
         - "**/*.spec.*"
+    # Toujours exécuter si dans main ou develop
+    - if: $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "main"
 
 backup:
   extends: .base-job
@@ -191,6 +194,55 @@ deploy-android-apk:
     - build-android-apk
   needs:
     - build-android-apk
+
+# Build Windows .exe
+build-windows-exe:
+  stage: build
+  image: electronuserland/builder:wine
+  before_script:
+    - node --version
+    - npm --version
+  script:
+    - echo "===== Building web app ====="
+    - cd web
+    - npm ci --legacy-peer-deps
+    - npm run build
+    - cd ..
+    - echo "===== Preparing Electron structure ====="
+    - chmod +x ./scripts/prepare-electron.sh
+    - ./scripts/prepare-electron.sh
+    - echo "===== Copying web build ====="
+    - cp -r web/build/client/* desktop/src/renderer/
+    - echo "===== Installing Electron deps ====="
+    - cd desktop
+    - npm install --legacy-peer-deps
+    - echo "===== Building Windows installer ====="
+    - npx electron-builder --win --x64
+    - echo "===== Verifying .exe ====="
+    - ls -lh dist/*.exe
+    - du -sh dist/*.exe
+    - echo "===== Compressing .exe ====="
+    - gzip -9 dist/*.exe
+    - ls -lh dist/*.exe.gz
+    - du -sh dist/*.exe.gz
+    - echo "===== Removing blockmap files ====="
+    - rm -f dist/*.blockmap
+  artifacts:
+    paths:
+      - desktop/dist/*.exe.gz
+    exclude:
+      - desktop/dist/*.blockmap
+    expire_in: 2 weeks
+    when: on_success
+  needs:
+    - tests
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-desktop-windows
+    paths:
+      - web/node_modules/
+      - desktop/node_modules/
+  #rules:
+  #  - if: $CI_COMMIT_BRANCH == "main" # commenté en dev, à décommenter en prod
 
 release-desktop:
   extends: .base-job

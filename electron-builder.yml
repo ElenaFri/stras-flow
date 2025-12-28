@@ -5,6 +5,39 @@ directories:
 files:
   - src/**/*
   - package.json
+  - "!src/**/*.map"
+  - "!src/**/*.md"
+  - "!src/**/README*"
+  - "!**/*.{ts,tsx}"
+  - "!**/*.spec.js"
+  - "!**/*.test.js"
+  - "!**/node_modules/.cache/**"
+compression: maximum
+asar: true
+asarUnpack:
+  - "**/*.node"
 win:
-  target: nsis
-  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  compression: maximum
+  artifactName: "${productName}-Setup-${version}.exe"
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortop: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: true
+  installerIcon: src/renderer/icon.png
+  uninstallerIcon: src/renderer/icon.png
+  license: ../LICENSE
+  packElevateHelper: false
+  useZip: false
+  # Compression 7z maximum (algorithme LZMA2)
+  differentialPackage: false
+linux:
+  target:
+    - AppImage
+    - tar.gz
+  compression: maximum
