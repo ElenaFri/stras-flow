@@ -1,0 +1,37 @@
+[package]
+name = "strasflow"
+version = "1.0.0"
+description = "Stras' Flow Desktop Application"
+authors = ["StrasFlow Team"]
+license = ""
+repository = ""
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0", features = ["devtools"] }
+tauri-plugin-shell = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.42", features = ["full"] }
+axum = "0.7"
+tower-http = { version = "0.6", features = ["fs", "trace"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+panic = "abort"
+# Réduction drastique de l'utilisation mémoire pendant la compilation
+codegen-units = 1    # 1 seule unité au lieu de 16 -> réduit la RAM de ~70%
+lto = "thin"          # Link Time Optimization léger -> économise RAM
+opt-level = "s"       # Optimiser pour la taille, pas la vitesse -> moins de RAM
+strip = true
+incremental = false   # Désactiver cache incrémental -> économise RAM
+# Désactiver les features inutilisées
+debug = false
+debug-assertions = false
+overflow-checks = false
