@@ -23,7 +23,7 @@ npm --version
 echo "🍷 Installation de Wine et MinGW..."
 dpkg --add-architecture i386
 apt-get update
-apt-get install -y wine wine32 wine64 mingw-w64 gcc-mingw-w64-x86-64 imagemagick
+apt-get install -y wine wine32 wine64 mingw-w64 gcc-mingw-w64-x86-64 imagemagick nsis
 
 # Installer dépendances Tauri Linux (nécessaires même pour cross-compilation)
 echo "📚 Installation des dépendances Tauri..."

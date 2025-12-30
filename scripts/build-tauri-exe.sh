@@ -40,13 +40,38 @@ if [ $BUILD_EXIT -ne 0 ]; then
   exit $BUILD_EXIT
 fi
 
+echo "===== Analyzing build log ====="
+grep -i "bundle\|nsis\|error\|warning" build.log | tail -50 || echo "No relevant logs"
+echo ""
+
 echo "===== Verifying .exe ====="
-echo "Searching for NSIS installer..."
-ls -lah target/x86_64-pc-windows-gnu/release/bundle/nsis/ || echo "NSIS directory not found"
+echo "Searching for build outputs..."
+ls -lah target/x86_64-pc-windows-gnu/release/ 2>/dev/null || echo "Release directory not found"
+echo ""
+echo "Checking if bundle directory exists..."
+ls -lah target/x86_64-pc-windows-gnu/release/bundle/ 2>/dev/null || echo "Bundle directory not found"
+echo ""
+echo "Searching for all .exe files..."
+find target/ -name "*.exe" -ls 2>/dev/null || echo "No .exe files found anywhere"
+echo ""
+echo "Checking target structure..."
+find target/x86_64-pc-windows-gnu/release/ -type d -maxdepth 2 2>/dev/null || echo "Target structure not available"
 
 echo "===== Copying artifacts ====="
 mkdir -p ../artifacts
-find target/x86_64-pc-windows-gnu/release/bundle/nsis/ -type f -name "*.exe" -exec cp -v {} ../artifacts/ \; || echo "❌ No NSIS .exe found"
+
+# Chercher l'exe dans différents emplacements possibles
+if [ -d "target/x86_64-pc-windows-gnu/release/bundle/nsis" ]; then
+  find target/x86_64-pc-windows-gnu/release/bundle/nsis/ -type f -name "*.exe" -exec cp -v {} ../artifacts/ \;
+  echo "✅ Found NSIS installer"
+elif [ -f "target/x86_64-pc-windows-gnu/release/strasflow.exe" ]; then
+  cp -v target/x86_64-pc-windows-gnu/release/strasflow.exe ../artifacts/
+  echo "✅ Found binary exe (no installer)"
+else
+  echo "❌ No NSIS installer or exe found"
+  echo "Listing all files in release directory:"
+  ls -lah target/x86_64-pc-windows-gnu/release/ 2>/dev/null || echo "Release dir not accessible"
+fi
 
 cd ..
 echo "===== Artifacts created ====="

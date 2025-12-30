@@ -80,10 +80,10 @@ jobs:
           workspaces: './src-tauri -> target'
 
       - name: Build Tauri app
-        working-directory: ./src-tauri
         shell: bash
         run: |
           echo "🦀 Building Tauri application..."
+          cd src-tauri
           if [ "${{ matrix.platform.os }}" = "windows-latest" ]; then
             cargo tauri build --bundles nsis,msi
           else

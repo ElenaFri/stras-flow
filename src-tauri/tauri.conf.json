@@ -10,20 +10,12 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
+    "targets": "all",
     "icon": [
       "icons/icon.png"
     ],
     "windows": {
-      "certificateThumbprint": null,
-      "digestAlgorithm": "sha256",
-      "timestampUrl": "",
-      "nsis": {
-        "license": "../LICENSE",
-        "installerIcon": "icons/icon.ico",
-        "installMode": "perMachine",
-        "displayLanguageSelector": true
-      }
+      "nsis": null
     }
   },
   "app": {

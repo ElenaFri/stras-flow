@@ -25,13 +25,18 @@ custom-protocol = ["tauri/custom-protocol"]
 
 [profile.release]
 panic = "abort"
-# Réduction drastique de l'utilisation mémoire pendant la compilation
-codegen-units = 1    # 1 seule unité au lieu de 16 -> réduit la RAM de ~70%
-lto = "thin"          # Link Time Optimization léger -> économise RAM
-opt-level = "s"       # Optimiser pour la taille, pas la vitesse -> moins de RAM
+codegen-units = 16    # Plus d'unités = parallélisation mais moins de RAM par unité
+lto = false           # Désactiver LTO pour économiser beaucoup de RAM
+opt-level = "z"       # Optimiser pour la taille minimale
 strip = true
-incremental = false   # Désactiver cache incrémental -> économise RAM
-# Désactiver les features inutilisées
+incremental = false
 debug = false
 debug-assertions = false
 overflow-checks = false
+
+# Profil optimisé pour compilation locale (meilleure performance)
+[profile.release-optimized]
+inherits = "release"
+codegen-units = 1
+lto = "thin"
+opt-level = "s"

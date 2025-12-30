@@ -206,17 +206,21 @@ build-windows-exe:
   # Variables critiques pour éviter les OOM
   variables:
     # Limiter drastiquement le nombre de jobs Cargo en parallèle
-    CARGO_BUILD_JOBS: "2"
-    # Utiliser uniquement 2 cores pour la compilation
-    MAKEFLAGS: "-j2"
+    CARGO_BUILD_JOBS: "1"
+    # Utiliser uniquement 1 core pour la compilation (réduit RAM)
+    MAKEFLAGS: "-j1"
     # Timeout généreux pour build lent mais stable
     GIT_DEPTH: "1"
     # Désactiver le cache incrémental Rust (économise RAM)
     CARGO_INCREMENTAL: "0"
-    # Optimisations pour réduire la mémoire
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
-    CARGO_PROFILE_RELEASE_LTO: "thin"
-    CARGO_PROFILE_RELEASE_OPT_LEVEL: "s"
+    # IMPORTANT: Désactiver LTO pour économiser 2-3Go de RAM
+    CARGO_PROFILE_RELEASE_LTO: "false"
+    # Plus d'unités = moins de RAM par unité
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    # Optimisation taille minimale
+    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
+    # Stripe les symboles
+    CARGO_PROFILE_RELEASE_STRIP: "true"
   before_script:
     - bash ./scripts/setup-tauri-windows.sh
   script:
@@ -250,13 +254,14 @@ release-desktop:
       alias: mailhog
   # Variables pour économiser la RAM
   variables:
-    CARGO_BUILD_JOBS: "2"
-    MAKEFLAGS: "-j2"
+    CARGO_BUILD_JOBS: "1"
+    MAKEFLAGS: "-j1"
     CARGO_INCREMENTAL: "0"
     SMTP_URL: smtp://mailhog:1025
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
-    CARGO_PROFILE_RELEASE_LTO: "thin"
-    CARGO_PROFILE_RELEASE_OPT_LEVEL: "s"
+    CARGO_PROFILE_RELEASE_LTO: "false"
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
+    CARGO_PROFILE_RELEASE_STRIP: "true"
   before_script:
     - bash ./scripts/setup-tauri-windows.sh
   script:
