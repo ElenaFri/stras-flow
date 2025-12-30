@@ -222,16 +222,19 @@ build-windows-exe:
     # Stripe les symboles
     CARGO_PROFILE_RELEASE_STRIP: "true"
   before_script:
+    - apt-get update && apt-get install -y procps
     - bash ./scripts/setup-tauri-windows.sh
   script:
     - bash ./scripts/build-tauri-exe.sh
   artifacts:
     name: "strasflow-windows-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - artifacts/*.exe
+      - artifacts/
       - build.env
+      - src-tauri/build.log
     expire_in: 4 weeks
-    when: on_success
+    # Sauvegarder les artifacts même en cas d'échec pour debug
+    when: always
     reports:
       dotenv: build.env
   needs: []
