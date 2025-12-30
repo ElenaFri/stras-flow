@@ -83,6 +83,7 @@ model PlacedEquipment {
   elementLength Float?
   lat           Float
   lon           Float
+  geometry      Json?
   installAt     DateTime?
   removeAt      DateTime?
   comment       String?

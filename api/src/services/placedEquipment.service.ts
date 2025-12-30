@@ -22,15 +22,29 @@ export const createEquip = async (data: PlacedEquipmentCreateInput) => {
   });
   if (!poi) throw new Error("POI not found");
 
-  const finalLat =
-    (data as any).lat !== undefined && (data as any).lat !== null
-      ? (data as any).lat
-      : poi.lat;
+  // Si une géométrie polyligne est fournie, utiliser le premier point comme lat/lon
+  let finalLat: number;
+  let finalLon: number;
+  let finalGeometry: any = null;
 
-  const finalLon =
-    (data as any).lon !== undefined && (data as any).lon !== null
-      ? (data as any).lon
-      : poi.lon;
+  if ((data as any).geometry) {
+    finalGeometry = (data as any).geometry;
+    // Utiliser le premier point de la polyligne comme coordonnées de référence
+    const firstPoint = (data as any).geometry.coordinates[0];
+    finalLon = firstPoint[0];
+    finalLat = firstPoint[1];
+  } else {
+    // Sinon, utiliser lat/lon fournis ou ceux du POI
+    finalLat =
+      (data as any).lat !== undefined && (data as any).lat !== null
+        ? (data as any).lat
+        : poi.lat;
+
+    finalLon =
+      (data as any).lon !== undefined && (data as any).lon !== null
+        ? (data as any).lon
+        : poi.lon;
+  }
 
   return prisma.placedEquipment.create({
     data: {
@@ -43,6 +57,7 @@ export const createEquip = async (data: PlacedEquipmentCreateInput) => {
 
       lat: finalLat,
       lon: finalLon,
+      geometry: finalGeometry,
 
       installAt: data.installAt ?? null,
       removeAt: data.removeAt ?? null,
@@ -62,17 +77,30 @@ export const updateEquip = async (id: number, data: PlacedEquipmentUpdateInput) 
     throw new Error("removeAt must be after installAt");
   }
 
+  // Gérer la mise à jour de la géométrie
+  const updateData: any = {
+    ...(data.typeId !== undefined && { typeId: data.typeId }),
+    ...(data.elements !== undefined && { elements: data.elements }),
+    ...(data.elementLength !== undefined && { elementLength: data.elementLength }),
+    ...(data.installAt !== undefined && { installAt: data.installAt }),
+    ...(data.removeAt !== undefined && { removeAt: data.removeAt }),
+  };
+
+  // Si une nouvelle géométrie est fournie, mettre à jour lat/lon avec le premier point
+  if ((data as any).geometry) {
+    updateData.geometry = (data as any).geometry;
+    const firstPoint = (data as any).geometry.coordinates[0];
+    updateData.lon = firstPoint[0];
+    updateData.lat = firstPoint[1];
+  } else {
+    // Sinon, mettre à jour lat/lon normalement si fournis
+    if (data.lat !== undefined) updateData.lat = data.lat;
+    if (data.lon !== undefined) updateData.lon = data.lon;
+  }
+
   return prisma.placedEquipment.update({
     where: { id },
-    data: {
-      ...(data.typeId !== undefined && { typeId: data.typeId }),
-      ...(data.elements !== undefined && { elements: data.elements }),
-      ...(data.elementLength !== undefined && { elementLength: data.elementLength }),
-      ...(data.lat !== undefined && { lat: data.lat }),
-      ...(data.lon !== undefined && { lon: data.lon }),
-      ...(data.installAt !== undefined && { installAt: data.installAt }),
-      ...(data.removeAt !== undefined && { removeAt: data.removeAt }),
-    },
+    data: updateData,
     include: { type: true, poi: true },
   });
 };

@@ -90,20 +90,122 @@ export async function addEquipmentMarkers({
     const associatedPoi = pois.find((p: POI) => p.id === eq.poiId);
     const poiName = associatedPoi?.name || "POI inconnu";
 
-    const marker = L.marker([eq.lat, eq.lon], {
-      icon: L.divIcon({
-        className: "equipment-marker",
-        html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.elements}${eq.elementLength ? ` (${eq.elementLength}m)` : ""}</div>`,
-        iconSize: [150, 24],
-        iconAnchor: [75, 12],
-      }),
-    })
-      .addTo(map)
-      .bindPopup(
-        `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
-      );
+    // Si l'équipement a une géométrie polyligne explicite
+    if (eq.geometry?.type === "LineString" && eq.geometry.coordinates.length >= 2) {
+      // Convertir les coordonnées [lon, lat] en [lat, lon] pour Leaflet
+      const latLngs = eq.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
+      
+      // Créer la polyligne violette épaisse
+      const polyline = L.polyline(latLngs, {
+        color: "#8A33A6",
+        weight: 6,
+        opacity: 1,
+        fillOpacity: 0,
+        fill: false,
+      })
+        .addTo(map)
+        .bindPopup(
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+        );
 
-    equipmentMarkers.push(marker);
+      equipmentMarkers.push(polyline);
+
+      // Ajouter des marqueurs carrés violets aux extrémités
+      const startMarker = L.marker(latLngs[0], {
+        icon: L.divIcon({
+          className: "polyline-endpoint",
+          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
+          iconSize: [12, 12],
+          iconAnchor: [6, 6],
+        }),
+      }).addTo(map);
+      equipmentMarkers.push(startMarker);
+
+      const endMarker = L.marker(latLngs[latLngs.length - 1], {
+        icon: L.divIcon({
+          className: "polyline-endpoint",
+          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
+          iconSize: [12, 12],
+          iconAnchor: [6, 6],
+        }),
+      }).addTo(map);
+      equipmentMarkers.push(endMarker);
+    } 
+    // Si elements > 1, générer automatiquement une polyligne
+    else if (eq.elements > 1 && eq.elementLength) {
+      // Générer une polyligne en ligne droite à partir du point de l'équipement
+      const startLat = eq.lat;
+      const startLon = eq.lon;
+      
+      // Calculer la longueur totale en mètres
+      const totalLengthMeters = eq.elements * eq.elementLength;
+      
+      // Convertir en degrés (approximatif : 1° ≈ 111km à l'équateur)
+      // On crée une ligne horizontale (vers l'est)
+      const deltaLon = totalLengthMeters / (111000 * Math.cos(startLat * Math.PI / 180));
+      
+      // Créer des points intermédiaires pour chaque élément
+      const latLngs: [number, number][] = [];
+      for (let i = 0; i <= eq.elements; i++) {
+        const fraction = i / eq.elements;
+        const lat = startLat;
+        const lon = startLon + deltaLon * fraction;
+        latLngs.push([lat, lon]);
+      }
+      
+      // Créer la polyligne violette épaisse
+      const polyline = L.polyline(latLngs, {
+        color: "#8A33A6",
+        weight: 6,
+        opacity: 1,
+        fillOpacity: 0,
+        fill: false,
+      })
+        .addTo(map)
+        .bindPopup(
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}`,
+        );
+
+      equipmentMarkers.push(polyline);
+
+      // Ajouter des marqueurs carrés violets aux extrémités
+      const startMarker = L.marker(latLngs[0], {
+        icon: L.divIcon({
+          className: "polyline-endpoint",
+          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
+          iconSize: [12, 12],
+          iconAnchor: [6, 6],
+        }),
+      }).addTo(map);
+      equipmentMarkers.push(startMarker);
+
+      const endMarker = L.marker(latLngs[latLngs.length - 1], {
+        icon: L.divIcon({
+          className: "polyline-endpoint",
+          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
+          iconSize: [12, 12],
+          iconAnchor: [6, 6],
+        }),
+      }).addTo(map);
+      equipmentMarkers.push(endMarker);
+    } 
+    else {
+      // Sinon, afficher le marker ponctuel classique
+      const marker = L.marker([eq.lat, eq.lon], {
+        icon: L.divIcon({
+          className: "equipment-marker",
+          html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.elements}${eq.elementLength ? ` (${eq.elementLength}m)` : ""}</div>`,
+          iconSize: [150, 24],
+          iconAnchor: [75, 12],
+        }),
+      })
+        .addTo(map)
+        .bindPopup(
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+        );
+
+      equipmentMarkers.push(marker);
+    }
   });
 
   return equipmentMarkers;

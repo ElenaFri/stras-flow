@@ -532,24 +532,81 @@ async function main() {
   });
 
   // Barrières Vauban (principale partie des équipements - 24 ensembles)
+  // Fonction helper pour calculer les coordonnées d'une polyligne
+  const createPolyline = (startLat: number, startLon: number, elements: number, elementLength: number, angle: number) => {
+    // angle en degrés : 0 = Est, 90 = Nord, 180 = Ouest, 270 = Sud
+    const totalLength = elements * elementLength; // en mètres
+    const angleRad = angle * Math.PI / 180;
+    
+    // Conversion mètre -> degré
+    const deltaLat = totalLength * Math.sin(angleRad) / 111000; // 1° lat ≈ 111km
+    const deltaLon = totalLength * Math.cos(angleRad) / (111000 * Math.cos(startLat * Math.PI / 180));
+    
+    const coordinates: [number, number][] = [];
+    for (let i = 0; i <= elements; i++) {
+      const fraction = i / elements;
+      coordinates.push([
+        startLon + deltaLon * fraction,
+        startLat + deltaLat * fraction
+      ]);
+    }
+    
+    return { type: "LineString" as const, coordinates };
+  };
+
   const barrieres = [
-    { poi: "Point 11", elements: 3, lat: 48.5057011, lon: 7.6090228, comment: "Doivent être présentes la veille (retrait dossards) à partir de 16h le 02/10/2026" },
+    { 
+      poi: "Point 11", 
+      elements: 3, 
+      lat: 48.5057011, 
+      lon: 7.6090228, 
+      comment: "Doivent être présentes la veille (retrait dossards) à partir de 16h le 02/10/2026",
+      geometry: createPolyline(48.5057011, 7.6090228, 3, 2.0, 90) // Nord (3×2m = 6m)
+    },
     { poi: "Point 10", elements: 1, lat: 48.505519, lon: 7.6085783, comment: "Accès bloqué dès 14h jusqu'à 23h30" },
     { poi: "Point 22", elements: 1, lat: 48.5029792, lon: 7.6029666, comment: "Barrières Vauban" },
     { poi: "Point 23", elements: 1, lat: 48.5030396, lon: 7.6035929, comment: "Barrières Vauban" },
     { poi: "Point 24", elements: 1, lat: 48.5028249, lon: 7.6050087, comment: "Barrières Vauban" },
     { poi: "Point 26", elements: 1, lat: 48.5033732, lon: 7.6070636, comment: "Libérer après dernier coureur" },
-    { poi: "Point 28", elements: 2, lat: 48.5043106, lon: 7.6078745, comment: "Libérer après dernier coureur" },
+    { 
+      poi: "Point 28", 
+      elements: 2, 
+      lat: 48.5043106, 
+      lon: 7.6078745, 
+      comment: "Libérer après dernier coureur",
+      geometry: createPolyline(48.5043106, 7.6078745, 2, 2.0, 0) // Est (2×2m = 4m)
+    },
     { poi: "Point 9", elements: 1, lat: 48.5047437, lon: 7.6086676, comment: "À poser entre mini-course et course 5km" },
     { poi: "Point 16", elements: 1, lat: 48.5041831, lon: 7.6145388, comment: "Barrières Vauban" },
     { poi: "Point 18", elements: 1, lat: 48.5065498, lon: 7.6125021, comment: "Barrières Vauban" },
     { poi: "Point 17", elements: 1, lat: 48.5074909, lon: 7.6116914, comment: "Barrières Vauban" },
     { poi: "Point 2", elements: 1, lat: 48.5089938, lon: 7.6120477, comment: "Accès ouvert pendant mini-course, libérer après dernier coureur 5km" },
-    { poi: "Point 1", elements: 2, lat: 48.5084109, lon: 7.6108076, comment: "Accès ouvert pendant mini-course, libérer après dernier coureur 5km" },
+    { 
+      poi: "Point 1", 
+      elements: 2, 
+      lat: 48.5084109, 
+      lon: 7.6108076, 
+      comment: "Accès ouvert pendant mini-course, libérer après dernier coureur 5km",
+      geometry: createPolyline(48.5084109, 7.6108076, 2, 2.0, 270) // Sud (2×2m = 4m)
+    },
     { poi: "Point 19", elements: 1, lat: 48.5097207, lon: 7.6116909, comment: "Barrières Vauban" },
-    { poi: "Point 20", elements: 2, lat: 48.5105076, lon: 7.6118885, comment: "Barrières Vauban" },
+    { 
+      poi: "Point 20", 
+      elements: 2, 
+      lat: 48.5105076, 
+      lon: 7.6118885, 
+      comment: "Barrières Vauban",
+      geometry: createPolyline(48.5105076, 7.6118885, 2, 2.0, 315) // Nord-Ouest (2×2m = 4m)
+    },
     { poi: "Point 21", elements: 1, lat: 48.5111606, lon: 7.6122538, comment: "Barrières Vauban" },
-    { poi: "Point 4", elements: 2, lat: 48.5147105, lon: 7.6146822, comment: "Barrières Vauban" },
+    { 
+      poi: "Point 4", 
+      elements: 2, 
+      lat: 48.5147105, 
+      lon: 7.6146822, 
+      comment: "Barrières Vauban",
+      geometry: createPolyline(48.5147105, 7.6146822, 2, 2.0, 0) // Est (2×2m = 4m)
+    },
     { poi: "Point 5", elements: 1, lat: 48.5101048, lon: 7.6046043, comment: "Barrières Vauban" },
     { poi: "Point 6", elements: 1, lat: 48.5067442, lon: 7.606025, comment: "Barrières Vauban" },
     { poi: "Point 8", elements: 1, lat: 48.5043073, lon: 7.6009426, comment: "Libérer après dernier coureur" },
@@ -570,6 +627,7 @@ async function main() {
         comment: b.comment,
         lat: b.lat,
         lon: b.lon,
+        geometry: b.geometry ?? undefined,
         installAt: new Date("2026-10-02T16:00:00Z"),
         removeAt: new Date("2026-10-04T08:00:00Z"),
       },
@@ -587,6 +645,7 @@ async function main() {
       comment: "Zone de stockage - à mettre en place dès le 02/10/2026 à 15h, à démonter le 04/10/2026 à 8h",
       lat: 48.5056148,
       lon: 7.6094752,
+      geometry: createPolyline(48.5056148, 7.6094752, 4, 3.5, 0), // Est (4×3.5m = 14m)
       installAt: new Date("2026-10-02T15:00:00Z"),
       removeAt: new Date("2026-10-04T08:00:00Z"),
     },
