@@ -124,20 +124,23 @@ export async function handleExpandGeometryAction(
 }
 
 /**
- * Gère la création d'équipement
+ * Gère la création/placement d'équipement (avec ou sans géométrie)
  */
-export async function handleCreateEquipmentAction(
+export async function handlePlaceEquipmentAction(
   formData: FormData,
   url: URL,
 ): Promise<Response> {
+  const typeId = parseInt(formData.get("typeId") as string);
+  const poiId = parseInt(formData.get("poiId") as string);
   const elements = parseInt(formData.get("elements") as string);
   const elementLength = formData.get("elementLength")
     ? parseFloat(formData.get("elementLength") as string)
     : null;
-  const typeId = parseInt(formData.get("typeId") as string);
-  const poiId = parseInt(formData.get("poiId") as string);
   const lat = parseFloat(formData.get("lat") as string);
   const lon = parseFloat(formData.get("lon") as string);
+  const geometryStr = formData.get("geometry") as string;
+  
+  const geometry = geometryStr ? JSON.parse(geometryStr) : null;
 
   if (isNaN(elements) || elements < 1) {
     throw new Error("Le nombre d'éléments doit être au moins 1");
@@ -164,6 +167,7 @@ export async function handleCreateEquipmentAction(
       elementLength,
       lat,
       lon,
+      geometry,
     }),
   });
 
@@ -176,16 +180,16 @@ export async function handleCreateEquipmentAction(
   }
 
   const params = new URLSearchParams(url.searchParams);
-  params.set("modal", "confirm");
-  if (poi) {
-    params.set("poiLat", poi.lat.toString());
-    params.set("poiLon", poi.lon.toString());
-  }
   params.delete("poiId");
   params.delete("eqType");
   params.delete("eqElements");
   params.delete("eqLength");
   params.delete("mode");
+  
+  if (poi) {
+    params.set("poiLat", poi.lat.toString());
+    params.set("poiLon", poi.lon.toString());
+  }
 
   return redirect(`/map?${params}`);
 }
@@ -210,8 +214,8 @@ export async function action({ request }: Route.ActionArgs) {
     return handleExpandGeometryAction(formData, url);
   }
 
-  if (intent === "create-equipment") {
-    return handleCreateEquipmentAction(formData, url);
+  if (intent === "create-equipment" || intent === "place-equipment") {
+    return handlePlaceEquipmentAction(formData, url);
   }
 
   if (intent === "map-click") {

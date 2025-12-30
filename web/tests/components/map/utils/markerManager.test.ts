@@ -16,17 +16,27 @@ const mockMarker = {
   remove: vi.fn(),
 };
 
+const mockPolyline = {
+  addTo: vi.fn().mockReturnThis(),
+  bindPopup: vi.fn().mockReturnThis(),
+  on: vi.fn().mockReturnThis(),
+  remove: vi.fn(),
+};
+
 const mockDivIcon = vi.fn(() => ({}));
 const mockMarkerConstructor = vi.fn(() => mockMarker);
+const mockPolylineConstructor = vi.fn(() => mockPolyline);
 
 vi.mock("leaflet", () => ({
   default: {
     marker: mockMarkerConstructor,
     divIcon: mockDivIcon,
+    polyline: mockPolylineConstructor,
     Marker: class Marker {},
   },
   marker: mockMarkerConstructor,
   divIcon: mockDivIcon,
+  polyline: mockPolylineConstructor,
   Marker: class Marker {},
 }));
 
@@ -380,8 +390,13 @@ describe("markerManager", () => {
         pois: [],
       });
 
-      const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Barrière: 10 (2.5m)");
+      // Avec elementLength, une polyline est créée au lieu d'un marqueur
+      expect(mockPolylineConstructor).toHaveBeenCalled();
+      expect(mockPolyline.bindPopup).toHaveBeenCalled();
+      const popupContent = mockPolyline.bindPopup.mock.calls[0][0];
+      expect(popupContent).toContain("Barrière");
+      expect(popupContent).toContain("10");
+      expect(popupContent).toContain("2.5m");
     });
 
     it("omits element length when null", async () => {

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useRevalidator } from "react-router";
+import { useEffect, useState, useRef } from "react";
+import { useNavigate, useRevalidator, Form, useSubmit } from "react-router";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { SearchResult } from "./utils/searchHelpers";
 import { initializeMap } from "./utils/mapInit";
@@ -11,7 +11,8 @@ import {
   clearMarkers,
 } from "./utils/markerManager";
 import { addProjectPerimeters } from "./utils/perimeterManager";
-import { createMapClickHandler } from "./handlers/mapClickHandlers";
+import { isPointInGeometries } from "./utils/geometry";
+import { checkBuildingCollision } from "./utils/buildingCollision";
 
 export interface MapClientProps {
   pois: POI[];
@@ -45,8 +46,10 @@ export function MapClient({
   searchParams: searchParamsFromParent,
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
+  const [firstEquipmentPoint, setFirstEquipmentPoint] = useState<{lat: number, lon: number} | null>(null);
   const navigate = useNavigate();
   const revalidator = useRevalidator();
+  const submit = useSubmit();
   
   // Utiliser searchParams des props ou créer un objet vide
   const searchParams = searchParamsFromParent || new URLSearchParams();
@@ -106,20 +109,139 @@ export function MapClient({
   useEffect(() => {
     if (!map) return;
 
-    const handleMapClick = createMapClickHandler({
-      searchParams,
-      selectedEventId,
-      eventPerimeters,
-      navigate,
-      revalidate: () => revalidator.revalidate(),
-    });
+    const handleMapClick = async (e: any) => {
+      const mode = searchParams.get("mode");
+
+      // Mode placement équipement
+      if (mode === "equipmentPlacement") {
+        if (!firstEquipmentPoint) {
+          // Premier clic : enregistrer le point de départ
+          setFirstEquipmentPoint({ lat: e.latlng.lat, lon: e.latlng.lng });
+          
+          // Afficher un marqueur temporaire
+          const L = await import("leaflet");
+          map.eachLayer((layer: any) => {
+            if (layer.options?.className === "temp-equipment-marker") {
+              map.removeLayer(layer);
+            }
+          });
+          
+          const tempMarker = L.marker([e.latlng.lat, e.latlng.lng], {
+            icon: L.divIcon({
+              className: "temp-equipment-marker",
+              html: `<div style="background: #8A33A6; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 8px rgba(138,51,166,0.6);"></div>`,
+              iconSize: [16, 16],
+              iconAnchor: [8, 8],
+            }),
+          } as any).addTo(map);
+          
+          (tempMarker.options as any).className = "temp-equipment-marker";
+          return;
+        }
+
+        // Deuxième clic : vérifier collision et soumettre via Form
+        const geometry = {
+          type: "LineString",
+          coordinates: [
+            [firstEquipmentPoint.lon, firstEquipmentPoint.lat],
+            [e.latlng.lng, e.latlng.lat],
+          ],
+        };
+
+        // Vérifier les collisions avec les bâtiments
+        const collisionCheck = await checkBuildingCollision(
+          geometry.coordinates as [number, number][],
+          _osmFeatures
+        );
+
+        if (collisionCheck.hasCollision) {
+          const buildingList = collisionCheck.buildingNames.slice(0, 3).join(", ");
+          const more = collisionCheck.buildingNames.length > 3 
+            ? ` et ${collisionCheck.buildingNames.length - 3} autre(s)`
+            : "";
+          
+          const confirmed = confirm(
+            `⚠️ Attention : L'équipement traverse ${collisionCheck.buildingNames.length} bâtiment(s): ${buildingList}${more}.\n\nVoulez-vous placer l'équipement malgré tout ?`
+          );
+          
+          if (!confirmed) {
+            // Annuler : supprimer le marqueur et réinitialiser
+            setFirstEquipmentPoint(null);
+            const L = await import("leaflet");
+            map.eachLayer((layer: any) => {
+              if (layer.options?.className === "temp-equipment-marker") {
+                map.removeLayer(layer);
+              }
+            });
+            return;
+          }
+        }
+
+        // Soumettre via React Router Form
+        const formData = new FormData();
+        formData.append("intent", "place-equipment");
+        formData.append("typeId", searchParams.get("eqType") || "");
+        formData.append("poiId", searchParams.get("poiId") || "");
+        formData.append("elements", searchParams.get("eqElements") || "");
+        formData.append("elementLength", searchParams.get("eqLength") || "");
+        formData.append("lat", e.latlng.lat.toString());
+        formData.append("lon", e.latlng.lng.toString());
+        formData.append("geometry", JSON.stringify(geometry));
+
+        // Nettoyer le marqueur temporaire
+        const L = await import("leaflet");
+        map.eachLayer((layer: any) => {
+          if (layer.options?.className === "temp-equipment-marker") {
+            map.removeLayer(layer);
+          }
+        });
+        
+        setFirstEquipmentPoint(null);
+        submit(formData, { method: "post", action: "/map" });
+        return;
+      }
+
+      // Mode placement POI
+      if (mode === "placement") {
+        const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
+
+        if (!selectedEventId) {
+          alert("Veuillez sélectionner un projet avant de placer un point d'intérêt.");
+          return;
+        }
+
+        if (!eventPerimeters || eventPerimeters.length === 0) {
+          alert("Le projet sélectionné n'a pas de périmètre défini.");
+          return;
+        }
+
+        const isInside = isPointInGeometries(clickedPoint, eventPerimeters);
+
+        if (!isInside) {
+          // Soumettre via Form pour agrandir la géométrie
+          const formData = new FormData();
+          formData.append("intent", "expand-geometry");
+          formData.append("eventId", String(selectedEventId));
+          formData.append("pointLng", String(clickedPoint[0]));
+          formData.append("pointLat", String(clickedPoint[1]));
+          submit(formData, { method: "post", action: "/map" });
+          return;
+        }
+
+        // Naviguer vers la création de POI
+        const params = new URLSearchParams(searchParams);
+        params.set("lat", e.latlng.lat.toString());
+        params.set("lon", e.latlng.lng.toString());
+        navigate(`/map/poi/new?${params.toString()}`);
+      }
+    };
 
     map.on("click", handleMapClick);
 
     return () => {
       map.off("click", handleMapClick);
     };
-  }, [map, searchParams, navigate, selectedEventId, eventPerimeters, revalidator]);
+  }, [map, searchParams, navigate, selectedEventId, eventPerimeters, _osmFeatures, firstEquipmentPoint, submit]);
 
   // useEffect séparé pour ajouter POIs et équipements quand les données changent
   useEffect(() => {
@@ -286,6 +408,9 @@ export function MapClient({
 
   const mode = searchParams.get("mode");
   const showPlacementMessage = mode === "equipmentPlacement";
+  const placementMessage = firstEquipmentPoint 
+    ? "📍 Cliquez sur le point d'arrivée de l'équipement"
+    : "📍 Cliquez sur le point de départ de l'équipement";
 
   return (
     <>
@@ -316,7 +441,7 @@ export function MapClient({
             pointerEvents: "none",
           }}
         >
-          📍 Cliquez sur la carte pour placer l'équipement
+          {placementMessage}
         </div>
       )}
     </>

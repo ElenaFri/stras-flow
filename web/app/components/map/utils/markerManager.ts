@@ -131,8 +131,8 @@ export async function addEquipmentMarkers({
       }).addTo(map);
       equipmentMarkers.push(endMarker);
     } 
-    // Si elements > 1, générer automatiquement une polyligne
-    else if (eq.elements > 1 && eq.elementLength) {
+    // Si on a une elementLength définie, générer automatiquement une polyligne (même pour 1 élément)
+    else if (eq.elementLength) {
       // Générer une polyligne en ligne droite à partir du point de l'équipement
       const startLat = eq.lat;
       const startLon = eq.lon;

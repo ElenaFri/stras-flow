@@ -35,7 +35,7 @@ describe("map.tsx - action", () => {
 
   // Test supprimé : create-poi est maintenant géré par mapPoiNew.tsx
 
-  it('gère intent="create-equipment" en créant un équipement via API', async () => {
+  it('gère intent="place-equipment" en créant un équipement via API', async () => {
     // Mock du fetch pour récupérer le POI
     (global.fetch as any).mockResolvedValueOnce({
       ok: true,
@@ -53,7 +53,7 @@ describe("map.tsx - action", () => {
     });
 
     const formData = new URLSearchParams();
-    formData.append("intent", "create-equipment");
+    formData.append("intent", "place-equipment");
     formData.append("typeId", "1");
     formData.append("poiId", "5");
     formData.append("quantity", "3");

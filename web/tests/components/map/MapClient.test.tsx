@@ -54,6 +54,7 @@ vi.mock("react-router", async () => {
     ...actual,
     useNavigate: vi.fn(() => vi.fn()),
     useRevalidator: vi.fn(() => ({ revalidate: vi.fn(), state: "idle" })),
+    useSubmit: vi.fn(() => vi.fn()),
   };
 });
 
@@ -75,10 +76,6 @@ vi.mock("../../../app/components/map/utils/markerManager", () => ({
 
 vi.mock("../../../app/components/map/utils/perimeterManager", () => ({
   addProjectPerimeters: vi.fn(),
-}));
-
-vi.mock("../../../app/components/map/handlers/mapClickHandlers", () => ({
-  createMapClickHandler: vi.fn(() => vi.fn()),
 }));
 
 describe("MapClient", () => {
