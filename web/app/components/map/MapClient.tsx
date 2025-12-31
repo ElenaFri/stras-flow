@@ -254,7 +254,7 @@ export function MapClient({
       await clearMarkers(map);
 
       // Ajouter POIs
-      await addPOIMarkers({
+      const poiMarkers = await addPOIMarkers({
         map,
         pois,
         equipments,
@@ -271,7 +271,7 @@ export function MapClient({
       });
 
       // Gérer la visibilité des équipements selon le zoom
-      cleanupVisibility = setupEquipmentVisibility(map, equipmentMarkers);
+      cleanupVisibility = setupEquipmentVisibility(map, equipmentMarkers, poiMarkers);
     }
 
     updateMarkers();

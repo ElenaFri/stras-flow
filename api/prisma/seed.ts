@@ -57,8 +57,8 @@ async function main() {
       },
       {
         name: "Véhicules",
-        description: "Véhicules de blocage (camionnette, tracteur, voiture)",
-        sizes: ["variable"],
+        description: "Engins routiers et matériels pour bloquer les rues - Longueurs : 8m / 9,35m / 9,5m / 11m / 16m",
+        sizes: ["8m", "9.35m", "9.5m", "11m", "16m"],
       },
     ],
   });

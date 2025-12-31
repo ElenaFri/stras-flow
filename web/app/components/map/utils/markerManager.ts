@@ -24,8 +24,9 @@ export async function addPOIMarkers({
   equipments,
   searchParams,
   navigate,
-}: AddPOIMarkersOptions): Promise<void> {
+}: AddPOIMarkersOptions): Promise<any[]> {
   const L = await import("leaflet");
+  const poiMarkers: any[] = [];
 
   pois.forEach((poi: POI) => {
     // Compter les équipements associés à ce POI
@@ -64,7 +65,11 @@ export async function addPOIMarkers({
       const params = new URLSearchParams(searchParams);
       navigate(`/map/poi/${poi.id}/equipment?${params.toString()}`);
     });
+    
+    poiMarkers.push(marker);
   });
+  
+  return poiMarkers;
 }
 
 /**
@@ -98,14 +103,15 @@ export async function addEquipmentMarkers({
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
         color: "#8A33A6",
-        weight: 6,
+        weight: 4,
         opacity: 1,
         fillOpacity: 0,
         fill: false,
       })
         .addTo(map)
-        .bindPopup(
+        .bindTooltip(
           `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+          { sticky: true, permanent: false }
         );
 
       equipmentMarkers.push(polyline);
@@ -156,14 +162,15 @@ export async function addEquipmentMarkers({
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
         color: "#8A33A6",
-        weight: 6,
+        weight: 4,
         opacity: 1,
         fillOpacity: 0,
         fill: false,
       })
         .addTo(map)
-        .bindPopup(
+        .bindTooltip(
           `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}`,
+          { sticky: true, permanent: false }
         );
 
       equipmentMarkers.push(polyline);
@@ -190,18 +197,19 @@ export async function addEquipmentMarkers({
       equipmentMarkers.push(endMarker);
     } 
     else {
-      // Sinon, afficher le marker ponctuel classique
+      // Sinon, afficher un simple carré violet
       const marker = L.marker([eq.lat, eq.lon], {
         icon: L.divIcon({
           className: "equipment-marker",
-          html: `<div style="background: #8A33A6; color: white; padding: 4px 8px; border-radius: 4px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); font-weight: bold; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; display: flex; align-items: center; justify-content: center;">${typeLabel}: ${eq.elements}${eq.elementLength ? ` (${eq.elementLength}m)` : ""}</div>`,
-          iconSize: [150, 24],
-          iconAnchor: [75, 12],
+          html: `<div style="background: #8A33A6; width: 16px; height: 16px; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
         }),
       })
         .addTo(map)
-        .bindPopup(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+        .bindTooltip(
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Pour : ${poiName}`,
+          { sticky: true, permanent: false, direction: "top" }
         );
 
       equipmentMarkers.push(marker);
@@ -214,7 +222,7 @@ export async function addEquipmentMarkers({
 /**
  * Configure la visibilité des équipements selon le zoom
  */
-export function setupEquipmentVisibility(map: any, markers: any[]): () => void {
+export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: any[]): () => void {
   const updateEquipmentVisibility = () => {
     const zoom = map.getZoom();
     markers.forEach((marker) => {
@@ -224,6 +232,34 @@ export function setupEquipmentVisibility(map: any, markers: any[]): () => void {
         marker.addTo(map);
       }
     });
+    
+    // Ajuster les POI selon le zoom
+    if (poiMarkers) {
+      poiMarkers.forEach((poi) => {
+        if (poi._icon) {
+          // Semi-transparent quand les équipements sont visibles
+          poi._icon.style.opacity = zoom >= 16 ? "0.5" : "1";
+          
+          // Ajuster la taille aux zooms 14 et 15
+          const size = (zoom === 14 || zoom === 15) ? 16 : 24;
+          const anchor = size / 2;
+          
+          // Récupérer l'ID du POI depuis le data attribute
+          const poiDiv = poi._icon.querySelector('div[data-poi-id]');
+          const poiId = poiDiv ? poiDiv.getAttribute('data-poi-id') : '';
+          
+          // Recréer l'icône avec la nouvelle taille
+          const newIcon = (window as any).L.divIcon({
+            className: "poi-marker",
+            html: `<div data-poi-id="${poiId}" style="background: #D8B51E; width: ${size}px; height: ${size}px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); position: relative; z-index: 10;"></div>`,
+            iconSize: [size, size],
+            iconAnchor: [anchor, anchor],
+          });
+          
+          poi.setIcon(newIcon);
+        }
+      });
+    }
   };
 
   map.on("zoomend", updateEquipmentVisibility);

@@ -86,7 +86,7 @@ export async function addProjectPerimeters({
         const perimeterLayer = L.geoJSON(perimeter.coordinates, {
           style: {
             color: zoneColor,
-            weight: isSelected ? 4 : 3,
+            weight: isSelected ? 2 : 1.5,
             opacity: isSelected ? 1 : 0.8,
             fillColor: zoneColor,
             fillOpacity: isSelected ? 0.4 : 0.25,
