@@ -19,6 +19,7 @@ const mockMarker = {
 const mockPolyline = {
   addTo: vi.fn().mockReturnThis(),
   bindPopup: vi.fn().mockReturnThis(),
+  bindTooltip: vi.fn().mockReturnThis(),
   on: vi.fn().mockReturnThis(),
   remove: vi.fn(),
 };
@@ -362,8 +363,11 @@ describe("markerManager", () => {
         pois: [],
       });
 
-      const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Barrière: 5");
+      // Le label du type est dans le tooltip, pas dans le divIcon
+      expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
+        expect.stringContaining("Barrière"),
+        expect.any(Object),
+      );
     });
 
     it("includes element length in marker when present", async () => {
@@ -392,11 +396,11 @@ describe("markerManager", () => {
 
       // Avec elementLength, une polyline est créée au lieu d'un marqueur
       expect(mockPolylineConstructor).toHaveBeenCalled();
-      expect(mockPolyline.bindPopup).toHaveBeenCalled();
-      const popupContent = mockPolyline.bindPopup.mock.calls[0][0];
-      expect(popupContent).toContain("Barrière");
-      expect(popupContent).toContain("10");
-      expect(popupContent).toContain("2.5m");
+      expect(mockPolyline.bindTooltip).toHaveBeenCalled();
+      const tooltipContent = mockPolyline.bindTooltip.mock.calls[0][0];
+      expect(tooltipContent).toContain("Barrière");
+      expect(tooltipContent).toContain("10");
+      expect(tooltipContent).toContain("2.5m");
     });
 
     it("omits element length when null", async () => {
@@ -423,8 +427,11 @@ describe("markerManager", () => {
         pois: [],
       });
 
+      // Les équipements isolés affichent un carré violet de 16x16px
       const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Barrière: 5");
+      expect(divIconCall.html).toContain("background: #8A33A6");
+      expect(divIconCall.html).toContain("width: 16px");
+      expect(divIconCall.html).toContain("height: 16px");
       // Check that "m)" (indicating length) is not present
       expect(divIconCall.html).not.toContain("m)");
     });
@@ -449,8 +456,10 @@ describe("markerManager", () => {
         pois,
       });
 
-      expect(mockMarker.bindPopup).toHaveBeenCalledWith(
+      // Les équipements isolés utilisent bindTooltip, pas bindPopup
+      expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
         expect.stringContaining("Pour : Main Entrance"),
+        expect.any(Object),
       );
     });
 
@@ -477,8 +486,10 @@ describe("markerManager", () => {
         pois: [],
       });
 
-      expect(mockMarker.bindPopup).toHaveBeenCalledWith(
+      // Les équipements isolés utilisent bindTooltip, pas bindPopup
+      expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
         expect.stringContaining("Pour : POI inconnu"),
+        expect.any(Object),
       );
     });
 
@@ -501,8 +512,11 @@ describe("markerManager", () => {
         pois: [],
       });
 
+      // Les équipements isolés affichent un carré violet, pas de texte dans le divIcon
       const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Équipement: 5");
+      expect(divIconCall.html).toContain("background: #8A33A6");
+      expect(divIconCall.html).toContain("width: 16px");
+      expect(divIconCall.html).toContain("height: 16px");
     });
 
     it("creates equipment markers with correct styling", async () => {
@@ -520,8 +534,8 @@ describe("markerManager", () => {
       expect(mockDivIcon).toHaveBeenCalledWith(
         expect.objectContaining({
           className: "equipment-marker",
-          iconSize: [150, 24],
-          iconAnchor: [75, 12],
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
         }),
       );
 

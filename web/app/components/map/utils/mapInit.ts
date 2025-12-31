@@ -21,8 +21,8 @@ export async function initializeMap(mapElementId: string = "map") {
 
   // Utiliser tuiles locales minimalistes
   L.tileLayer("/tiles/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    minZoom: 14,
+    maxZoom: 20,
+    minZoom: 15,
     attribution: "© OpenStreetMap contributors © CARTO",
     updateWhenIdle: false,
     updateWhenZooming: false,

@@ -13,7 +13,7 @@ describe("ViewOnMapButton", () => {
 
     const link = screen.getByRole("link", { name: /voir sur la carte/i });
     expect(link).toBeInTheDocument();
-    expect(link).toHaveAttribute("href", "/map?lat=48.5&lon=7.5&zoom=19");
+    expect(link).toHaveAttribute("href", "/map?lat=48.5&lon=7.5&zoom=20");
   });
 
   it("should use custom zoom level", () => {
@@ -35,7 +35,7 @@ describe("ViewOnMapButton", () => {
     );
 
     const link = screen.getByRole("link");
-    expect(link).toHaveAttribute("href", "/map?lat=-12.5&lon=-45.3&zoom=19");
+    expect(link).toHaveAttribute("href", "/map?lat=-12.5&lon=-45.3&zoom=20");
   });
 
   it("should have correct button text", () => {

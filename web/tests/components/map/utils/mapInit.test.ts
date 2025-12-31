@@ -99,8 +99,8 @@ describe("mapInit", () => {
 
       const tileOptions = mockLeafletTileLayer.mock.calls[0][1];
 
-      expect(tileOptions.maxZoom).toBe(19);
-      expect(tileOptions.minZoom).toBe(14);
+      expect(tileOptions.maxZoom).toBe(20);
+      expect(tileOptions.minZoom).toBe(15);
     });
 
     it("configures tile layer with attribution", async () => {
