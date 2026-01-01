@@ -195,6 +195,46 @@ export async function handlePlaceEquipmentAction(
 }
 
 /**
+ * Gère la rotation d'un équipement
+ */
+export async function handleRotateEquipmentAction(
+  formData: FormData,
+  url: URL,
+): Promise<Response> {
+  const equipmentId = parseInt(formData.get("equipmentId") as string);
+  const geometryStr = formData.get("geometry") as string;
+
+  if (isNaN(equipmentId) || !geometryStr) {
+    throw new Error("Paramètres invalides pour la rotation");
+  }
+
+  const geometry = JSON.parse(geometryStr);
+
+  // Mettre à jour l'équipement avec la nouvelle géométrie
+  const updateResponse = await fetch(
+    `${API_BASE_URL}/equipments/${equipmentId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        geometry,
+      }),
+    },
+  );
+
+  if (!updateResponse.ok) {
+    const errorText = await updateResponse.text();
+    console.error("Erreur API equipments:", errorText);
+    throw new Error(
+      `Erreur lors de la rotation de l'équipement: ${updateResponse.status}`,
+    );
+  }
+
+  // Rester sur la page actuelle
+  return redirect(url.pathname + url.search);
+}
+
+/**
  * Router principal des actions
  */
 export async function action({ request }: Route.ActionArgs) {
@@ -216,6 +256,10 @@ export async function action({ request }: Route.ActionArgs) {
 
   if (intent === "create-equipment" || intent === "place-equipment") {
     return handlePlaceEquipmentAction(formData, url);
+  }
+
+  if (intent === "rotate-equipment") {
+    return handleRotateEquipmentAction(formData, url);
   }
 
   if (intent === "map-click") {

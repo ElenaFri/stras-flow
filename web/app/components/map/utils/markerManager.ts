@@ -1,4 +1,5 @@
 import type { POI, BackendEquipment, FrontendEquipmentType } from "../types";
+import { generateHorizontalPolyline } from "./geometryRotation";
 
 export interface AddPOIMarkersOptions {
   map: any;
@@ -13,6 +14,7 @@ export interface AddEquipmentMarkersOptions {
   equipments: BackendEquipment[];
   frontendTypes: FrontendEquipmentType[];
   pois: POI[];
+  onEquipmentSelect?: (equipment: BackendEquipment) => void;
 }
 
 /**
@@ -81,6 +83,7 @@ export async function addEquipmentMarkers({
   equipments,
   frontendTypes,
   pois,
+  onEquipmentSelect,
 }: AddEquipmentMarkersOptions): Promise<any[]> {
   const L = await import("leaflet");
   const equipmentMarkers: any[] = [];
@@ -107,12 +110,26 @@ export async function addEquipmentMarkers({
         opacity: 1,
         fillOpacity: 0,
         fill: false,
-      })
+        interactive: true,
+        bubblingMouseEvents: false,
+      } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}<br><em style="color: #8A33A6;">Cliquez pour pivoter</em>`,
           { sticky: true, permanent: false }
         );
+
+      // Ajouter un gestionnaire de clic pour sélectionner l'équipement
+      if (onEquipmentSelect) {
+        polyline.on("click", (e: any) => {
+          L.DomEvent.stopPropagation(e);
+          onEquipmentSelect(eq);
+        });
+        // Changer le curseur au survol
+        polyline.on("mouseover", () => {
+          (polyline as any)._path.style.cursor = "pointer";
+        });
+      }
 
       equipmentMarkers.push(polyline);
 
@@ -139,25 +156,18 @@ export async function addEquipmentMarkers({
     } 
     // Si on a une elementLength définie, générer automatiquement une polyligne (même pour 1 élément)
     else if (eq.elementLength) {
-      // Générer une polyligne en ligne droite à partir du point de l'équipement
-      const startLat = eq.lat;
-      const startLon = eq.lon;
-      
       // Calculer la longueur totale en mètres
       const totalLengthMeters = eq.elements * eq.elementLength;
       
-      // Convertir en degrés (approximatif : 1° ≈ 111km à l'équateur)
-      // On crée une ligne horizontale (vers l'est)
-      const deltaLon = totalLengthMeters / (111000 * Math.cos(startLat * Math.PI / 180));
+      // Générer une polyligne horizontale avec des distances géographiques réelles
+      const coords = generateHorizontalPolyline(
+        [eq.lon, eq.lat],
+        totalLengthMeters,
+        eq.elements
+      );
       
-      // Créer des points intermédiaires pour chaque élément
-      const latLngs: [number, number][] = [];
-      for (let i = 0; i <= eq.elements; i++) {
-        const fraction = i / eq.elements;
-        const lat = startLat;
-        const lon = startLon + deltaLon * fraction;
-        latLngs.push([lat, lon]);
-      }
+      // Convertir en [lat, lon] pour Leaflet
+      const latLngs = coords.map(([lon, lat]) => [lat, lon] as [number, number]);
       
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
@@ -166,12 +176,26 @@ export async function addEquipmentMarkers({
         opacity: 1,
         fillOpacity: 0,
         fill: false,
-      })
+        interactive: true,
+        bubblingMouseEvents: false,
+      } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}<br><em style="color: #8A33A6;">Cliquez pour pivoter</em>`,
           { sticky: true, permanent: false }
         );
+
+      // Ajouter un gestionnaire de clic pour sélectionner l'équipement
+      if (onEquipmentSelect) {
+        polyline.on("click", (e: any) => {
+          L.DomEvent.stopPropagation(e);
+          onEquipmentSelect(eq);
+        });
+        // Changer le curseur au survol
+        polyline.on("mouseover", () => {
+          (polyline as any)._path.style.cursor = "pointer";
+        });
+      }
 
       equipmentMarkers.push(polyline);
 

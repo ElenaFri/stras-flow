@@ -34,11 +34,17 @@ vi.mock("leaflet", () => ({
     divIcon: mockDivIcon,
     polyline: mockPolylineConstructor,
     Marker: class Marker {},
+    DomEvent: {
+      stopPropagation: vi.fn(),
+    },
   },
   marker: mockMarkerConstructor,
   divIcon: mockDivIcon,
   polyline: mockPolylineConstructor,
   Marker: class Marker {},
+  DomEvent: {
+    stopPropagation: vi.fn(),
+  },
 }));
 
 describe("markerManager", () => {
@@ -571,6 +577,146 @@ describe("markerManager", () => {
 
       expect(markers).toHaveLength(0);
       expect(mockMarkerConstructor).not.toHaveBeenCalled();
+    });
+
+    it("appelle onEquipmentSelect lors du clic sur une polyligne", async () => {
+      const onEquipmentSelect = vi.fn();
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        onEquipmentSelect,
+      });
+
+      // Vérifier qu'un gestionnaire de clic a été ajouté à la polyligne
+      expect(mockPolyline.on).toHaveBeenCalledWith("click", expect.any(Function));
+
+      // Simuler un clic sur la polyligne
+      const clickHandler = mockPolyline.on.mock.calls.find(
+        (call) => call[0] === "click",
+      )?.[1];
+      
+      const mockEvent = { originalEvent: {} };
+      clickHandler(mockEvent);
+
+      // Vérifier que onEquipmentSelect a été appelé avec l'équipement
+      expect(onEquipmentSelect).toHaveBeenCalledWith(equipments[0]);
+    });
+
+    it("appelle onEquipmentSelect pour les polylignes avec géométrie explicite", async () => {
+      const onEquipmentSelect = vi.fn();
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          lat: 48.5734,
+          lon: 7.7521,
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [7.7521, 48.5734],
+              [7.7621, 48.5734],
+            ],
+          },
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        onEquipmentSelect,
+      });
+
+      // Simuler un clic
+      const clickHandler = mockPolyline.on.mock.calls.find(
+        (call) => call[0] === "click",
+      )?.[1];
+      
+      const mockEvent = { originalEvent: {} };
+      clickHandler(mockEvent);
+
+      expect(onEquipmentSelect).toHaveBeenCalledWith(equipments[0]);
+    });
+
+    it("ne configure pas de gestionnaire de clic si onEquipmentSelect n'est pas fourni", async () => {
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      mockPolyline.on.mockClear();
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        // Pas de onEquipmentSelect
+      });
+
+      // Vérifier qu'aucun gestionnaire de clic n'a été ajouté
+      expect(mockPolyline.on).not.toHaveBeenCalledWith("click", expect.any(Function));
+    });
+
+    it("change le curseur au survol pour les polylignes cliquables", async () => {
+      const onEquipmentSelect = vi.fn();
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        onEquipmentSelect,
+      });
+
+      // Vérifier qu'un gestionnaire mouseover a été ajouté
+      expect(mockPolyline.on).toHaveBeenCalledWith("mouseover", expect.any(Function));
+
+      // Simuler le survol
+      const mouseoverHandler = mockPolyline.on.mock.calls.find(
+        (call) => call[0] === "mouseover",
+      )?.[1];
+      
+      // Mock du _path
+      mockPolyline._path = { style: {} };
+      mouseoverHandler();
+
+      expect(mockPolyline._path.style.cursor).toBe("pointer");
     });
   });
 
