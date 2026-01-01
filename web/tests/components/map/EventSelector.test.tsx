@@ -1,38 +1,76 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { EventSelector } from "~/components/map/EventSelector";
 
 const mockEvents = [
-  { id: 1, name: "Marché de Noël", date: "2025-12-25" },
-  { id: 2, name: "Marathon", date: "2025-10-15" },
-  { id: 3, name: "Fête de la Musique", date: "2025-06-21" },
+  { id: 1, title: "Marché de Noël", startDate: "2025-12-25" },
+  { id: 2, title: "Marathon", startDate: "2025-10-15" },
+  { id: 3, title: "Fête de la Musique", startDate: "2025-06-21" },
 ];
 
 describe("EventSelector", () => {
-  it("vérifie que les événements mock contiennent des noms", () => {
-    expect(mockEvents.length).toBe(3);
-    expect(mockEvents[0].name).toBe("Marché de Noël");
+  it("should render select element", () => {
+    render(
+      <EventSelector
+        events={mockEvents}
+        selectedEventId={null}
+        onEventChange={vi.fn()}
+      />
+    );
+
+    const select = screen.getByRole("combobox");
+    expect(select).toBeDefined();
   });
 
-  it("vérifie que les événements ont des IDs uniques", () => {
-    const ids = mockEvents.map((e) => e.id);
-    const uniqueIds = new Set(ids);
-    expect(uniqueIds.size).toBe(mockEvents.length);
+  it("should render all events as options", () => {
+    render(
+      <EventSelector
+        events={mockEvents}
+        selectedEventId={null}
+        onEventChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Marché de Noël")).toBeDefined();
+    expect(screen.getByText("Marathon")).toBeDefined();
+    expect(screen.getByText("Fête de la Musique")).toBeDefined();
   });
 
-  it("vérifie que onEventChange reçoit des nombres", () => {
-    const eventId = 1;
-    expect(typeof eventId).toBe("number");
-    expect(eventId).toBe(1);
+  it("should render default option", () => {
+    render(
+      <EventSelector
+        events={mockEvents}
+        selectedEventId={null}
+        onEventChange={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Tous les événements")).toBeDefined();
   });
 
-  it("vérifie la conversion de chaîne vide en null", () => {
-    const value = "";
-    const result = value ? Number(value) : null;
-    expect(result).toBeNull();
+  it("should render with no events", () => {
+    render(
+      <EventSelector
+        events={[]}
+        selectedEventId={null}
+        onEventChange={vi.fn()}
+      />
+    );
+
+    const select = screen.getByRole("combobox");
+    expect(select).toBeDefined();
   });
 
-  it("vérifie la conversion de chaîne en nombre", () => {
-    const value = "2";
-    const result = value ? Number(value) : null;
-    expect(result).toBe(2);
+  it("should handle null selectedEventId", () => {
+    const { container } = render(
+      <EventSelector
+        events={mockEvents}
+        selectedEventId={null}
+        onEventChange={vi.fn()}
+      />
+    );
+
+    const select = container.querySelector("select") as HTMLSelectElement;
+    expect(select.value).toBe("");
   });
 });
