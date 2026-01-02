@@ -1,4 +1,4 @@
-import { redirect, useLoaderData } from "react-router";
+import { redirect, useLoaderData, useSearchParams } from "react-router";
 import { SideMenu } from "~/components/map/SideMenu";
 import { useEffect, useRef, useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
@@ -30,6 +30,8 @@ export async function clientLoader() {
 
 export default function DataTransferPage() {
   const { events } = useLoaderData<typeof clientLoader>();
+  const [searchParams] = useSearchParams();
+  const mode = searchParams.get("mode") || "send";
 
   const sendCanvasRef = useRef<HTMLCanvasElement>(null);
   const receiveCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -115,16 +117,11 @@ export default function DataTransferPage() {
               color: "#000",
             }}
           >
-            Envoi de données
+            {mode === "send" ? "Partir en mission" : "Retour de mission"}
           </h1>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(350px, 1fr))",
-              gap: "2rem",
-            }}
-          >
+          {mode === "send" ? (
+            // Mode: Envoyer un événement au mobile
             <div
               style={{
                 backgroundColor: "white",
@@ -132,6 +129,8 @@ export default function DataTransferPage() {
                 padding: "2rem",
                 boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                 textAlign: "center",
+                maxWidth: "500px",
+                margin: "0 auto",
               }}
             >
               <h2
@@ -205,7 +204,8 @@ export default function DataTransferPage() {
                 Le mobile téléchargera cet événement
               </div>
             </div>
-
+          ) : (
+            // Mode: Recevoir des points d'intérêt
             <div
               style={{
                 backgroundColor: "white",
@@ -213,6 +213,8 @@ export default function DataTransferPage() {
                 padding: "2rem",
                 boxShadow: "0 2px 4px rgba(0,0,0,0.1)",
                 textAlign: "center",
+                maxWidth: "500px",
+                margin: "0 auto",
               }}
             >
               <h2
@@ -259,11 +261,11 @@ export default function DataTransferPage() {
                     Import dans l'événement : <b>{selectedEvent.title}</b>
                   </>
                 ) : (
-                  <>Sélectionnez un événement à gauche</>
+                  <>Sélectionnez un événement dans "Partir en mission"</>
                 )}
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </>

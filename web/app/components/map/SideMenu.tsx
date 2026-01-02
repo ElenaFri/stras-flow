@@ -3,23 +3,73 @@ import {
   Map,
   Users,
   CalendarCheck,
-  QrCode,
   ArrowLeft,
   LogOut,
+  QrCode,
+  ChevronDown,
+  ChevronRight,
+  ArrowRight,
+  ArrowDownLeft,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, CSSProperties } from "react";
 
 interface SideMenuProps {
   onExpandedChange?: (expanded: boolean) => void;
 }
+
+interface MenuItem {
+  path: string;
+  icon: any;
+  title: string;
+}
+
+const getMenuItemStyle = (isActive: boolean): CSSProperties => ({
+  width: "100%",
+  height: "40px",
+  display: "flex",
+  alignItems: "center",
+  gap: "12px",
+  paddingLeft: "10px",
+  paddingRight: "10px",
+  textDecoration: "none",
+  border: "none",
+  borderRadius: "8px",
+  backgroundColor: isActive ? "#8A33A6" : "transparent",
+  transition: "all 0.2s",
+  cursor: "pointer",
+  color: "white",
+  fontSize: "14px",
+  fontWeight: "500",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+});
+
+const getSubMenuItemStyle = (isActive: boolean): CSSProperties => ({
+  width: "100%",
+  height: "35px",
+  display: "flex",
+  alignItems: "center",
+  gap: "8px",
+  paddingLeft: "10px",
+  textDecoration: "none",
+  borderRadius: "6px",
+  backgroundColor: isActive ? "#6B2880" : "transparent",
+  transition: "all 0.2s",
+  cursor: "pointer",
+  color: "white",
+  fontSize: "13px",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+  marginBottom: "3px",
+});
 
 export function SideMenu({ onExpandedChange }: SideMenuProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isSmartphoneOpen, setIsSmartphoneOpen] = useState(false);
 
-  // Récupérer l'eventId depuis l'URL actuelle
   const eventId = searchParams.get("eventId");
 
   const handleExpand = (expanded: boolean) => {
@@ -27,43 +77,28 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
     onExpandedChange?.(expanded);
   };
 
-  const handleBack = () => {
-    navigate("/projectSelection");
-  };
-
+  const handleBack = () => navigate("/projectSelection");
   const handleLogout = () => {
     sessionStorage.removeItem("authenticated");
     sessionStorage.removeItem("selectedEventId");
     navigate("/");
   };
 
-  const menuItems = [
-    {
-      path: "/map",
-      icon: Map,
-      title: "Carte",
-    },
-    {
-      path: "/staff",
-      icon: Users,
-      title: "Équipes",
-    },
-    {
-      path: "/securityCalendar",
-      icon: CalendarCheck,
-      title: "Plannings",
-    },
-    {
-      path: "/dataTransfer",
-      icon: QrCode,
-      title: "Envoi de données",
-    },
-    {
-      path: "/dataExport",
-      icon: QrCode,
-      title: "Export de données",
-    },
+  const menuItems: MenuItem[] = [
+    { path: "/map", icon: Map, title: "Carte" },
+    { path: "/staff", icon: Users, title: "Équipes" },
+    { path: "/securityCalendar", icon: CalendarCheck, title: "Plannings" },
   ];
+
+  const getLinkPath = (path: string, mode?: string) => {
+    const params = new URLSearchParams();
+    if (eventId) params.set("eventId", eventId);
+    if (mode) params.set("mode", mode);
+    return params.toString() ? `${path}?${params}` : path;
+  };
+
+  const isSmartphoneActive = location.pathname === "/dataTransfer";
+  const mode = searchParams.get("mode");
 
   return (
     <nav
@@ -88,52 +123,65 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
       onMouseEnter={() => handleExpand(true)}
       onMouseLeave={() => handleExpand(false)}
     >
+      {/* Menu items standards */}
       {menuItems.map((item) => {
         const isActive = location.pathname === item.path;
-        // Ajouter eventId à l'URL si disponible
-        const linkPath = eventId
-          ? `${item.path}?eventId=${eventId}`
-          : item.path;
-
         return (
           <Link
             key={item.path}
-            to={linkPath}
-            style={{
-              width: "100%",
-              height: "40px",
-              display: "flex",
-              alignItems: "center",
-              gap: "12px",
-              paddingLeft: "10px",
-              paddingRight: "10px",
-              textDecoration: "none",
-              borderRadius: "8px",
-              backgroundColor: isActive ? "#8A33A6" : "transparent",
-              transition: "all 0.2s",
-              cursor: "pointer",
-              color: "white",
-              fontSize: "14px",
-              fontWeight: "500",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-            }}
-            onMouseEnter={(e) => {
-              if (!isActive) {
-                e.currentTarget.style.backgroundColor = "#3C3C3C";
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!isActive) {
-                e.currentTarget.style.backgroundColor = "transparent";
-              }
-            }}
+            to={getLinkPath(item.path)}
+            style={getMenuItemStyle(isActive)}
+            onMouseEnter={(e) => !isActive && (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+            onMouseLeave={(e) => !isActive && (e.currentTarget.style.backgroundColor = "transparent")}
           >
             <item.icon size={20} color="white" style={{ flexShrink: 0 }} />
             {isExpanded && <span>{item.title}</span>}
           </Link>
         );
       })}
+
+      {/* Menu Smartphone avec sous-menu */}
+      <div style={{ width: "100%" }}>
+        <button
+          onClick={() => setIsSmartphoneOpen(!isSmartphoneOpen)}
+          style={getMenuItemStyle(isSmartphoneActive)}
+          onMouseEnter={(e) => !isSmartphoneActive && (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+          onMouseLeave={(e) => !isSmartphoneActive && (e.currentTarget.style.backgroundColor = "transparent")}
+        >
+          <QrCode size={20} color="white" style={{ flexShrink: 0 }} />
+          {isExpanded && (
+            <>
+              <span style={{ flex: 1 }}>Smartphone</span>
+              {isSmartphoneOpen ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            </>
+          )}
+        </button>
+
+        {/* Sous-menu */}
+        {isExpanded && isSmartphoneOpen && (
+          <div style={{ paddingLeft: "20px", marginTop: "5px" }}>
+            <Link
+              to={getLinkPath("/dataTransfer", "send")}
+              style={getSubMenuItemStyle(isSmartphoneActive && mode === "send")}
+              onMouseEnter={(e) => !(isSmartphoneActive && mode === "send") && (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+              onMouseLeave={(e) => !(isSmartphoneActive && mode === "send") && (e.currentTarget.style.backgroundColor = "transparent")}
+            >
+              <ArrowRight size={16} color="white" style={{ flexShrink: 0 }} />
+              Partir en mission
+            </Link>
+
+            <Link
+              to={getLinkPath("/dataTransfer", "receive")}
+              style={getSubMenuItemStyle(isSmartphoneActive && mode === "receive")}
+              onMouseEnter={(e) => !(isSmartphoneActive && mode === "receive") && (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+              onMouseLeave={(e) => !(isSmartphoneActive && mode === "receive") && (e.currentTarget.style.backgroundColor = "transparent")}
+            >
+              <ArrowDownLeft size={16} color="white" style={{ flexShrink: 0 }} />
+              Retour
+            </Link>
+          </div>
+        )}
+      </div>
 
       {/* Boutons en bas du menu */}
       <div
@@ -146,67 +194,21 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
           paddingBottom: "20px",
         }}
       >
-        {/* Bouton Retour */}
         <button
           onClick={handleBack}
-          style={{
-            width: "100%",
-            height: "40px",
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            border: "none",
-            borderRadius: "8px",
-            backgroundColor: "transparent",
-            transition: "all 0.2s",
-            cursor: "pointer",
-            color: "white",
-            fontSize: "14px",
-            fontWeight: "500",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = "#3C3C3C";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = "transparent";
-          }}
+          style={getMenuItemStyle(false)}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
         >
           <ArrowLeft size={20} color="white" style={{ flexShrink: 0 }} />
           {isExpanded && <span>Retour</span>}
         </button>
 
-        {/* Bouton Déconnexion */}
         <button
           onClick={handleLogout}
-          style={{
-            width: "100%",
-            height: "40px",
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            paddingLeft: "10px",
-            paddingRight: "10px",
-            border: "none",
-            borderRadius: "8px",
-            backgroundColor: "transparent",
-            transition: "all 0.2s",
-            cursor: "pointer",
-            color: "#ff6b6b",
-            fontSize: "14px",
-            fontWeight: "500",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = "#3C3C3C";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = "transparent";
-          }}
+          style={{ ...getMenuItemStyle(false), color: "#ff6b6b" }}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
         >
           <LogOut size={20} color="#ff6b6b" style={{ flexShrink: 0 }} />
           {isExpanded && <span>Déconnexion</span>}

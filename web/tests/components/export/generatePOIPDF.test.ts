@@ -138,14 +138,10 @@ describe("generatePOIPDF", () => {
       document.body.removeChild(mapContainer);
     }
 
-    try {
-      const promise = generatePOIPDF(defaultOptions);
-      await vi.advanceTimersByTimeAsync(50);
-      await promise;
-      expect.fail("Should have thrown an error");
-    } catch (error: any) {
-      expect(error.message).toBe("Carte non trouvée");
-    }
+    const promise = generatePOIPDF(defaultOptions);
+    await vi.advanceTimersByTimeAsync(50);
+    
+    await expect(promise).rejects.toThrow("Carte non trouvée");
     
     // Recréer le conteneur pour les tests suivants
     const mockMapContainer = document.createElement("div");
