@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { action } from "~/routes/projectSelection.events.new";
+import CreateEvent from "~/routes/projectSelection.events.new";
+
+const mockNavigate = vi.fn();
+const mockSetSearchParams = vi.fn();
 
 // Mock dependencies
 vi.mock("react-router", async () => {
@@ -8,10 +12,10 @@ vi.mock("react-router", async () => {
   return {
     ...actual,
     useSearchParams: vi.fn(() => [
-      new URLSearchParams("step=1"),
-      vi.fn(),
+      new URLSearchParams("step=1&name=Test&startDate=2024-01-01&endDate=2024-01-02&description=Desc&securityZones=[]&currentZoneName="),
+      mockSetSearchParams,
     ]),
-    useNavigate: vi.fn(() => vi.fn()),
+    useNavigate: vi.fn(() => mockNavigate),
     redirect: vi.fn((path: string) => {
       throw new Error(`Redirect to ${path}`);
     }),
@@ -19,7 +23,9 @@ vi.mock("react-router", async () => {
 });
 
 vi.mock("~/components/common/DraggableModal", () => ({
-  DraggableModal: ({ children }: any) => <div>{children}</div>,
+  DraggableModal: ({ children, title }: any) => (
+    <div data-testid="draggable-modal" title={title}>{children}</div>
+  ),
 }));
 
 vi.mock("~/components/events/EventFormStep1", () => ({
@@ -125,6 +131,19 @@ describe("projectSelection.events.new.tsx", () => {
 
       const result = await action({ request } as any);
       expect(result).toBeNull();
+    });
+  });
+
+  describe("Component", () => {
+    it("should render step 1 by default", () => {
+      render(<CreateEvent />);
+      expect(screen.getByTestId("step1")).toBeInTheDocument();
+    });
+
+    it("should render draggable modal", () => {
+      render(<CreateEvent />);
+      
+      expect(screen.getByTestId("draggable-modal")).toBeInTheDocument();
     });
   });
 });

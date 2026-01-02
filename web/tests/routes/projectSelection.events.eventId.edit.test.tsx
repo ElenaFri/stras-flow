@@ -1,18 +1,30 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { loader, clientLoader, action } from "~/routes/projectSelection.events.$eventId.edit";
+import EditEventFromSelection from "~/routes/projectSelection.events.$eventId.edit";
+
+const mockNavigate = vi.fn();
 
 // Mock dependencies
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {
     ...actual,
-    useLoaderData: vi.fn(() => ({ event: { id: 1, title: "Event" }, eventId: "1" })),
-    useNavigate: vi.fn(() => vi.fn()),
+    useLoaderData: vi.fn(() => ({ 
+      event: { 
+        id: 1, 
+        title: "Event Test", 
+        description: "Desc",
+        startDate: "2024-01-01",
+        endDate: "2024-01-02"
+      }, 
+      eventId: "1" 
+    })),
+    useNavigate: vi.fn(() => mockNavigate),
     redirect: vi.fn((path: string) => {
       throw new Error(`Redirect to ${path}`);
     }),
-    Form: ({ children }: any) => <form>{children}</form>,
+    Form: ({ children, method }: any) => <form method={method}>{children}</form>,
   };
 });
 

@@ -24,9 +24,10 @@ export async function makeEquipmentDraggable(
   // Pour les polylines avec géométrie
   const isPolyline = layer instanceof L.Polyline && !(layer instanceof L.Polygon);
   
-  // Marqueurs visuels pour les extrémités (si polyline)
-  let startHandle: any = null;
-  let endHandle: any = null;
+  // Récupérer les handles de rotation s'ils existent (créés par polylineRotation.ts)
+  const rotationHandles = (layer as any)._rotationHandles;
+  const startHandle = rotationHandles?.startHandle || null;
+  const endHandle = rotationHandles?.endHandle || null;
   
   /**
    * Calculer la distance entre deux points en pixels
