@@ -5,6 +5,7 @@ import {
   handleExpandGeometryAction,
   handlePlaceEquipmentAction,
   handleRotateEquipmentAction,
+  handleUpdateEquipmentAction,
   action,
 } from "~/routes/map.actions";
 import { redirect } from "react-router";
@@ -542,6 +543,136 @@ describe("map.actions", () => {
       const result = await handleRotateEquipmentAction(formData, url);
 
       expect(result.status).toBe(302);
+    });
+
+    it("should process update-equipment intent", async () => {
+      const url = new URL("http://localhost/map");
+      const formData = new FormData();
+      formData.set("equipmentId", "123");
+      formData.set("lat", "48.6");
+      formData.set("lon", "7.8");
+
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: true,
+      });
+
+      const result = await handleUpdateEquipmentAction(formData, url);
+
+      expect(result.status).toBe(302);
+    });
+  });
+
+  describe("handleUpdateEquipmentAction", () => {
+    it("should throw error if equipmentId is invalid", async () => {
+      const formData = new FormData();
+      formData.set("equipmentId", "invalid");
+      const url = new URL("http://localhost/map");
+
+      await expect(handleUpdateEquipmentAction(formData, url)).rejects.toThrow(
+        "ID d'équipement invalide"
+      );
+    });
+
+    it("should update equipment with lat and lon", async () => {
+      const formData = new FormData();
+      formData.set("equipmentId", "123");
+      formData.set("lat", "48.6");
+      formData.set("lon", "7.8");
+      const url = new URL("http://localhost/map?eventId=1");
+
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: true,
+      });
+
+      const result = await handleUpdateEquipmentAction(formData, url);
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/equipments/123"),
+        expect.objectContaining({
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lat: 48.6, lon: 7.8 }),
+        })
+      );
+
+      expect(result.status).toBe(302);
+    });
+
+    it("should update equipment with geometry", async () => {
+      const formData = new FormData();
+      formData.set("equipmentId", "123");
+      formData.set(
+        "geometry",
+        JSON.stringify({
+          type: "LineString",
+          coordinates: [[7.5, 48.5], [7.6, 48.6]],
+        })
+      );
+      const url = new URL("http://localhost/map");
+
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: true,
+      });
+
+      const result = await handleUpdateEquipmentAction(formData, url);
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/equipments/123"),
+        expect.objectContaining({
+          method: "PATCH",
+          body: expect.stringContaining("LineString"),
+        })
+      );
+
+      expect(result.status).toBe(302);
+    });
+
+    it("should update equipment with lat, lon and geometry", async () => {
+      const formData = new FormData();
+      formData.set("equipmentId", "456");
+      formData.set("lat", "48.5839");
+      formData.set("lon", "7.7455");
+      formData.set(
+        "geometry",
+        JSON.stringify({
+          type: "LineString",
+          coordinates: [[7.7455, 48.5839], [7.7465, 48.5849]],
+        })
+      );
+      const url = new URL("http://localhost/map");
+
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: true,
+      });
+
+      const result = await handleUpdateEquipmentAction(formData, url);
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        expect.stringContaining("/equipments/456"),
+        expect.objectContaining({
+          method: "PATCH",
+        })
+      );
+
+      expect(result.status).toBe(302);
+    });
+
+    it("should throw error if API call fails", async () => {
+      const formData = new FormData();
+      formData.set("equipmentId", "123");
+      formData.set("lat", "48.5");
+      formData.set("lon", "7.5");
+      const url = new URL("http://localhost/map");
+
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        text: async () => "Internal Server Error",
+      });
+
+      await expect(handleUpdateEquipmentAction(formData, url)).rejects.toThrow(
+        "Erreur lors de la mise à jour de l'équipement: 500"
+      );
     });
   });
 });

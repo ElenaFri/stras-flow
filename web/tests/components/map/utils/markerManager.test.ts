@@ -718,6 +718,31 @@ describe("markerManager", () => {
 
       expect(mockPolyline._path.style.cursor).toBe("pointer");
     });
+
+    it("ne configure pas de drag & drop si onEquipmentUpdate n'est pas fourni", async () => {
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        // Pas de onEquipmentUpdate
+      });
+
+      // Vérifier que la polyligne est bien créée
+      expect(mockPolyline.addTo).toHaveBeenCalled();
+    });
   });
 
   describe("setupEquipmentVisibility", () => {

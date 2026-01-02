@@ -1,5 +1,7 @@
 import type { POI, BackendEquipment, FrontendEquipmentType } from "../types";
 import { generateHorizontalPolyline } from "./geometryRotation";
+import { makeEquipmentDraggable, type DragDropHandlers } from "./equipmentDragDrop";
+import { makePolylineRotatable, removeRotationHandles } from "./polylineRotation";
 
 export interface AddPOIMarkersOptions {
   map: any;
@@ -15,6 +17,8 @@ export interface AddEquipmentMarkersOptions {
   frontendTypes: FrontendEquipmentType[];
   pois: POI[];
   onEquipmentSelect?: (equipment: BackendEquipment) => void;
+  onEquipmentUpdate?: (equipmentId: number, data: { lat?: number; lon?: number; geometry?: any }) => void;
+  onRotationEnd?: (equipmentId: number, geometry: any) => void;
 }
 
 /**
@@ -84,9 +88,16 @@ export async function addEquipmentMarkers({
   frontendTypes,
   pois,
   onEquipmentSelect,
+  onEquipmentUpdate,
+  onRotationEnd,
 }: AddEquipmentMarkersOptions): Promise<any[]> {
   const L = await import("leaflet");
   const equipmentMarkers: any[] = [];
+
+  // Préparer les handlers pour le drag & drop
+  const dragDropHandlers: DragDropHandlers | undefined = onEquipmentUpdate ? {
+    onUpdate: onEquipmentUpdate,
+  } : undefined;
 
   equipments.forEach((eq: BackendEquipment) => {
     const type = frontendTypes.find(
@@ -115,44 +126,50 @@ export async function addEquipmentMarkers({
       } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}<br><em style="color: #8A33A6;">Cliquez pour pivoter</em>`,
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
 
-      // Ajouter un gestionnaire de clic pour sélectionner l'équipement
+      // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
       if (onEquipmentSelect) {
         polyline.on("click", (e: any) => {
-          L.DomEvent.stopPropagation(e);
+          if (e.originalEvent) {
+            e.originalEvent.stopPropagation?.();
+          }
           onEquipmentSelect(eq);
         });
-        // Changer le curseur au survol
+        
         polyline.on("mouseover", () => {
-          (polyline as any)._path.style.cursor = "pointer";
+          if ((polyline as any)._path) {
+            (polyline as any)._path.style.cursor = "pointer";
+          }
+        });
+        
+        polyline.on("mouseout", () => {
+          if ((polyline as any)._path) {
+            (polyline as any)._path.style.cursor = "";
+          }
         });
       }
 
+      // Ajouter des poignées de rotation interactives
+      if (onRotationEnd) {
+        makePolylineRotatable(polyline, eq, map, {
+          onRotationEnd: (equipment, geometry) => {
+            onRotationEnd(equipment.id, geometry);
+          },
+        }).then((handles) => {
+          // Stocker les handles sur la polyligne pour pouvoir les masquer/afficher selon le zoom
+          (polyline as any)._rotationHandles = handles;
+        });
+      }
+
+      // Activer le drag & drop si le handler est fourni
+      if (dragDropHandlers) {
+        makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
+      }
+
       equipmentMarkers.push(polyline);
-
-      // Ajouter des marqueurs carrés violets aux extrémités
-      const startMarker = L.marker(latLngs[0], {
-        icon: L.divIcon({
-          className: "polyline-endpoint",
-          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
-          iconSize: [12, 12],
-          iconAnchor: [6, 6],
-        }),
-      }).addTo(map);
-      equipmentMarkers.push(startMarker);
-
-      const endMarker = L.marker(latLngs[latLngs.length - 1], {
-        icon: L.divIcon({
-          className: "polyline-endpoint",
-          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
-          iconSize: [12, 12],
-          iconAnchor: [6, 6],
-        }),
-      }).addTo(map);
-      equipmentMarkers.push(endMarker);
     } 
     // Si on a une elementLength définie, générer automatiquement une polyligne (même pour 1 élément)
     else if (eq.elementLength) {
@@ -181,44 +198,50 @@ export async function addEquipmentMarkers({
       } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}<br><em style="color: #8A33A6;">Cliquez pour pivoter</em>`,
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
 
-      // Ajouter un gestionnaire de clic pour sélectionner l'équipement
+      // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
       if (onEquipmentSelect) {
         polyline.on("click", (e: any) => {
-          L.DomEvent.stopPropagation(e);
+          if (e.originalEvent) {
+            e.originalEvent.stopPropagation?.();
+          }
           onEquipmentSelect(eq);
         });
-        // Changer le curseur au survol
+        
         polyline.on("mouseover", () => {
-          (polyline as any)._path.style.cursor = "pointer";
+          if ((polyline as any)._path) {
+            (polyline as any)._path.style.cursor = "pointer";
+          }
+        });
+        
+        polyline.on("mouseout", () => {
+          if ((polyline as any)._path) {
+            (polyline as any)._path.style.cursor = "";
+          }
         });
       }
 
+      // Ajouter des poignées de rotation interactives
+      if (onRotationEnd) {
+        makePolylineRotatable(polyline, eq, map, {
+          onRotationEnd: (equipment, geometry) => {
+            onRotationEnd(equipment.id, geometry);
+          },
+        }).then((handles) => {
+          // Stocker les handles sur la polyligne pour pouvoir les masquer/afficher selon le zoom
+          (polyline as any)._rotationHandles = handles;
+        });
+      }
+
+      // Activer le drag & drop si le handler est fourni
+      if (dragDropHandlers) {
+        makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
+      }
+
       equipmentMarkers.push(polyline);
-
-      // Ajouter des marqueurs carrés violets aux extrémités
-      const startMarker = L.marker(latLngs[0], {
-        icon: L.divIcon({
-          className: "polyline-endpoint",
-          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
-          iconSize: [12, 12],
-          iconAnchor: [6, 6],
-        }),
-      }).addTo(map);
-      equipmentMarkers.push(startMarker);
-
-      const endMarker = L.marker(latLngs[latLngs.length - 1], {
-        icon: L.divIcon({
-          className: "polyline-endpoint",
-          html: `<div style="background: #8A33A6; width: 12px; height: 12px; border: 2px solid white; box-shadow: 0 0 4px rgba(0,0,0,0.4);"></div>`,
-          iconSize: [12, 12],
-          iconAnchor: [6, 6],
-        }),
-      }).addTo(map);
-      equipmentMarkers.push(endMarker);
     } 
     else {
       // Sinon, afficher un simple carré violet
@@ -236,6 +259,11 @@ export async function addEquipmentMarkers({
           { sticky: true, permanent: false, direction: "top" }
         );
 
+      // Activer le drag & drop si le handler est fourni
+      if (dragDropHandlers) {
+        makeEquipmentDraggable(marker, eq, map, dragDropHandlers);
+      }
+
       equipmentMarkers.push(marker);
     }
   });
@@ -252,8 +280,28 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
     markers.forEach((marker) => {
       if (zoom < 16) {
         marker.remove();
+        // Masquer aussi les poignées de rotation si elles existent
+        if ((marker as any)._rotationHandles) {
+          const handles = (marker as any)._rotationHandles;
+          if (handles.startHandle && map.hasLayer(handles.startHandle)) {
+            map.removeLayer(handles.startHandle);
+          }
+          if (handles.endHandle && map.hasLayer(handles.endHandle)) {
+            map.removeLayer(handles.endHandle);
+          }
+        }
       } else if (!map.hasLayer(marker)) {
         marker.addTo(map);
+        // Réafficher les poignées de rotation si elles existent
+        if ((marker as any)._rotationHandles) {
+          const handles = (marker as any)._rotationHandles;
+          if (handles.startHandle && !map.hasLayer(handles.startHandle)) {
+            handles.startHandle.addTo(map);
+          }
+          if (handles.endHandle && !map.hasLayer(handles.endHandle)) {
+            handles.endHandle.addTo(map);
+          }
+        }
       }
     });
     

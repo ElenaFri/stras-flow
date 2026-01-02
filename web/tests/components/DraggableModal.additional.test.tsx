@@ -57,16 +57,16 @@ describe("DraggableModal additional tests", () => {
   });
 
   it("should render with custom width", () => {
-    render(<DraggableModal {...defaultProps} width={600} />);
+    render(<DraggableModal {...defaultProps} width="600px" />);
     
     const modal = screen.getByText("Test Modal").closest("div");
     expect(modal).toBeDefined();
   });
 
-  it("should render with custom className", () => {
-    render(<DraggableModal {...defaultProps} className="custom-modal" />);
+  it("should render with custom maxHeight", () => {
+    render(<DraggableModal {...defaultProps} maxHeight="80vh" />);
     
-    const modal = document.querySelector(".custom-modal");
+    const modal = screen.getByText("Test Modal").closest("div");
     expect(modal).toBeDefined();
   });
 

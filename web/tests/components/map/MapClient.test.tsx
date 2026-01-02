@@ -209,7 +209,7 @@ describe("MapClient", () => {
         // setView ne devrait être appelé qu'une fois pour l'initialisation
         const calls = mockMap.setView.mock.calls;
         const hasInvalidCoords = calls.some(
-          ([coords]) => coords[0] === "invalid" || coords[1] === "abc"
+          ([coords]: [any]) => coords[0] === "invalid" || coords[1] === "abc"
         );
         expect(hasInvalidCoords).toBe(false);
       });
@@ -232,8 +232,8 @@ describe("MapClient", () => {
     it("appelle addPOIMarkers avec les POIs", async () => {
       const { addPOIMarkers } = await import("../../../app/components/map/utils/markerManager");
       const pois = [
-        { id: 1, name: "POI 1", lat: "48.5839", lon: "7.7455", eventId: 1 },
-        { id: 2, name: "POI 2", lat: "48.5840", lon: "7.7456", eventId: 1 },
+        { id: 1, name: "POI 1", lat: 48.5839, lon: 7.7455, eventId: 1 },
+        { id: 2, name: "POI 2", lat: 48.5840, lon: 7.7456, eventId: 1 },
       ];
       
       render(
@@ -266,8 +266,8 @@ describe("MapClient", () => {
     it("appelle addEquipmentMarkers avec les équipements", async () => {
       const { addEquipmentMarkers } = await import("../../../app/components/map/utils/markerManager");
       const equipments = [
-        { id: 1, typeId: 1, lat: "48.5839", lon: "7.7455", count: 5 },
-        { id: 2, typeId: 2, lat: "48.5840", lon: "7.7456", count: 3 },
+        { id: 1, typeId: 1, lat: 48.5839, lon: 7.7455, eventId: 1, poiId: 1, elements: 5 },
+        { id: 2, typeId: 2, lat: 48.5840, lon: 7.7456, eventId: 1, poiId: 1, elements: 3 },
       ];
       
       render(
@@ -298,8 +298,8 @@ describe("MapClient", () => {
     it("configure la visibilité des équipements", async () => {
       const { setupEquipmentVisibility } = await import("../../../app/components/map/utils/markerManager");
       const frontendTypes = [
-        { id: 1, name: "Type 1", icon: "icon1", color: "#FF0000" },
-        { id: 2, name: "Type 2", icon: "icon2", color: "#00FF00" },
+        { value: "type-1", label: "Type 1", backendId: 1, backendName: "Type 1" },
+        { value: "type-2", label: "Type 2", backendId: 2, backendName: "Type 2" },
       ];
       
       render(

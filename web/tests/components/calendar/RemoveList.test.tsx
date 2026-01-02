@@ -144,7 +144,7 @@ describe("RemoveList", () => {
       <BrowserRouter>
         <RemoveList
           removePoints={mockPoints}
-          highlightedItem={1}
+          highlightedItem={{ pointId: 1, type: "remove" }}
           expandedEquipments={new Set()}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}

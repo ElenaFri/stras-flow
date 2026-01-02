@@ -144,7 +144,7 @@ describe("InstallList", () => {
       <BrowserRouter>
         <InstallList
           installPoints={mockPoints}
-          highlightedItem={1}
+          highlightedItem={{ pointId: 1, type: "install" }}
           expandedEquipments={new Set()}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}

@@ -42,7 +42,7 @@ function haversineDistance(point1: [number, number], point2: [number, number]): 
  * @param point2 - Point d'arrivée [lon, lat]
  * @returns Bearing en degrés (0° = nord, sens horaire)
  */
-function calculateBearing(point1: [number, number], point2: [number, number]): number {
+export function calculateBearing(point1: [number, number], point2: [number, number]): number {
   const [lon1, lat1] = point1;
   const [lon2, lat2] = point2;
   

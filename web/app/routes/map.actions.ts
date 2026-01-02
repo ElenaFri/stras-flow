@@ -235,6 +235,49 @@ export async function handleRotateEquipmentAction(
 }
 
 /**
+ * Gère la mise à jour d'un équipement (après drag & drop)
+ */
+export async function handleUpdateEquipmentAction(
+  formData: FormData,
+  url: URL,
+): Promise<Response> {
+  const equipmentId = parseInt(formData.get("equipmentId") as string);
+  const latStr = formData.get("lat") as string;
+  const lonStr = formData.get("lon") as string;
+  const geometryStr = formData.get("geometry") as string;
+
+  if (isNaN(equipmentId)) {
+    throw new Error("ID d'équipement invalide");
+  }
+
+  const updatePayload: any = {};
+  if (latStr) updatePayload.lat = parseFloat(latStr);
+  if (lonStr) updatePayload.lon = parseFloat(lonStr);
+  if (geometryStr) updatePayload.geometry = JSON.parse(geometryStr);
+
+  // Mettre à jour l'équipement
+  const updateResponse = await fetch(
+    `${API_BASE_URL}/equipments/${equipmentId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updatePayload),
+    },
+  );
+
+  if (!updateResponse.ok) {
+    const errorText = await updateResponse.text();
+    console.error("Erreur API equipments:", errorText);
+    throw new Error(
+      `Erreur lors de la mise à jour de l'équipement: ${updateResponse.status}`,
+    );
+  }
+
+  // Rester sur la page actuelle
+  return redirect(url.pathname + url.search);
+}
+
+/**
  * Router principal des actions
  */
 export async function action({ request }: Route.ActionArgs) {
@@ -260,6 +303,10 @@ export async function action({ request }: Route.ActionArgs) {
 
   if (intent === "rotate-equipment") {
     return handleRotateEquipmentAction(formData, url);
+  }
+
+  if (intent === "update-equipment") {
+    return handleUpdateEquipmentAction(formData, url);
   }
 
   if (intent === "map-click") {

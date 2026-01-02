@@ -37,6 +37,7 @@ export interface POI {
   address?: string;
   lat: number;
   lon: number;
+  eventId?: number;
 }
 
 export interface EquipmentType {

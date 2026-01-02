@@ -92,10 +92,8 @@ export async function addProjectPerimeters({
             fillOpacity: isSelected ? 0.4 : 0.25,
           },
           interactive: !isPlacementMode,
+          className: "project-geometry",
         }).addTo(map);
-
-        // Ajouter className pour identification
-        perimeterLayer.options.className = "project-geometry";
 
         // Ajouter un tooltip avec le nom de la zone
         if (perimeter.name) {

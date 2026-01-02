@@ -13,8 +13,7 @@ import {
 import { addProjectPerimeters } from "./utils/perimeterManager";
 import { isPointInGeometries } from "./utils/geometry";
 import { checkBuildingCollision } from "./utils/buildingCollision";
-import { rotatePolyline, generateHorizontalPolyline } from "./utils/geometryRotation";
-import { EquipmentRotationControl } from "./EquipmentRotationControl";
+import { generateHorizontalPolyline } from "./utils/geometryRotation";
 
 export interface MapClientProps {
   pois: POI[];
@@ -49,9 +48,6 @@ export function MapClient({
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
   const [firstEquipmentPoint, setFirstEquipmentPoint] = useState<{lat: number, lon: number} | null>(null);
-  const [selectedEquipment, setSelectedEquipment] = useState<BackendEquipment | null>(null);
-  const [rotationAngle, setRotationAngle] = useState<number>(0);
-  const [previewPolyline, setPreviewPolyline] = useState<any>(null);
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const submit = useSubmit();
@@ -275,31 +271,23 @@ export function MapClient({
         navigate,
       });
 
-      // Gestionnaire de sélection d'équipement
-      const handleEquipmentSelect = (equipment: BackendEquipment) => {
-        // Vérifier si l'équipement a une géométrie polyligne
-        if (
-          equipment.geometry?.type === "LineString" && 
-          equipment.geometry.coordinates.length >= 2
-        ) {
-          setSelectedEquipment(equipment);
-          setRotationAngle(0);
-        } else if (equipment.elementLength) {
-          // L'équipement a une polyligne générée automatiquement
-          setSelectedEquipment(equipment);
-          setRotationAngle(0);
-        } else {
-          alert("Cet équipement n'a pas de polyligne et ne peut pas être pivoté.");
-        }
+      // Gestionnaire pour la fin de rotation
+      const handleRotationEnd = (equipmentId: number, geometry: any) => {
+        const formData = new FormData();
+        formData.append("intent", "update-equipment");
+        formData.append("equipmentId", equipmentId.toString());
+        formData.append("geometry", JSON.stringify(geometry));
+        submit(formData, { method: "post", action: "/map" });
       };
 
-      // Ajouter équipements avec gestion de sélection
+      // Ajouter équipements avec gestion de rotation
       const equipmentMarkers = await addEquipmentMarkers({
         map,
         equipments,
         frontendTypes,
         pois,
-        onEquipmentSelect: handleEquipmentSelect,
+        onEquipmentUpdate: handleEquipmentUpdate,
+        onRotationEnd: handleRotationEnd,
       });
 
       // Gérer la visibilité des équipements selon le zoom
@@ -327,74 +315,6 @@ export function MapClient({
       navigate,
     });
   }, [map, eventPerimeters, selectedEventId, searchParams.get("mode")]);
-
-  // useEffect pour prévisualiser la rotation en temps réel
-  useEffect(() => {
-    if (!map || !selectedEquipment || rotationAngle === 0) {
-      // Nettoyer la prévisualisation
-      if (previewPolyline) {
-        map.removeLayer(previewPolyline);
-        setPreviewPolyline(null);
-      }
-      return;
-    }
-
-    async function updatePreview() {
-      // selectedEquipment ne peut pas être null ici grâce à la vérification ci-dessus
-      if (!selectedEquipment) return;
-      
-      const L = await import("leaflet");
-
-      // Déterminer les coordonnées originales
-      let originalCoords: [number, number][] = [];
-      
-      if (
-        selectedEquipment.geometry?.type === "LineString" && 
-        selectedEquipment.geometry.coordinates.length >= 2
-      ) {
-        originalCoords = selectedEquipment.geometry.coordinates;
-      } else if (selectedEquipment.elementLength) {
-        // Générer la polyligne avec des distances géographiques réelles
-        const totalLengthMeters = selectedEquipment.elements * selectedEquipment.elementLength;
-        originalCoords = generateHorizontalPolyline(
-          [selectedEquipment.lon, selectedEquipment.lat],
-          totalLengthMeters,
-          selectedEquipment.elements
-        );
-      }
-
-      if (originalCoords.length < 2) return;
-
-      // Appliquer la rotation
-      const rotatedCoords = rotatePolyline(originalCoords, rotationAngle);
-      
-      // Convertir en [lat, lon] pour Leaflet
-      const latLngs = rotatedCoords.map(([lon, lat]) => [lat, lon] as [number, number]);
-
-      // Supprimer l'ancienne prévisualisation
-      if (previewPolyline) {
-        map.removeLayer(previewPolyline);
-      }
-
-      // Créer une nouvelle polyligne de prévisualisation (en orange semi-transparent)
-      const newPreview = L.polyline(latLngs, {
-        color: "#FF6B35",
-        weight: 5,
-        opacity: 0.7,
-        dashArray: "10, 5",
-      }).addTo(map);
-
-      setPreviewPolyline(newPreview);
-    }
-
-    updatePreview();
-
-    return () => {
-      if (previewPolyline) {
-        map.removeLayer(previewPolyline);
-      }
-    };
-  }, [map, selectedEquipment, rotationAngle]);
 
   // useEffect pour recentrer sur un POI spécifique (après ajout d'équipement par exemple)
   useEffect(() => {
@@ -512,67 +432,17 @@ export function MapClient({
     ? "📍 Cliquez sur le point d'arrivée de l'équipement"
     : "📍 Cliquez sur le point de départ de l'équipement";
 
-  // Gestionnaires pour le contrôle de rotation
-  const handleRotate = (angle: number) => {
-    setRotationAngle(angle);
-  };
-
-  const handleSaveRotation = async () => {
-    if (!selectedEquipment) return;
-
-    // Déterminer les coordonnées originales
-    let originalCoords: [number, number][] = [];
-    
-    if (
-      selectedEquipment.geometry?.type === "LineString" && 
-      selectedEquipment.geometry.coordinates.length >= 2
-    ) {
-      originalCoords = selectedEquipment.geometry.coordinates;
-    } else if (selectedEquipment.elementLength) {
-      // Générer la polyligne avec des distances géographiques réelles
-      const totalLengthMeters = selectedEquipment.elements * selectedEquipment.elementLength;
-      originalCoords = generateHorizontalPolyline(
-        [selectedEquipment.lon, selectedEquipment.lat],
-        totalLengthMeters,
-        selectedEquipment.elements
-      );
-    }
-
-    if (originalCoords.length < 2) return;
-
-    // Appliquer la rotation
-    const rotatedCoords = rotatePolyline(originalCoords, rotationAngle);
-
-    // Créer la géométrie mise à jour
-    const updatedGeometry = {
-      type: "LineString" as const,
-      coordinates: rotatedCoords,
-    };
-
-    // Soumettre via Form
+  // Gestionnaire pour la mise à jour d'équipement après drag & drop
+  const handleEquipmentUpdate = (equipmentId: number, data: { lat?: number; lon?: number; geometry?: any }) => {
     const formData = new FormData();
-    formData.append("intent", "rotate-equipment");
-    formData.append("equipmentId", selectedEquipment.id.toString());
-    formData.append("geometry", JSON.stringify(updatedGeometry));
+    formData.append("intent", "update-equipment");
+    formData.append("equipmentId", equipmentId.toString());
+    
+    if (data.lat !== undefined) formData.append("lat", data.lat.toString());
+    if (data.lon !== undefined) formData.append("lon", data.lon.toString());
+    if (data.geometry !== undefined) formData.append("geometry", JSON.stringify(data.geometry));
 
     submit(formData, { method: "post", action: "/map" });
-
-    // Réinitialiser l'état
-    setSelectedEquipment(null);
-    setRotationAngle(0);
-    if (previewPolyline && map) {
-      map.removeLayer(previewPolyline);
-      setPreviewPolyline(null);
-    }
-  };
-
-  const handleCancelRotation = () => {
-    setSelectedEquipment(null);
-    setRotationAngle(0);
-    if (previewPolyline && map) {
-      map.removeLayer(previewPolyline);
-      setPreviewPolyline(null);
-    }
   };
 
   return (
@@ -606,14 +476,6 @@ export function MapClient({
         >
           {placementMessage}
         </div>
-      )}
-      {selectedEquipment && (
-        <EquipmentRotationControl
-          equipment={selectedEquipment}
-          onRotate={handleRotate}
-          onSave={handleSaveRotation}
-          onCancel={handleCancelRotation}
-        />
       )}
     </>
   );

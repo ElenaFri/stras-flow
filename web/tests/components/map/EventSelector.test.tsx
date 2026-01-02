@@ -3,9 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { EventSelector } from "~/components/map/EventSelector";
 
 const mockEvents = [
-  { id: 1, title: "Marché de Noël", startDate: "2025-12-25" },
-  { id: 2, title: "Marathon", startDate: "2025-10-15" },
-  { id: 3, title: "Fête de la Musique", startDate: "2025-06-21" },
+  { id: 1, title: "Marché de Noël", startDate: "2025-12-25", endDate: "2025-12-26" },
+  { id: 2, title: "Marathon", startDate: "2025-10-15", endDate: "2025-10-16" },
+  { id: 3, title: "Fête de la Musique", startDate: "2025-06-21", endDate: "2025-06-22" },
 ];
 
 describe("EventSelector", () => {
