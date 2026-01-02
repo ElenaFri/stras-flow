@@ -1,0 +1,66 @@
+📥 Téléchargement des tuiles OSM pour l'Eurométropole de Strasbourg
+Zone: 7.58°E à 7.8°E, 48.5°N à 48.66°N
+Niveaux de zoom: 15 à 20
+
+Zoom 15: 483 tuiles (X: 17073-17093, Y: 11300-11322)
+  Zoom 15 terminé: 0 téléchargées, 483 déjà présentes
+
+Zoom 16: 1845 tuiles (X: 34147-34187, Y: 22600-22644)
+  Zoom 16 terminé: 0 téléchargées, 2328 déjà présentes
+
+Zoom 17: 7209 tuiles (X: 68295-68375, Y: 45201-45289)
+  Zoom 17 terminé: 0 téléchargées, 9537 déjà présentes
+
+Zoom 18: 28497 tuiles (X: 136591-136751, Y: 90402-90578)
+  Zoom 18 terminé: 0 téléchargées, 38034 déjà présentes
+
+Zoom 19: 113313 tuiles (X: 273183-273503, Y: 180804-181156)
+  Zoom 19 terminé: 0 téléchargées, 151347 déjà présentes
+
+Zoom 20: 453252 tuiles (X: 546366-547007, Y: 361608-362313)
+  ✓ 20/546487/362059.png
+  ✓ 20/546693/361838.png
+  ✓ 20/546693/361839.png
+  ✓ 20/546693/361840.png
+  ✓ 20/546693/361841.png
+  ✓ 20/546693/361842.png
+  ✓ 20/546693/361843.png
+  ✓ 20/546693/361844.png
+  ✓ 20/546693/361845.png
+  ✓ 20/546693/361846.png
+  ✓ 20/546693/361847.png
+Traceback (most recent call last):
+  File "/home/elena_f/Documents/dev/stras-flow/scripts/download-tiles.py", line 125, in <module>
+    main()
+  File "/home/elena_f/Documents/dev/stras-flow/scripts/download-tiles.py", line 111, in main
+    if download_tile(zoom, x, y, x_dir):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/elena_f/Documents/dev/stras-flow/scripts/download-tiles.py", line 60, in download_tile
+    with urllib.request.urlopen(req, timeout=10) as response:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/urllib/request.py", line 216, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/urllib/request.py", line 519, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/urllib/request.py", line 536, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/urllib/request.py", line 496, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.11/urllib/request.py", line 1391, in https_open
+    return self.do_open(http.client.HTTPSConnection, req,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/urllib/request.py", line 1317, in do_open
+    h = http_class(host, timeout=req.timeout, **http_conn_args)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/http/client.py", line 1421, in __init__
+    context = ssl._create_default_https_context()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/ssl.py", line 775, in create_default_context
+    context.load_default_certs(purpose)
+  File "/usr/lib/python3.11/ssl.py", line 597, in load_default_certs
+    self.set_default_verify_paths()
+KeyboardInterrupt
