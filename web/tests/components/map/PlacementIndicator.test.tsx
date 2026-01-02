@@ -134,5 +134,97 @@ describe("PlacementIndicator", () => {
       const indicator = container.firstChild as HTMLElement;
       expect(indicator.style.borderRadius).toBe("20px");
     });
+
+    it("applique une transition pour l'animation", () => {
+      const { container } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} />,
+      );
+      const indicator = container.firstChild as HTMLElement;
+      expect(indicator.style.transition).toBe("all 0.3s ease");
+    });
+
+    it("applique un style flex avec direction column", () => {
+      const { container } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} />,
+      );
+      const indicator = container.firstChild as HTMLElement;
+      expect(indicator.style.display).toBe("flex");
+      expect(indicator.style.flexDirection).toBe("column");
+      expect(indicator.style.alignItems).toBe("center");
+    });
+
+    it("applique un padding différent selon le type", () => {
+      const { container: container1 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="info" />,
+      );
+      const indicator1 = container1.firstChild as HTMLElement;
+      expect(indicator1.style.padding).toBe("10px 20px");
+
+      const { container: container2 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="success" />,
+      );
+      const indicator2 = container2.firstChild as HTMLElement;
+      expect(indicator2.style.padding).toBe("8px 16px");
+    });
+
+    it("applique une taille de police différente selon le type", () => {
+      const { container: container1 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="info" />,
+      );
+      const indicator1 = container1.firstChild as HTMLElement;
+      expect(indicator1.style.fontSize).toBe("14px");
+
+      const { container: container2 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="success" />,
+      );
+      const indicator2 = container2.firstChild as HTMLElement;
+      expect(indicator2.style.fontSize).toBe("13px");
+    });
+
+    it("applique un fontWeight différent selon le type", () => {
+      const { container: container1 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="info" />,
+      );
+      const indicator1 = container1.firstChild as HTMLElement;
+      expect(indicator1.style.fontWeight).toBe("bold");
+
+      const { container: container2 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="success" />,
+      );
+      const indicator2 = container2.firstChild as HTMLElement;
+      expect(indicator2.style.fontWeight).toBe("500");
+    });
+
+    it("applique une couleur de texte différente selon le type", () => {
+      const { container: container1 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="info" />,
+      );
+      const indicator1 = container1.firstChild as HTMLElement;
+      expect(indicator1.style.color).toBe("black");
+
+      const { container: container2 } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} type="success" />,
+      );
+      const indicator2 = container2.firstChild as HTMLElement;
+      expect(indicator2.style.color).toBe("white");
+    });
+
+    it("applique un gap de 4px entre les éléments flex", () => {
+      const { container } = render(
+        <PlacementIndicator isWaitingForCoordinates={true} />,
+      );
+      const indicator = container.firstChild as HTMLElement;
+      expect(indicator.style.gap).toBe("4px");
+    });
+
+    it("utilise un message différent selon isWaitingForCoordinates", () => {
+      render(<PlacementIndicator isWaitingForCoordinates={true} />);
+      expect(screen.getByText(/placer l'équipement/)).toBeInTheDocument();
+    });
+
+    it("affiche le message pour création de POI quand isWaitingForCoordinates=false", () => {
+      render(<PlacementIndicator isWaitingForCoordinates={false} />);
+      expect(screen.getByText(/créer un point/)).toBeInTheDocument();
+    });
   });
 });

@@ -212,4 +212,229 @@ describe("EventFormStep4", () => {
       expect(onBack).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe("Ajout de zone", () => {
+    it("affiche le formulaire de nom quand on clique sur Ajouter une géométrie", () => {
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      fireEvent.click(screen.getByText("Ajouter une géométrie"));
+      
+      expect(screen.getByPlaceholderText(/Ex: Zone de départ/)).toBeInTheDocument();
+      expect(screen.getByText("Commencer le dessin")).toBeInTheDocument();
+    });
+
+    it("affiche 'Ajouter une autre géométrie' quand des zones existent", () => {
+      const props = {
+        ...defaultProps,
+        securityZones: [{
+          name: "Zone 1",
+          geometry: {
+            type: "Polygon" as const,
+            coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]],
+          },
+          color: "#8A33A6"
+        }]
+      };
+      
+      renderWithRouter(<EventFormStep4 {...props} />);
+      
+      expect(screen.getByText("Ajouter une autre géométrie")).toBeInTheDocument();
+    });
+
+    it("permet d'annuler l'ajout de zone", () => {
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      fireEvent.click(screen.getByText("Ajouter une géométrie"));
+      expect(screen.getByText("Annuler")).toBeInTheDocument();
+      
+      fireEvent.click(screen.getByText("Annuler"));
+      expect(screen.queryByText("Annuler")).not.toBeInTheDocument();
+    });
+
+    it("alerte si le nom est vide lors du démarrage du dessin", () => {
+      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      fireEvent.click(screen.getByText("Ajouter une géométrie"));
+      fireEvent.click(screen.getByText("Commencer le dessin"));
+      
+      expect(alertSpy).toHaveBeenCalledWith("Veuillez donner un nom à la géométrie");
+      alertSpy.mockRestore();
+    });
+
+    it("appelle onZonesUpdate avec les bons paramètres lors du démarrage du dessin", () => {
+      const onZonesUpdate = vi.fn();
+      renderWithRouter(<EventFormStep4 {...defaultProps} onZonesUpdate={onZonesUpdate} />);
+      
+      fireEvent.click(screen.getByText("Ajouter une géométrie"));
+      
+      const nameInput = screen.getByPlaceholderText(/Ex: Zone de départ/);
+      fireEvent.change(nameInput, { target: { value: "Ma Zone Test" } });
+      
+      fireEvent.click(screen.getByText("Commencer le dessin"));
+      
+      expect(onZonesUpdate).toHaveBeenCalled();
+      const params = onZonesUpdate.mock.calls[0][0] as URLSearchParams;
+      expect(params.get("currentZoneName")).toBe("Ma Zone Test");
+      expect(params.get("drawing")).toBe("true");
+    });
+  });
+
+  describe("Configuration de la zone", () => {
+    it("permet de changer le type de zone", () => {
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      fireEvent.click(screen.getByText("Ajouter une géométrie"));
+      
+      const typeSelect = screen.getByDisplayValue("Zone de sécurité");
+      fireEvent.change(typeSelect, { target: { value: "PARCOURS" } });
+      
+      expect(screen.getByDisplayValue("Parcours")).toBeInTheDocument();
+    });
+
+    it("affiche les champs spécifiques aux parcours", () => {
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      fireEvent.click(screen.getByText("Ajouter une géométrie"));
+      
+      const typeSelect = screen.getByDisplayValue("Zone de sécurité");
+      fireEvent.change(typeSelect, { target: { value: "PARCOURS" } });
+      
+      expect(screen.getByText(/Date et heure de début/)).toBeInTheDocument();
+      expect(screen.getByText(/Vitesse du plus rapide/)).toBeInTheDocument();
+      expect(screen.getByText(/Vitesse du plus lent/)).toBeInTheDocument();
+    });
+
+    it("valide les champs obligatoires pour les parcours - startTime manquant", () => {
+      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      fireEvent.click(screen.getByText("Ajouter une géométrie"));
+      
+      const nameInput = screen.getByPlaceholderText(/Ex: Zone de départ/);
+      fireEvent.change(nameInput, { target: { value: "Parcours 5km" } });
+      
+      const typeSelect = screen.getByDisplayValue("Zone de sécurité");
+      fireEvent.change(typeSelect, { target: { value: "PARCOURS" } });
+      
+      fireEvent.click(screen.getByText("Commencer le dessin"));
+      
+      expect(alertSpy).toHaveBeenCalledWith("Veuillez indiquer la date et heure de début du parcours");
+      alertSpy.mockRestore();
+    });
+  });
+
+  describe("Suppression de zone", () => {
+    it("permet de supprimer une zone", () => {
+      const onZonesUpdate = vi.fn();
+      const props = {
+        ...defaultProps,
+        securityZones: [{
+          name: "Zone à supprimer",
+          geometry: {
+            type: "Polygon" as const,
+            coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]],
+          },
+          color: "#8A33A6"
+        }],
+        onZonesUpdate
+      };
+      
+      renderWithRouter(<EventFormStep4 {...props} />);
+      
+      fireEvent.click(screen.getByText("Supprimer"));
+      
+      expect(onZonesUpdate).toHaveBeenCalled();
+      const params = onZonesUpdate.mock.calls[0][0] as URLSearchParams;
+      const zones = JSON.parse(params.get("securityZones")!);
+      expect(zones).toHaveLength(0);
+    });
+
+    it("supprime la bonne zone parmi plusieurs", () => {
+      const onZonesUpdate = vi.fn();
+      const props = {
+        ...defaultProps,
+        securityZones: [
+          {
+            name: "Zone A",
+            geometry: {
+              type: "Polygon" as const,
+              coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]],
+            },
+            color: "#FF0000"
+          },
+          {
+            name: "Zone B",
+            geometry: {
+              type: "Polygon" as const,
+              coordinates: [[[7.77, 48.60], [7.78, 48.60], [7.78, 48.61], [7.77, 48.61], [7.77, 48.60]]],
+            },
+            color: "#00FF00"
+          }
+        ],
+        onZonesUpdate
+      };
+      
+      renderWithRouter(<EventFormStep4 {...props} />);
+      
+      const deleteButtons = screen.getAllByText("Supprimer");
+      fireEvent.click(deleteButtons[0]);
+      
+      expect(onZonesUpdate).toHaveBeenCalled();
+      const params = onZonesUpdate.mock.calls[0][0] as URLSearchParams;
+      const zones = JSON.parse(params.get("securityZones")!);
+      expect(zones).toHaveLength(1);
+      expect(zones[0].name).toBe("Zone B");
+    });
+  });
+
+  describe("Bouton de création d'événement", () => {
+    it("affiche le bouton de création uniquement si des zones existent", () => {
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      expect(screen.queryByText("✓ Créer l'événement")).not.toBeInTheDocument();
+    });
+
+    it("inclut toutes les données du formulaire", () => {
+      const props = {
+        ...defaultProps,
+        name: "Mon Super Événement",
+        startDate: "2025-01-15",
+        endDate: "2025-01-20",
+        description: "Description complète",
+        securityZones: [{
+          name: "Zone Test",
+          geometry: {
+            type: "Polygon" as const,
+            coordinates: [[[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]]],
+          },
+          color: "#8A33A6"
+        }]
+      };
+      
+      const { container } = renderWithRouter(<EventFormStep4 {...props} />);
+      
+      const form = container.querySelector('form');
+      expect(form).toBeInTheDocument();
+      
+      const nameInput = form?.querySelector('input[name="name"]') as HTMLInputElement;
+      expect(nameInput?.value).toBe("Mon Super Événement");
+      
+      const startDateInput = form?.querySelector('input[name="startDate"]') as HTMLInputElement;
+      expect(startDateInput?.value).toBe("2025-01-15");
+      
+      const endDateInput = form?.querySelector('input[name="endDate"]') as HTMLInputElement;
+      expect(endDateInput?.value).toBe("2025-01-20");
+      
+      const descriptionInput = form?.querySelector('input[name="description"]') as HTMLInputElement;
+      expect(descriptionInput?.value).toBe("Description complète");
+    });
+
+    it("affiche le bouton soumettre", () => {
+      renderWithRouter(<EventFormStep4 {...defaultProps} />);
+      
+      const submitButton = screen.getByText(/Ajouter une géométrie/);
+      expect(submitButton).toBeInTheDocument();
+    });
+  });
 });

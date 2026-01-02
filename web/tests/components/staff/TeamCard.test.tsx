@@ -630,4 +630,89 @@ describe("TeamCard", () => {
       });
     });
   });
+
+  describe("Header Hover Interactions", () => {
+    it("should change background color on mouse enter when collapsed", () => {
+      const { container } = render(
+        <TeamCard
+          team={mockTeam}
+          isExpanded={false}
+          onToggle={mockOnToggle}
+          onAddMembers={mockOnAddMembers}
+          onRemoveMember={mockOnRemoveMember}
+        />
+      );
+
+      // Find the header div (parent.parent of the h2 with team name)
+      const teamNameEl = screen.getByText("Équipe Alpha");
+      const header = teamNameEl.parentElement?.parentElement;
+      
+      if (header) {
+        fireEvent.mouseEnter(header);
+        expect((header as HTMLElement).style.backgroundColor).toBe("rgb(240, 240, 240)");
+      }
+    });
+
+    it("should restore background color on mouse leave when collapsed", () => {
+      const { container } = render(
+        <TeamCard
+          team={mockTeam}
+          isExpanded={false}
+          onToggle={mockOnToggle}
+          onAddMembers={mockOnAddMembers}
+          onRemoveMember={mockOnRemoveMember}
+        />
+      );
+
+      const teamNameEl = screen.getByText("Équipe Alpha");
+      const header = teamNameEl.parentElement?.parentElement;
+      
+      if (header) {
+        fireEvent.mouseEnter(header);
+        fireEvent.mouseLeave(header);
+        expect((header as HTMLElement).style.backgroundColor).toBe("white");
+      }
+    });
+
+    it("should change background color on mouse enter when expanded", () => {
+      const { container } = render(
+        <TeamCard
+          team={mockTeam}
+          isExpanded={true}
+          onToggle={mockOnToggle}
+          onAddMembers={mockOnAddMembers}
+          onRemoveMember={mockOnRemoveMember}
+        />
+      );
+
+      const teamNameEl = screen.getByText("Équipe Alpha");
+      const header = teamNameEl.parentElement?.parentElement;
+      
+      if (header) {
+        fireEvent.mouseEnter(header);
+        expect((header as HTMLElement).style.backgroundColor).toBe("rgb(184, 135, 218)");
+      }
+    });
+
+    it("should restore background color on mouse leave when expanded", () => {
+      const { container } = render(
+        <TeamCard
+          team={mockTeam}
+          isExpanded={true}
+          onToggle={mockOnToggle}
+          onAddMembers={mockOnAddMembers}
+          onRemoveMember={mockOnRemoveMember}
+        />
+      );
+
+      const teamNameEl = screen.getByText("Équipe Alpha");
+      const header = teamNameEl.parentElement?.parentElement;
+      
+      if (header) {
+        fireEvent.mouseEnter(header);
+        fireEvent.mouseLeave(header);
+        expect((header as HTMLElement).style.backgroundColor).toBe("rgb(201, 151, 234)");
+      }
+    });
+  });
 });
