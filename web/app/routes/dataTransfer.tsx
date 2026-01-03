@@ -215,7 +215,7 @@ export default function DataTransferPage() {
                     }}
                   >
                     <MiniMapClient
-                      eventGeometry={selectedEvent.geometry}
+                      eventGeometries={selectedEvent.geometries || []}
                       eventName={selectedEvent.title}
                     />
                   </div>
@@ -335,7 +335,7 @@ export default function DataTransferPage() {
                     }}
                   >
                     <MiniMapClient
-                      eventGeometry={selectedEvent.geometry}
+                      eventGeometries={selectedEvent.geometries || []}
                       eventName={selectedEvent.title}
                       pois={eventPois}
                     />

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
 export interface MiniMapClientProps {
-  eventGeometry?: any;
+  eventGeometries?: any[];
   eventName?: string;
   pois?: any[];
 }
 
-export function MiniMapClient({ eventGeometry, eventName, pois }: MiniMapClientProps) {
+export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClientProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<any>(null);
 
@@ -14,18 +14,21 @@ export function MiniMapClient({ eventGeometry, eventName, pois }: MiniMapClientP
     if (!mapRef.current || map) return;
 
     const initMap = async () => {
+      // Charger le CSS Leaflet en local
+      await import("leaflet/dist/leaflet.css");
+      
       const L = (await import("leaflet")).default;
 
       const newMap = L.map(mapRef.current!, {
         center: [48.5734, 7.7521],
-        zoom: 13,
-        zoomControl: false,
-        dragging: false,
-        touchZoom: false,
-        scrollWheelZoom: false,
-        doubleClickZoom: false,
-        boxZoom: false,
-        keyboard: false,
+        zoom: 15,
+        zoomControl: true,
+        dragging: true,
+        touchZoom: true,
+        scrollWheelZoom: true,
+        doubleClickZoom: true,
+        boxZoom: true,
+        keyboard: true,
       });
 
       L.tileLayer("/tiles/{z}/{x}/{y}.png", {
@@ -46,61 +49,72 @@ export function MiniMapClient({ eventGeometry, eventName, pois }: MiniMapClientP
   }, []);
 
   useEffect(() => {
-    if (!map || !eventGeometry) return;
+    if (!map || !eventGeometries || eventGeometries.length === 0) return;
 
-    const drawGeometry = async () => {
+    const drawGeometries = async () => {
       const L = (await import("leaflet")).default;
 
-      // Nettoyer les couches précédentes
+      // Nettoyer les couches précédentes (polygones et polylines)
       map.eachLayer((layer: any) => {
         if (layer instanceof L.Polygon || layer instanceof L.Polyline) {
           map.removeLayer(layer);
         }
       });
 
-      try {
-        const geom = typeof eventGeometry === "string" 
-          ? JSON.parse(eventGeometry) 
-          : eventGeometry;
+      const allBounds: any[] = [];
 
-        if (geom.type === "Polygon" && geom.coordinates?.[0]) {
-          const coords = geom.coordinates[0].map((c: number[]) => [c[1], c[0]]);
+      for (const geometry of eventGeometries) {
+        try {
+          // Récupérer les coordonnées depuis le champ coordinates (JSON Prisma)
+          const coords = geometry.coordinates;
           
-          const polygon = L.polygon(coords, {
-            color: "#8A33A6",
-            fillColor: "#8A33A6",
-            fillOpacity: 0.3,
-            weight: 3,
-          }).addTo(map);
+          if (!coords) continue;
 
-          // Centrer la carte sur le polygone
-          map.fitBounds(polygon.getBounds(), { padding: [20, 20] });
+          const geom = typeof coords === "string" ? JSON.parse(coords) : coords;
 
-          if (eventName) {
-            polygon.bindPopup(eventName);
+          if (geom.type === "Polygon" && geom.coordinates?.[0]) {
+            const latLngs = geom.coordinates[0].map((c: number[]) => [c[1], c[0]]);
+            
+            const polygon = L.polygon(latLngs, {
+              color: geometry.color || "#8A33A6",
+              fillColor: geometry.color || "#8A33A6",
+              fillOpacity: 0.3,
+              weight: 3,
+            }).addTo(map);
+
+            allBounds.push(polygon.getBounds());
+
+            if (geometry.name) {
+              polygon.bindPopup(geometry.name);
+            }
+          } else if (geom.type === "LineString" && geom.coordinates) {
+            const latLngs = geom.coordinates.map((c: number[]) => [c[1], c[0]]);
+            
+            const polyline = L.polyline(latLngs, {
+              color: geometry.color || "#8A33A6",
+              weight: 4,
+            }).addTo(map);
+
+            allBounds.push(polyline.getBounds());
+
+            if (geometry.name) {
+              polyline.bindPopup(geometry.name);
+            }
           }
-        } else if (geom.type === "LineString" && geom.coordinates) {
-          const coords = geom.coordinates.map((c: number[]) => [c[1], c[0]]);
-          
-          const polyline = L.polyline(coords, {
-            color: "#8A33A6",
-            weight: 4,
-          }).addTo(map);
-
-          // Centrer la carte sur la ligne
-          map.fitBounds(polyline.getBounds(), { padding: [20, 20] });
-
-          if (eventName) {
-            polyline.bindPopup(eventName);
-          }
+        } catch (err) {
+          console.error("Error drawing geometry:", geometry, err);
         }
-      } catch (err) {
-        console.error("Error drawing geometry:", err);
+      }
+
+      // Centrer la carte sur toutes les géométries
+      if (allBounds.length > 0) {
+        const group = L.featureGroup(allBounds.map((b: any) => L.rectangle(b)));
+        map.fitBounds(group.getBounds(), { padding: [20, 20] });
       }
     };
 
-    drawGeometry();
-  }, [map, eventGeometry, eventName]);
+    drawGeometries();
+  }, [map, eventGeometries, eventName]);
 
   // Afficher les POI si fournis
   useEffect(() => {
