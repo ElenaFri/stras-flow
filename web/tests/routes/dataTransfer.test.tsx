@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import DataTransferPage, { meta, clientLoader } from "~/routes/dataTransfer";
 
 // Mock dependencies
+const mockNavigate = vi.fn();
+const mockSearchParams = new URLSearchParams();
+const mockToCanvas = vi.fn();
+
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
   return {
@@ -10,7 +14,15 @@ vi.mock("react-router", async () => {
     redirect: vi.fn((path: string) => {
       throw new Error(`Redirect to ${path}`);
     }),
-    useLoaderData: vi.fn(() => ({ events: [] })),
+    useLoaderData: vi.fn(() => ({ 
+      events: [
+        { id: 1, title: "Test Event 1" },
+        { id: 2, title: "Test Event 2" }
+      ] 
+    })),
+    useNavigate: () => mockNavigate,
+    useLocation: () => ({ pathname: "/dataTransfer" }),
+    useSearchParams: () => [mockSearchParams, vi.fn()],
   };
 });
 
@@ -24,9 +36,10 @@ vi.mock("~/components/shared/EventHeader", () => ({
   ),
 }));
 
+// Mock pour gérer l'import dynamique de qrcode
 vi.mock("qrcode", () => ({
   default: {
-    toCanvas: vi.fn(),
+    toCanvas: mockToCanvas,
   },
 }));
 
@@ -82,23 +95,42 @@ describe("dataTransfer.tsx", () => {
         ok: true,
         json: async () => ({ ip: "127.0.0.1", port: 4000 }),
       });
+      mockToCanvas.mockClear();
+      // Par défaut en mode "send"
+      mockSearchParams.set("mode", "send");
     });
 
-    it("should render the component", () => {
-      const { container } = render(<DataTransferPage />);
-      expect(container).toBeInTheDocument();
-    });
-
-    it("should render canvas elements for QR codes", () => {
+    it("should render the component", async () => {
       const { container } = render(<DataTransferPage />);
       
-      const canvases = container.querySelectorAll("canvas");
-      expect(canvases.length).toBeGreaterThan(0);
+      await waitFor(() => {
+        expect(container).toBeInTheDocument();
+      });
     });
 
-    it("should handle empty events list", () => {
+    it("should render canvas for QR code in receive mode", async () => {
+      mockSearchParams.set("mode", "receive");
+      
       const { container } = render(<DataTransferPage />);
-      expect(container).toBeInTheDocument();
+      
+      // Attendre que le fetch retourne et que le QR code soit généré
+      await waitFor(() => {
+        const canvas = container.querySelector("canvas");
+        expect(canvas).toBeInTheDocument();
+      }, { timeout: 2000 });
+      
+      // Vérifier que toCanvas a été appelé
+      await waitFor(() => {
+        expect(mockToCanvas).toHaveBeenCalled();
+      }, { timeout: 2000 });
+    });
+
+    it("should handle empty events list", async () => {
+      const { container } = render(<DataTransferPage />);
+      
+      await waitFor(() => {
+        expect(container).toBeInTheDocument();
+      });
     });
   });
 });

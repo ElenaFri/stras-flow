@@ -43,6 +43,18 @@ vi.mock("lucide-react", () => ({
   LogOut: ({ size, color }: any) => (
     <svg data-testid="logout-icon" width={size} fill={color} />
   ),
+  ChevronDown: ({ size }: any) => (
+    <svg data-testid="chevron-down" width={size} />
+  ),
+  ChevronRight: ({ size }: any) => (
+    <svg data-testid="chevron-right" width={size} />
+  ),
+  ArrowRight: ({ size, color }: any) => (
+    <svg data-testid="arrow-right" width={size} fill={color} />
+  ),
+  ArrowDownLeft: ({ size, color }: any) => (
+    <svg data-testid="arrow-down-left" width={size} fill={color} />
+  ),
 }));
 
 describe("SideMenu", () => {
@@ -64,8 +76,7 @@ describe("SideMenu", () => {
       expect(screen.getByText("Carte")).toBeInTheDocument();
       expect(screen.getByText("Équipes")).toBeInTheDocument();
       expect(screen.getByText("Plannings")).toBeInTheDocument();
-      expect(screen.getByText("Envoi de données")).toBeInTheDocument();
-      expect(screen.getByText("Export de données")).toBeInTheDocument();
+      expect(screen.getByText("Smartphone")).toBeInTheDocument();
     });
 
     it("affiche les icônes du menu", () => {
@@ -74,7 +85,7 @@ describe("SideMenu", () => {
       expect(screen.getByTestId("map-icon")).toBeInTheDocument();
       expect(screen.getByTestId("users-icon")).toBeInTheDocument();
       expect(screen.getByTestId("calendar-icon")).toBeInTheDocument();
-      expect(screen.getAllByTestId("qr-icon")).toHaveLength(2); // 2x QrCode
+      expect(screen.getByTestId("qr-icon")).toBeInTheDocument(); // 1x QrCode pour Smartphone
     });
 
     it("affiche les boutons Retour et Déconnexion", () => {
