@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { redirect, useNavigate, useRevalidator } from "react-router";
+import { generatePlanningPDF } from "~/components/export/GeneratePDFPlanign";
 import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
 import { InterventionModal } from "~/components/intervention/InterventionModal";
@@ -272,6 +273,40 @@ export default function SecurityCalendarPage({
           >
             Plannings
           </h1>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.5rem" }}>
+            <button
+              type="button"
+              onClick={async () => {
+                const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
+                if (!currentEvent) {
+                  alert("Sélectionnez un événement avant d'exporter.");
+                  return;
+                }
+                try {
+                  await generatePlanningPDF({
+                    event: currentEvent,
+                    installPoints,
+                    removePoints,
+                  });
+                } catch (error) {
+                  console.error("Erreur lors de la génération du PDF", error);
+                  alert("Impossible de générer le PDF");
+                }
+              }}
+              style={{
+                backgroundColor: "#4CAF50",
+                color: "white",
+                border: "none",
+                padding: "0.75rem 1.25rem",
+                borderRadius: "6px",
+                cursor: "pointer",
+                fontWeight: 600,
+                boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+              }}
+            >
+              Exporter le planning en PDF
+            </button>
+          </div>
 
           {/* Grille trois colonnes : Sélecteur | Poses | Déposes */}
           <div
@@ -285,7 +320,17 @@ export default function SecurityCalendarPage({
             <ItemSelector
               items={events}
               selectedItem={selectedEvent}
-              onSelectItem={setSelectedEvent}
+              onSelectItem={(event) => {
+                setSelectedEvent(event);
+                _setSelectedEventId(event ? event.id : null);
+                if (typeof window !== "undefined") {
+                  if (event) {
+                    sessionStorage.setItem("selectedEventId", String(event.id));
+                  } else {
+                    sessionStorage.removeItem("selectedEventId");
+                  }
+                }
+              }}
               onSelectPoint={(point) => {
                 setSelectedPoint(point);
                 setShowModal(true);
