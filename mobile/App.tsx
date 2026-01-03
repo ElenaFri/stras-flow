@@ -62,6 +62,12 @@ export default function App() {
       return;
     }
   
+    const project = projectHook.project;
+    if (!project) {
+      Alert.alert("Erreur", "Aucun événement chargé.");
+      return;
+    }
+
     const geometryId = projectHook.geometries[0]?.id;
     if (!geometryId) {
       Alert.alert("Erreur", "Aucune géométrie disponible.");
@@ -72,6 +78,7 @@ export default function App() {
       for (const m of markers.markers) {
         const payload = {
           operation: "create_poi",
+          eventId: project.id,
           geometryId,
           equipmentTypes: [],
           poi: {

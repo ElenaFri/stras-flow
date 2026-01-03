@@ -4,7 +4,7 @@ import { View, TouchableOpacity, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Overlay } from "./Overlay";
 import { useState } from "react";
-import { getOneProject } from "../api";
+import { getOneProject, getEventForMobile } from "../api";
 import { UseProjectReturn } from "../hooks/useProject";
 import { ModalType } from "../hooks/useModals";
 
@@ -47,8 +47,20 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
 
               console.log("📸 QR SCANNED:", data);
 
-           
-              if (data.includes("/project/")) {
+              // 1. Détection d'un événement (PC → mobile)
+              if (data.includes("/event/")) {
+                console.log("📥 Événement détecté → téléchargement…");
+                try {
+                  const event = await getEventForMobile(data);
+                  project.setProject(event);
+                  console.log("✅ Événement chargé sur mobile !");
+                } catch (e) {
+                  console.log("❌ Erreur chargement événement :", e);
+                }
+              }
+
+              // 2. Détection d'un projet (ancien format)
+              else if (data.includes("/project/")) {
                 console.log("📥 Projet détecté → téléchargement…");
                 try {
                   const prj = await getOneProject(data);
@@ -59,7 +71,8 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
                 }
               }
 
-              if (data.includes("/sync")) {
+              // 3. Détection d'une URL de sync (mobile → PC)
+              else if (data.includes("/sync")) {
                 console.log("🔗 SYNC URL détectée:", data);
                 setSyncUrl(data);
 

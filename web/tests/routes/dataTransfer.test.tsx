@@ -16,9 +16,12 @@ vi.mock("react-router", async () => {
     }),
     useLoaderData: vi.fn(() => ({ 
       events: [
-        { id: 1, title: "Test Event 1" },
-        { id: 2, title: "Test Event 2" }
-      ] 
+        { id: 1, title: "Test Event 1", geometry: null },
+        { id: 2, title: "Test Event 2", geometry: null }
+      ],
+      pois: [
+        { id: 1, name: "POI 1", lat: 48.5, lon: 7.7, geometries: [{ eventId: 1 }] }
+      ]
     })),
     useNavigate: () => mockNavigate,
     useLocation: () => ({ pathname: "/dataTransfer" }),
@@ -67,25 +70,35 @@ describe("dataTransfer.tsx", () => {
     it("should fetch events when authenticated", async () => {
       sessionStorage.setItem("authenticated", "true");
       const mockEvents = [{ id: 1, name: "Event 1" }];
+      const mockPois = [{ id: 1, name: "POI 1" }];
       
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: true,
-        json: async () => mockEvents,
-      });
+      (global.fetch as any)
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => mockEvents,
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => mockPois,
+        });
 
       const result = await clientLoader();
-      expect(result).toEqual({ events: mockEvents });
+      expect(result).toEqual({ events: mockEvents, pois: mockPois });
     });
 
     it("should return empty events on fetch error", async () => {
       sessionStorage.setItem("authenticated", "true");
       
-      (global.fetch as any).mockResolvedValueOnce({
-        ok: false,
-      });
+      (global.fetch as any)
+        .mockResolvedValueOnce({
+          ok: false,
+        })
+        .mockResolvedValueOnce({
+          ok: false,
+        });
 
       const result = await clientLoader();
-      expect(result).toEqual({ events: [] });
+      expect(result).toEqual({ events: [], pois: [] });
     });
   });
 
@@ -110,6 +123,7 @@ describe("dataTransfer.tsx", () => {
 
     it("should render canvas for QR code in receive mode", async () => {
       mockSearchParams.set("mode", "receive");
+      mockSearchParams.set("eventId", "1");
       
       const { container } = render(<DataTransferPage />);
       
