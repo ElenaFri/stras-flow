@@ -39,6 +39,10 @@ vi.mock("~/components/shared/EventHeader", () => ({
   ),
 }));
 
+vi.mock("~/components/map/MiniMapClient", () => ({
+  MiniMapClient: () => <div data-testid="mini-map">Map</div>,
+}));
+
 // Mock pour gérer l'import dynamique de qrcode
 vi.mock("qrcode", () => ({
   default: {

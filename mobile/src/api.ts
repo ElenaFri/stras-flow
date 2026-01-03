@@ -11,18 +11,32 @@ export async function getOneProject(url: string) {
  */
 export async function getEventForMobile(url: string): Promise<Project> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error("Impossible de télécharger l'événement");
+  
+  if (!res.ok) {
+    const errorText = await res.text();
+    throw new Error(`Impossible de télécharger l'événement (${res.status}): ${errorText}`);
+  }
   
   const event = await res.json();
   
   // Transformer l'événement en Project
-  const geometries: Geometry[] = (event.geometries || []).map((g: any) => ({
-    id: g.id,
-    type: g.type,
-    data: g.coordinates as GeoJsonData,
-    projectId: event.id,
-    points: [], // Pas de POI au début
-  }));
+  const geometries: Geometry[] = (event.geometries || []).map((g: any) => {
+    // Les coordonnées peuvent être une string JSON ou déjà un objet
+    let geoJsonData: GeoJsonData;
+    if (typeof g.coordinates === 'string') {
+      geoJsonData = JSON.parse(g.coordinates);
+    } else {
+      geoJsonData = g.coordinates;
+    }
+    
+    return {
+      id: g.id,
+      type: g.type,
+      data: geoJsonData,
+      projectId: event.id,
+      points: [], // Pas de POI au début
+    };
+  });
   
   const project: Project = {
     id: event.id,

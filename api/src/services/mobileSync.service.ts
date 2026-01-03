@@ -35,7 +35,7 @@ export const getEventDataForMobile = async (eventId: number) => {
   if (!event) {
     throw new Error("Event not found");
   }
-
+  
   return event;
 };
 

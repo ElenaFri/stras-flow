@@ -59,7 +59,9 @@ export default function DataTransferPage() {
   const [localIp, setLocalIp] = useState<string | null>(null);
   const [apiPort, setApiPort] = useState<string>("4000");
 
+  // Détecter l'IP locale
   useEffect(() => {
+    // Utiliser directement l'API pour récupérer l'IP
     fetch(`${API_BASE_URL}/mobile-sync/ip`)
       .then((r) => r.json())
       .then((d) => {
@@ -67,7 +69,29 @@ export default function DataTransferPage() {
         setApiPort(String(d.port));
       })
       .catch(() => {
-        setLocalIp(null);
+        // En cas d'erreur, essayer de détecter via WebRTC
+        try {
+          const pc = new RTCPeerConnection({ iceServers: [] });
+          pc.createDataChannel("");
+          pc.createOffer().then((offer) => pc.setLocalDescription(offer));
+
+          pc.onicecandidate = (ice) => {
+            if (!ice || !ice.candidate || !ice.candidate.candidate) return;
+            
+            const ipRegex = /([0-9]{1,3}\.){3}[0-9]{1,3}/;
+            const match = ipRegex.exec(ice.candidate.candidate);
+            
+            if (match) {
+              const detectedIp = match[0];
+              if (!detectedIp.startsWith("127.") && !detectedIp.startsWith("172.")) {
+                setLocalIp(detectedIp);
+                pc.close();
+              }
+            }
+          };
+        } catch (e) {
+          console.error("Impossible de détecter l'IP:", e);
+        }
       });
   }, []);
 
@@ -191,6 +215,21 @@ export default function DataTransferPage() {
                     >
                       <canvas ref={sendCanvasRef} />
                     </div>
+
+                    {localIp && selectedEventId && (
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          color: "#666",
+                          textAlign: "center",
+                          marginBottom: "0.5rem",
+                          fontFamily: "monospace",
+                          wordBreak: "break-all",
+                        }}
+                      >
+                        {`http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`}
+                      </div>
+                    )}
 
                     <div
                       style={{

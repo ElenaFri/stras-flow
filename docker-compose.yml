@@ -7,9 +7,7 @@ services:
       context: .
       dockerfile: api/Dockerfile
     container_name: stras-flow-container
-    ports:
-      - "3000:3000"
-      - "4000:4000"
+    network_mode: host
     volumes:
       # Persister la base de données dans un dossier dédié
       - stras-flow-db:/app/api/data
