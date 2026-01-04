@@ -144,4 +144,33 @@ describe("MemberCard", () => {
       backgroundColor: "#f9f9f9",
     });
   });
+
+  it("should change remove button background on mouse enter", () => {
+    const { container } = render(
+      <MemberCard user={mockUser} teamId={10} onRemove={vi.fn()} />
+    );
+
+    const card = container.firstChild as HTMLElement;
+    fireEvent.mouseEnter(card);
+
+    const removeButton = screen.getByTitle("Retirer de l'équipe");
+    fireEvent.mouseEnter(removeButton);
+
+    expect(removeButton.style.backgroundColor).toBe("rgba(255, 0, 0, 0.2)");
+  });
+
+  it("should restore remove button background on mouse leave", () => {
+    const { container } = render(
+      <MemberCard user={mockUser} teamId={10} onRemove={vi.fn()} />
+    );
+
+    const card = container.firstChild as HTMLElement;
+    fireEvent.mouseEnter(card);
+
+    const removeButton = screen.getByTitle("Retirer de l'équipe");
+    fireEvent.mouseEnter(removeButton);
+    fireEvent.mouseLeave(removeButton);
+
+    expect(removeButton.style.backgroundColor).toBe("rgba(0, 0, 0, 0.1)");
+  });
 });

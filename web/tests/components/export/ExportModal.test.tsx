@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { ExportModal } from "~/components/export/ExportModal";
+import type { POI } from "~/components/map/types";
 
 // Mock generatePOIPDF
 const mockGeneratePOIPDF = vi.fn();
@@ -36,7 +37,7 @@ vi.mock("~/components/common/DraggableModal", () => ({
 // Mock useLoaderData and useSearchParams
 const mockSetSearchParams = vi.fn();
 let mockSearchParams = new URLSearchParams();
-let mockLoaderData = { pois: [], events: [] };
+let mockLoaderData: { pois: POI[]; events: any[] } = { pois: [], events: [] };
 
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");

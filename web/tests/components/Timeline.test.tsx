@@ -132,7 +132,7 @@ describe("Timeline", () => {
       ];
       
       const { container } = render(<Timeline events={events} />);
-      const marker = container.querySelector(".event-marker");
+      const marker = container.querySelector(".event-marker") as HTMLElement;
       // Vérifier que c'est une couleur dorée (peut être rgb(255, 215, 0) ou gold)
       const bgColor = marker?.style.backgroundColor;
       expect(bgColor === "rgb(255, 215, 0)" || bgColor === "gold").toBe(true);
@@ -147,7 +147,7 @@ describe("Timeline", () => {
       ];
       
       const { container } = render(<Timeline events={events} />);
-      const marker = container.querySelector(".event-marker");
+      const marker = container.querySelector(".event-marker") as HTMLElement;
       expect(marker?.style.border).toBe("2px solid white");
     });
 
@@ -159,7 +159,7 @@ describe("Timeline", () => {
       ];
       
       const { container } = render(<Timeline events={events} />);
-      const marker = container.querySelector(".event-marker");
+      const marker = container.querySelector(".event-marker") as HTMLElement;
       expect(marker?.style.cursor).toBe("pointer");
     });
 
@@ -171,7 +171,7 @@ describe("Timeline", () => {
       ];
       
       const { container } = render(<Timeline events={events} />);
-      const marker = container.querySelector(".event-marker");
+      const marker = container.querySelector(".event-marker") as HTMLElement;
       expect(marker?.style.boxShadow).toContain("2px 4px");
     });
   });

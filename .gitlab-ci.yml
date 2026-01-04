@@ -21,8 +21,8 @@ variables:
 
 stages:
   - validate
-  - build
   - test
+  - build
   - backup
   - deploy
   - release
@@ -117,6 +117,8 @@ tests:
         - "**/tsconfig*.json"
         - "**/*.test.*"
         - "**/*.spec.*"
+    # Toujours exécuter si dans main ou develop
+    - if: $CI_COMMIT_BRANCH == "main"
 
 backup:
   extends: .base-job
@@ -137,11 +139,14 @@ backup:
 
 # Build APK Android
 build-android-apk:
+  extends: .base-job
   stage: build
   image: reactnativecommunity/react-native-android:latest
   before_script:
     - node --version
     - java -version
+    # Export de la variable d'environnement pour app.config.js
+    - export GOOGLE_MAPS_API_KEY="${GOOGLE_MAPS_API_KEY}"
   script:
     - cd mobile
     - npm install --legacy-peer-deps
@@ -166,8 +171,10 @@ build-android-apk:
     expire_in: 2 weeks
     # Supprimer automatiquement quand une nouvelle version est construite
     when: on_success
-  #rules:
-  #  - if: $CI_COMMIT_BRANCH == "main" # commenté en dev, à décommenter en prod
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
   cache:
     key: ${CI_COMMIT_REF_SLUG}-mobile-android
     paths:
@@ -175,6 +182,7 @@ build-android-apk:
 
 # Deploiement de l'APK
 deploy-android-apk:
+  extends: .base-job
   stage: deploy
   image: alpine:latest
   before_script:
@@ -190,62 +198,86 @@ deploy-android-apk:
   needs:
     - build-android-apk
 
+# Build Windows .exe avec Tauri (cross-compilation depuis Linux)
+build-windows-exe:
+  extends: .base-job
+  stage: build
+  image: rust:latest
+  # Variables critiques pour éviter les OOM
+  variables:
+    # Limiter drastiquement le nombre de jobs Cargo en parallèle
+    CARGO_BUILD_JOBS: "1"
+    # Utiliser uniquement 1 core pour la compilation (réduit RAM)
+    MAKEFLAGS: "-j1"
+    # Timeout généreux pour build lent mais stable
+    GIT_DEPTH: "1"
+    # Désactiver le cache incrémental Rust (économise RAM)
+    CARGO_INCREMENTAL: "0"
+    # IMPORTANT: Désactiver LTO pour économiser 2-3Go de RAM
+    CARGO_PROFILE_RELEASE_LTO: "false"
+    # Plus d'unités = moins de RAM par unité
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    # Optimisation taille minimale
+    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
+    # Stripe les symboles
+    CARGO_PROFILE_RELEASE_STRIP: "true"
+  before_script:
+    - apt-get update && apt-get install -y procps
+    - bash ./scripts/setup-tauri-windows.sh
+  script:
+    - bash ./scripts/build-tauri-exe.sh
+  artifacts:
+    name: "strasflow-windows-${CI_COMMIT_SHORT_SHA}"
+    paths:
+      - artifacts/
+      - build.env
+      - src-tauri/build.log
+    expire_in: 4 weeks
+    # Sauvegarder les artifacts même en cas d'échec pour debug
+    when: always
+    reports:
+      dotenv: build.env
+  needs: []
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-tauri-windows
+    paths:
+      - web/node_modules/
+      - src-tauri/target/
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
+
 release-desktop:
   extends: .base-job
   stage: release
-  image: node:24
+  image: rust:latest
   services:
     - name: mailhog/mailhog:latest
       alias: mailhog
-  before_script:
-    - apt-get update
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates curl
-    - chmod +x ./scripts/*.sh
+  # Variables pour économiser la RAM
   variables:
+    CARGO_BUILD_JOBS: "1"
+    MAKEFLAGS: "-j1"
+    CARGO_INCREMENTAL: "0"
     SMTP_URL: smtp://mailhog:1025
+    CARGO_PROFILE_RELEASE_LTO: "false"
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
+    CARGO_PROFILE_RELEASE_STRIP: "true"
+  before_script:
+    - bash ./scripts/setup-tauri-windows.sh
   script:
-    - echo "Building desktop for tag ${CI_COMMIT_TAG}"
-    - chmod +x ./scripts/build.sh
-    - ./scripts/build.sh
-    - |
-      if [ -n "$SMTP_URL" ] && [ -n "$SMTP_TO" ]; then
-        echo "📧 Sending email with download link..."
-        SIZE=$(du -sh desktop/dist | cut -f1)
-        cat > /tmp/email.txt <<'EOF'
-      From: ${SMTP_FROM}
-      To: ${SMTP_TO}
-      Subject: StrasFlow Release ${CI_COMMIT_TAG} - Build #${CI_PIPELINE_ID}
-      
-      Build réussi pour la release ${CI_COMMIT_TAG}
-      
-      Télécharger les installeurs (${SIZE}) :
-      ${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/browse/desktop/dist/
-      
-      Fichiers disponibles :
-      - StrasFlow-*.AppImage (Linux)
-      - strasflow-desktop-*.tar.gz (Linux archive)
-      
-      Tag: ${CI_COMMIT_TAG}
-      Commit: ${CI_COMMIT_SHORT_SHA}
-      Pipeline: ${CI_PIPELINE_URL}
-      EOF
-        
-         # Remplacer les variables dans le fichier
-        sed -i "s|\${SMTP_FROM}|${SMTP_FROM}|g" /tmp/email.txt
-        sed -i "s|\${SMTP_TO}|${SMTP_TO}|g" /tmp/email.txt
-        sed -i "s|\${CI_COMMIT_TAG}|${CI_COMMIT_TAG}|g" /tmp/email.txt
-        sed -i "s|\${CI_PIPELINE_ID}|${CI_PIPELINE_ID}|g" /tmp/email.txt
-        sed -i "s|\${SIZE}|${SIZE}|g" /tmp/email.txt
-        sed -i "s|\${CI_PIPELINE_URL}|${CI_PIPELINE_URL}|g" /tmp/email.txt
-        
-        CURL_CMD="curl --url \"$SMTP_URL\" --mail-from \"$SMTP_FROM\" --mail-rcpt \"$SMTP_TO\" --upload-file /tmp/email.txt"
-        if [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASS" ]; then
-          CURL_CMD="$CURL_CMD --user \"$SMTP_USER:$SMTP_PASS\""
-        fi
-        eval "$CURL_CMD"
-        echo "✅ Email envoyé à ${SMTP_TO}"
-      else
-        echo "⚠️ Variables SMTP non configurées, email non envoyé"
-      fi
+    - bash ./scripts/build-tauri-release.sh
+  artifacts:
+    name: "strasflow-release-${CI_COMMIT_TAG}"
+    paths:
+      - artifacts/
+    expire_in: 1 year
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-tauri-release
+    paths:
+      - web/node_modules/
+      - src-tauri/target/
   rules:
     - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"

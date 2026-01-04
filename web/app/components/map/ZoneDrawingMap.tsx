@@ -43,8 +43,8 @@ export function ZoneDrawingMap({
 
       LRef.current
         .tileLayer("/tiles/{z}/{x}/{y}.png", {
-          maxZoom: 19,
-          minZoom: 14,
+          maxZoom: 20,
+          minZoom: 15,
           attribution: "© OSM - Strasbourg",
         })
         .addTo(mapRef.current);

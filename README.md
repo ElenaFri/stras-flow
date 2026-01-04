@@ -1,7 +1,7 @@
 # StrasFlow - Version 2 "Gefjun"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/fix/24-misc/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/32-polylines/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -17,9 +17,13 @@
 
 ![Client lourd - Carte](visuals/screenshots/map_with_controls.png)
 
-![Client lourd - Personnels](visuals/screenshots/staff.png)
+![Client lourd - Menu](visuals/screenshots/map_with_menu_deployed.png)
 
-![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
+![Client lourd - Employés](visuals/screenshots/staff.png)
+
+![Client lourd - Plannings](visuals/screenshots/equipment_placement.png)
+
+![Client lourd - Transfert de données](visuals/screenshots/sync.png)
 
 ## Règles de collaboration Git
 
@@ -92,7 +96,7 @@ Cette évolution de l'application concerne principalement la manière d'afficher
 
 #### Fonctionnalités attendues
 
-- [ ] Saisie sous forme de polyligne des éléments de type barrière ou bloc de béton sur la carte
+- [x] Saisie sous forme de polyligne des éléments de type barrière ou bloc de béton sur la carte
 - [ ] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
 - [ ] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
 - [ ] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
@@ -226,7 +230,7 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 1.83Go
+- Taille (API + client lourd) : 2.33Go
 - Tuiles + données OSM (fonctionnement offline)
 - `tini` pour gérer les signaux
 

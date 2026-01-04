@@ -305,7 +305,6 @@ export default function SecurityCalendarPage({
                 </div>
                 <RemoveList
                   removePoints={removePoints}
-                  events={events}
                   expandedEquipments={expandedEquipments}
                   onPointClick={(point) => {
                     setSelectedPoint(point);

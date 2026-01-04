@@ -18,6 +18,7 @@ router.get("/", getEquipements);
 
 router.post("/", validate(placedEquipmentCreateSchema), createEquipement);
 router.put("/:id", validate(placedEquipmentUpdateSchema), updateEquipement);
+router.patch("/:id", validate(placedEquipmentUpdateSchema), updateEquipement);
 
 router.delete("/:id", deleteEquipement);
 

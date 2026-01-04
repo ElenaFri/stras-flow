@@ -273,7 +273,7 @@ describe("Integration - Interactions carte", () => {
 
     it("met à jour l'URL après déplacement", () => {
       const newCenter = { lat: 48.6, lon: 7.8 };
-      const newZoom = 14;
+      const newZoom = 15;
 
       const params = new URLSearchParams();
       params.set("lat", newCenter.lat.toString());
@@ -282,7 +282,7 @@ describe("Integration - Interactions carte", () => {
 
       expect(params.get("lat")).toBe("48.6");
       expect(params.get("lon")).toBe("7.8");
-      expect(params.get("zoom")).toBe("14");
+      expect(params.get("zoom")).toBe("15");
     });
 
     it("gère les paramètres manquants", () => {

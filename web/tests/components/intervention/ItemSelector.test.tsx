@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { ItemSelector, SelectableItem } from "~/components/intervention/ItemSelector";
+import { ItemSelector, type SelectableItem } from "~/components/intervention/ItemSelector";
 
 // Mock ViewOnMapButton component
 vi.mock("~/components/shared/ViewOnMapButton", () => ({

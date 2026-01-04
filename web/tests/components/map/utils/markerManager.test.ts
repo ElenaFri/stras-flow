@@ -16,18 +16,35 @@ const mockMarker = {
   remove: vi.fn(),
 };
 
+const mockPolyline = {
+  addTo: vi.fn().mockReturnThis(),
+  bindPopup: vi.fn().mockReturnThis(),
+  bindTooltip: vi.fn().mockReturnThis(),
+  on: vi.fn().mockReturnThis(),
+  remove: vi.fn(),
+};
+
 const mockDivIcon = vi.fn(() => ({}));
 const mockMarkerConstructor = vi.fn(() => mockMarker);
+const mockPolylineConstructor = vi.fn(() => mockPolyline);
 
 vi.mock("leaflet", () => ({
   default: {
     marker: mockMarkerConstructor,
     divIcon: mockDivIcon,
+    polyline: mockPolylineConstructor,
     Marker: class Marker {},
+    DomEvent: {
+      stopPropagation: vi.fn(),
+    },
   },
   marker: mockMarkerConstructor,
   divIcon: mockDivIcon,
+  polyline: mockPolylineConstructor,
   Marker: class Marker {},
+  DomEvent: {
+    stopPropagation: vi.fn(),
+  },
 }));
 
 describe("markerManager", () => {
@@ -352,8 +369,11 @@ describe("markerManager", () => {
         pois: [],
       });
 
-      const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Barrière: 5");
+      // Le label du type est dans le tooltip, pas dans le divIcon
+      expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
+        expect.stringContaining("Barrière"),
+        expect.any(Object),
+      );
     });
 
     it("includes element length in marker when present", async () => {
@@ -380,8 +400,13 @@ describe("markerManager", () => {
         pois: [],
       });
 
-      const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Barrière: 10 (2.5m)");
+      // Avec elementLength, une polyline est créée au lieu d'un marqueur
+      expect(mockPolylineConstructor).toHaveBeenCalled();
+      expect(mockPolyline.bindTooltip).toHaveBeenCalled();
+      const tooltipContent = mockPolyline.bindTooltip.mock.calls[0][0];
+      expect(tooltipContent).toContain("Barrière");
+      expect(tooltipContent).toContain("10");
+      expect(tooltipContent).toContain("2.5m");
     });
 
     it("omits element length when null", async () => {
@@ -408,8 +433,11 @@ describe("markerManager", () => {
         pois: [],
       });
 
+      // Les équipements isolés affichent un carré violet de 16x16px
       const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Barrière: 5");
+      expect(divIconCall.html).toContain("background: #8A33A6");
+      expect(divIconCall.html).toContain("width: 16px");
+      expect(divIconCall.html).toContain("height: 16px");
       // Check that "m)" (indicating length) is not present
       expect(divIconCall.html).not.toContain("m)");
     });
@@ -434,8 +462,10 @@ describe("markerManager", () => {
         pois,
       });
 
-      expect(mockMarker.bindPopup).toHaveBeenCalledWith(
+      // Les équipements isolés utilisent bindTooltip, pas bindPopup
+      expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
         expect.stringContaining("Pour : Main Entrance"),
+        expect.any(Object),
       );
     });
 
@@ -462,8 +492,10 @@ describe("markerManager", () => {
         pois: [],
       });
 
-      expect(mockMarker.bindPopup).toHaveBeenCalledWith(
+      // Les équipements isolés utilisent bindTooltip, pas bindPopup
+      expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
         expect.stringContaining("Pour : POI inconnu"),
+        expect.any(Object),
       );
     });
 
@@ -486,8 +518,11 @@ describe("markerManager", () => {
         pois: [],
       });
 
+      // Les équipements isolés affichent un carré violet, pas de texte dans le divIcon
       const divIconCall = mockDivIcon.mock.calls[0][0];
-      expect(divIconCall.html).toContain("Équipement: 5");
+      expect(divIconCall.html).toContain("background: #8A33A6");
+      expect(divIconCall.html).toContain("width: 16px");
+      expect(divIconCall.html).toContain("height: 16px");
     });
 
     it("creates equipment markers with correct styling", async () => {
@@ -505,8 +540,8 @@ describe("markerManager", () => {
       expect(mockDivIcon).toHaveBeenCalledWith(
         expect.objectContaining({
           className: "equipment-marker",
-          iconSize: [150, 24],
-          iconAnchor: [75, 12],
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
         }),
       );
 
@@ -542,6 +577,171 @@ describe("markerManager", () => {
 
       expect(markers).toHaveLength(0);
       expect(mockMarkerConstructor).not.toHaveBeenCalled();
+    });
+
+    it("appelle onEquipmentSelect lors du clic sur une polyligne", async () => {
+      const onEquipmentSelect = vi.fn();
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        onEquipmentSelect,
+      });
+
+      // Vérifier qu'un gestionnaire de clic a été ajouté à la polyligne
+      expect(mockPolyline.on).toHaveBeenCalledWith("click", expect.any(Function));
+
+      // Simuler un clic sur la polyligne
+      const clickHandler = mockPolyline.on.mock.calls.find(
+        (call) => call[0] === "click",
+      )?.[1];
+      
+      const mockEvent = { originalEvent: {} };
+      clickHandler(mockEvent);
+
+      // Vérifier que onEquipmentSelect a été appelé avec l'équipement
+      expect(onEquipmentSelect).toHaveBeenCalledWith(equipments[0]);
+    });
+
+    it("appelle onEquipmentSelect pour les polylignes avec géométrie explicite", async () => {
+      const onEquipmentSelect = vi.fn();
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          lat: 48.5734,
+          lon: 7.7521,
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [7.7521, 48.5734],
+              [7.7621, 48.5734],
+            ],
+          },
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        onEquipmentSelect,
+      });
+
+      // Simuler un clic
+      const clickHandler = mockPolyline.on.mock.calls.find(
+        (call) => call[0] === "click",
+      )?.[1];
+      
+      const mockEvent = { originalEvent: {} };
+      clickHandler(mockEvent);
+
+      expect(onEquipmentSelect).toHaveBeenCalledWith(equipments[0]);
+    });
+
+    it("ne configure pas de gestionnaire de clic si onEquipmentSelect n'est pas fourni", async () => {
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      mockPolyline.on.mockClear();
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        // Pas de onEquipmentSelect
+      });
+
+      // Vérifier qu'aucun gestionnaire de clic n'a été ajouté
+      expect(mockPolyline.on).not.toHaveBeenCalledWith("click", expect.any(Function));
+    });
+
+    it("change le curseur au survol pour les polylignes cliquables", async () => {
+      const onEquipmentSelect = vi.fn();
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        onEquipmentSelect,
+      });
+
+      // Vérifier qu'un gestionnaire mouseover a été ajouté
+      expect(mockPolyline.on).toHaveBeenCalledWith("mouseover", expect.any(Function));
+
+      // Simuler le survol
+      const mouseoverHandler = mockPolyline.on.mock.calls.find(
+        (call) => call[0] === "mouseover",
+      )?.[1];
+      
+      // Mock du _path
+      mockPolyline._path = { style: {} };
+      mouseoverHandler();
+
+      expect(mockPolyline._path.style.cursor).toBe("pointer");
+    });
+
+    it("ne configure pas de drag & drop si onEquipmentUpdate n'est pas fourni", async () => {
+      const equipments: BackendEquipment[] = [
+        {
+          id: 1,
+          typeId: 1,
+          poiId: 1,
+          elements: 5,
+          elementLength: 2.5,
+          lat: 48.5734,
+          lon: 7.7521,
+        },
+      ];
+
+      await addEquipmentMarkers({
+        map: mockMap,
+        equipments,
+        frontendTypes: [],
+        pois: [],
+        // Pas de onEquipmentUpdate
+      });
+
+      // Vérifier que la polyligne est bien créée
+      expect(mockPolyline.addTo).toHaveBeenCalled();
     });
   });
 

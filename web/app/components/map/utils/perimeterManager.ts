@@ -86,16 +86,14 @@ export async function addProjectPerimeters({
         const perimeterLayer = L.geoJSON(perimeter.coordinates, {
           style: {
             color: zoneColor,
-            weight: isSelected ? 4 : 3,
+            weight: isSelected ? 2 : 1.5,
             opacity: isSelected ? 1 : 0.8,
             fillColor: zoneColor,
             fillOpacity: isSelected ? 0.4 : 0.25,
           },
           interactive: !isPlacementMode,
+          className: "project-geometry",
         }).addTo(map);
-
-        // Ajouter className pour identification
-        perimeterLayer.options.className = "project-geometry";
 
         // Ajouter un tooltip avec le nom de la zone
         if (perimeter.name) {

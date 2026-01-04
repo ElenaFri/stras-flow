@@ -198,7 +198,7 @@ describe("perimeterManager", () => {
       const geoJSONCall = mockLeafletGeoJSON.mock.calls[0];
       const style = geoJSONCall[1].style;
 
-      expect(style.weight).toBe(4); // Selected weight
+      expect(style.weight).toBe(2); // Selected weight
       expect(style.opacity).toBe(1); // Selected opacity
       expect(style.fillOpacity).toBe(0.4); // Selected fill opacity
     });
@@ -223,7 +223,7 @@ describe("perimeterManager", () => {
       const geoJSONCall = mockLeafletGeoJSON.mock.calls[0];
       const style = geoJSONCall[1].style;
 
-      expect(style.weight).toBe(3); // Unselected weight
+      expect(style.weight).toBe(1.5); // Unselected weight
       expect(style.opacity).toBe(0.8); // Unselected opacity
       expect(style.fillOpacity).toBe(0.25); // Unselected fill opacity
     });

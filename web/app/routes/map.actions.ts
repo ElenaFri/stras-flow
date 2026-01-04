@@ -124,20 +124,23 @@ export async function handleExpandGeometryAction(
 }
 
 /**
- * Gère la création d'équipement
+ * Gère la création/placement d'équipement (avec ou sans géométrie)
  */
-export async function handleCreateEquipmentAction(
+export async function handlePlaceEquipmentAction(
   formData: FormData,
   url: URL,
 ): Promise<Response> {
+  const typeId = parseInt(formData.get("typeId") as string);
+  const poiId = parseInt(formData.get("poiId") as string);
   const elements = parseInt(formData.get("elements") as string);
   const elementLength = formData.get("elementLength")
     ? parseFloat(formData.get("elementLength") as string)
     : null;
-  const typeId = parseInt(formData.get("typeId") as string);
-  const poiId = parseInt(formData.get("poiId") as string);
   const lat = parseFloat(formData.get("lat") as string);
   const lon = parseFloat(formData.get("lon") as string);
+  const geometryStr = formData.get("geometry") as string;
+  
+  const geometry = geometryStr ? JSON.parse(geometryStr) : null;
 
   if (isNaN(elements) || elements < 1) {
     throw new Error("Le nombre d'éléments doit être au moins 1");
@@ -164,6 +167,7 @@ export async function handleCreateEquipmentAction(
       elementLength,
       lat,
       lon,
+      geometry,
     }),
   });
 
@@ -176,18 +180,101 @@ export async function handleCreateEquipmentAction(
   }
 
   const params = new URLSearchParams(url.searchParams);
-  params.set("modal", "confirm");
-  if (poi) {
-    params.set("poiLat", poi.lat.toString());
-    params.set("poiLon", poi.lon.toString());
-  }
   params.delete("poiId");
   params.delete("eqType");
   params.delete("eqElements");
   params.delete("eqLength");
   params.delete("mode");
+  
+  if (poi) {
+    params.set("poiLat", poi.lat.toString());
+    params.set("poiLon", poi.lon.toString());
+  }
 
   return redirect(`/map?${params}`);
+}
+
+/**
+ * Gère la rotation d'un équipement
+ */
+export async function handleRotateEquipmentAction(
+  formData: FormData,
+  url: URL,
+): Promise<Response> {
+  const equipmentId = parseInt(formData.get("equipmentId") as string);
+  const geometryStr = formData.get("geometry") as string;
+
+  if (isNaN(equipmentId) || !geometryStr) {
+    throw new Error("Paramètres invalides pour la rotation");
+  }
+
+  const geometry = JSON.parse(geometryStr);
+
+  // Mettre à jour l'équipement avec la nouvelle géométrie
+  const updateResponse = await fetch(
+    `${API_BASE_URL}/equipments/${equipmentId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        geometry,
+      }),
+    },
+  );
+
+  if (!updateResponse.ok) {
+    const errorText = await updateResponse.text();
+    console.error("Erreur API equipments:", errorText);
+    throw new Error(
+      `Erreur lors de la rotation de l'équipement: ${updateResponse.status}`,
+    );
+  }
+
+  // Rester sur la page actuelle
+  return redirect(url.pathname + url.search);
+}
+
+/**
+ * Gère la mise à jour d'un équipement (après drag & drop)
+ */
+export async function handleUpdateEquipmentAction(
+  formData: FormData,
+  url: URL,
+): Promise<Response> {
+  const equipmentId = parseInt(formData.get("equipmentId") as string);
+  const latStr = formData.get("lat") as string;
+  const lonStr = formData.get("lon") as string;
+  const geometryStr = formData.get("geometry") as string;
+
+  if (isNaN(equipmentId)) {
+    throw new Error("ID d'équipement invalide");
+  }
+
+  const updatePayload: any = {};
+  if (latStr) updatePayload.lat = parseFloat(latStr);
+  if (lonStr) updatePayload.lon = parseFloat(lonStr);
+  if (geometryStr) updatePayload.geometry = JSON.parse(geometryStr);
+
+  // Mettre à jour l'équipement
+  const updateResponse = await fetch(
+    `${API_BASE_URL}/equipments/${equipmentId}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updatePayload),
+    },
+  );
+
+  if (!updateResponse.ok) {
+    const errorText = await updateResponse.text();
+    console.error("Erreur API equipments:", errorText);
+    throw new Error(
+      `Erreur lors de la mise à jour de l'équipement: ${updateResponse.status}`,
+    );
+  }
+
+  // Rester sur la page actuelle
+  return redirect(url.pathname + url.search);
 }
 
 /**
@@ -210,8 +297,16 @@ export async function action({ request }: Route.ActionArgs) {
     return handleExpandGeometryAction(formData, url);
   }
 
-  if (intent === "create-equipment") {
-    return handleCreateEquipmentAction(formData, url);
+  if (intent === "create-equipment" || intent === "place-equipment") {
+    return handlePlaceEquipmentAction(formData, url);
+  }
+
+  if (intent === "rotate-equipment") {
+    return handleRotateEquipmentAction(formData, url);
+  }
+
+  if (intent === "update-equipment") {
+    return handleUpdateEquipmentAction(formData, url);
   }
 
   if (intent === "map-click") {

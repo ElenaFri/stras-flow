@@ -1,4 +1,53 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { ConfirmationPopup } from "../../../app/components/map/ConfirmationPopup";
+
+const renderWithRouter = (initialSearchParams = "") => {
+  const TestWrapper = () => {
+    const [searchParams, setSearchParams] = vi.fn() as any;
+    const MockedConfirmation = () => {
+      const params = new URLSearchParams(initialSearchParams);
+      return (
+        <div>
+          <ConfirmationPopup />
+        </div>
+      );
+    };
+    return <MockedConfirmation />;
+  };
+  
+  return render(
+    <MemoryRouter initialEntries={[`/?${initialSearchParams}`]}>
+      <ConfirmationPopup />
+    </MemoryRouter>
+  );
+};
+
+describe("ConfirmationPopup - rendu", () => {
+  it("ne rend rien quand modal !== 'confirm'", () => {
+    const { container } = renderWithRouter("");
+    expect(container.firstChild).toBeNull();
+  });
+
+  it("rend le popup quand modal === 'confirm'", () => {
+    renderWithRouter("modal=confirm");
+    expect(screen.getByText("Équipement enregistré")).toBeInTheDocument();
+    expect(screen.getByText("Que souhaitez-vous faire ?")).toBeInTheDocument();
+  });
+
+  it("affiche les deux boutons d'action", () => {
+    renderWithRouter("modal=confirm");
+    expect(screen.getByText("Ajouter un autre")).toBeInTheDocument();
+    expect(screen.getByText("Terminer")).toBeInTheDocument();
+  });
+
+  it("affiche le fond semi-transparent", () => {
+    const { container } = renderWithRouter("modal=confirm");
+    const overlay = container.querySelector('[style*="rgba(0, 0, 0, 0.5)"]');
+    expect(overlay).toBeInTheDocument();
+  });
+});
 
 // Tests de logique métier pour ConfirmationPopup
 // Les tests de rendu nécessitent un data router complet et sont complexes à mettre en place

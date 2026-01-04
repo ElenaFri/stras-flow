@@ -2,19 +2,38 @@ import { Request, Response } from "express";
 import {
   getEventDataForMobile,
   syncFromMobile,
+  getLastSyncTimestamp,
 } from "../services/mobileSync.service";
 import os from "os";
 
 function getLocalIp() {
   const ifaces = os.networkInterfaces();
+  
+  // Chercher d'abord dans les interfaces WiFi communes
+  const wifiNames = ['wlan', 'wifi', 'wlp', 'en0', 'en1'];
+  for (const [name, addresses] of Object.entries(ifaces)) {
+    if (!addresses) continue;
+    
+    const isWifi = wifiNames.some(prefix => name.toLowerCase().includes(prefix));
+    if (isWifi) {
+      for (const info of addresses) {
+        if (info.family === "IPv4" && !info.internal && !info.address.startsWith("172.")) {
+          return info.address;
+        }
+      }
+    }
+  }
+  
+  // Sinon, retourner la première IPv4 non-interne trouvée (sauf Docker)
   for (const iface of Object.values(ifaces)) {
     if (!iface) continue;
     for (const info of iface) {
-      if (info.family === "IPv4" && !info.internal) {
+      if (info.family === "IPv4" && !info.internal && !info.address.startsWith("172.")) {
         return info.address;
       }
     }
   }
+  
   return "127.0.0.1";
 }
 
@@ -35,7 +54,7 @@ export const getEventForMobile = async (req: Request, res: Response) => {
     const event = await getEventDataForMobile(eventId);
     return res.json(event);
   } catch (err: any) {
-    console.error(err);
+    console.error("Error in getEventForMobile:", err.message);
     return res.status(400).json({ error: err.message });
   }
 };
@@ -49,4 +68,9 @@ export const syncMobile = async (req: Request, res: Response) => {
     console.error(err);
     return res.status(400).json({ error: err.message });
   }
+};
+
+// Endpoint pour vérifier les nouvelles données
+export const checkSync = (req: Request, res: Response) => {
+  return res.json({ lastSync: getLastSyncTimestamp() });
 };

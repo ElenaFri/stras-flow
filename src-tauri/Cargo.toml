@@ -1,0 +1,42 @@
+[package]
+name = "strasflow"
+version = "1.0.0"
+description = "Stras' Flow Desktop Application"
+authors = ["StrasFlow Team"]
+license = ""
+repository = ""
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0", features = ["devtools"] }
+tauri-plugin-shell = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.42", features = ["full"] }
+axum = "0.7"
+tower-http = { version = "0.6", features = ["fs", "trace"] }
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.release]
+panic = "abort"
+codegen-units = 16    # Plus d'unités = parallélisation mais moins de RAM par unité
+lto = false           # Désactiver LTO pour économiser beaucoup de RAM
+opt-level = "z"       # Optimiser pour la taille minimale
+strip = true
+incremental = false
+debug = false
+debug-assertions = false
+overflow-checks = false
+
+# Profil optimisé pour compilation locale (meilleure performance)
+[profile.release-optimized]
+inherits = "release"
+codegen-units = 1
+lto = "thin"
+opt-level = "s"

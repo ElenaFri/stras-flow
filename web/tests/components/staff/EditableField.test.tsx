@@ -85,4 +85,37 @@ describe("EditableField", () => {
 
     expect(onStartEdit).toHaveBeenCalledWith("email", "test@example.com");
   });
+
+  it("should change background on mouse enter when editing", () => {
+    render(<EditableField {...defaultProps} isEditing={true} />);
+
+    const field = screen.getByText(/Email/).parentElement;
+    if (field) {
+      fireEvent.mouseEnter(field);
+      expect(field.style.backgroundColor).toBe("rgba(201, 151, 234, 0.1)");
+    }
+  });
+
+  it("should restore background on mouse leave", () => {
+    render(<EditableField {...defaultProps} isEditing={true} />);
+
+    const field = screen.getByText(/Email/).parentElement;
+    if (field) {
+      fireEvent.mouseEnter(field);
+      fireEvent.mouseLeave(field);
+      expect(field.style.backgroundColor).toBe("transparent");
+    }
+  });
+
+  it("should not change background on mouse enter when not editing", () => {
+    render(<EditableField {...defaultProps} isEditing={false} />);
+
+    const field = screen.getByText(/Email/).parentElement;
+    if (field) {
+      const originalBg = field.style.backgroundColor;
+      fireEvent.mouseEnter(field);
+      // Le background ne devrait pas changer car isEditing = false
+      expect(field.style.backgroundColor).toBe(originalBg);
+    }
+  });
 });

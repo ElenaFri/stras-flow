@@ -28,6 +28,12 @@ dist/
 public/build/
 server/build/
 
+# Desktop (Tauri)
+desktop/
+src-tauri/target/
+*.exe
+*.msi
+
 # Variables d'environnement
 .env
 .env.local

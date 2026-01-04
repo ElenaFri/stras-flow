@@ -3,6 +3,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { View, StyleSheet, Alert, TouchableOpacity, Animated, Text, ActivityIndicator } from "react-native";
 import Toast from "react-native-toast-message";
 import { Map } from "./src/components/Map";
+import { MapErrorBoundary } from "./src/components/MapErrorBoundary";
 import { FontAwesome6 } from "@expo/vector-icons";
 import { useLocationTracking } from "./src/hooks/useLocationTracking";
 import { LatLng } from "react-native-maps";
@@ -33,25 +34,23 @@ export default function App() {
   const [syncUrl, setSyncUrl] = useState<string | null>(null);
   const [tempCoordinate, setTempCoordinate] = useState<LatLng | null>(null);
   
+  // Charger les markers depuis les POIs du projet
   useEffect(() => {
+    if (!projectHook.project) return;
+
     try {
-      const project = projectHook.project;
-      if (!project) return;
-
-      projectHook.setGeometries(project.geometries || []);
-
-      const allPoints = (project.geometries || []).flatMap((g) => g.points || []);
+      const allPoints = (projectHook.project.geometries || []).flatMap((g) => g.points || []);
       const markersProject = allPoints.map((point) => ({
         coordinate: { latitude: point.lat, longitude: point.lon },
         title: point.name,
-        description: point.comment,
+        description: point.comment || "",
         id: point.id,
         imageUri: point.photos?.[0] ?? null,
       }));
 
       markers.setMarkers(markersProject);
     } catch (error) {
-      console.error("Error loading project:", error);
+      console.error("Error loading project markers:", error);
     }
   }, [projectHook.project]);
 
@@ -61,6 +60,12 @@ export default function App() {
       return;
     }
   
+    const project = projectHook.project;
+    if (!project) {
+      Alert.alert("Erreur", "Aucun événement chargé.");
+      return;
+    }
+
     const geometryId = projectHook.geometries[0]?.id;
     if (!geometryId) {
       Alert.alert("Erreur", "Aucune géométrie disponible.");
@@ -71,6 +76,7 @@ export default function App() {
       for (const m of markers.markers) {
         const payload = {
           operation: "create_poi",
+          eventId: project.id,
           geometryId,
           equipmentTypes: [],
           poi: {
@@ -97,8 +103,11 @@ export default function App() {
       }
   
       Toast.show({ text1: "POI envoyés avec succès !" });
-      modals.setConnectionModalVisible(false);
-    } catch (err) {
+      modals.setConnectionModalVisible(false);      
+      // Vider les données du mobile après envoi réussi
+      markers.setMarkers([]);
+      projectHook.setProject(null);
+      setSyncUrl(null);    } catch (err) {
       console.error("❌ Sync error:", err);
       Alert.alert("Erreur", "Impossible d’envoyer les points.");
     }
@@ -166,20 +175,16 @@ export default function App() {
 
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ flex: 1, backgroundColor: '#E0E0E0', justifyContent: 'center', alignItems: 'center' }}>
-        <Text>Map temporairement désactivée pour debug</Text>
-        <Text>Position: {location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</Text>
-      </View>
-      {/*
-      <Map
-        setTempCoordinate={setTempCoordinate}
-        markers={markers}
-        modals={modals}
-        editions={editions}
-        location={location}
-        geometries={projectHook.geometries}
-      />
-      */}
+      <MapErrorBoundary>
+        <Map
+          setTempCoordinate={setTempCoordinate}
+          markers={markers}
+          modals={modals}
+          editions={editions}
+          location={location}
+          geometries={projectHook.geometries}
+        />
+      </MapErrorBoundary>
 
       <View style={styles.mapBarPoint}>
         <TouchableOpacity style={styles.burgerButton} onPress={() => modals.setModalListPointsVisible(true)}>

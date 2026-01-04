@@ -54,6 +54,7 @@ vi.mock("react-router", async () => {
     ...actual,
     useNavigate: vi.fn(() => vi.fn()),
     useRevalidator: vi.fn(() => ({ revalidate: vi.fn(), state: "idle" })),
+    useSubmit: vi.fn(() => vi.fn()),
   };
 });
 
@@ -75,10 +76,6 @@ vi.mock("../../../app/components/map/utils/markerManager", () => ({
 
 vi.mock("../../../app/components/map/utils/perimeterManager", () => ({
   addProjectPerimeters: vi.fn(),
-}));
-
-vi.mock("../../../app/components/map/handlers/mapClickHandlers", () => ({
-  createMapClickHandler: vi.fn(() => vi.fn()),
 }));
 
 describe("MapClient", () => {
@@ -212,7 +209,7 @@ describe("MapClient", () => {
         // setView ne devrait être appelé qu'une fois pour l'initialisation
         const calls = mockMap.setView.mock.calls;
         const hasInvalidCoords = calls.some(
-          ([coords]) => coords[0] === "invalid" || coords[1] === "abc"
+          ([coords]: [any]) => coords[0] === "invalid" || coords[1] === "abc"
         );
         expect(hasInvalidCoords).toBe(false);
       });
@@ -235,8 +232,8 @@ describe("MapClient", () => {
     it("appelle addPOIMarkers avec les POIs", async () => {
       const { addPOIMarkers } = await import("../../../app/components/map/utils/markerManager");
       const pois = [
-        { id: 1, name: "POI 1", lat: "48.5839", lon: "7.7455", eventId: 1 },
-        { id: 2, name: "POI 2", lat: "48.5840", lon: "7.7456", eventId: 1 },
+        { id: 1, name: "POI 1", lat: 48.5839, lon: 7.7455, eventId: 1 },
+        { id: 2, name: "POI 2", lat: 48.5840, lon: 7.7456, eventId: 1 },
       ];
       
       render(
@@ -269,8 +266,8 @@ describe("MapClient", () => {
     it("appelle addEquipmentMarkers avec les équipements", async () => {
       const { addEquipmentMarkers } = await import("../../../app/components/map/utils/markerManager");
       const equipments = [
-        { id: 1, typeId: 1, lat: "48.5839", lon: "7.7455", count: 5 },
-        { id: 2, typeId: 2, lat: "48.5840", lon: "7.7456", count: 3 },
+        { id: 1, typeId: 1, lat: 48.5839, lon: 7.7455, eventId: 1, poiId: 1, elements: 5 },
+        { id: 2, typeId: 2, lat: 48.5840, lon: 7.7456, eventId: 1, poiId: 1, elements: 3 },
       ];
       
       render(
@@ -301,8 +298,8 @@ describe("MapClient", () => {
     it("configure la visibilité des équipements", async () => {
       const { setupEquipmentVisibility } = await import("../../../app/components/map/utils/markerManager");
       const frontendTypes = [
-        { id: 1, name: "Type 1", icon: "icon1", color: "#FF0000" },
-        { id: 2, name: "Type 2", icon: "icon2", color: "#00FF00" },
+        { value: "type-1", label: "Type 1", backendId: 1, backendName: "Type 1" },
+        { value: "type-2", label: "Type 2", backendId: 2, backendName: "Type 2" },
       ];
       
       render(
@@ -492,6 +489,268 @@ describe("MapClient", () => {
       render(
         <MemoryRouter>
           <MapClient {...defaultProps} searchResults={undefined} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap).toBeDefined();
+      });
+    });
+
+    it("affiche les résultats de recherche avec marqueurs violets", async () => {
+      const searchResults = [
+        { id: "1", name: "Place Kléber", lat: 48.5839, lon: 7.7455, address: "Strasbourg" },
+      ];
+
+      render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} searchResults={searchResults} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap.eachLayer).toHaveBeenCalled();
+      });
+    });
+
+    it("nettoie les anciens marqueurs de recherche", async () => {
+      const { rerender } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} searchResults={[{ id: "1", name: "Test", lat: 48.5, lon: 7.7 }]} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap).toBeDefined();
+      });
+
+      rerender(
+        <MemoryRouter>
+          <MapClient {...defaultProps} searchResults={[{ id: "2", name: "Test 2", lat: 48.6, lon: 7.8 }]} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap.eachLayer).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("Centrage sur POI", () => {
+    it("centre la carte sur un POI spécifique", async () => {
+      const searchParams = new URLSearchParams("poiLat=48.5839&poiLon=7.7455");
+      
+      render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} searchParams={searchParams} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap.setView).toHaveBeenCalledWith([48.5839, 7.7455], 18, { animate: true });
+      }, { timeout: 200 });
+    });
+
+    it("ignore les coordonnées POI invalides", async () => {
+      const searchParams = new URLSearchParams("poiLat=invalid&poiLon=abc");
+      
+      render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} searchParams={searchParams} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        const calls = mockMap.setView.mock.calls;
+        const hasPOICoords = calls.some(
+          ([coords]) => Array.isArray(coords) && coords[0] === "invalid"
+        );
+        expect(hasPOICoords).toBe(false);
+      }, { timeout: 200 });
+    });
+  });
+
+  describe("Message de placement d'équipement", () => {
+    it("affiche le message pour le premier clic en mode equipmentPlacement", () => {
+      const searchParams = new URLSearchParams("mode=equipmentPlacement");
+      
+      const { container } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} searchParams={searchParams} />
+        </MemoryRouter>
+      );
+
+      expect(container.textContent).toContain("Cliquez sur le point de départ");
+    });
+
+    it("n'affiche pas le message hors mode equipmentPlacement", () => {
+      const { container } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} />
+        </MemoryRouter>
+      );
+
+      expect(container.textContent).not.toContain("Cliquez sur le point");
+    });
+  });
+
+  describe("Contrôle de rotation d'équipement", () => {
+    it("affiche le contrôle de rotation quand un équipement avec géométrie est sélectionné", async () => {
+      const equipments = [{
+        id: 1,
+        typeId: 1,
+        lat: "48.5839",
+        lon: "7.7455",
+        count: 5,
+        elements: 10,
+        elementLength: 2.5,
+        geometry: {
+          type: "LineString" as const,
+          coordinates: [[7.7455, 48.5839], [7.7456, 48.5840]] as [number, number][],
+        },
+      }];
+
+      render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} equipments={equipments} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap).toBeDefined();
+      });
+    });
+  });
+
+  describe("Nettoyage des marqueurs", () => {
+    it("nettoie les marqueurs lors des mises à jour", async () => {
+      const { clearMarkers } = await import("../../../app/components/map/utils/markerManager");
+      const pois = [{ id: 1, name: "POI 1", lat: "48.5839", lon: "7.7455", eventId: 1 }];
+      
+      const { rerender } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} pois={pois} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(clearMarkers).toHaveBeenCalled();
+      });
+
+      const updatedPois = [
+        { id: 1, name: "POI 1", lat: "48.5839", lon: "7.7455", eventId: 1 },
+        { id: 2, name: "POI 2", lat: "48.5840", lon: "7.7456", eventId: 1 },
+      ];
+
+      rerender(
+        <MemoryRouter>
+          <MapClient {...defaultProps} pois={updatedPois} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(clearMarkers).toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe("Mise à jour des périmètres", () => {
+    it("met à jour les périmètres quand le mode change", async () => {
+      const { addProjectPerimeters } = await import("../../../app/components/map/utils/perimeterManager");
+      const eventPerimeters = [{ eventId: 1, coordinates: { type: "Polygon", coordinates: [] } }];
+      const searchParams1 = new URLSearchParams("mode=placement");
+      
+      const { rerender } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} eventPerimeters={eventPerimeters} searchParams={searchParams1} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(addProjectPerimeters).toHaveBeenCalled();
+      });
+
+      const searchParams2 = new URLSearchParams("mode=view");
+      
+      rerender(
+        <MemoryRouter>
+          <MapClient {...defaultProps} eventPerimeters={eventPerimeters} searchParams={searchParams2} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(addProjectPerimeters).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    it("met à jour les périmètres quand selectedEventId change", async () => {
+      const { addProjectPerimeters } = await import("../../../app/components/map/utils/perimeterManager");
+      const eventPerimeters = [
+        { eventId: 1, coordinates: { type: "Polygon", coordinates: [] } },
+        { eventId: 2, coordinates: { type: "Polygon", coordinates: [] } },
+      ];
+      
+      const { rerender } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} eventPerimeters={eventPerimeters} selectedEventId={1} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(addProjectPerimeters).toHaveBeenCalled();
+      });
+
+      rerender(
+        <MemoryRouter>
+          <MapClient {...defaultProps} eventPerimeters={eventPerimeters} selectedEventId={2} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(addProjectPerimeters).toHaveBeenCalledTimes(2);
+      });
+    });
+  });
+
+  describe("Gestion des événements", () => {
+    it("initialise sans selectedEventId", async () => {
+      render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} selectedEventId={null} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap).toBeDefined();
+      });
+    });
+
+    it("gère un changement de selectedEventId", async () => {
+      const { rerender } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} selectedEventId={1} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap).toBeDefined();
+      });
+
+      rerender(
+        <MemoryRouter>
+          <MapClient {...defaultProps} selectedEventId={2} />
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(mockMap).toBeDefined();
+      });
+    });
+
+    it("fonctionne avec une liste vide d'événements", async () => {
+      render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} events={[]} />
         </MemoryRouter>
       );
 

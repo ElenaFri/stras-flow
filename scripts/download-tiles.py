@@ -10,17 +10,20 @@ import urllib.request
 from pathlib import Path
 
 # Coordonnées de l'Eurométropole de Strasbourg
-# Blaesheim (ouest): ~7.50°E, Plobsheim (est): ~7.85°E
-# Illkirch (sud): ~48.45°N, Reichstett (nord): ~48.65°N
+# Optimisé pour couvrir les 33 communes de l'Eurométropole
+# Nord: Vendenheim/La Wantzenau (~48.66°N)
+# Sud: Blaesheim/Geispolsheim (~48.50°N) 
+# Ouest: Holtzheim/Wolfisheim (~7.58°E)
+# Est: Strasbourg centre-est (~7.80°E, sans Kehl qui est en Allemagne)
 BOUNDS = {
-    'north': 48.65,
-    'south': 48.45,
-    'east': 7.85,
-    'west': 7.50
+    'north': 48.66,
+    'south': 48.50,
+    'east': 7.80,
+    'west': 7.58
 }
 
-# Niveaux de zoom à télécharger (14-19 pour avoir du détail)
-ZOOM_LEVELS = range(14, 20)
+# Niveaux de zoom à télécharger (15-20 pour avoir du détail)
+ZOOM_LEVELS = range(15, 21)
 
 # Dossier de destination
 TILES_DIR = Path(__file__).parent.parent / 'web' / 'public' / 'tiles'

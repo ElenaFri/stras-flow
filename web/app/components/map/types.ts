@@ -18,6 +18,10 @@ export interface BackendEquipment {
   elementLength?: number | null;
   lat: number;
   lon: number;
+  geometry?: {
+    type: "LineString";
+    coordinates: [number, number][];
+  } | null;
   installAt?: string | null;
   removeAt?: string | null;
   type?: {
@@ -33,6 +37,7 @@ export interface POI {
   address?: string;
   lat: number;
   lon: number;
+  eventId?: number;
 }
 
 export interface EquipmentType {
