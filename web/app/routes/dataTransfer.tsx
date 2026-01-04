@@ -43,9 +43,16 @@ export default function DataTransferPage() {
   const receiveCanvasRef = useRef<HTMLCanvasElement>(null);
 
   // Récupérer l'événement depuis l'URL (sélectionné sur la page précédente)
-  const selectedEventId = searchParams.get("eventId")
-    ? Number(searchParams.get("eventId"))
-    : null;
+  const urlEventId = searchParams.get("eventId");
+  const selectedEventId = urlEventId ? Number(urlEventId) : null;
+  
+  // Sauvegarder l'eventId en sessionStorage si présent
+  useEffect(() => {
+    if (selectedEventId) {
+      sessionStorage.setItem("selectedEventId", selectedEventId.toString());
+    }
+  }, [selectedEventId]);
+  
   const selectedEvent = events.find((e: any) => e.id === selectedEventId);
   
   // Filtrer les POI de l'événement sélectionné

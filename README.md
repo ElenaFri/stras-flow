@@ -17,9 +17,13 @@
 
 ![Client lourd - Carte](visuals/screenshots/map_with_controls.png)
 
-![Client lourd - Personnels](visuals/screenshots/staff.png)
+![Client lourd - Menu](visuals/screenshots/map_with_menu_deployed.png)
 
-![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
+![Client lourd - Employés](visuals/screenshots/staff.png)
+
+![Client lourd - Plannings](visuals/screenshots/equipment_placement.png)
+
+![Client lourd - Transfert de données](visuals/screenshots/sync.png)
 
 ## Règles de collaboration Git
 
