@@ -22,6 +22,7 @@ export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClien
       const newMap = L.map(mapRef.current!, {
         center: [48.5734, 7.7521],
         zoom: 15,
+        minZoom: 15,
         zoomControl: true,
         dragging: true,
         touchZoom: true,
@@ -33,7 +34,8 @@ export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClien
 
       L.tileLayer("/tiles/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap contributors",
-        maxZoom: 19,
+        minZoom: 15,
+        maxZoom: 20,
       }).addTo(newMap);
 
       setMap(newMap);
@@ -109,7 +111,7 @@ export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClien
       // Centrer la carte sur toutes les géométries
       if (allBounds.length > 0) {
         const group = L.featureGroup(allBounds.map((b: any) => L.rectangle(b)));
-        map.fitBounds(group.getBounds(), { padding: [20, 20] });
+        map.fitBounds(group.getBounds(), { padding: [20, 20], minZoom: 15 });
       }
     };
 

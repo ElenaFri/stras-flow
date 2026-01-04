@@ -1,6 +1,6 @@
 import { redirect, useLoaderData, useSearchParams } from "react-router";
 import { SideMenu } from "~/components/map/SideMenu";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
 import { EventHeader } from "~/components/shared/EventHeader";
 import { MiniMapClient } from "~/components/map/MiniMapClient";
@@ -95,39 +95,49 @@ export default function DataTransferPage() {
       });
   }, []);
 
-  useEffect(() => {
-    const loadQR = async () => {
-      if (!localIp || !receiveCanvasRef.current) return;
-
-      const QRCode = (await import("qrcode")).default;
-
-      const receiveUrl = `http://${localIp}:${apiPort}/api/mobile-sync/sync`;
-
-      QRCode.toCanvas(receiveCanvasRef.current, receiveUrl, {
-        width: 250,
-        margin: 2,
-      });
-    };
-
-    loadQR();
+  // Mémoriser les URLs des QR codes pour éviter de les recalculer
+  const receiveUrl = useMemo(() => {
+    if (!localIp) return null;
+    return `http://${localIp}:${apiPort}/api/mobile-sync/sync`;
   }, [localIp, apiPort]);
 
+  const sendUrl = useMemo(() => {
+    if (!localIp || !selectedEventId) return null;
+    return `http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`;
+  }, [localIp, apiPort, selectedEventId]);
+
+  // Générer le QR code de réception une seule fois
+  const generateReceiveQR = useCallback(async () => {
+    if (!receiveUrl || !receiveCanvasRef.current) return;
+    const QRCode = (await import("qrcode")).default;
+    QRCode.toCanvas(receiveCanvasRef.current, receiveUrl, {
+      width: 250,
+      margin: 2,
+    });
+  }, [receiveUrl]);
+
+  // Générer le QR code d'envoi une seule fois
+  const generateSendQR = useCallback(async () => {
+    if (!sendUrl || !sendCanvasRef.current) return;
+    const QRCode = (await import("qrcode")).default;
+    QRCode.toCanvas(sendCanvasRef.current, sendUrl, {
+      width: 250,
+      margin: 2,
+    });
+  }, [sendUrl]);
+
+  // Générer les QR codes uniquement quand les URLs changent ou quand on revient sur l'onglet
   useEffect(() => {
-    const loadQR = async () => {
-      if (!localIp || !selectedEventId || !sendCanvasRef.current) return;
+    if (mode === "receive") {
+      generateReceiveQR();
+    }
+  }, [generateReceiveQR, mode]);
 
-      const QRCode = (await import("qrcode")).default;
-
-      const sendUrl = `http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`;
-
-      QRCode.toCanvas(sendCanvasRef.current, sendUrl, {
-        width: 250,
-        margin: 2,
-      });
-    };
-
-    loadQR();
-  }, [selectedEventId, localIp, apiPort]);
+  useEffect(() => {
+    if (mode === "send") {
+      generateSendQR();
+    }
+  }, [generateSendQR, mode]);
 
   return (
     <>
@@ -142,10 +152,9 @@ export default function DataTransferPage() {
         style={{
           minHeight: "100vh",
           backgroundColor: "rgba(88,168,76,0.85)",
-          paddingLeft: isMenuExpanded ? "280px" : "40px",
-          paddingRight: "40px",
-          paddingTop: "120px",
-          paddingBottom: "2rem",
+          padding: "2rem",
+          paddingLeft: isMenuExpanded ? "260px" : "20px",
+          paddingTop: "100px",
           transition: "padding-left 0.3s ease",
         }}
       >
@@ -215,21 +224,6 @@ export default function DataTransferPage() {
                     >
                       <canvas ref={sendCanvasRef} />
                     </div>
-
-                    {localIp && selectedEventId && (
-                      <div
-                        style={{
-                          fontSize: "0.75rem",
-                          color: "#666",
-                          textAlign: "center",
-                          marginBottom: "0.5rem",
-                          fontFamily: "monospace",
-                          wordBreak: "break-all",
-                        }}
-                      >
-                        {`http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`}
-                      </div>
-                    )}
 
                     <div
                       style={{
