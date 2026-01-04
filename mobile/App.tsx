@@ -103,8 +103,11 @@ export default function App() {
       }
   
       Toast.show({ text1: "POI envoyés avec succès !" });
-      modals.setConnectionModalVisible(false);
-    } catch (err) {
+      modals.setConnectionModalVisible(false);      
+      // Vider les données du mobile après envoi réussi
+      markers.setMarkers([]);
+      projectHook.setProject(null);
+      setSyncUrl(null);    } catch (err) {
       console.error("❌ Sync error:", err);
       Alert.alert("Erreur", "Impossible d’envoyer les points.");
     }

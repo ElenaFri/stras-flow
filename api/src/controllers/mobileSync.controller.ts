@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import {
   getEventDataForMobile,
   syncFromMobile,
+  getLastSyncTimestamp,
 } from "../services/mobileSync.service";
 import os from "os";
 
@@ -67,4 +68,9 @@ export const syncMobile = async (req: Request, res: Response) => {
     console.error(err);
     return res.status(400).json({ error: err.message });
   }
+};
+
+// Endpoint pour vérifier les nouvelles données
+export const checkSync = (req: Request, res: Response) => {
+  return res.json({ lastSync: getLastSyncTimestamp() });
 };

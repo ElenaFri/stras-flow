@@ -50,14 +50,13 @@ export default function DataTransferPage() {
   
   // Filtrer les POI de l'événement sélectionné
   const eventPois = selectedEventId
-    ? pois.filter((poi: any) => 
-        poi.geometries?.some((g: any) => g.eventId === selectedEventId)
-      )
+    ? pois.filter((poi: any) => poi.eventId === selectedEventId)
     : [];
 
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [localIp, setLocalIp] = useState<string | null>(null);
   const [apiPort, setApiPort] = useState<string>("4000");
+  const [lastUpdate, setLastUpdate] = useState(Date.now());
 
   // Détecter l'IP locale
   useEffect(() => {
@@ -138,6 +137,26 @@ export default function DataTransferPage() {
       generateSendQR();
     }
   }, [generateSendQR, mode]);
+
+  // Polling pour détecter les nouveaux POI du mobile
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/mobile-sync/check`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.lastSync > lastUpdate) {
+            setLastUpdate(data.lastSync);
+            window.location.reload();
+          }
+        }
+      } catch (e) {
+        // Ignorer les erreurs de polling
+      }
+    }, 2000); // Vérifier toutes les 2 secondes
+
+    return () => clearInterval(interval);
+  }, [lastUpdate]);
 
   return (
     <>

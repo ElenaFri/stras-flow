@@ -2,6 +2,17 @@ import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
+// Timestamp de dernière synchronisation
+let lastSyncTimestamp = Date.now();
+
+export function getLastSyncTimestamp() {
+  return lastSyncTimestamp;
+}
+
+export function updateSyncTimestamp() {
+  lastSyncTimestamp = Date.now();
+}
+
 /**
  * PC → mobile
  * Le mobile reçoit :
@@ -135,6 +146,9 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
 
         createdEquipments.push(eq);
       }
+
+      // Mettre à jour le timestamp
+      updateSyncTimestamp();
 
       return {
         success: true,
