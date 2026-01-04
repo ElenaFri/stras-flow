@@ -50,16 +50,23 @@ export function DeadlinesPanel({ events }: DeadlinesPanelProps) {
     return today.getMonth();
   }, [searchParams.get("calendarMonth"), eventId, selectedEvent?.startDate]);
 
-  // Créer un map des événements par jour (date de fin)
+  // Créer un map des événements par jour (toute la durée de l'événement)
   const eventsByDay = new Map<string, any[]>();
   events.forEach((event) => {
-    if (event.endDate) {
+    if (event.startDate && event.endDate) {
+      const startDate = new Date(event.startDate);
       const endDate = new Date(event.endDate);
-      const dateKey = `${endDate.getFullYear()}-${String(endDate.getMonth()).padStart(2, "0")}-${String(endDate.getDate()).padStart(2, "0")}`;
-      if (!eventsByDay.has(dateKey)) {
-        eventsByDay.set(dateKey, []);
+      
+      // Parcourir tous les jours entre startDate et endDate inclus
+      const currentDate = new Date(startDate);
+      while (currentDate <= endDate) {
+        const dateKey = `${currentDate.getFullYear()}-${String(currentDate.getMonth()).padStart(2, "0")}-${String(currentDate.getDate()).padStart(2, "0")}`;
+        if (!eventsByDay.has(dateKey)) {
+          eventsByDay.set(dateKey, []);
+        }
+        eventsByDay.get(dateKey)!.push(event);
+        currentDate.setDate(currentDate.getDate() + 1);
       }
-      eventsByDay.get(dateKey)!.push(event);
     }
   });
 
@@ -244,12 +251,19 @@ export function DeadlinesPanel({ events }: DeadlinesPanelProps) {
               const dateKey = `${currentYear}-${String(currentMonth).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
               const hasDeadline = eventsByDay.has(dateKey);
 
-              // Vérifier si c'est la date de l'événement sélectionné
-              const isSelectedEvent =
-                selectedEvent?.endDate &&
-                new Date(selectedEvent.endDate).getDate() === day &&
-                new Date(selectedEvent.endDate).getMonth() === currentMonth &&
-                new Date(selectedEvent.endDate).getFullYear() === currentYear;
+              // Vérifier si ce jour fait partie de la durée de l'événement sélectionné
+              const isSelectedEvent = selectedEvent && (() => {
+                const currentDate = new Date(currentYear, currentMonth, day);
+                const startDate = new Date(selectedEvent.startDate);
+                const endDate = new Date(selectedEvent.endDate);
+                
+                // Normaliser les dates à minuit pour comparer seulement les jours
+                currentDate.setHours(0, 0, 0, 0);
+                startDate.setHours(0, 0, 0, 0);
+                endDate.setHours(0, 0, 0, 0);
+                
+                return currentDate >= startDate && currentDate <= endDate;
+              })();
 
               // Déterminer la couleur de fond
               let backgroundColor = "transparent";
