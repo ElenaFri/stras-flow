@@ -51,11 +51,6 @@ async function main() {
         sizes: ["0.95m", "1.05m"],
       },
       {
-        name: "Engins de blocage",
-        description: "Longueurs : 8m / 9,35m / 9,5m / 11m / 16m",
-        sizes: ["8m", "9.35m", "9.5m", "11m", "16m"],
-      },
-      {
         name: "Véhicules",
         description: "Engins routiers et matériels pour bloquer les rues - Longueurs : 8m / 9,35m / 9,5m / 11m / 16m",
         sizes: ["8m", "9.35m", "9.5m", "11m", "16m"],
