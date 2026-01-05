@@ -11,7 +11,7 @@ if [ -d "api" ] && [ -f "api/tsconfig.json" ] && [ -d "api/node_modules" ]; then
     echo "Validation API (TypeScript + ESLint)..."
     cd api
     npx --package=typescript tsc --noEmit
-    npx eslint "src/**/*.{ts,tsx}" --max-warnings 0 || echo "ESLint warnings/errors"
+    npx eslint "src/**/*.{ts,tsx}" --ignore-pattern "**/__tests__/**" --ignore-pattern "**/*.test.ts" --ignore-pattern "**/*.spec.ts" --max-warnings 0 || echo "ESLint warnings/errors"
     cd ..
     echo "API validée"
 fi

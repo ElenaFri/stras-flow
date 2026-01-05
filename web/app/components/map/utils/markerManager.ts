@@ -4,7 +4,6 @@ import { makeEquipmentDraggable, type DragDropHandlers } from "./equipmentDragDr
 import { makePolylineRotatable, removeRotationHandles } from "./polylineRotation";
 import { calculatePolylineLength, formatLength } from "./equipmentPlacement";
 import { makePolylineEditable } from "./polylineEditor";
-import { makePolylineEditable } from "./polylineEditor";
 
 export interface AddPOIMarkersOptions {
   map: any;
