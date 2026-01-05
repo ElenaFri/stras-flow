@@ -81,7 +81,7 @@ describe("MapClient - Auto Calculation Integration", () => {
     
     // Vérifier que le composant se rend correctement
     expect(container).toBeInTheDocument();
-    expect(screen.getByText(/Cliquez sur le point de départ/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cliquez pour placer le point de départ/i)).toBeInTheDocument();
   });
 
   it("should render without errors when width is specified", () => {

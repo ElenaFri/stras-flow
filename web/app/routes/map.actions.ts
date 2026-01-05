@@ -189,6 +189,12 @@ export async function handlePlaceEquipmentAction(
   params.delete("eqSize");
   params.delete("eqWidth");
   // Préserver lat/lon/zoom pour éviter de recenter/dézoomer la carte
+  
+  // Ajouter les coordonnées du POI pour recentrer la carte
+  if (poi) {
+    params.set("poiLat", String(poi.lat));
+    params.set("poiLon", String(poi.lon));
+  }
 
   return redirect(`/map?${params}`);
 }

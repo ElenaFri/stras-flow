@@ -2,6 +2,9 @@ import type { POI, BackendEquipment, FrontendEquipmentType } from "../types";
 import { generateHorizontalPolyline } from "./geometryRotation";
 import { makeEquipmentDraggable, type DragDropHandlers } from "./equipmentDragDrop";
 import { makePolylineRotatable, removeRotationHandles } from "./polylineRotation";
+import { calculatePolylineLength, formatLength } from "./equipmentPlacement";
+import { makePolylineEditable } from "./polylineEditor";
+import { makePolylineEditable } from "./polylineEditor";
 
 export interface AddPOIMarkersOptions {
   map: any;
@@ -114,6 +117,10 @@ export async function addEquipmentMarkers({
       // Convertir les coordonnées [lon, lat] en [lat, lon] pour Leaflet
       const latLngs = eq.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
       
+      // Calculer la longueur totale de la polyligne
+      const totalLength = calculatePolylineLength(eq.geometry.coordinates);
+      const lengthText = formatLength(totalLength);
+      
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
         color: "#8A33A6",
@@ -126,7 +133,7 @@ export async function addEquipmentMarkers({
       } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Longueur totale : ${lengthText}<br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
 
@@ -167,6 +174,18 @@ export async function addEquipmentMarkers({
       // Activer le drag & drop si le handler est fourni
       if (dragDropHandlers) {
         makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
+      }
+
+      // Activer l'édition des vertices pour les polylignes avec plusieurs points (angles)
+      if (onEquipmentUpdate && eq.geometry.coordinates.length > 2) {
+        makePolylineEditable(polyline, eq, map, {
+          onVertexDragEnd: (equipmentId, geometry) => {
+            onEquipmentUpdate(equipmentId, { geometry });
+          },
+        }).then((markers) => {
+          // Stocker les marqueurs de vertex sur la polyligne
+          (polyline as any)._vertexMarkers = markers;
+        });
       }
 
       equipmentMarkers.push(polyline);

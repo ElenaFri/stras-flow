@@ -14,6 +14,12 @@ import { addProjectPerimeters } from "./utils/perimeterManager";
 import { isPointInGeometries } from "./utils/geometry";
 import { checkBuildingCollision } from "./utils/buildingCollision";
 import { generateHorizontalPolyline } from "./utils/geometryRotation";
+import { 
+  addEquipmentPoint, 
+  clearTemporaryMarkers, 
+  finalizeEquipmentPlacement,
+  getPlacementMessage 
+} from "./utils/equipmentPlacement";
 import { API_BASE_URL } from "./constants";
 
 export interface MapClientProps {
@@ -48,7 +54,7 @@ export function MapClient({
   searchParams: searchParamsFromParent,
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
-  const [firstEquipmentPoint, setFirstEquipmentPoint] = useState<{lat: number, lon: number} | null>(null);
+  const [equipmentPoints, setEquipmentPoints] = useState<{lat: number, lon: number}[]>([]);
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const submit = useSubmit();
@@ -118,6 +124,18 @@ export function MapClient({
     }
   }, [map, urlLat, urlLon, urlZoom]);
 
+  // useEffect pour nettoyer les marqueurs temporaires quand on quitte le mode placement
+  useEffect(() => {
+    if (!map) return;
+    
+    const mode = searchParams.get("mode");
+    if (mode !== "equipmentPlacement") {
+      // Nettoyer les états et les marqueurs temporaires
+      clearTemporaryMarkers(map);
+      setEquipmentPoints([]);
+    }
+  }, [map, searchParams.get("mode")]);
+
   // useEffect supprimé : pas de recentrage automatique
 
   // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
@@ -137,144 +155,9 @@ export function MapClient({
 
       // Mode placement équipement
       if (mode === "equipmentPlacement") {
-        if (!firstEquipmentPoint) {
-          // Premier clic : enregistrer le point de départ
-          setFirstEquipmentPoint({ lat: e.latlng.lat, lon: e.latlng.lng });
-          
-          // Afficher un marqueur temporaire
-          const L = await import("leaflet");
-          map.eachLayer((layer: any) => {
-            if (layer.options?.className === "temp-equipment-marker") {
-              map.removeLayer(layer);
-            }
-          });
-          
-          const tempMarker = L.marker([e.latlng.lat, e.latlng.lng], {
-            icon: L.divIcon({
-              className: "temp-equipment-marker",
-              html: `<div style="background: #8A33A6; width: 16px; height: 16px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 8px rgba(138,51,166,0.6);"></div>`,
-              iconSize: [16, 16],
-              iconAnchor: [8, 8],
-            }),
-          } as any).addTo(map);
-          
-          (tempMarker.options as any).className = "temp-equipment-marker";
-          return;
-        }
-
-        // Deuxième clic : vérifier collision et soumettre via Form
-        const geometry = {
-          type: "LineString",
-          coordinates: [
-            [firstEquipmentPoint.lon, firstEquipmentPoint.lat],
-            [e.latlng.lng, e.latlng.lat],
-          ],
-        };
-
-        // Vérifier les collisions avec les bâtiments
-        const collisionCheck = await checkBuildingCollision(
-          geometry.coordinates as [number, number][],
-          _osmFeatures
-        );
-
-        if (collisionCheck.hasCollision) {
-          const buildingList = collisionCheck.buildingNames.slice(0, 3).join(", ");
-          const more = collisionCheck.buildingNames.length > 3 
-            ? ` et ${collisionCheck.buildingNames.length - 3} autre(s)`
-            : "";
-          
-          const confirmed = confirm(
-            `⚠️ Attention : L'équipement traverse ${collisionCheck.buildingNames.length} bâtiment(s): ${buildingList}${more}.\n\nVoulez-vous placer l'équipement malgré tout ?`
-          );
-          
-          if (!confirmed) {
-            // Annuler : supprimer le marqueur et réinitialiser
-            setFirstEquipmentPoint(null);
-            const L = await import("leaflet");
-            map.eachLayer((layer: any) => {
-              if (layer.options?.className === "temp-equipment-marker") {
-                map.removeLayer(layer);
-              }
-            });
-            return;
-          }
-        }
-
-        // Si calcul automatique activé, appeler l'API
-        let finalElements = searchParams.get("eqElements") || "1";
-        const isAutoCalc = searchParams.get("eqAutoCalc") === "true";
-        
-        if (isAutoCalc) {
-          try {
-            const calculationData = {
-              geometry,
-              equipmentTypeId: parseInt(searchParams.get("eqType") || "1"),
-              equipmentSize: searchParams.get("eqSize") || "2m",
-              ...(searchParams.get("eqWidth") && {
-                width: parseFloat(searchParams.get("eqWidth")!),
-              }),
-            };
-
-            const response = await fetch(`${API_BASE_URL}/equipments/calculate`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(calculationData),
-            });
-
-            if (response.ok) {
-              const result = await response.json();
-              const calculatedCount = result.data.totalCount;
-              
-              // Afficher le résultat et demander confirmation
-              const details = searchParams.get("eqWidth")
-                ? `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Équipements longitudinaux: ${result.data.longitudinalCount}\n- Équipements latéraux: ${result.data.lateralCount}\n- Total: ${calculatedCount}`
-                : `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Total: ${calculatedCount}`;
-              
-              const confirmed = confirm(
-                `📊 Calcul automatique : ${calculatedCount} équipement(s) nécessaire(s)${details}\n\nVoulez-vous placer ${calculatedCount} équipement(s) ?`
-              );
-              
-              if (!confirmed) {
-                // Annuler le placement
-                setFirstEquipmentPoint(null);
-                const L = await import("leaflet");
-                map.eachLayer((layer: any) => {
-                  if (layer.options?.className === "temp-equipment-marker") {
-                    map.removeLayer(layer);
-                  }
-                });
-                return;
-              }
-              
-              finalElements = calculatedCount.toString();
-            }
-          } catch (error) {
-            console.error("Erreur lors du calcul automatique:", error);
-            alert("Erreur lors du calcul automatique. Utilisation de la valeur par défaut.");
-          }
-        }
-
-        // Soumettre via React Router Form
-        const formData = new FormData();
-        formData.append("intent", "place-equipment");
-        formData.append("typeId", searchParams.get("eqType") || "");
-        formData.append("poiId", searchParams.get("poiId") || "");
-        formData.append("elements", finalElements);
-        formData.append("elementLength", searchParams.get("eqLength") || "");
-        formData.append("lat", e.latlng.lat.toString());
-        formData.append("lon", e.latlng.lng.toString());
-        formData.append("geometry", JSON.stringify(geometry));
-
-        // Nettoyer le marqueur temporaire
-        const L = await import("leaflet");
-        map.eachLayer((layer: any) => {
-          if (layer.options?.className === "temp-equipment-marker") {
-            map.removeLayer(layer);
-          }
-        });
-        
-        setFirstEquipmentPoint(null);
-        submit(formData, { method: "post", action: "/map" });
+        const newPoint = { lat: e.latlng.lat, lon: e.latlng.lng };
+        const newPoints = await addEquipmentPoint(map, equipmentPoints, newPoint);
+        setEquipmentPoints(newPoints);
         return;
       }
 
@@ -318,7 +201,30 @@ export function MapClient({
     return () => {
       map.off("click", handleMapClick);
     };
-  }, [map, searchParams, navigate, selectedEventId, eventPerimeters, _osmFeatures, firstEquipmentPoint, submit]);
+  }, [map, searchParams, navigate, selectedEventId, eventPerimeters, _osmFeatures, equipmentPoints, submit]);
+  
+  // Fonction pour finaliser le placement d'équipement
+  const handleFinalizeEquipment = async () => {
+    await finalizeEquipmentPlacement(
+      map,
+      equipmentPoints,
+      searchParams,
+      _osmFeatures,
+      {
+        onSubmit: (formData) => {
+          setEquipmentPoints([]);
+          submit(formData, { method: "post", action: "/map" });
+        },
+        onCancel: () => setEquipmentPoints([]),
+      }
+    );
+  };
+
+  // Fonction pour annuler le dessin en cours
+  const handleCancelEquipment = () => {
+    clearTemporaryMarkers(map);
+    setEquipmentPoints([]);
+  };
 
   // useEffect séparé pour ajouter POIs et équipements quand les données changent
   useEffect(() => {
@@ -496,9 +402,7 @@ export function MapClient({
 
   const mode = searchParams.get("mode");
   const showPlacementMessage = mode === "equipmentPlacement";
-  const placementMessage = firstEquipmentPoint 
-    ? "📍 Cliquez sur le point d'arrivée de l'équipement"
-    : "📍 Cliquez sur le point de départ de l'équipement";
+  const placementMessage = getPlacementMessage(equipmentPoints.length);
 
   // Gestionnaire pour la mise à jour d'équipement après drag & drop
   const handleEquipmentUpdate = (equipmentId: number, data: { lat?: number; lon?: number; geometry?: any }) => {
@@ -543,6 +447,58 @@ export function MapClient({
           }}
         >
           {placementMessage}
+        </div>
+      )}
+      {showPlacementMessage && equipmentPoints.length >= 2 && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: "80px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            display: "flex",
+            gap: "12px",
+            zIndex: 1000,
+          }}
+        >
+          <button
+            onClick={handleCancelEquipment}
+            style={{
+              padding: "12px 24px",
+              backgroundColor: "#dc3545",
+              color: "white",
+              border: "none",
+              borderRadius: "6px",
+              fontSize: "15px",
+              fontWeight: "bold",
+              cursor: "pointer",
+              boxShadow: "0 4px 6px rgba(0,0,0,0.3)",
+              transition: "background 0.2s",
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#c82333")}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#dc3545")}
+          >
+            ❌ Annuler
+          </button>
+          <button
+            onClick={handleFinalizeEquipment}
+            style={{
+              padding: "12px 24px",
+              backgroundColor: "#28a745",
+              color: "white",
+              border: "none",
+              borderRadius: "6px",
+              fontSize: "15px",
+              fontWeight: "bold",
+              cursor: "pointer",
+              boxShadow: "0 4px 6px rgba(0,0,0,0.3)",
+              transition: "background 0.2s",
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#218838")}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#28a745")}
+          >
+            ✓ Terminer ({equipmentPoints.length} points)
+          </button>
         </div>
       )}
     </>
