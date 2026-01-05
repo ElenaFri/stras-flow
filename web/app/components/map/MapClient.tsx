@@ -14,6 +14,7 @@ import { addProjectPerimeters } from "./utils/perimeterManager";
 import { isPointInGeometries } from "./utils/geometry";
 import { checkBuildingCollision } from "./utils/buildingCollision";
 import { generateHorizontalPolyline } from "./utils/geometryRotation";
+import { API_BASE_URL } from "./constants";
 
 export interface MapClientProps {
   pois: POI[];
@@ -92,6 +93,7 @@ export function MapClient({
   }, []);
 
   // useEffect pour centrer la carte selon les paramètres lat/lon/zoom de l'URL
+  // UNIQUEMENT si ces paramètres sont explicitement fournis
   useEffect(() => {
     if (!map || !urlLat || !urlLon) return;
 
@@ -100,7 +102,19 @@ export function MapClient({
     const zoomNum = urlZoom ? parseInt(urlZoom, 10) : 18;
 
     if (!isNaN(latNum) && !isNaN(lonNum)) {
-      map.setView([latNum, lonNum], zoomNum);
+      // Vérifier si la position actuelle est différente pour éviter les setView inutiles
+      const currentCenter = map.getCenter();
+      const currentZoom = map.getZoom();
+      const distanceThreshold = 0.0001; // ~10m
+      
+      const needsUpdate = 
+        Math.abs(currentCenter.lat - latNum) > distanceThreshold ||
+        Math.abs(currentCenter.lng - lonNum) > distanceThreshold ||
+        currentZoom !== zoomNum;
+      
+      if (needsUpdate) {
+        map.setView([latNum, lonNum], zoomNum);
+      }
     }
   }, [map, urlLat, urlLon, urlZoom]);
 
@@ -186,12 +200,66 @@ export function MapClient({
           }
         }
 
+        // Si calcul automatique activé, appeler l'API
+        let finalElements = searchParams.get("eqElements") || "1";
+        const isAutoCalc = searchParams.get("eqAutoCalc") === "true";
+        
+        if (isAutoCalc) {
+          try {
+            const calculationData = {
+              geometry,
+              equipmentTypeId: parseInt(searchParams.get("eqType") || "1"),
+              equipmentSize: searchParams.get("eqSize") || "2m",
+              ...(searchParams.get("eqWidth") && {
+                width: parseFloat(searchParams.get("eqWidth")!),
+              }),
+            };
+
+            const response = await fetch(`${API_BASE_URL}/equipments/calculate`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(calculationData),
+            });
+
+            if (response.ok) {
+              const result = await response.json();
+              const calculatedCount = result.data.totalCount;
+              
+              // Afficher le résultat et demander confirmation
+              const details = searchParams.get("eqWidth")
+                ? `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Équipements longitudinaux: ${result.data.longitudinalCount}\n- Équipements latéraux: ${result.data.lateralCount}\n- Total: ${calculatedCount}`
+                : `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Total: ${calculatedCount}`;
+              
+              const confirmed = confirm(
+                `📊 Calcul automatique : ${calculatedCount} équipement(s) nécessaire(s)${details}\n\nVoulez-vous placer ${calculatedCount} équipement(s) ?`
+              );
+              
+              if (!confirmed) {
+                // Annuler le placement
+                setFirstEquipmentPoint(null);
+                const L = await import("leaflet");
+                map.eachLayer((layer: any) => {
+                  if (layer.options?.className === "temp-equipment-marker") {
+                    map.removeLayer(layer);
+                  }
+                });
+                return;
+              }
+              
+              finalElements = calculatedCount.toString();
+            }
+          } catch (error) {
+            console.error("Erreur lors du calcul automatique:", error);
+            alert("Erreur lors du calcul automatique. Utilisation de la valeur par défaut.");
+          }
+        }
+
         // Soumettre via React Router Form
         const formData = new FormData();
         formData.append("intent", "place-equipment");
         formData.append("typeId", searchParams.get("eqType") || "");
         formData.append("poiId", searchParams.get("poiId") || "");
-        formData.append("elements", searchParams.get("eqElements") || "");
+        formData.append("elements", finalElements);
         formData.append("elementLength", searchParams.get("eqLength") || "");
         formData.append("lat", e.latlng.lat.toString());
         formData.append("lon", e.latlng.lng.toString());

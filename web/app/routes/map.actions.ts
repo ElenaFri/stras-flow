@@ -185,11 +185,10 @@ export async function handlePlaceEquipmentAction(
   params.delete("eqElements");
   params.delete("eqLength");
   params.delete("mode");
-  
-  if (poi) {
-    params.set("poiLat", poi.lat.toString());
-    params.set("poiLon", poi.lon.toString());
-  }
+  params.delete("eqAutoCalc");
+  params.delete("eqSize");
+  params.delete("eqWidth");
+  // Préserver lat/lon/zoom pour éviter de recenter/dézoomer la carte
 
   return redirect(`/map?${params}`);
 }
@@ -230,7 +229,7 @@ export async function handleRotateEquipmentAction(
     );
   }
 
-  // Rester sur la page actuelle
+  // Rester sur la page actuelle sans modifier le zoom/vue
   return redirect(url.pathname + url.search);
 }
 
