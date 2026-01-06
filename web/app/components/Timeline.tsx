@@ -142,11 +142,9 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelinePr
     <>
       <style>
         {`
-          .event-marker:hover ~ .event-tooltip {
-            opacity: 1 !important;
-          }
           .event-marker-wrapper:hover .event-tooltip {
             opacity: 1 !important;
+            visibility: visible !important;
           }
         `}
       </style>
@@ -199,6 +197,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelinePr
             overflow: "visible",
           }}
         >
+          {/* Arrière-plan avec clipPath */}
           <div
             style={{
               position: "absolute",
@@ -353,6 +352,135 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelinePr
                                 }}
                               />
                             )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              });
+            })()}
+          </div>
+
+          {/* Tooltips en dehors du clipPath */}
+          <div
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              right: 0,
+              height: "100%",
+              pointerEvents: "none",
+            }}
+          >
+            {(() => {
+              const groupedByTime = events.reduce((acc: Record<number, typeof events>, event) => {
+                const eventDate = new Date(event.startDate);
+                if (eventDate.getTime() < visibleStart.getTime()) return acc;
+
+                const eventOffset = eventDate.getTime() - visibleStart.getTime();
+                const position = (eventOffset / visibleRange) * 100;
+                if (position > 100) return acc;
+
+                const timestamp = eventDate.getTime();
+                if (!acc[timestamp]) acc[timestamp] = [];
+
+                const isDuplicate = acc[timestamp].some(
+                  (existing: Event) =>
+                    existing.equipmentColor === event.equipmentColor &&
+                    existing.equipmentShape === event.equipmentShape &&
+                    existing.type === event.type
+                );
+
+                if (!isDuplicate) {
+                  acc[timestamp].push(event);
+                }
+
+                return acc;
+              }, {});
+
+              return Object.entries(groupedByTime).map(([timestamp, groupEvents]: [string, any]) => {
+                const firstEvent = groupEvents[0];
+                const eventDate = new Date(firstEvent.startDate);
+                const eventOffset = eventDate.getTime() - visibleStart.getTime();
+                const position = (eventOffset / visibleRange) * 100;
+
+                return (
+                  <div
+                    key={`tooltip-${timestamp}`}
+                    style={{
+                      position: "absolute",
+                      left: `${position}%`,
+                      top: "50%",
+                      transform: "translate(-50%, -50%)",
+                      zIndex: 1000,
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "2px",
+                      pointerEvents: "auto",
+                    }}
+                  >
+                    {groupEvents.map((event: Event) => {
+                      const eventCount = events.filter(
+                        (ev) =>
+                          new Date(ev.startDate).getTime() === eventDate.getTime() &&
+                          ev.equipmentColor === event.equipmentColor &&
+                          ev.equipmentShape === event.equipmentShape &&
+                          ev.type === event.type
+                      ).length;
+
+                      return (
+                        <div
+                          key={`tooltip-marker-${event.id}`}
+                          className="event-marker-wrapper"
+                          style={{
+                            position: "relative",
+                            width: "20px",
+                            height: "20px",
+                          }}
+                        >
+                          {/* Tooltip */}
+                          <div
+                            className="event-tooltip"
+                            style={{
+                              position: "absolute",
+                              bottom: "calc(100% + 8px)",
+                              left: "50%",
+                              transform: "translateX(-50%)",
+                              backgroundColor: "rgba(0, 0, 0, 0.9)",
+                              color: "white",
+                              padding: "8px 12px",
+                              borderRadius: "6px",
+                              fontSize: "0.75rem",
+                              whiteSpace: "nowrap",
+                              zIndex: 1000,
+                              opacity: 0,
+                              visibility: "hidden",
+                              transition: "opacity 0.2s, visibility 0.2s",
+                              pointerEvents: "none",
+                              boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
+                            }}
+                          >
+                            <div style={{ fontWeight: 600, marginBottom: "4px" }}>
+                              {event.title}
+                            </div>
+                            <div style={{ fontSize: "0.7rem", opacity: 0.9 }}>
+                              {formatDayWithName(event.startDate)}
+                            </div>
+                            {event.equipmentTypeName && (
+                              <div style={{ fontSize: "0.7rem", opacity: 0.9, marginTop: "2px" }}>
+                                Type: {event.equipmentTypeName}
+                              </div>
+                            )}
+                            {eventCount > 1 && (
+                              <div style={{ fontSize: "0.7rem", opacity: 0.9, marginTop: "2px" }}>
+                                Quantité: {eventCount}
+                              </div>
+                            )}
+                            <div style={{ fontSize: "0.7rem", opacity: 0.9, marginTop: "2px", color: event.type === "remove" ? "#FFB3B3" : "#A5D6A7" }}>
+                              {event.type === "remove" ? "Dépose" : "Installation"}
+                            </div>
                           </div>
                         </div>
                       );

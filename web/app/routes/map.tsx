@@ -345,6 +345,7 @@ export default function MapView() {
                 left: "18px",
                 width: "360px",
                 zIndex: 650,
+                overflow: "visible",
               }}
             >
               <div
@@ -354,6 +355,7 @@ export default function MapView() {
                   padding: "10px",
                   boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
                   backdropFilter: "blur(4px)",
+                  overflow: "visible",
                 }}
               >
                 <div
