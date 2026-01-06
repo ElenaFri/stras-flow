@@ -261,6 +261,27 @@ export async function addEquipmentMarkers({
         makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
       }
 
+      // Activer l'édition des vertices pour les polylignes auto-générées
+      if (onEquipmentUpdate) {
+        // Créer un équipement avec la géométrie pour makePolylineEditable
+        const equipmentWithGeometry = {
+          ...eq,
+          geometry: {
+            type: "LineString" as const,
+            coordinates: coords,
+          },
+        };
+        
+        makePolylineEditable(polyline, equipmentWithGeometry, map, {
+          onVertexDragEnd: (equipmentId, geometry) => {
+            onEquipmentUpdate(equipmentId, { geometry });
+          },
+        }).then((markers) => {
+          // Stocker les marqueurs de vertex sur la polyligne
+          (polyline as any)._vertexMarkers = markers;
+        });
+      }
+
       equipmentMarkers.push(polyline);
     } 
     else {
