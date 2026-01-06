@@ -217,7 +217,7 @@ export default function SecurityCalendarPage({
                 }
               }}
               style={{
-                backgroundColor: "#4CAF50",
+                backgroundColor: "#d8b51e",
                 color: "white",
                 border: "none",
                 padding: "0.75rem 1.25rem",

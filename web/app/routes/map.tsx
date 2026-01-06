@@ -18,6 +18,7 @@ import { SideMenu } from "~/components/map/SideMenu";
 import { EquipmentTypeFilter } from "~/components/map/EquipmentTypeFilter";
 import { Filter } from "lucide-react";
 import { EventHeader } from "~/components/shared/EventHeader";
+import { Timeline } from "~/components/Timeline";
 import {
   searchOSMFeatures,
   formatSearchResults,
@@ -29,6 +30,8 @@ import {
   filterEquipmentsByPoisAndTypes,
   mapEquipmentTypesToFrontend,
 } from "./map.utils";
+
+type EquipmentShape = "circle" | "square" | "diamond" | "triangle";
 
 export function meta() {
   return [
@@ -181,10 +184,49 @@ export default function MapView() {
     [equipmentTypes],
   );
 
+  const equipmentVisualMap = useMemo(() => {
+    const visual = new Map<number, { color: string; shape: EquipmentShape }>();
+
+    // Mapping spécifique par nom de type
+    const specificMapping: Record<string, { color: string; shape: EquipmentShape }> = {
+      "Véhicules": { color: "#9C27B0", shape: "square" }, // Carré violet
+      "Glissières béton armé": { color: "#757575", shape: "square" }, // Carré gris
+      "Blocs de béton": { color: "#616161", shape: "square" }, // Carré gris foncé
+      "Barrières Vauban": { color: "#FF9800", shape: "diamond" }, // Losange orange
+      "Barrières Héras": { color: "#FF5722", shape: "diamond" }, // Losange rouge-orange
+      "Obstacles": { color: "#F44336", shape: "triangle" }, // Triangle rouge
+      "Engins de blocage": { color: "#2196F3", shape: "circle" }, // Cercle bleu
+    };
+
+    // Couleurs et formes par défaut pour types non spécifiés
+    const defaultColors = ["#4CAF50", "#00BCD4", "#CDDC39", "#E91E63", "#009688"];
+    const defaultShapes: EquipmentShape[] = ["circle", "square", "diamond", "triangle"];
+
+    equipmentTypes.forEach((type, idx) => {
+      const mapping = specificMapping[type.name];
+      if (mapping) {
+        visual.set(type.id, mapping);
+      } else {
+        // Utiliser les valeurs par défaut pour les types non spécifiés
+        visual.set(type.id, {
+          color: defaultColors[idx % defaultColors.length],
+          shape: defaultShapes[idx % defaultShapes.length],
+        });
+      }
+    });
+
+    return visual;
+  }, [equipmentTypes]);
+
   // Filtrer les POI par événement sélectionné
   const filteredPois = useMemo(
     () => filterPoisByEvent(selectedEventId, pois),
     [selectedEventId, pois],
+  );
+
+  const selectedEvent = useMemo(
+    () => events.find((e: any) => e.id === selectedEventId) || null,
+    [events, selectedEventId],
   );
 
   // Filtrer les équipements par POIs ET par types sélectionnés
@@ -199,6 +241,86 @@ export default function MapView() {
     () => getProjectGeometries(selectedEventId, events),
     [selectedEventId, events],
   );
+
+  // Timeline des poses prévues
+  const timelineEvents = useMemo(() => {
+    const poses = filteredPois
+      .map((poi: any) => {
+        const dateValue = poi.expectedInstall;
+        if (!dateValue) return null;
+        const parsed = new Date(dateValue);
+        if (Number.isNaN(parsed.getTime())) return null;
+
+        // Trouver l'équipement associé
+        const equipment = filteredEquipments.find((eq: any) => eq.poiId === poi.id);
+        const visual = equipment ? equipmentVisualMap.get(equipment.typeId) : null;
+        const equipmentType = equipment ? equipmentTypes.find((t: any) => t.id === equipment.typeId) : null;
+
+        return {
+          id: `install-${poi.id}`,
+          title: poi.name || `POI #${poi.id}`,
+          startDate: dateValue,
+          type: "install" as const,
+          equipmentColor: visual?.color,
+          equipmentShape: visual?.shape,
+          equipmentTypeName: equipmentType?.name,
+        };
+      })
+      .filter(Boolean);
+
+    const deposes = filteredPois
+      .map((poi: any) => {
+        const dateValue = poi.expectedRemove;
+        if (!dateValue) return null;
+        const parsed = new Date(dateValue);
+        if (Number.isNaN(parsed.getTime())) return null;
+
+        // Trouver l'équipement associé
+        const equipment = filteredEquipments.find((eq: any) => eq.poiId === poi.id);
+        const visual = equipment ? equipmentVisualMap.get(equipment.typeId) : null;
+        const equipmentType = equipment ? equipmentTypes.find((t: any) => t.id === equipment.typeId) : null;
+
+        return {
+          id: `remove-${poi.id}`,
+          title: poi.name || `POI #${poi.id}`,
+          startDate: dateValue,
+          type: "remove" as const,
+          equipmentColor: visual?.color,
+          equipmentShape: visual?.shape,
+          equipmentTypeName: equipmentType?.name,
+        };
+      })
+      .filter(Boolean);
+
+    return [...poses, ...deposes]
+      .sort(
+        (a: any, b: any) =>
+          new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
+      );
+  }, [filteredPois, filteredEquipments, equipmentVisualMap]);
+
+  const timelineRange = useMemo(() => {
+    const start = selectedEvent?.startDate;
+    const end = selectedEvent?.endDate;
+
+    if (start && end) return { start, end };
+
+    const dates = timelineEvents
+      .map((e: any) => e.startDate)
+      .filter(Boolean)
+      .sort();
+
+    if (dates.length >= 2) {
+      return { start: dates[0], end: dates[dates.length - 1] };
+    }
+    if (dates.length === 1) {
+      const only = dates[0];
+      const d = new Date(only).getTime();
+      const plusWeek = new Date(d + 7 * 24 * 60 * 60 * 1000).toISOString();
+      return { start: only, end: plusWeek };
+    }
+    return null;
+  }, [selectedEvent, timelineEvents]);
 
   return (
     <div
@@ -215,6 +337,53 @@ export default function MapView() {
       {!isMenuExpanded && (
         <>
           <SearchBar isMenuExpanded={isMenuExpanded} />
+          {timelineEvents.length > 0 && (
+            <div
+              style={{
+                position: "absolute",
+                bottom: "18px",
+                left: "18px",
+                width: "360px",
+                zIndex: 650,
+              }}
+            >
+              <div
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.9)",
+                  borderRadius: "10px",
+                  padding: "10px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+                  backdropFilter: "blur(4px)",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    gap: "8px",
+                    fontWeight: 700,
+                    color: "#000",
+                    marginBottom: "6px",
+                    fontSize: "0.9rem",
+                  }}
+                >
+                  <span>{selectedEvent?.title || "Timeline des poses prévues"}</span>
+                  <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "#4A4A4A" }}>
+                    {new Date().toLocaleDateString("fr-FR", {
+                      weekday: "long",
+                      day: "2-digit",
+                    })}
+                  </span>
+                </div>
+                <Timeline
+                  events={timelineEvents}
+                  rangeStart={timelineRange?.start}
+                  rangeEnd={timelineRange?.end}
+                  eventName={selectedEvent?.title}
+                />
+              </div>
+            </div>
+          )}
           {!isPlacementMode && !showSuccessIndicator && <PlacementModeButton />}
 
           {/* Bouton filtre équipements */}
