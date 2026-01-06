@@ -116,8 +116,10 @@ export async function addEquipmentMarkers({
       // Convertir les coordonnées [lon, lat] en [lat, lon] pour Leaflet
       const latLngs = eq.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
       
-      // Calculer la longueur totale de la polyligne
-      const totalLength = calculatePolylineLength(eq.geometry.coordinates);
+      // Calculer la longueur totale : si elementLength défini, utiliser elements × elementLength
+      const totalLength = eq.elementLength 
+        ? eq.elements * eq.elementLength 
+        : calculatePolylineLength(eq.geometry.coordinates);
       const lengthText = formatLength(totalLength);
       
       // Créer la polyligne violette épaisse
@@ -175,8 +177,8 @@ export async function addEquipmentMarkers({
         makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
       }
 
-      // Activer l'édition des vertices pour les polylignes avec plusieurs points (angles)
-      if (onEquipmentUpdate && eq.geometry.coordinates.length > 2) {
+      // Activer l'édition des vertices pour les polylignes (y compris lignes droites)
+      if (onEquipmentUpdate && eq.geometry.coordinates.length >= 2) {
         makePolylineEditable(polyline, eq, map, {
           onVertexDragEnd: (equipmentId, geometry) => {
             onEquipmentUpdate(equipmentId, { geometry });
@@ -308,6 +310,15 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
             map.removeLayer(handles.endHandle);
           }
         }
+        // Masquer aussi les vertex markers si ils existent
+        if ((marker as any)._vertexMarkers) {
+          const vertexMarkers = (marker as any)._vertexMarkers;
+          vertexMarkers.forEach((vm: any) => {
+            if (vm && map.hasLayer(vm)) {
+              map.removeLayer(vm);
+            }
+          });
+        }
       } else if (!map.hasLayer(marker)) {
         marker.addTo(map);
         // Réafficher les poignées de rotation si elles existent
@@ -319,6 +330,15 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
           if (handles.endHandle && !map.hasLayer(handles.endHandle)) {
             handles.endHandle.addTo(map);
           }
+        }
+        // Réafficher les vertex markers si ils existent
+        if ((marker as any)._vertexMarkers) {
+          const vertexMarkers = (marker as any)._vertexMarkers;
+          vertexMarkers.forEach((vm: any) => {
+            if (vm && !map.hasLayer(vm)) {
+              vm.addTo(map);
+            }
+          });
         }
       }
     });

@@ -119,8 +119,8 @@ export function rotatePoint(
  * Génère une polyligne horizontale (vers l'est) à partir d'un point de départ
  * @param startPoint - Point de départ [lon, lat]
  * @param totalLengthMeters - Longueur totale en mètres
- * @param numSegments - Nombre de segments (éléments)
- * @returns Array de coordonnées [[lon, lat], ...]
+ * @param numSegments - Nombre de segments (équipements)
+ * @returns Array de coordonnées [[lon, lat], ...] avec numSegments + 1 points
  */
 export function generateHorizontalPolyline(
   startPoint: [number, number],
@@ -132,8 +132,11 @@ export function generateHorizontalPolyline(
   // Bearing de 90° = plein est
   const bearing = 90;
   
+  // Créer numSegments + 1 points (début + fin de chaque équipement)
+  const segmentLength = totalLengthMeters / numSegments;
+  
   for (let i = 1; i <= numSegments; i++) {
-    const distance = (totalLengthMeters / numSegments) * i;
+    const distance = segmentLength * i;
     const point = destinationPoint(startPoint, distance, bearing);
     coords.push(point);
   }

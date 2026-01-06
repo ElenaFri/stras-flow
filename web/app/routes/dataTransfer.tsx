@@ -171,6 +171,7 @@ export default function DataTransferPage() {
         color="violet"
         isMenuExpanded={isMenuExpanded}
         offsetFromMenu={20}
+        eventId={selectedEventId}
       />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
 
