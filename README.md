@@ -101,7 +101,7 @@ Cette évolution de l'application concerne principalement la manière d'afficher
 - [ ] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
 - [ ] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
 - [x] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
-- [ ] Possibilité d'ajouter des points d'attention sur la carte (symbole ! par exemple avec une description associée, pas de notion de temps pour ces éléments)
+- [x] Possibilité d'ajouter des points d'attention sur la carte (symbole ! avec une description associée, pas de notion de temps pour ces éléments)
 - [ ] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
 - [ ] Génération d'un planning par équipe (PDF)
 - [ ] Récupération d'un planning sur l'application mobile

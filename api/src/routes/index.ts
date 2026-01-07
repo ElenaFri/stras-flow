@@ -3,6 +3,7 @@ import { Router } from "express";
 import equipmentTypeRoutes from "./equipmentType.routes";
 import placedEquipmentRoutes from "./placedEquipment.routes";
 import pointOfInterestRoutes from "./pointOfInterest.routes";
+import attentionPointRoutes from "./attentionPoint.routes";
 import mobileSyncRoutes from "./mobileSync.routes";
 import userRoutes from "./user.routes";
 import teamRoutes from "./team.routes";
@@ -23,6 +24,7 @@ router.get("/", (req, res) => {
 router.use("/types", equipmentTypeRoutes);
 router.use("/equipments", placedEquipmentRoutes);
 router.use("/points", pointOfInterestRoutes);
+router.use("/attention-points", attentionPointRoutes);
 router.use("/mobile-sync", mobileSyncRoutes);
 router.use("/events", eventRoutes);
 router.use("/users", userRoutes);

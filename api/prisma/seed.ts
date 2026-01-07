@@ -647,15 +647,15 @@ async function main() {
   });
 
   // POINTS D'ATTENTION (7 points du KML)
-  await prisma.pointOfInterest.createMany({
+  await prisma.attentionPoint.createMany({
     data: [
-      { name: "Point attention 1", address: "Intersection parcours", lat: 48.514404, lon: 7.6128854, eventId: event.id, status: "PENDING", comment: "Penser à mettre une personne ici pendant la course pour guider les coureurs sur le bon chemin" },
-      { name: "Point attention 2 - Croix Rouge", address: "Zone ravitaillement", lat: 48.5096405, lon: 7.605932, eventId: event.id, status: "PENDING", comment: "Croix rouge" },
-      { name: "Point attention 3 - Croix Rouge", address: "Zone départ", lat: 48.5056226, lon: 7.6092243, eventId: event.id, status: "PENDING", comment: "Croix-rouge" },
-      { name: "Point attention 4", address: "Sortie village", lat: 48.5054613, lon: 7.600194, eventId: event.id, status: "PENDING", comment: "Placer une personne ici pour guider les coureurs" },
-      { name: "Point attention 5", address: "Entrée village", lat: 48.5021453, lon: 7.601139, eventId: event.id, status: "PENDING", comment: "Placer une personne ici pour guider les coureurs" },
-      { name: "Point attention 6", address: "Zone résidentielle", lat: 48.5024403, lon: 7.6031399, eventId: event.id, status: "PENDING", comment: "Placer une personne ici pour guider les coureurs" },
-      { name: "Point attention 7", address: "Bifurcation parcours", lat: 48.5054094, lon: 7.6103931, eventId: event.id, status: "PENDING", comment: "Prévoir du personnel pour guider les coureurs (course 5km et mini-course)" },
+      { name: "Point attention 1", address: "Intersection parcours", lat: 48.514404, lon: 7.6128854, eventId: event.id, comment: "Penser à mettre une personne ici pendant la course pour guider les coureurs sur le bon chemin" },
+      { name: "Point attention 2 - Croix Rouge", address: "Zone ravitaillement", lat: 48.5096405, lon: 7.605932, eventId: event.id, comment: "Croix rouge" },
+      { name: "Point attention 3 - Croix Rouge", address: "Zone départ", lat: 48.5056226, lon: 7.6092243, eventId: event.id, comment: "Croix-rouge" },
+      { name: "Point attention 4", address: "Sortie village", lat: 48.5054613, lon: 7.600194, eventId: event.id, comment: "Placer une personne ici pour guider les coureurs" },
+      { name: "Point attention 5", address: "Entrée village", lat: 48.5021453, lon: 7.601139, eventId: event.id, comment: "Placer une personne ici pour guider les coureurs" },
+      { name: "Point attention 6", address: "Zone résidentielle", lat: 48.5024403, lon: 7.6031399, eventId: event.id, comment: "Placer une personne ici pour guider les coureurs" },
+      { name: "Point attention 7", address: "Bifurcation parcours", lat: 48.5054094, lon: 7.6103931, eventId: event.id, comment: "Prévoir du personnel pour guider les coureurs (course 5km et mini-course)" },
     ],
   });
 

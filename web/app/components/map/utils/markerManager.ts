@@ -1,4 +1,5 @@
 import type { POI, BackendEquipment, FrontendEquipmentType } from "../types";
+import type { AttentionPoint } from "~/types/calendar";
 import { generateHorizontalPolyline } from "./geometryRotation";
 import { makeEquipmentDraggable, type DragDropHandlers } from "./equipmentDragDrop";
 import { makePolylineRotatable, removeRotationHandles } from "./polylineRotation";
@@ -423,4 +424,63 @@ export async function clearMarkers(map: any): Promise<void> {
       map.removeLayer(layer);
     }
   });
+}
+
+/**
+ * Ajoute les markers de points d'attention à la carte
+ */
+export async function addAttentionPointMarkers(
+  map: any,
+  attentionPoints: AttentionPoint[],
+): Promise<any[]> {
+  const L = await import("leaflet");
+  const markers: any[] = [];
+
+  attentionPoints.forEach((point: AttentionPoint) => {
+    const marker = L.marker([point.lat, point.lon], {
+      icon: L.divIcon({
+        className: "attention-point-marker",
+        html: `<div data-attention-point-id="${point.id}" style="
+          background: #FF6B00; 
+          color: white;
+          width: 28px; 
+          height: 28px; 
+          border-radius: 50%; 
+          border: 2px solid white; 
+          box-shadow: 0 2px 5px rgba(0,0,0,0.3); 
+          position: relative; 
+          z-index: 15;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: bold;
+          font-size: 18px;
+        ">!</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      }),
+    }).addTo(map);
+
+    // Tooltip au survol
+    marker.bindTooltip(point.name, {
+      permanent: false,
+      direction: "top",
+      offset: [0, -14],
+      className: "attention-point-tooltip",
+    });
+
+    // Popup avec détails
+    const popupContent = `
+      <div style="min-width: 200px;">
+        <strong style="color: #FF6B00; font-size: 14px;">⚠️ ${point.name}</strong>
+        ${point.address ? `<div style="margin-top: 8px; font-size: 12px; color: #666;">${point.address}</div>` : ""}
+        ${point.comment ? `<div style="margin-top: 8px; font-size: 13px;">${point.comment}</div>` : ""}
+      </div>
+    `;
+    marker.bindPopup(popupContent);
+
+    markers.push(marker);
+  });
+
+  return markers;
 }

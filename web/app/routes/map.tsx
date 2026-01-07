@@ -14,6 +14,7 @@ import { MapControls } from "~/components/map/MapControls";
 import { ExportModal } from "~/components/export/ExportModal";
 import { SearchBar } from "~/components/map/SearchBar";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
+import { AttentionPointButton } from "~/components/map/AttentionPointButton";
 import { SideMenu } from "~/components/map/SideMenu";
 import { EquipmentTypeFilter } from "~/components/map/EquipmentTypeFilter";
 import { Filter } from "lucide-react";
@@ -39,11 +40,12 @@ export function meta() {
 
 // Loader
 export async function loader() {
-  const [typesRes, poisRes, equipmentsRes, eventsRes] = await Promise.all([
+  const [typesRes, poisRes, equipmentsRes, eventsRes, attentionPointsRes] = await Promise.all([
     fetch(`${API_BASE_URL}/types`),
     fetch(`${API_BASE_URL}/points`),
     fetch(`${API_BASE_URL}/equipments`),
     fetch(`${API_BASE_URL}/events`),
+    fetch(`${API_BASE_URL}/attention-points`),
   ]);
 
   return {
@@ -51,6 +53,7 @@ export async function loader() {
     pois: poisRes.ok ? await poisRes.json() : [],
     equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
     events: eventsRes.ok ? await eventsRes.json() : [],
+    attentionPoints: attentionPointsRes.ok ? await attentionPointsRes.json() : [],
     osmFeatures: null, // Sera chargé côté client
   };
 }
@@ -78,7 +81,7 @@ export { action } from "./map.actions";
 export const ssr = false;
 
 export default function MapView() {
-  const { equipmentTypes, pois, equipments, events } =
+  const { equipmentTypes, pois, equipments, events, attentionPoints } =
     useLoaderData<typeof clientLoader>();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -117,6 +120,7 @@ export default function MapView() {
 
   // État depuis URL
   const isPlacementMode = searchParams.get("mode") === "placement";
+  const isAttentionPointMode = searchParams.get("mode") === "attentionPoint";
   const isEquipmentPlacementMode =
     searchParams.get("mode") === "equipmentPlacement";
   const searchTerm = searchParams.get("search") || "";
@@ -124,19 +128,20 @@ export default function MapView() {
 
   // Gérer l'affichage de l'indicateur de succès après ajout
   useEffect(() => {
-    if (searchParams.get("poiCreated") === "true") {
+    if (searchParams.get("poiCreated") === "true" || searchParams.get("attentionPointCreated") === "true") {
       setShowSuccessIndicator(true);
 
       // Nettoyer le flag et masquer l'indicateur après 3 secondes
       const params = new URLSearchParams(searchParams);
       params.delete("poiCreated");
+      params.delete("attentionPointCreated");
       setSearchParams(params, { replace: true });
 
       setTimeout(() => {
         setShowSuccessIndicator(false);
       }, 3000);
     }
-  }, [searchParams.get("poiCreated")]);
+  }, [searchParams.get("poiCreated"), searchParams.get("attentionPointCreated")]);
 
   // Gérer la touche Échap pour annuler le mode placement
   useEffect(() => {
@@ -144,7 +149,7 @@ export default function MapView() {
       if (event.key === "Escape") {
         const params = new URLSearchParams(searchParams);
 
-        if (isPlacementMode) {
+        if (isPlacementMode || isAttentionPointMode) {
           // Annuler le mode placement de POI
           params.delete("mode");
           setSearchParams(params);
@@ -160,6 +165,7 @@ export default function MapView() {
     return () => window.removeEventListener("keydown", handleEscape);
   }, [
     isPlacementMode,
+    isAttentionPointMode,
     isEquipmentPlacementMode,
     searchParams,
     setSearchParams,
@@ -185,6 +191,12 @@ export default function MapView() {
   const filteredPois = useMemo(
     () => filterPoisByEvent(selectedEventId, pois),
     [selectedEventId, pois],
+  );
+
+  // Filtrer les points d'attention par événement sélectionné
+  const filteredAttentionPoints = useMemo(
+    () => attentionPoints.filter((ap: any) => ap.eventId === selectedEventId),
+    [selectedEventId, attentionPoints],
   );
 
   // Filtrer les équipements par POIs ET par types sélectionnés
@@ -215,7 +227,12 @@ export default function MapView() {
       {!isMenuExpanded && (
         <>
           <SearchBar isMenuExpanded={isMenuExpanded} />
-          {!isPlacementMode && !showSuccessIndicator && <PlacementModeButton />}
+          {!isPlacementMode && !isAttentionPointMode && !showSuccessIndicator && (
+            <>
+              <PlacementModeButton />
+              <AttentionPointButton />
+            </>
+          )}
 
           {/* Bouton filtre équipements */}
           <button
@@ -259,10 +276,21 @@ export default function MapView() {
         <PlacementIndicator isWaitingForCoordinates={false} />
       )}
 
+      {isAttentionPointMode && (
+        <PlacementIndicator 
+          isWaitingForCoordinates={false} 
+          message="Cliquez sur la carte pour créer un point d'attention"
+        />
+      )}
+
       {showSuccessIndicator && (
         <PlacementIndicator
           isWaitingForCoordinates={false}
-          message="Point à sécuriser ajouté avec succès !"
+          message={
+            searchParams.get("attentionPointCreated") === "true"
+              ? "Point d'attention ajouté avec succès !"
+              : "Point à sécuriser ajouté avec succès !"
+          }
           type="success"
         />
       )}
@@ -284,6 +312,7 @@ export default function MapView() {
         }))}
         selectedEventId={selectedEventId}
         searchParams={searchParams}
+        attentionPoints={filteredAttentionPoints}
       />
 
       <ConfirmationPopup />
