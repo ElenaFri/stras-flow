@@ -300,6 +300,16 @@ export async function addEquipmentMarkers({
           { sticky: true, permanent: false, direction: "top" }
         );
 
+      // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
+      if (onEquipmentSelect) {
+        marker.on("click", (e: any) => {
+          if (e.originalEvent) {
+            e.originalEvent.stopPropagation?.();
+          }
+          onEquipmentSelect(eq);
+        });
+      }
+
       // Activer le drag & drop si le handler est fourni
       if (dragDropHandlers) {
         makeEquipmentDraggable(marker, eq, map, dragDropHandlers);

@@ -21,6 +21,7 @@ import {
   getPlacementMessage 
 } from "./utils/equipmentPlacement";
 import { API_BASE_URL } from "./constants";
+import { EquipmentDeleteModal } from "./EquipmentDeleteModal";
 
 export interface MapClientProps {
   pois: POI[];
@@ -55,6 +56,7 @@ export function MapClient({
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
   const [equipmentPoints, setEquipmentPoints] = useState<{lat: number, lon: number}[]>([]);
+  const [equipmentToDelete, setEquipmentToDelete] = useState<BackendEquipment | null>(null);
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const submit = useSubmit();
@@ -254,12 +256,18 @@ export function MapClient({
         submit(formData, { method: "post", action: "/map" });
       };
 
+      // Gestionnaire pour la sélection d'équipement (pour suppression)
+      const handleEquipmentSelect = (equipment: BackendEquipment) => {
+        setEquipmentToDelete(equipment);
+      };
+
       // Ajouter équipements avec gestion de rotation
       const equipmentMarkers = await addEquipmentMarkers({
         map,
         equipments,
         frontendTypes,
         pois,
+        onEquipmentSelect: handleEquipmentSelect,
         onEquipmentUpdate: handleEquipmentUpdate,
         onRotationEnd: handleRotationEnd,
       });
@@ -500,6 +508,15 @@ export function MapClient({
             ✓ Terminer ({equipmentPoints.length} points)
           </button>
         </div>
+      )}
+
+      {equipmentToDelete && (
+        <EquipmentDeleteModal
+          equipment={equipmentToDelete}
+          equipmentType={frontendTypes.find(t => t.backendId === equipmentToDelete.typeId)}
+          poiName={pois.find(p => p.id === equipmentToDelete.poiId)?.name || "POI inconnu"}
+          onClose={() => setEquipmentToDelete(null)}
+        />
       )}
     </>
   );
