@@ -37,6 +37,7 @@ describe("polylineEditor", () => {
       },
       on: vi.fn(),
       off: vi.fn(),
+      getZoom: vi.fn(() => 18), // Mock avec un zoom suffisant (>=16)
     };
 
     mockPolyline = {
