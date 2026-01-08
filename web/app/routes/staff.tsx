@@ -191,6 +191,10 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     }
   };
 
+  const selectedEventId = typeof window !== "undefined" 
+    ? (sessionStorage.getItem("selectedEventId") ? parseInt(sessionStorage.getItem("selectedEventId")!) : null)
+    : null;
+
   return (
     <>
       <style>{tooltipStyles}</style>
@@ -198,6 +202,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
         color="violet"
         isMenuExpanded={isMenuExpanded}
         offsetFromMenu={20}
+        eventId={selectedEventId}
       />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
       <div

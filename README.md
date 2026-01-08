@@ -1,7 +1,7 @@
 # StrasFlow - Version 2 "Gefjun"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/32-polylines/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/32-compute/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -97,7 +97,7 @@ Cette évolution de l'application concerne principalement la manière d'afficher
 #### Fonctionnalités attendues
 
 - [x] Saisie sous forme de polyligne des éléments de type barrière ou bloc de béton sur la carte
-- [ ] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
+- [x] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
 - [ ] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
 - [ ] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
 - [x] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)

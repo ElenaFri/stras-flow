@@ -185,10 +185,15 @@ export async function handlePlaceEquipmentAction(
   params.delete("eqElements");
   params.delete("eqLength");
   params.delete("mode");
+  params.delete("eqAutoCalc");
+  params.delete("eqSize");
+  params.delete("eqWidth");
+  // Préserver lat/lon/zoom pour éviter de recenter/dézoomer la carte
   
+  // Ajouter les coordonnées du POI pour recentrer la carte
   if (poi) {
-    params.set("poiLat", poi.lat.toString());
-    params.set("poiLon", poi.lon.toString());
+    params.set("poiLat", String(poi.lat));
+    params.set("poiLon", String(poi.lon));
   }
 
   return redirect(`/map?${params}`);
@@ -230,7 +235,7 @@ export async function handleRotateEquipmentAction(
     );
   }
 
-  // Rester sur la page actuelle
+  // Rester sur la page actuelle sans modifier le zoom/vue
   return redirect(url.pathname + url.search);
 }
 
@@ -278,6 +283,29 @@ export async function handleUpdateEquipmentAction(
 }
 
 /**
+ * Gère la suppression d'un équipement
+ */
+export async function handleDeleteEquipmentAction(
+  formData: FormData,
+  url: URL,
+): Promise<Response> {
+  const equipmentId = formData.get("equipmentId");
+  if (!equipmentId) {
+    throw new Error("ID d'équipement manquant");
+  }
+
+  const response = await fetch(`${API_BASE_URL}/equipments/${equipmentId}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error("Erreur lors de la suppression de l'équipement");
+  }
+
+  return redirect(url.pathname + url.search);
+}
+
+/**
  * Router principal des actions
  */
 export async function action({ request }: Route.ActionArgs) {
@@ -307,6 +335,10 @@ export async function action({ request }: Route.ActionArgs) {
 
   if (intent === "update-equipment") {
     return handleUpdateEquipmentAction(formData, url);
+  }
+
+  if (intent === "delete-equipment") {
+    return handleDeleteEquipmentAction(formData, url);
   }
 
   if (intent === "map-click") {

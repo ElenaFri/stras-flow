@@ -210,7 +210,7 @@ export default function MapView() {
         overflow: "hidden",
       }}
     >
-      <EventHeader isMenuExpanded={isMenuExpanded} />
+      <EventHeader isMenuExpanded={isMenuExpanded} eventId={selectedEventId} />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
       {!isMenuExpanded && (
         <>

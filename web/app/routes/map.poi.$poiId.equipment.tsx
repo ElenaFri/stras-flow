@@ -75,6 +75,8 @@ export default function EquipmentModal() {
   const [type, setType] = useState("");
   const [elements, setElements] = useState(1);
   const [elementLength, setElementLength] = useState<number | null>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  const [useAutoCalculation, setUseAutoCalculation] = useState(false);
 
   // Récupérer les tailles disponibles pour le type sélectionné
   const selectedTypeData = rawTypes.find(
@@ -176,24 +178,63 @@ export default function EquipmentModal() {
         >
           Nombre d'éléments * :
         </label>
-        <input
-          type="number"
-          min="1"
-          max="10000"
-          value={elements}
-          onChange={(e) => setElements(parseInt(e.target.value) || 1)}
-          required
-          style={{
-            width: "100%",
-            padding: "10px",
-            border: "1px solid #ddd",
-            borderRadius: "4px",
-            fontSize: "14px",
-            color: "#2E2E2E",
-            backgroundColor: "white",
-            boxSizing: "border-box",
-          }}
-        />
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <input
+            type="number"
+            min="1"
+            max="10000"
+            value={elements}
+            onChange={(e) => setElements(parseInt(e.target.value) || 1)}
+            disabled={useAutoCalculation}
+            required
+            style={{
+              flex: 1,
+              padding: "10px",
+              border: "1px solid #ddd",
+              borderRadius: "4px",
+              fontSize: "14px",
+              color: useAutoCalculation ? "#999" : "#2E2E2E",
+              backgroundColor: useAutoCalculation ? "#f5f5f5" : "white",
+              boxSizing: "border-box",
+            }}
+          />
+          <label
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              fontSize: "13px",
+              color: "#666",
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={useAutoCalculation}
+              onChange={(e) => setUseAutoCalculation(e.target.checked)}
+              style={{
+                width: "16px",
+                height: "16px",
+                cursor: "pointer",
+                accentColor: "#8A33A6",
+              }}
+            />
+            Calcul auto
+          </label>
+        </div>
+        {useAutoCalculation && (
+          <div
+            style={{
+              marginTop: "6px",
+              fontSize: "12px",
+              color: "#666",
+              fontStyle: "italic",
+            }}
+          >
+            Le nombre sera calculé automatiquement après avoir tracé la ligne
+          </div>
+        )}
       </div>
 
       <div style={{ marginBottom: "24px" }}>
@@ -264,6 +305,51 @@ export default function EquipmentModal() {
         )}
       </div>
 
+      {useAutoCalculation && (
+        <div style={{ marginBottom: "16px" }}>
+          <label
+            style={{
+              display: "block",
+              marginBottom: "8px",
+              fontWeight: "bold",
+              color: "#2E2E2E",
+            }}
+          >
+            Largeur à bloquer (optionnel) :
+          </label>
+          <input
+            type="number"
+            min="0.1"
+            step="0.1"
+            value={width || ""}
+            onChange={(e) =>
+              setWidth(e.target.value ? parseFloat(e.target.value) : null)
+            }
+            placeholder="Largeur en mètres (ex: 4)"
+            style={{
+              width: "100%",
+              padding: "10px",
+              border: "1px solid #ddd",
+              borderRadius: "4px",
+              fontSize: "14px",
+              color: "#2E2E2E",
+              backgroundColor: "white",
+              boxSizing: "border-box",
+            }}
+          />
+          <div
+            style={{
+              marginTop: "6px",
+              fontSize: "12px",
+              color: "#666",
+              fontStyle: "italic",
+            }}
+          >
+            Si spécifié, calcule aussi les équipements latéraux nécessaires
+          </div>
+        </div>
+      )}
+
       <div
         style={{
           display: "flex",
@@ -319,9 +405,9 @@ export default function EquipmentModal() {
           </button>
           <button
             type="button"
-            disabled={!type || elements < 1 || elementLength === null}
+            disabled={!type || (elements < 1 && !useAutoCalculation) || elementLength === null}
             onClick={() => {
-              if (!type || elements < 1 || elementLength === null) return;
+              if (!type || (!useAutoCalculation && elements < 1) || elementLength === null) return;
 
               const selectedType = equipmentTypes.find((t) => t.value === type);
               if (!selectedType) return;
@@ -334,18 +420,32 @@ export default function EquipmentModal() {
                 params.set("eqLength", elementLength.toString());
               }
               params.set("poiId", poiId || "");
+              
+              // Ajouter les paramètres de calcul automatique
+              if (useAutoCalculation) {
+                params.set("eqAutoCalc", "true");
+                // Trouver la taille formatée pour l'API
+                const sizeStr = availableSizes.find((s: string) => 
+                  parseFloat(s.replace(/[^0-9.]/g, "")) === elementLength
+                ) || `${elementLength}m`;
+                params.set("eqSize", sizeStr);
+                if (width !== null && width > 0) {
+                  params.set("eqWidth", width.toString());
+                }
+              }
+              
               navigate(`/map?${params}`);
             }}
             style={{
               padding: "10px 20px",
               border: "none",
               background:
-                type && elements >= 1 && elementLength !== null
+                type && (useAutoCalculation || elements >= 1) && elementLength !== null
                   ? "#8A33A6"
                   : "#ccc",
               color: "white",
               borderRadius: "4px",
-              cursor: type && elements >= 1 ? "pointer" : "not-allowed",
+              cursor: type && (useAutoCalculation || elements >= 1) && elementLength !== null ? "pointer" : "not-allowed",
               fontSize: "14px",
               fontWeight: "bold",
             }}

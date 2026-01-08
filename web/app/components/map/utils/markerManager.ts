@@ -2,6 +2,8 @@ import type { POI, BackendEquipment, FrontendEquipmentType } from "../types";
 import { generateHorizontalPolyline } from "./geometryRotation";
 import { makeEquipmentDraggable, type DragDropHandlers } from "./equipmentDragDrop";
 import { makePolylineRotatable, removeRotationHandles } from "./polylineRotation";
+import { calculatePolylineLength, formatLength } from "./equipmentPlacement";
+import { makePolylineEditable } from "./polylineEditor";
 
 export interface AddPOIMarkersOptions {
   map: any;
@@ -114,6 +116,12 @@ export async function addEquipmentMarkers({
       // Convertir les coordonnées [lon, lat] en [lat, lon] pour Leaflet
       const latLngs = eq.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
       
+      // Calculer la longueur totale : si elementLength défini, utiliser elements × elementLength
+      const totalLength = eq.elementLength 
+        ? eq.elements * eq.elementLength 
+        : calculatePolylineLength(eq.geometry.coordinates);
+      const lengthText = formatLength(totalLength);
+      
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
         color: "#8A33A6",
@@ -126,7 +134,7 @@ export async function addEquipmentMarkers({
       } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Longueur totale : ${lengthText}<br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
 
@@ -167,6 +175,18 @@ export async function addEquipmentMarkers({
       // Activer le drag & drop si le handler est fourni
       if (dragDropHandlers) {
         makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
+      }
+
+      // Activer l'édition des vertices pour les polylignes (y compris lignes droites)
+      if (onEquipmentUpdate && eq.geometry.coordinates.length >= 2) {
+        makePolylineEditable(polyline, eq, map, {
+          onVertexDragEnd: (equipmentId, geometry) => {
+            onEquipmentUpdate(equipmentId, { geometry });
+          },
+        }).then((markers) => {
+          // Stocker les marqueurs de vertex sur la polyligne
+          (polyline as any)._vertexMarkers = markers;
+        });
       }
 
       equipmentMarkers.push(polyline);
@@ -241,6 +261,27 @@ export async function addEquipmentMarkers({
         makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
       }
 
+      // Activer l'édition des vertices pour les polylignes auto-générées
+      if (onEquipmentUpdate) {
+        // Créer un équipement avec la géométrie pour makePolylineEditable
+        const equipmentWithGeometry = {
+          ...eq,
+          geometry: {
+            type: "LineString" as const,
+            coordinates: coords,
+          },
+        };
+        
+        makePolylineEditable(polyline, equipmentWithGeometry, map, {
+          onVertexDragEnd: (equipmentId, geometry) => {
+            onEquipmentUpdate(equipmentId, { geometry });
+          },
+        }).then((markers) => {
+          // Stocker les marqueurs de vertex sur la polyligne
+          (polyline as any)._vertexMarkers = markers;
+        });
+      }
+
       equipmentMarkers.push(polyline);
     } 
     else {
@@ -258,6 +299,16 @@ export async function addEquipmentMarkers({
           `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false, direction: "top" }
         );
+
+      // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
+      if (onEquipmentSelect) {
+        marker.on("click", (e: any) => {
+          if (e.originalEvent) {
+            e.originalEvent.stopPropagation?.();
+          }
+          onEquipmentSelect(eq);
+        });
+      }
 
       // Activer le drag & drop si le handler est fourni
       if (dragDropHandlers) {
@@ -290,6 +341,15 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
             map.removeLayer(handles.endHandle);
           }
         }
+        // Masquer aussi les vertex markers si ils existent
+        if ((marker as any)._vertexMarkers) {
+          const vertexMarkers = (marker as any)._vertexMarkers;
+          vertexMarkers.forEach((vm: any) => {
+            if (vm && map.hasLayer(vm)) {
+              map.removeLayer(vm);
+            }
+          });
+        }
       } else if (!map.hasLayer(marker)) {
         marker.addTo(map);
         // Réafficher les poignées de rotation si elles existent
@@ -301,6 +361,15 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
           if (handles.endHandle && !map.hasLayer(handles.endHandle)) {
             handles.endHandle.addTo(map);
           }
+        }
+        // Réafficher les vertex markers si ils existent
+        if ((marker as any)._vertexMarkers) {
+          const vertexMarkers = (marker as any)._vertexMarkers;
+          vertexMarkers.forEach((vm: any) => {
+            if (vm && !map.hasLayer(vm)) {
+              vm.addTo(map);
+            }
+          });
         }
       }
     });
