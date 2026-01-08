@@ -106,6 +106,9 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelinePr
     end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
   }
 
+  // Ajouter 2 jours de marge pour rendre visible la dernière dépose prévue
+  end = new Date(end.getTime() + 48 * 60 * 60 * 1000);
+
   const totalRange = end.getTime() - start.getTime();
   const daysTotal = Math.ceil(totalRange / (24 * 60 * 60 * 1000));
   const windowSize = 4; // Afficher 4 "jours" à la fois
@@ -462,23 +465,12 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelinePr
                               boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
                             }}
                           >
-                            <div style={{ fontWeight: 600, marginBottom: "4px" }}>
-                              {event.title}
-                            </div>
-                            <div style={{ fontSize: "0.7rem", opacity: 0.9 }}>
-                              {formatDayWithName(event.startDate)}
-                            </div>
                             {event.equipmentTypeName && (
-                              <div style={{ fontSize: "0.7rem", opacity: 0.9, marginTop: "2px" }}>
-                                Type: {event.equipmentTypeName}
+                              <div style={{ fontWeight: 600, marginBottom: "4px" }}>
+                                {event.equipmentTypeName}
                               </div>
                             )}
-                            {eventCount > 1 && (
-                              <div style={{ fontSize: "0.7rem", opacity: 0.9, marginTop: "2px" }}>
-                                Quantité: {eventCount}
-                              </div>
-                            )}
-                            <div style={{ fontSize: "0.7rem", opacity: 0.9, marginTop: "2px", color: event.type === "remove" ? "#FFB3B3" : "#A5D6A7" }}>
+                            <div style={{ fontSize: "0.75rem", fontWeight: 600, color: event.type === "remove" ? "#FFB3B3" : "#A5D6A7" }}>
                               {event.type === "remove" ? "Dépose" : "Installation"}
                             </div>
                           </div>
