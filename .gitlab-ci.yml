@@ -136,6 +136,10 @@ tests-mobile:
       - mobile/node_modules/
   artifacts:
     when: on_success
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: mobile/coverage/cobertura-coverage.xml
     paths:
       - mobile/coverage/
     expire_in: 1 week

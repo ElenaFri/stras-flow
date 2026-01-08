@@ -16,6 +16,7 @@ module.exports = {
     '!src/components/**',
     '!src/styles.tsx',
   ],
+  coverageReporters: ['text', 'lcov', 'cobertura', 'html'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   testEnvironment: 'jsdom',
   moduleNameMapper: {
