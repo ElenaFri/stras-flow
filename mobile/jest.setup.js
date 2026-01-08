@@ -1,0 +1,66 @@
+// Suppress console warnings in tests
+global.console = {
+  ...console,
+  warn: jest.fn(),
+  error: jest.fn(),
+};
+
+// Mock global pour Jest Expo
+global.window = {
+...global.window,
+  GLOBAL: global,
+};
+
+// Mock expo modules
+jest.mock('expo-location', () => ({
+  requestForegroundPermissionsAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+  watchPositionAsync: jest.fn(),
+}));
+
+jest.mock('expo-camera', () => ({
+  Camera: {
+    requestCameraPermissionsAsync: jest.fn(),
+  },
+}));
+
+jest.mock('expo-image-picker', () => ({
+  requestMediaLibraryPermissionsAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
+
+// Mock AsyncStorage
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+// Mock react-native-maps
+jest.mock('react-native-maps', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const MockMapView = (props) => {
+    return React.createElement(View, props, props.children);
+  };
+  const MockMarker = (props) => {
+    return React.createElement(View, props, props.children);
+  };
+  const MockPolyline = () => {
+    return React.createElement(View);
+  };
+  return {
+    __esModule: true,
+    default: MockMapView,
+    Marker: MockMarker,
+    Polyline: MockPolyline,
+  };
+});
+
+// Mock react-use-websocket
+jest.mock('react-use-websocket', () => ({
+  __esModule: true,
+  default: jest.fn(() => ({
+    sendMessage: jest.fn(),
+    lastMessage: null,
+    readyState: 1,
+  })),
+}));

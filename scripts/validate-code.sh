@@ -30,9 +30,10 @@ fi
 
 # Validation Mobile (futur)
 if [ -d "mobile" ] && [ -f "mobile/tsconfig.json" ] && [ -d "mobile/node_modules" ]; then
-    echo "Validation Mobile (TypeScript)..."
+    echo "Validation Mobile (TypeScript + Tests)..."
     cd mobile
     npx --package=typescript tsc --noEmit
+    npm test -- --passWithNoTests
     cd ..
     echo "Mobile validée"
 elif [ -d "mobile" ] && [ ! -d "mobile/node_modules" ]; then

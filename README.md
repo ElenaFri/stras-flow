@@ -1,8 +1,11 @@
 # StrasFlow - Version 2 "Gefjun"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/32-other-geo/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/feature/32-other-geo/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage Mobile](https://git.unistra.fr/fenrir/stras-flow/badges/feature/32-other-geo/coverage.svg?job=tests-mobile)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
+![Tests Web](https://img.shields.io/badge/tests%20web-2210%20passed-success)
+![Tests Mobile](https://img.shields.io/badge/tests%20mobile-6%20passed-success)
 
 ## Équipe de développement
 
