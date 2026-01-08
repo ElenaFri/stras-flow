@@ -227,7 +227,7 @@ export default function MapView() {
       {!isMenuExpanded && (
         <>
           <SearchBar isMenuExpanded={isMenuExpanded} />
-          {!isPlacementMode && !isAttentionPointMode && !showSuccessIndicator && (
+          {!isPlacementMode && !isAttentionPointMode && (
             <>
               <PlacementModeButton />
               <AttentionPointButton />

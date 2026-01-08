@@ -72,6 +72,7 @@ vi.mock("../../../app/components/map/utils/osmLoader", () => ({
 vi.mock("../../../app/components/map/utils/markerManager", () => ({
   addPOIMarkers: vi.fn(),
   addEquipmentMarkers: vi.fn(),
+  addAttentionPointMarkers: vi.fn(),
   setupEquipmentVisibility: vi.fn(),
   clearMarkers: vi.fn(),
 }));
@@ -84,6 +85,7 @@ describe("MapClient", () => {
   const defaultProps = {
     pois: [],
     equipments: [],
+    attentionPoints: [],
     frontendTypes: [],
     osmFeatures: null,
     onMapReady: vi.fn(),
