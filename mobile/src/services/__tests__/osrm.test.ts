@@ -90,5 +90,20 @@ describe('OSRM Service', () => {
         expect.any(Object)
       );
     });
+
+    it('should handle response with no geometry', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ routes: [{}] }),
+      });
+
+      const points = [
+        { latitude: 48.5, longitude: 7.7 },
+        { latitude: 48.6, longitude: 7.8 }
+      ];
+
+      const result = await fetchRoute(points);
+      expect(result).toEqual([]);
+    });
   });
 });

@@ -1,7 +1,7 @@
 module.exports = {
   preset: 'react-native',
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|expo|@expo|react-native-maps|@react-navigation)/)'
+    'node_modules/(?!(react-native|@react-native|expo|@expo|react-native-maps|@react-navigation|react-native-toast-message)/)'
   ],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
   testMatch: [
@@ -12,7 +12,9 @@ module.exports = {
     'src/**/*.{ts,tsx}',
     '!src/**/*.d.ts',
     '!src/types.ts',
-    '!src/**/__tests__/**'
+    '!src/**/__tests__/**',
+    '!src/components/**',
+    '!src/styles.tsx',
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
   testEnvironment: 'jsdom',

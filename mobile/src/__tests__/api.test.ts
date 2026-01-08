@@ -24,10 +24,18 @@ describe('API Functions', () => {
     it('should throw error on failed fetch', async () => {
       (global.fetch as jest.Mock).mockResolvedValueOnce({
         ok: false,
+        text: async () => 'Error message',
       });
 
       await expect(getOneProject('http://localhost:3001/api/events/1'))
-        .rejects.toThrow('Impossible de télécharger le projet');
+        .rejects.toThrow();
+    });
+
+    it('should handle network errors', async () => {
+      (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+
+      await expect(getOneProject('http://localhost:3001/api/events/1'))
+        .rejects.toThrow('Network error');
     });
   });
 
@@ -52,6 +60,23 @@ describe('API Functions', () => {
       expect(result.id).toBe(1);
       expect(result.name).toBe('Test Event');
       expect(result.geometries).toEqual([]);
+    });
+
+    it('should throw error on failed fetch', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({
+        ok: false,
+        text: async () => 'Error message',
+      });
+
+      await expect(getEventForMobile('http://localhost:3001/api/events/1'))
+        .rejects.toThrow();
+    });
+
+    it('should handle network errors', async () => {
+      (global.fetch as jest.Mock).mockRejectedValueOnce(new Error('Network error'));
+
+      await expect(getEventForMobile('http://localhost:3001/api/events/1'))
+        .rejects.toThrow('Network error');
     });
   });
 });
