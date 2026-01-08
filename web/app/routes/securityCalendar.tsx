@@ -24,27 +24,38 @@ export function meta() {
 }
 
 export async function loader() {
-  const [eventsResponse, pointsResponse, equipmentsResponse] =
+  const [eventsResponse, pointsResponse, equipmentsResponse, teamsResponse] =
     await Promise.all([
       fetch(`${API_BASE_URL}/events`),
       fetch(`${API_BASE_URL}/points`),
       fetch(`${API_BASE_URL}/equipments`),
+      fetch(`${API_BASE_URL}/teams`),
     ]);
 
-  if (!eventsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok) {
+  if (!eventsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok || !teamsResponse.ok) {
     throw new Error("Erreur lors du chargement des données");
   }
 
   const events: Event[] = await eventsResponse.json();
   const allPoints: PointOfInterest[] = await pointsResponse.json();
   const equipments = await equipmentsResponse.json();
+  const teams = await teamsResponse.json();
+
+  // Récupérer les plannings de toutes les équipes
+  const planningsPromises = teams.map((team: any) =>
+    fetch(`${API_BASE_URL}/assignments/team/${team.id}`)
+      .then(res => res.ok ? res.json() : [])
+      .catch(() => [])
+  );
+  const planningsArrays = await Promise.all(planningsPromises);
+  const plannings = planningsArrays.flat();
 
   // Associer les équipements aux points
   allPoints.forEach((point) => {
     point.equipments = equipments.filter((eq: any) => eq.poiId === point.id);
   });
 
-  return { events, allPoints };
+  return { events, allPoints, teams, plannings };
 }
 
 export async function clientLoader({
@@ -64,9 +75,9 @@ export async function clientLoader({
 export default function SecurityCalendarPage({
   loaderData,
 }: {
-  loaderData: { events: Event[]; allPoints: PointOfInterest[] };
+  loaderData: { events: Event[]; allPoints: PointOfInterest[]; teams: any[]; plannings: any[] };
 }) {
-  const { events, allPoints } = loaderData;
+  const { events, allPoints, teams, plannings } = loaderData;
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
@@ -79,6 +90,19 @@ export default function SecurityCalendarPage({
   );
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [highlightedItem, setHighlightedItem] = useState<HighlightedItem | null>(null);
+
+  // Fonction pour trouver l'équipe assignée à un équipement pour un type d'action
+  const getAssignedTeam = (equipmentId: number, actionType: "INSTALL" | "REMOVE") => {
+    for (const planning of plannings) {
+      const action = planning.actions?.find(
+        (a: any) => a.equipmentId === equipmentId && a.type === actionType
+      );
+      if (action) {
+        return planning.teamId;
+      }
+    }
+    return null;
+  };
 
   // Récupérer l'événement sélectionné depuis sessionStorage
   const [selectedEventId, _setSelectedEventId] = useState<number | null>(() => {
@@ -142,12 +166,13 @@ export default function SecurityCalendarPage({
     pointId: number,
     expectedInstall?: string,
     expectedRemove?: string,
+    address?: string,
   ) => {
     try {
       const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedInstall, expectedRemove }),
+        body: JSON.stringify({ expectedInstall, expectedRemove, address }),
       });
 
       if (response.ok) {
@@ -158,6 +183,57 @@ export default function SecurityCalendarPage({
     } catch (error) {
       console.error("Erreur:", error);
       alert("Erreur lors de la mise à jour");
+    }
+  };
+
+  const handleTeamChange = async (
+    pointId: number,
+    teamId: number | null,
+    actionType: "install" | "remove",
+  ) => {
+    if (!teamId) return;
+
+    try {
+      // Récupérer les équipements du point
+      const point = allPoints.find((p) => p.id === pointId);
+      if (!point || !point.equipments) {
+        alert("Point ou équipements introuvables");
+        return;
+      }
+
+      // Préparer les données selon le type d'action
+      const equipments = point.equipments.map((eq) => {
+        const assignment: any = { equipmentId: eq.id };
+        
+        if (actionType === "install" && point.expectedInstall) {
+          assignment.installAt = point.expectedInstall;
+        } else if (actionType === "remove" && point.expectedRemove) {
+          assignment.removeAt = point.expectedRemove;
+        }
+        
+        return assignment;
+      });
+
+      // Assigner les équipements à l'équipe
+      const response = await fetch(
+        `${API_BASE_URL}/assignments/team/${teamId}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ equipments }),
+        },
+      );
+
+      if (response.ok) {
+        alert(`Équipement(s) assigné(s) à l'équipe pour ${actionType === "install" ? "la pose" : "la dépose"}`);
+        revalidator.revalidate();
+      } else {
+        const error = await response.json();
+        alert(`Erreur: ${error.error || "Impossible d'assigner l'équipe"}`);
+      }
+    } catch (error) {
+      console.error("Erreur:", error);
+      alert("Erreur lors de l'assignation");
     }
   };
 
@@ -256,6 +332,8 @@ export default function SecurityCalendarPage({
                   installPoints={installPoints}
                   highlightedItem={highlightedItem}
                   expandedEquipments={expandedEquipments}
+                  teams={teams}
+                  getAssignedTeam={getAssignedTeam}
                   onPointClick={(point) => {
                     setSelectedPoint(point);
                     setShowModal(true);
@@ -273,6 +351,7 @@ export default function SecurityCalendarPage({
                     });
                   }}
                   onValidate={handleValidateInstall}
+                  onTeamChange={handleTeamChange}
                 />
               </div>
             </div>
@@ -306,7 +385,10 @@ export default function SecurityCalendarPage({
                 </div>
                 <RemoveList
                   removePoints={removePoints}
+                  highlightedItem={highlightedItem}
                   expandedEquipments={expandedEquipments}
+                  teams={teams}
+                  getAssignedTeam={getAssignedTeam}
                   onPointClick={(point) => {
                     setSelectedPoint(point);
                     setShowModal(true);
@@ -324,6 +406,7 @@ export default function SecurityCalendarPage({
                     });
                   }}
                   onValidate={handleValidateRemove}
+                  onTeamChange={handleTeamChange}
                 />
               </div>
             </div>
