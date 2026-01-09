@@ -106,7 +106,7 @@ Cette évolution de l'application concerne principalement la manière d'afficher
 - [x] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
 - [x] Possibilité d'ajouter des points d'attention sur la carte (symbole ! avec une description associée, pas de notion de temps pour ces éléments)
 - [x] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
-- [ ] Génération d'un planning par équipe (PDF)
+- [x] Génération d'un planning par équipe (PDF)
 - [ ] Récupération d'un planning sur l'application mobile
 
 ---

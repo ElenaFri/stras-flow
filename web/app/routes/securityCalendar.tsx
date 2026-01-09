@@ -273,39 +273,62 @@ export default function SecurityCalendarPage({
           >
             Plannings
           </h1>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.5rem" }}>
-            <button
-              type="button"
-              onClick={async () => {
-                const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
-                if (!currentEvent) {
-                  alert("Sélectionnez un événement avant d'exporter.");
-                  return;
-                }
-                try {
-                  await generatePlanningPDF({
-                    event: currentEvent,
-                    installPoints,
-                    removePoints,
-                  });
-                } catch (error) {
-                  console.error("Erreur lors de la génération du PDF", error);
-                  alert("Impossible de générer le PDF");
-                }
-              }}
-              style={{
-                backgroundColor: "#4CAF50",
-                color: "white",
-                border: "none",
-                padding: "0.75rem 1.25rem",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: 600,
-                boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-              }}
-            >
-              Exporter le planning en PDF
-            </button>
+          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.5rem", gap: "1rem" }}>
+            {teams.map((team) => (
+              <button
+                key={team.id}
+                type="button"
+                onClick={async () => {
+                  const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
+                  if (!currentEvent) {
+                    alert("Sélectionnez un événement avant d'exporter.");
+                    return;
+                  }
+                  
+                  // Récupérer les plannings de cette équipe pour l'événement en cours
+                  const teamPlannings = plannings.filter(p => p.teamId === team.id);
+                  
+                  if (teamPlannings.length === 0) {
+                    alert(`Aucune intervention planifiée pour ${team.name}`);
+                    return;
+                  }
+                  
+                  // Récupérer toutes les actions de tous les plannings de cette équipe
+                  const allActions = teamPlannings.flatMap(p => p.actions || []);
+                  
+                  if (allActions.length === 0) {
+                    alert(`Aucune action planifiée pour ${team.name}`);
+                    return;
+                  }
+                  
+                  try {
+                    await generatePlanningPDF({
+                      event: currentEvent,
+                      teamPlanning: {
+                        teamId: team.id,
+                        teamName: team.name,
+                        actions: allActions,
+                      },
+                    });
+                  } catch (error) {
+                    console.error("Erreur lors de la génération du PDF", error);
+                    alert("Impossible de générer le PDF");
+                  }
+                }}
+                style={{
+                  backgroundColor: "#4CAF50",
+                  color: "white",
+                  border: "none",
+                  padding: "0.75rem 1.25rem",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontWeight: 600,
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+                }}
+              >
+                PDF {team.name}
+              </button>
+            ))}
           </div>
 
           {/* Grille trois colonnes : Sélecteur | Poses | Déposes */}

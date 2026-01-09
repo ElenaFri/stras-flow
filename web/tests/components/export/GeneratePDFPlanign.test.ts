@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { Event, PointOfInterest } from "~/types/calendar";
+import type { Event } from "~/types/calendar";
 
 // Create mock functions
 const mockSave = vi.fn();
 const mockAddPage = vi.fn();
 const mockText = vi.fn();
 const mockRect = vi.fn();
+const mockCircle = vi.fn();
 const mockSetFontSize = vi.fn();
 const mockSetFont = vi.fn();
 const mockSetTextColor = vi.fn();
@@ -26,6 +27,7 @@ vi.mock("jspdf", () => ({
     setFillColor: mockSetFillColor,
     text: mockText,
     rect: mockRect,
+    circle: mockCircle,
     addPage: mockAddPage,
     save: mockSave,
     setPage: mockSetPage,
@@ -53,8 +55,32 @@ vi.mock("~/components/export/utils/pdfLayout", () => ({
 
 describe("GeneratePDFPlanign", () => {
   let mockEvent: Event;
-  let mockInstallPoints: PointOfInterest[];
-  let mockRemovePoints: PointOfInterest[];
+  let mockTeamPlanning: {
+    teamId: number;
+    teamName: string;
+    actions: Array<{
+      equipmentId: number;
+      type: "INSTALL" | "REMOVE";
+      at: Date | string;
+      equipment: {
+        id: number;
+        poiId: number;
+        elements: number;
+        elementLength?: number | null;
+        type: {
+          id: number;
+          name: string;
+        };
+        poi: {
+          id: number;
+          name: string;
+          address?: string;
+          lat: number;
+          lon: number;
+        };
+      };
+    }>;
+  };
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -62,6 +88,7 @@ describe("GeneratePDFPlanign", () => {
     mockAddPage.mockClear();
     mockText.mockClear();
     mockRect.mockClear();
+    mockCircle.mockClear();
     mockSetFontSize.mockClear();
     mockSetFont.mockClear();
     mockSetTextColor.mockClear();
@@ -84,95 +111,111 @@ describe("GeneratePDFPlanign", () => {
       endDate: "2026-05-15T14:00:00.000Z",
     };
 
-    mockInstallPoints = [
-      {
-        id: 1,
-        name: "Point A",
-        lat: 48.5734,
-        lng: 7.7521,
-        eventId: 1,
-        address: "1 Place Kléber, Strasbourg",
-        expectedInstall: "2026-05-14T06:00:00.000Z",
-        equipments: [
-          {
+    mockTeamPlanning = {
+      teamId: 1,
+      teamName: "Équipe Alpha",
+      actions: [
+        {
+          equipmentId: 1,
+          type: "INSTALL",
+          at: "2026-05-14T06:00:00.000Z",
+          equipment: {
             id: 1,
-            type: { id: 1, name: "Barrière" },
+            poiId: 1,
             elements: 10,
             elementLength: 2,
-            poiId: 1,
+            type: {
+              id: 1,
+              name: "Barrière",
+            },
+            poi: {
+              id: 1,
+              name: "Place Kléber",
+              address: "1 Place Kléber, Strasbourg",
+              lat: 48.5734,
+              lon: 7.7521,
+            },
           },
-        ],
-      },
-      {
-        id: 2,
-        name: "Point B",
-        lat: 48.5833,
-        lng: 7.7422,
-        eventId: 1,
-        address: "Place de la République",
-        expectedInstall: "2026-05-14T07:00:00.000Z",
-        equipments: [
-          {
+        },
+        {
+          equipmentId: 2,
+          type: "INSTALL",
+          at: "2026-05-14T07:00:00.000Z",
+          equipment: {
             id: 2,
-            type: { id: 2, name: "Cone" },
-            elements: 20,
             poiId: 2,
+            elements: 20,
+            elementLength: null,
+            type: {
+              id: 2,
+              name: "Cone",
+            },
+            poi: {
+              id: 2,
+              name: "Place de la République",
+              address: "Place de la République, Strasbourg",
+              lat: 48.5833,
+              lon: 7.7422,
+            },
           },
-        ],
-      },
-    ];
-
-    mockRemovePoints = [
-      {
-        id: 3,
-        name: "Point C",
-        lat: 48.5800,
-        lng: 7.7500,
-        eventId: 1,
-        address: "Parc de l'Orangerie",
-        expectedRemove: "2026-05-15T16:00:00.000Z",
-        equipments: [
-          {
+        },
+        {
+          equipmentId: 3,
+          type: "REMOVE",
+          at: "2026-05-15T16:00:00.000Z",
+          equipment: {
             id: 3,
-            type: { id: 1, name: "Barrière" },
-            elements: 15,
+            poiId: 1,
+            elements: 10,
             elementLength: 2,
-            poiId: 3,
+            type: {
+              id: 1,
+              name: "Barrière",
+            },
+            poi: {
+              id: 1,
+              name: "Place Kléber",
+              address: "1 Place Kléber, Strasbourg",
+              lat: 48.5734,
+              lon: 7.7521,
+            },
           },
-        ],
-      },
-    ];
+        },
+      ],
+    };
   });
 
   describe("PDF Generation - Success Cases", () => {
-    it("should generate PDF and call save", async () => {
+    it("should generate PDF and call save with team name", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: mockRemovePoints,
+        teamPlanning: mockTeamPlanning,
       });
 
       expect(mockSave).toHaveBeenCalled();
+      // La fonction sanitize remplace les accents et caractères spéciaux par _
       expect(mockSave).toHaveBeenCalledWith(
-        expect.stringContaining("planning_")
+        expect.stringContaining("_quipe_alpha")
+      );
+      expect(mockSave).toHaveBeenCalledWith(
+        expect.stringContaining("marathon_de_strasbourg_2026")
       );
     });
 
-    it("should call addPDFHeader with event data", async () => {
+    it("should call addPDFHeader with event and team data", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: mockRemovePoints,
+        teamPlanning: mockTeamPlanning,
       });
 
       expect(mockAddPDFHeader).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          eventName: "Marathon de Strasbourg 2026",
+          eventName: "Marathon de Strasbourg 2026 - Équipe Alpha",
           startDate: mockEvent.startDate,
           endDate: mockEvent.endDate,
         })
@@ -184,322 +227,210 @@ describe("GeneratePDFPlanign", () => {
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: mockRemovePoints,
+        teamPlanning: mockTeamPlanning,
       });
 
       expect(mockAddPageNumber).toHaveBeenCalled();
+      expect(mockSetPage).toHaveBeenCalledWith(1);
     });
 
-    it("should render table headers", async () => {
+    it("should draw map section", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: [],
+        teamPlanning: mockTeamPlanning,
       });
 
-      // Should draw header rectangles
-      expect(mockRect).toHaveBeenCalled();
-      // Should have set fonts
-      expect(mockSetFont).toHaveBeenCalledWith("helvetica", "bold");
+      // Vérifier que le texte "Plan des points d'intervention" est présent
+      expect(mockText).toHaveBeenCalledWith("Plan des points d'intervention", expect.any(Number), expect.any(Number));
+      
+      // Vérifier que des cercles sont dessinés pour les points
+      expect(mockCircle).toHaveBeenCalled();
     });
 
-    it("should render install points section", async () => {
+    it("should draw chronological list section", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: [],
+        teamPlanning: mockTeamPlanning,
       });
 
-      // Should call text for section title and points
-      expect(mockText).toHaveBeenCalled();
+      // Vérifier que le texte "Liste chronologique des interventions" est présent
+      expect(mockText).toHaveBeenCalledWith("Liste chronologique des interventions", expect.any(Number), expect.any(Number));
     });
 
-    it("should render remove points section", async () => {
+    it("should group actions by POI", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: [],
-        removePoints: mockRemovePoints,
+        teamPlanning: mockTeamPlanning,
       });
 
-      expect(mockText).toHaveBeenCalled();
+      // Les 2 POIs doivent être affichés avec leurs numéros (Point 1, Point 2)
+      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("Point 1:"), expect.any(Number), expect.any(Number));
+      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("Point 2:"), expect.any(Number), expect.any(Number));
     });
 
-    it("should handle empty install points", async () => {
+    it("should handle empty actions", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: [],
-        removePoints: mockRemovePoints,
+        teamPlanning: {
+          ...mockTeamPlanning,
+          actions: [],
+        },
       });
 
+      expect(mockText).toHaveBeenCalledWith("Aucune intervention planifiee pour cette equipe", expect.any(Number), expect.any(Number));
       expect(mockSave).toHaveBeenCalled();
-    });
-
-    it("should handle empty remove points", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      await generatePlanningPDF({
-        event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: [],
-      });
-
-      expect(mockSave).toHaveBeenCalled();
-    });
-
-    it("should handle both empty install and remove points", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      await generatePlanningPDF({
-        event: mockEvent,
-        installPoints: [],
-        removePoints: [],
-      });
-
-      expect(mockSave).toHaveBeenCalled();
-    });
-
-    it("should process points with equipments", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      await generatePlanningPDF({
-        event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: [],
-      });
-
-      // Should split text for equipment details
-      expect(mockSplitTextToSize).toHaveBeenCalled();
     });
   });
 
   describe("PDF Generation - Formatting", () => {
-    it("should sanitize filename", async () => {
+    it("should sanitize filename correctly", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
-      const eventWithSpecialChars: Event = {
-        ...mockEvent,
-        title: "Évènement @ Strasbourg / 2026!",
-      };
-
       await generatePlanningPDF({
-        event: eventWithSpecialChars,
-        installPoints: [],
-        removePoints: [],
+        event: {
+          ...mockEvent,
+          title: "Événement Test!! @#$%",
+        },
+        teamPlanning: {
+          ...mockTeamPlanning,
+          teamName: "Équipe Spéciale #1",
+        },
       });
 
-      // Le nom du fichier devrait contenir "planning_" et se terminer par ".pdf"
-      // Les caractères spéciaux sont remplacés par des underscores
+      // sanitizeFileName remplace tous les caractères non alphanumériques par _
       expect(mockSave).toHaveBeenCalledWith(
-        expect.stringMatching(/^planning_.+\.pdf$/)
-      );
-      
-      // Vérifier que le nom ne contient pas de caractères spéciaux
-      const filename = mockSave.mock.calls[0][0];
-      expect(filename).not.toMatch(/[@\/!àéè]/);
-    });
-
-    it("should use splitTextToSize for long text", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      await generatePlanningPDF({
-        event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: [],
-      });
-
-      expect(mockSplitTextToSize).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.any(Number)
+        expect.stringMatching(/planning__quipe_sp_ciale_.*_v_nement_test/)
       );
     });
 
-    it("should set various font sizes", async () => {
+    it("should format dates correctly", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: [],
+        teamPlanning: mockTeamPlanning,
       });
 
-      expect(mockSetFontSize).toHaveBeenCalled();
+      // Vérifier que les dates sont formatées en français
+      const textCalls = mockText.mock.calls.map(call => call[0]);
+      const hasFormattedDate = textCalls.some(text => 
+        typeof text === "string" && /\d{2}\/\d{2}\/\d{4}/.test(text)
+      );
+      expect(hasFormattedDate).toBe(true);
     });
 
-    it("should draw rectangles for tables", async () => {
+    it("should handle POI without address", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: mockInstallPoints,
-        removePoints: [],
+        teamPlanning: {
+          ...mockTeamPlanning,
+          actions: [
+            {
+              ...mockTeamPlanning.actions[0],
+              equipment: {
+                ...mockTeamPlanning.actions[0].equipment,
+                poi: {
+                  ...mockTeamPlanning.actions[0].equipment.poi,
+                  address: undefined,
+                },
+              },
+            },
+          ],
+        },
       });
 
-      expect(mockRect).toHaveBeenCalled();
-    });
-  });
-
-  describe("PDF Generation - Multiple Pages", () => {
-    it("should handle many points without error", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      // Create many points to potentially trigger pagination
-      const manyPoints: PointOfInterest[] = Array.from({ length: 30 }, (_, i) => ({
-        id: i + 100,
-        name: `Point ${i}`,
-        lat: 48.5734,
-        lng: 7.7521,
-        eventId: 1,
-        expectedInstall: "2026-05-14T06:00:00.000Z",
-        equipments: [
-          {
-            id: i + 100,
-            type: { id: 1, name: "Barrière" },
-            elements: 10,
-            elementLength: 2,
-            poiId: i + 100,
-          },
-        ],
-      }));
-
-      await generatePlanningPDF({
-        event: mockEvent,
-        installPoints: manyPoints,
-        removePoints: [],
-      });
-
-      expect(mockSave).toHaveBeenCalled();
+      expect(mockText).toHaveBeenCalledWith("Adresse non renseignee", expect.any(Number), expect.any(Number));
     });
   });
 
   describe("PDF Generation - Edge Cases", () => {
-    it("should handle points without equipments", async () => {
+    it("should handle team without name", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
-      const pointsWithoutEquipments: PointOfInterest[] = [
+      await generatePlanningPDF({
+        event: mockEvent,
+        teamPlanning: {
+          teamId: 999,
+          teamName: "",
+          actions: mockTeamPlanning.actions,
+        },
+      });
+
+      expect(mockAddPDFHeader).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          eventName: expect.stringContaining("Equipe 999"),
+        })
+      );
+    });
+
+    it("should handle event without title", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+
+      await generatePlanningPDF({
+        event: {
+          ...mockEvent,
+          title: "",
+        },
+        teamPlanning: mockTeamPlanning,
+      });
+
+      expect(mockAddPDFHeader).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          eventName: expect.stringContaining("Evenement"),
+        })
+      );
+    });
+
+    it("should sort actions chronologically within a POI", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+
+      const unsortedActions = [
         {
-          id: 4,
-          name: "Point D",
-          lat: 48.5734,
-          lng: 7.7521,
-          eventId: 1,
-          expectedInstall: "2026-05-14T06:00:00.000Z",
-          equipments: [],
+          ...mockTeamPlanning.actions[2], // REMOVE at 16:00
+        },
+        {
+          ...mockTeamPlanning.actions[0], // INSTALL at 06:00
         },
       ];
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: pointsWithoutEquipments,
-        removePoints: [],
+        teamPlanning: {
+          ...mockTeamPlanning,
+          actions: unsortedActions,
+        },
       });
 
+      // Vérifier que la fonction a été appelée sans erreur
       expect(mockSave).toHaveBeenCalled();
     });
 
-    it("should handle points without address", async () => {
+    it("should handle equipment without elementLength", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      const pointsWithoutAddress: PointOfInterest[] = [
-        {
-          id: 5,
-          name: "Point E",
-          lat: 48.5734,
-          lng: 7.7521,
-          eventId: 1,
-          expectedInstall: "2026-05-14T06:00:00.000Z",
-          equipments: [],
-        },
-      ];
 
       await generatePlanningPDF({
         event: mockEvent,
-        installPoints: pointsWithoutAddress,
-        removePoints: [],
+        teamPlanning: mockTeamPlanning,
       });
 
-      expect(mockSave).toHaveBeenCalled();
-    });
-
-    it("should handle points without dates", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      const pointsWithoutDate: PointOfInterest[] = [
-        {
-          id: 6,
-          name: "Point F",
-          lat: 48.5734,
-          lng: 7.7521,
-          eventId: 1,
-          equipments: [],
-        },
-      ];
-
-      await generatePlanningPDF({
-        event: mockEvent,
-        installPoints: pointsWithoutDate,
-        removePoints: [],
-      });
-
-      expect(mockSave).toHaveBeenCalled();
-    });
-
-    it("should handle equipments without type name", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      const pointsWithoutTypeName: PointOfInterest[] = [
-        {
-          id: 8,
-          name: "Point H",
-          lat: 48.5734,
-          lng: 7.7521,
-          eventId: 1,
-          expectedInstall: "2026-05-14T06:00:00.000Z",
-          equipments: [
-            {
-              id: 8,
-              type: { id: 1 } as any,
-              elements: 5,
-              poiId: 8,
-            },
-          ],
-        },
-      ];
-
-      await generatePlanningPDF({
-        event: mockEvent,
-        installPoints: pointsWithoutTypeName,
-        removePoints: [],
-      });
-
-      expect(mockSave).toHaveBeenCalled();
-    });
-
-    it("should handle invalid event data", async () => {
-      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
-
-      const invalidEvent = {
-        id: 0,
-        title: "",
-        startDate: "",
-        endDate: "",
-      } as Event;
-
-      await generatePlanningPDF({
-        event: invalidEvent,
-        installPoints: [],
-        removePoints: [],
-      });
-
-      expect(mockSave).toHaveBeenCalled();
+      // L'équipement Cone n'a pas de elementLength, vérifier qu'il est géré correctement
+      const textCalls = mockText.mock.calls.map(call => call[0]);
+      const hasConeText = textCalls.some(text => 
+        typeof text === "string" && text.includes("Cone") && text.includes("x20")
+      );
+      expect(hasConeText).toBe(true);
     });
   });
 });

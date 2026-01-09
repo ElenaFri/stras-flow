@@ -1,24 +1,49 @@
 import { jsPDF } from "jspdf";
 import { addPDFHeader, addPageNumber } from "./utils/pdfLayout";
-import type { Event, PointOfInterest } from "~/types/calendar";
+import type { Event } from "~/types/calendar";
+
+interface TeamPlanning {
+    teamId: number;
+    teamName: string;
+    actions: TeamAction[];
+}
+
+interface TeamAction {
+    equipmentId: number;
+    type: "INSTALL" | "REMOVE";
+    at: Date | string;
+    equipment: {
+        id: number;
+        poiId: number;
+        elements: number;
+        elementLength?: number | null;
+        type: {
+            id: number;
+            name: string;
+        };
+        poi: {
+            id: number;
+            name: string;
+            address?: string;
+            lat: number;
+            lon: number;
+        };
+    };
+}
 
 interface GeneratePlanningPDFOptions {
     event: Event;
-    installPoints: PointOfInterest[];
-    removePoints: PointOfInterest[];
+    teamPlanning: TeamPlanning;
 }
-
-type SectionDateKey = "expectedInstall" | "expectedRemove";
 
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
 const PAGE_MARGIN = 12;
-const COL_WIDTHS = [10, 50, 50, 30, 36, 10];
 
 const sanitizeFileName = (value: string) =>
     value.replace(/[^a-z0-9]/gi, "_").toLowerCase();
 
-const formatDate = (value?: string) => {
+const formatDate = (value?: string | Date) => {
     if (!value) return "Non planifie";
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "Non planifie";
@@ -31,46 +56,6 @@ const formatDate = (value?: string) => {
     });
 };
 
-const formatAddress = (point: PointOfInterest) => {
-    const parts = [point.address].filter(Boolean);
-    return parts.length ? parts.join(", ") : "Adresse non renseignee";
-};
-
-const summarizeEquipments = (point: PointOfInterest) => {
-    if (!point.equipments || point.equipments.length === 0) return "-";
-    return point.equipments
-        .map((eq) => {
-            const label = eq.type?.name || `Type #${eq.type.id}`;
-            const size = eq.elementLength ? ` (${eq.elementLength}m)` : "";
-            return `${label}${size} x${eq.elements}`;
-        })
-        .join(" | ");
-};
-
-const countEquipments = (point: PointOfInterest) =>
-    point.equipments?.reduce((acc, eq) => acc + (eq.elements || 0), 0) || 0;
-
-function addTableHeader(pdf: jsPDF, y: number, startX: number): number {
-    pdf.setDrawColor(0, 0, 0);
-    pdf.setLineWidth(0.3);
-    pdf.setFillColor(240, 240, 240);
-    pdf.rect(startX, y, PAGE_WIDTH - 2 * PAGE_MARGIN, 8, "FD");
-    pdf.setFontSize(9);
-    pdf.setFont("helvetica", "bold");
-    pdf.setTextColor(0, 0, 0);
-
-    const [c0, c1, c2, c3, c4] = COL_WIDTHS;
-    pdf.text("#", startX + 2, y + 5);
-    pdf.text("Lieu", startX + c0 + 2, y + 5);
-    pdf.text("Adresse", startX + c0 + c1 + 2, y + 5);
-    pdf.text("Date", startX + c0 + c1 + c2 + 2, y + 5);
-    pdf.text("Equipements", startX + c0 + c1 + c2 + c3 + 2, y + 5);
-    pdf.text("Qte", startX + c0 + c1 + c2 + c3 + c4 + 2, y + 5);
-
-    pdf.setFont("helvetica", "normal");
-    return y + 10;
-}
-
 function ensureSpace(
     pdf: jsPDF,
     currentY: number,
@@ -80,100 +65,169 @@ function ensureSpace(
         return { y: currentY, newPage: false };
     }
     pdf.addPage();
-    return { y: PAGE_MARGIN, newPage: true };
+    return { y: PAGE_MARGIN, newPage: false };
 }
 
-function drawPlanningSection(
-    pdf: jsPDF,
-    title: string,
-    points: PointOfInterest[],
-    dateKey: SectionDateKey,
-    startY: number,
-): number {
+// Grouper les actions par POI et trier chronologiquement
+function groupActionsByPOI(actions: TeamAction[]) {
+    const pointsMap = new Map<number, {
+        poi: TeamAction['equipment']['poi'];
+        actions: TeamAction[];
+    }>();
+
+    actions.forEach(action => {
+        const poiId = action.equipment.poiId;
+        if (!pointsMap.has(poiId)) {
+            pointsMap.set(poiId, {
+                poi: action.equipment.poi,
+                actions: []
+            });
+        }
+        pointsMap.get(poiId)!.actions.push(action);
+    });
+
+    // Trier les actions de chaque point chronologiquement
+    pointsMap.forEach(point => {
+        point.actions.sort((a, b) => {
+            const dateA = new Date(a.at).getTime();
+            const dateB = new Date(b.at).getTime();
+            return dateA - dateB;
+        });
+    });
+
+    return Array.from(pointsMap.values());
+}
+
+// Dessiner un plan simple des points avec numéros
+function drawSimpleMap(pdf: jsPDF, points: Array<{ poi: TeamAction['equipment']['poi']; pointNumber: number }>, startY: number): number {
+    let y = startY;
+    const startX = PAGE_MARGIN;
+
+    ({ y } = ensureSpace(pdf, y, 80));
+    
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Plan des points d'intervention", startX, y);
+    y += 8;
+
+    // Calculer les limites de la carte
+    const lats = points.map(p => p.poi.lat);
+    const lons = points.map(p => p.poi.lon);
+    const minLat = Math.min(...lats);
+    const maxLat = Math.max(...lats);
+    const minLon = Math.min(...lons);
+    const maxLon = Math.max(...lons);
+
+    // Dimensions de la zone de carte
+    const mapWidth = PAGE_WIDTH - 2 * PAGE_MARGIN;
+    const mapHeight = 60;
+
+    // Dessiner le cadre de la carte
+    pdf.setDrawColor(100, 100, 100);
+    pdf.setLineWidth(0.5);
+    pdf.rect(startX, y, mapWidth, mapHeight);
+
+    // Ajouter un fond gris clair
+    pdf.setFillColor(250, 250, 250);
+    pdf.rect(startX, y, mapWidth, mapHeight, "F");
+    pdf.rect(startX, y, mapWidth, mapHeight, "S");
+
+    // Fonction pour convertir lat/lon en coordonnées sur le plan
+    const latRange = maxLat - minLat || 0.01;
+    const lonRange = maxLon - minLon || 0.01;
+    const toMapX = (lon: number) => startX + 5 + ((lon - minLon) / lonRange) * (mapWidth - 10);
+    const toMapY = (lat: number) => y + mapHeight - 5 - ((lat - minLat) / latRange) * (mapHeight - 10);
+
+    // Dessiner les points
+    pdf.setFillColor(220, 50, 50);
+    pdf.setDrawColor(150, 30, 30);
+    pdf.setFont("helvetica", "bold");
+    pdf.setFontSize(8);
+    pdf.setTextColor(255, 255, 255);
+
+    points.forEach(({ poi, pointNumber }) => {
+        const x = toMapX(poi.lon);
+        const mapY = toMapY(poi.lat);
+        
+        // Cercle pour le point
+        pdf.circle(x, mapY, 3, "FD");
+        
+        // Numéro du point
+        pdf.text(pointNumber.toString(), x - 1.5, mapY + 1);
+    });
+
+    pdf.setTextColor(0, 0, 0);
+    pdf.setFont("helvetica", "normal");
+
+    return y + mapHeight + 10;
+}
+
+// Dessiner la liste chronologique des équipements pour chaque point
+function drawPointsList(pdf: jsPDF, groupedPoints: Array<{ poi: TeamAction['equipment']['poi']; actions: TeamAction[] }>, startY: number): number {
     let y = startY;
     const startX = PAGE_MARGIN;
 
     ({ y } = ensureSpace(pdf, y, 16));
-    pdf.setFontSize(13);
-    pdf.setTextColor(0, 0, 0);
-    pdf.text(title, startX, y);
-    y += 8;
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.text("Liste chronologique des interventions", startX, y);
+    y += 10;
 
-    y = addTableHeader(pdf, y, startX);
+    groupedPoints.forEach((point, index) => {
+        const pointNumber = index + 1;
+        
+        ({ y } = ensureSpace(pdf, y, 20));
+        
+        // En-tête du point
+        pdf.setFontSize(11);
+        pdf.setFont("helvetica", "bold");
+        pdf.setFillColor(230, 230, 230);
+        pdf.rect(startX, y, PAGE_WIDTH - 2 * PAGE_MARGIN, 8, "F");
+        pdf.setTextColor(0, 0, 0);
+        pdf.text(`Point ${pointNumber}: ${point.poi.name}`, startX + 2, y + 5.5);
+        y += 10;
 
-    if (points.length === 0) {
-        ({ y } = ensureSpace(pdf, y, 12));
-        pdf.setFontSize(10);
-        pdf.text("Aucun point dans cette section", startX, y + 4);
-        return y + 12;
-    }
-
-    points.forEach((point, index) => {
-        const nameLines = pdf.splitTextToSize(point.name || "Point", COL_WIDTHS[1] - 4);
-        const addressLines = pdf.splitTextToSize(
-            formatAddress(point),
-            COL_WIDTHS[2] - 4,
-        );
-        const dateLines = pdf.splitTextToSize(
-            formatDate(point[dateKey] as string | undefined),
-            COL_WIDTHS[3] - 4,
-        );
-        const equipmentLines = pdf.splitTextToSize(
-            summarizeEquipments(point),
-            COL_WIDTHS[4] - 4,
-        );
-
-        const maxLines = Math.max(
-            nameLines.length,
-            addressLines.length,
-            dateLines.length,
-            equipmentLines.length,
-        );
-        const lineHeight = 4.2;
-        const rowHeight = Math.max(14, maxLines * lineHeight + 4);
-
-        const { y: adjustedY, newPage } = ensureSpace(pdf, y, rowHeight + 4);
-        y = adjustedY;
-        if (newPage) {
-            pdf.setFontSize(12);
-            pdf.text(`${title} (suite)`, startX, y);
-            y += 6;
-            y = addTableHeader(pdf, y, startX);
-        }
-
-        const rowTop = y;
-        const textY = rowTop + 6;
-        pdf.rect(startX, rowTop, PAGE_WIDTH - 2 * PAGE_MARGIN, rowHeight, "S");
-
-        let cursorX = startX + 2;
+        // Adresse
         pdf.setFontSize(9);
-        pdf.text((index + 1).toString(), cursorX, textY);
+        pdf.setFont("helvetica", "italic");
+        pdf.setTextColor(80, 80, 80);
+        const address = point.poi.address || "Adresse non renseignee";
+        pdf.text(address, startX + 2, y + 3);
+        y += 8;
 
-        cursorX += COL_WIDTHS[0];
-        pdf.text(nameLines, cursorX, textY);
+        // Liste des actions pour ce point
+        pdf.setFont("helvetica", "normal");
+        pdf.setTextColor(0, 0, 0);
+        
+        point.actions.forEach((action, actionIndex) => {
+            ({ y } = ensureSpace(pdf, y, 12));
+            
+            const actionLabel = action.type === "INSTALL" ? "Pose" : "Depose";
+            const equipmentName = action.equipment.type.name;
+            const quantity = action.equipment.elements;
+            const size = action.equipment.elementLength ? ` (${action.equipment.elementLength}m)` : "";
+            const dateStr = formatDate(action.at);
+            
+            const bullet = actionIndex + 1;
+            pdf.text(`   ${bullet}. ${actionLabel}: ${equipmentName}${size} x${quantity}`, startX + 4, y + 3);
+            y += 5;
+            pdf.setFontSize(8);
+            pdf.setTextColor(100, 100, 100);
+            pdf.text(`      ${dateStr}`, startX + 4, y + 2);
+            pdf.setFontSize(9);
+            pdf.setTextColor(0, 0, 0);
+            y += 6;
+        });
 
-        cursorX += COL_WIDTHS[1];
-        pdf.text(addressLines, cursorX, textY);
-
-        cursorX += COL_WIDTHS[2];
-        pdf.text(dateLines, cursorX, textY);
-
-        cursorX += COL_WIDTHS[3];
-        pdf.text(equipmentLines, cursorX, textY);
-
-        cursorX += COL_WIDTHS[4];
-        pdf.text(countEquipments(point).toString(), cursorX, textY);
-
-        y = rowTop + rowHeight + 2;
+        y += 4;
     });
 
-    return y + 2;
+    return y;
 }
 
 export async function generatePlanningPDF({
     event,
-    installPoints,
-    removePoints,
+    teamPlanning,
 }: GeneratePlanningPDFOptions) {
     const pdf = new jsPDF({
         orientation: "portrait",
@@ -182,29 +236,35 @@ export async function generatePlanningPDF({
     });
 
     const eventName = event.title || "Evenement";
+    const teamName = teamPlanning.teamName || `Equipe ${teamPlanning.teamId}`;
+    
     let yPosition = addPDFHeader(pdf, {
-        eventName,
+        eventName: `${eventName} - ${teamName}`,
         startDate: event.startDate,
         endDate: event.endDate,
         pageWidth: PAGE_WIDTH,
         margin: PAGE_MARGIN,
     });
 
-    yPosition = drawPlanningSection(
-        pdf,
-        "Poses prevues",
-        installPoints,
-        "expectedInstall",
-        yPosition,
-    );
+    // Grouper les actions par POI
+    const groupedPoints = groupActionsByPOI(teamPlanning.actions);
 
-    yPosition = drawPlanningSection(
-        pdf,
-        "Deposes prevues",
-        removePoints,
-        "expectedRemove",
-        yPosition + 6,
-    );
+    if (groupedPoints.length === 0) {
+        yPosition += 10;
+        pdf.setFontSize(11);
+        pdf.text("Aucune intervention planifiee pour cette equipe", PAGE_MARGIN, yPosition);
+    } else {
+        // Dessiner le plan avec les points numérotés
+        const pointsWithNumbers = groupedPoints.map((point, index) => ({
+            poi: point.poi,
+            pointNumber: index + 1
+        }));
+        
+        yPosition = drawSimpleMap(pdf, pointsWithNumbers, yPosition + 5);
+
+        // Dessiner la liste chronologique
+        yPosition = drawPointsList(pdf, groupedPoints, yPosition + 5);
+    }
 
     const totalPages =
         typeof pdf.getNumberOfPages === "function"
@@ -221,8 +281,9 @@ export async function generatePlanningPDF({
         });
     }
 
-    const fileName = `planning_${sanitizeFileName(eventName)}_${new Date()
+    const fileName = `planning_${sanitizeFileName(teamName)}_${sanitizeFileName(eventName)}_${new Date()
         .toISOString()
         .split("T")[0]}.pdf`;
     pdf.save(fileName);
 }
+
