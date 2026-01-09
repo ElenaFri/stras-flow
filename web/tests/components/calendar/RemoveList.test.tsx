@@ -34,6 +34,13 @@ describe("RemoveList", () => {
     },
   ];
 
+  const mockTeams = [
+    { id: 1, name: "Équipe Alpha", eventId: 1 },
+    { id: 2, name: "Équipe Beta", eventId: 1 },
+  ];
+
+  const mockGetAssignedTeam = vi.fn(() => null);
+
   it("should render all points", () => {
     render(
       <BrowserRouter>
@@ -41,10 +48,13 @@ describe("RemoveList", () => {
           removePoints={mockPoints}
           highlightedItem={null}
           expandedEquipments={new Set()}
+          teams={mockTeams}
+          getAssignedTeam={mockGetAssignedTeam}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}
           onToggleExpand={vi.fn()}
           onValidate={vi.fn()}
+          onTeamChange={vi.fn()}
         />
       </BrowserRouter>
     );
@@ -60,10 +70,13 @@ describe("RemoveList", () => {
           removePoints={mockPoints}
           highlightedItem={null}
           expandedEquipments={new Set()}
+          teams={mockTeams}
+          getAssignedTeam={mockGetAssignedTeam}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}
           onToggleExpand={vi.fn()}
           onValidate={vi.fn()}
+          onTeamChange={vi.fn()}
         />
       </BrowserRouter>
     );
@@ -81,10 +94,13 @@ describe("RemoveList", () => {
           removePoints={mockPoints}
           highlightedItem={null}
           expandedEquipments={new Set()}
+          teams={mockTeams}
+          getAssignedTeam={mockGetAssignedTeam}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}
           onToggleExpand={vi.fn()}
           onValidate={onValidate}
+          onTeamChange={vi.fn()}
         />
       </BrowserRouter>
     );
@@ -104,10 +120,13 @@ describe("RemoveList", () => {
           removePoints={mockPoints}
           highlightedItem={null}
           expandedEquipments={new Set()}
+          teams={mockTeams}
+          getAssignedTeam={mockGetAssignedTeam}
           onPointClick={onPointClick}
           onHighlight={vi.fn()}
           onToggleExpand={vi.fn()}
           onValidate={vi.fn()}
+          onTeamChange={vi.fn()}
         />
       </BrowserRouter>
     );
@@ -126,10 +145,13 @@ describe("RemoveList", () => {
           removePoints={mockPoints}
           highlightedItem={null}
           expandedEquipments={expandedSet}
+          teams={mockTeams}
+          getAssignedTeam={mockGetAssignedTeam}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}
           onToggleExpand={vi.fn()}
           onValidate={vi.fn()}
+          onTeamChange={vi.fn()}
         />
       </BrowserRouter>
     );
@@ -146,10 +168,13 @@ describe("RemoveList", () => {
           removePoints={mockPoints}
           highlightedItem={{ pointId: 1, type: "remove" }}
           expandedEquipments={new Set()}
+          teams={mockTeams}
+          getAssignedTeam={mockGetAssignedTeam}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}
           onToggleExpand={vi.fn()}
           onValidate={vi.fn()}
+          onTeamChange={vi.fn()}
         />
       </BrowserRouter>
     );
@@ -165,10 +190,13 @@ describe("RemoveList", () => {
           removePoints={[]}
           highlightedItem={null}
           expandedEquipments={new Set()}
+          teams={mockTeams}
+          getAssignedTeam={mockGetAssignedTeam}
           onPointClick={vi.fn()}
           onHighlight={vi.fn()}
           onToggleExpand={vi.fn()}
           onValidate={vi.fn()}
+          onTeamChange={vi.fn()}
         />
       </BrowserRouter>
     );
