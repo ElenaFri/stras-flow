@@ -49,6 +49,7 @@ const mockLoaderData = {
   pois: [{ id: 1, name: "POI 1" }],
   equipments: [],
   events: [{ id: 1, title: "Event 1" }],
+  attentionPoints: [],
   osmFeatures: null,
 };
 
@@ -81,6 +82,7 @@ describe("map route", () => {
       const mockPOIs = [{ id: 1, name: "POI 1" }];
       const mockEquipments = [{ id: 1, name: "Equipment 1" }];
       const mockEvents = [{ id: 1, title: "Event 1" }];
+      const mockAttentionPoints = [{ id: 1, name: "Attention 1" }];
 
       (global.fetch as any)
         .mockResolvedValueOnce({
@@ -98,6 +100,10 @@ describe("map route", () => {
         .mockResolvedValueOnce({
           ok: true,
           json: async () => mockEvents,
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => mockAttentionPoints,
         });
 
       const result = await loader();
@@ -106,6 +112,7 @@ describe("map route", () => {
       expect(result.pois).toEqual(mockPOIs);
       expect(result.equipments).toEqual(mockEquipments);
       expect(result.events).toEqual(mockEvents);
+      expect(result.attentionPoints).toEqual(mockAttentionPoints);
       expect(result.osmFeatures).toBeNull();
     });
 
@@ -120,6 +127,7 @@ describe("map route", () => {
       expect(result.pois).toEqual([]);
       expect(result.equipments).toEqual([]);
       expect(result.events).toEqual([]);
+      expect(result.attentionPoints).toEqual([]);
     });
 
     it("should fetch in parallel", async () => {
@@ -131,11 +139,12 @@ describe("map route", () => {
 
       await loader();
 
-      expect(fetchSpy).toHaveBeenCalledTimes(4);
+      expect(fetchSpy).toHaveBeenCalledTimes(5);
       expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/types"));
       expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/points"));
       expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/equipments"));
       expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/events"));
+      expect(fetchSpy).toHaveBeenCalledWith(expect.stringContaining("/attention-points"));
     });
 
     it("should handle network errors gracefully", async () => {

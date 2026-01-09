@@ -137,6 +137,7 @@ describe("map.tsx - clientLoader", () => {
         geometries: [],
       },
     ];
+    const mockAttentionPoints = [];
 
     (global.fetch as any).mockImplementation((url: string) => {
       if (url.includes("/types")) {
@@ -151,6 +152,9 @@ describe("map.tsx - clientLoader", () => {
       if (url.includes("/events")) {
         return Promise.resolve({ ok: true, json: async () => mockEvents });
       }
+      if (url.includes("/attention-points")) {
+        return Promise.resolve({ ok: true, json: async () => mockAttentionPoints });
+      }
       return Promise.resolve({ ok: true, json: async () => [] });
     });
 
@@ -163,8 +167,9 @@ describe("map.tsx - clientLoader", () => {
       pois: mockPOIs,
       equipments: mockEquipments,
       events: mockEvents,
+      attentionPoints: mockAttentionPoints,
       osmFeatures: null, // Ajouté après refactorisation
     });
-    expect(global.fetch).toHaveBeenCalledTimes(4);
+    expect(global.fetch).toHaveBeenCalledTimes(5);
   });
 });

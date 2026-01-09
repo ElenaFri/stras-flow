@@ -25,6 +25,19 @@ export interface PointOfInterest {
   equipments?: Equipment[];
 }
 
+export interface AttentionPoint {
+  id: number;
+  name: string;
+  address?: string;
+  lat: number;
+  lon: number;
+  comment?: string;
+  photos?: unknown;
+  eventId: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Geometry {
   id: number;
   type: string;

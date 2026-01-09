@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useRevalidator, Form, useSubmit } from "react-router";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
+import type { AttentionPoint } from "~/types/calendar";
 import type { SearchResult } from "./utils/searchHelpers";
 import { initializeMap } from "./utils/mapInit";
 import { loadOSMData } from "./utils/osmLoader";
@@ -9,6 +10,7 @@ import {
   addEquipmentMarkers,
   setupEquipmentVisibility,
   clearMarkers,
+  addAttentionPointMarkers,
 } from "./utils/markerManager";
 import { addProjectPerimeters } from "./utils/perimeterManager";
 import { isPointInGeometries } from "./utils/geometry";
@@ -40,6 +42,7 @@ export interface MapClientProps {
   }>;
   selectedEventId?: number | null;
   searchParams?: URLSearchParams;
+  attentionPoints?: AttentionPoint[];
 }
 
 export function MapClient({
@@ -53,6 +56,7 @@ export function MapClient({
   eventPerimeters,
   selectedEventId,
   searchParams: searchParamsFromParent,
+  attentionPoints = [],
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
   const [equipmentPoints, setEquipmentPoints] = useState<{lat: number, lon: number}[]>([]);
@@ -196,6 +200,20 @@ export function MapClient({
         params.set("lon", e.latlng.lng.toString());
         navigate(`/map/poi/new?${params.toString()}`);
       }
+
+      // Mode placement point d'attention
+      if (mode === "attentionPoint") {
+        if (!selectedEventId) {
+          alert("Veuillez sélectionner un projet avant de placer un point d'attention.");
+          return;
+        }
+
+        // Naviguer vers la création de point d'attention
+        const params = new URLSearchParams(searchParams);
+        params.set("lat", e.latlng.lat.toString());
+        params.set("lon", e.latlng.lng.toString());
+        navigate(`/map/attention-point/new?${params.toString()}`);
+      }
     };
 
     map.on("click", handleMapClick);
@@ -247,6 +265,9 @@ export function MapClient({
         navigate,
       });
 
+      // Ajouter points d'attention
+      await addAttentionPointMarkers(map, attentionPoints);
+
       // Gestionnaire pour la fin de rotation
       const handleRotationEnd = (equipmentId: number, geometry: any) => {
         const formData = new FormData();
@@ -283,7 +304,7 @@ export function MapClient({
         cleanupVisibility();
       }
     };
-  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId, navigate]);
+  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId, navigate, attentionPoints]);
 
   // useEffect pour afficher toutes les géométries de tous les projets
   useEffect(() => {
