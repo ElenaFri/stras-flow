@@ -16,6 +16,10 @@ vi.mock("react-router", async () => {
   };
 });
 
+vi.mock("~/components/export/GeneratePDFPlanign", () => ({
+  generatePlanningPDF: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock("~/components/map/SideMenu", () => ({
   SideMenu: ({ onExpandedChange }: any) => (
     <div data-testid="side-menu">
@@ -74,6 +78,8 @@ describe("SecurityCalendarPage Component", () => {
     global.fetch = vi.fn();
     vi.stubGlobal("sessionStorage", {
       getItem: vi.fn().mockReturnValue(null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
     });
     vi.stubGlobal("alert", vi.fn());
   });
@@ -100,6 +106,11 @@ describe("SecurityCalendarPage Component", () => {
         equipments: [] 
       },
     ],
+    teams: [
+      { id: 1, name: "Équipe A" },
+      { id: 2, name: "Équipe B" },
+    ],
+    plannings: [],
   };
 
   it("should render all components", () => {
@@ -282,5 +293,165 @@ describe("SecurityCalendarPage Component", () => {
 
     // L'événement devrait être sélectionné
     expect(screen.getByTestId("item-selector")).toBeInTheDocument();
+  });
+
+  describe("PDF Export Functionality", () => {
+    it("should render export PDF button", () => {
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      expect(screen.getByText("Exporter le planning en PDF")).toBeInTheDocument();
+    });
+
+    it("should call generatePlanningPDF when export button is clicked with selected event", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      // Sélectionner un événement via sessionStorage
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      const exportButton = screen.getByText("Exporter le planning en PDF");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(generatePlanningPDF).toHaveBeenCalledWith({
+          event: expect.objectContaining({ id: 1, title: "Event 1" }),
+          installPoints: expect.any(Array),
+          removePoints: expect.any(Array),
+        });
+      });
+    });
+
+    it("should show alert when no event is selected", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      const exportButton = screen.getByText("Exporter le planning en PDF");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(alert).toHaveBeenCalledWith("Sélectionnez un événement avant d'exporter.");
+      });
+
+      expect(generatePlanningPDF).not.toHaveBeenCalled();
+    });
+
+    it("should handle PDF generation error", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      (generatePlanningPDF as any).mockRejectedValueOnce(new Error("PDF generation failed"));
+
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      const exportButton = screen.getByText("Exporter le planning en PDF");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(consoleErrorSpy).toHaveBeenCalledWith(
+          "Erreur lors de la génération du PDF",
+          expect.any(Error)
+        );
+        expect(alert).toHaveBeenCalledWith("Impossible de générer le PDF");
+      });
+
+      consoleErrorSpy.mockRestore();
+    });
+
+    it("should pass correct install points to PDF generator", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      const loaderDataWithInstall = {
+        ...mockLoaderData,
+        allPoints: [
+          {
+            id: 1,
+            name: "Point 1",
+            eventId: 1,
+            expectedInstall: "2024-01-05",
+            expectedRemove: null,
+            equipments: [],
+          },
+        ],
+      };
+
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={loaderDataWithInstall} />);
+
+      const exportButton = screen.getByText("Exporter le planning en PDF");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(generatePlanningPDF).toHaveBeenCalledWith(
+          expect.objectContaining({
+            installPoints: expect.arrayContaining([
+              expect.objectContaining({ id: 1, name: "Point 1" }),
+            ]),
+          })
+        );
+      });
+    });
+
+    it("should pass correct remove points to PDF generator", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      const loaderDataWithRemove = {
+        ...mockLoaderData,
+        allPoints: [
+          {
+            id: 2,
+            name: "Point 2",
+            eventId: 1,
+            expectedInstall: "2024-01-01",
+            expectedRemove: "2024-12-31",
+            equipments: [],
+          },
+        ],
+      };
+
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={loaderDataWithRemove} />);
+
+      const exportButton = screen.getByText("Exporter le planning en PDF");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(generatePlanningPDF).toHaveBeenCalledWith(
+          expect.objectContaining({
+            removePoints: expect.arrayContaining([
+              expect.objectContaining({ id: 2, name: "Point 2" }),
+            ]),
+          })
+        );
+      });
+    });
+
+    it("should work with empty install and remove points", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      const loaderDataEmpty = {
+        ...mockLoaderData,
+        allPoints: [],
+      };
+
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={loaderDataEmpty} />);
+
+      const exportButton = screen.getByText("Exporter le planning en PDF");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(generatePlanningPDF).toHaveBeenCalledWith({
+          event: expect.objectContaining({ id: 1 }),
+          installPoints: [],
+          removePoints: [],
+        });
+      });
+    });
   });
 });
