@@ -41,11 +41,27 @@ export function HiddenMapForPDF({ onMapReady }: HiddenMapForPDFProps) {
           attribution: "© OpenStreetMap",
         }).addTo(mapInstance);
 
-        // Attendre que la carte soit complètement chargée
-        await new Promise((resolve) => setTimeout(resolve, 500));
-
-        setIsLoaded(true);
-        onMapReady(mapInstance);
+        // Attendre que la carte soit complètement chargée avec l'événement Leaflet
+        await new Promise<void>((resolve) => {
+          let loaded = false;
+          const checkLoaded = () => {
+            if (!loaded) {
+              loaded = true;
+              setIsLoaded(true);
+              onMapReady(mapInstance);
+              resolve();
+            }
+          };
+          
+          // Écouter l'événement de chargement
+          mapInstance.whenReady(() => {
+            // Attendre un frame pour être sûr que tout est rendu
+            requestAnimationFrame(checkLoaded);
+          });
+          
+          // Fallback si whenReady ne se déclenche pas
+          setTimeout(checkLoaded, 300);
+        });
       } catch (error) {
         console.error("Erreur lors de l'initialisation de la carte cachée:", error);
       }

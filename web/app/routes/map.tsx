@@ -54,11 +54,22 @@ export async function loader() {
     equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
     events: eventsRes.ok ? await eventsRes.json() : [],
     attentionPoints: attentionPointsRes.ok ? await attentionPointsRes.json() : [],
-    osmFeatures: null, // Sera chargé côté client
+    osmFeatures: null,
   };
 }
 
-// ClientLoader pour l'auth check (s'exécute après le loader serveur)
+// Cache côté client pour les données statiques
+let clientTypesCache: any[] | null = null;
+let clientTypesCacheTime = 0;
+const CLIENT_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+// Fonction pour réinitialiser le cache (utile pour les tests)
+export function clearClientCache() {
+  clientTypesCache = null;
+  clientTypesCacheTime = 0;
+}
+
+// ClientLoader pour l'auth check et le cache côté client
 export async function clientLoader({
   serverLoader,
 }: {
@@ -72,8 +83,20 @@ export async function clientLoader({
     throw redirect("/");
   }
 
-  // Retourner les données du loader serveur
-  return serverLoader();
+  // Récupérer les données du serveur
+  const serverData = await serverLoader();
+  
+  // Utiliser le cache pour les types d'équipement (données statiques)
+  const now = Date.now();
+  if (clientTypesCache && (now - clientTypesCacheTime) < CLIENT_CACHE_DURATION) {
+    return { ...serverData, equipmentTypes: clientTypesCache };
+  }
+  
+  // Mettre en cache pour la prochaine fois
+  clientTypesCache = serverData.equipmentTypes;
+  clientTypesCacheTime = now;
+  
+  return serverData;
 }
 
 export { action } from "./map.actions";

@@ -50,6 +50,11 @@ export async function loader() {
   return { events, users };
 }
 
+// Cache côté client pour les utilisateurs
+let clientUsersCache: User[] | null = null;
+let clientUsersCacheTime = 0;
+const CLIENT_USERS_CACHE_DURATION = 2 * 60 * 1000; // 2 minutes
+
 export async function clientLoader({
   serverLoader,
 }: {
@@ -61,7 +66,20 @@ export async function clientLoader({
   ) {
     throw redirect("/");
   }
-  return serverLoader();
+  
+  const serverData = await serverLoader();
+  const now = Date.now();
+  
+  // Utiliser le cache pour les utilisateurs si disponible (déjà triés)
+  if (clientUsersCache && (now - clientUsersCacheTime) < CLIENT_USERS_CACHE_DURATION) {
+    return { ...serverData, users: clientUsersCache };
+  }
+  
+  // Mettre en cache (déjà triés par le loader)
+  clientUsersCache = serverData.users;
+  clientUsersCacheTime = now;
+  
+  return serverData;
 }
 
 export async function action({ request }: ActionFunctionArgs) {

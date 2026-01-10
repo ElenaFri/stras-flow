@@ -17,7 +17,8 @@ if [ ! -f "$DB_FILE" ]; then
     FIRST_DEPLOY=true
 fi
 
-# Exécuter les migrations
+# Générer le client Prisma et exécuter les migrations
+npx prisma generate
 npx prisma migrate deploy
 
 # Seed uniquement au premier déploiement

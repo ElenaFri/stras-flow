@@ -25,7 +25,8 @@ ENV DATABASE_URL="file:/app/api/data/stras-flow.db"
 # Générer Prisma client et builder l'application
 RUN --mount=type=cache,target=/root/.cache \
     npx prisma generate && \
-    npm run build
+    npm run build && \
+    npx tsc prisma/seed.ts --outDir dist/prisma --esModuleInterop --resolveJsonModule --skipLibCheck
 
 # ========================================
 # Stage 2: Build du client web (Frontend)

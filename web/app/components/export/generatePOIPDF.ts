@@ -44,8 +44,8 @@ export async function generatePOIPDF({
   // Numéroter les POIs
   numberPOIMarkers(pois.map((poi) => poi.id));
 
-  // Attendre le rendu
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  // Attendre le rendu avec requestAnimationFrame (plus rapide que setTimeout)
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
   // Capture d'écran de la carte
   const mapContainer = document.querySelector(

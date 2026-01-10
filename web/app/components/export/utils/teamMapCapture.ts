@@ -52,8 +52,26 @@ export async function captureTeamMap(
       markers.push(marker);
     });
     
-    // Attendre que les tuiles et markers se chargent
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    // Attendre que les tuiles se chargent (utilise les événements Leaflet)
+    await new Promise<void>((resolve) => {
+      let loaded = false;
+      const tileLayer = mapInstance._layers[Object.keys(mapInstance._layers)[0]];
+      
+      const checkLoaded = () => {
+        if (!loaded) {
+          loaded = true;
+          resolve();
+        }
+      };
+      
+      // Écouter l'événement de chargement des tuiles
+      if (tileLayer && tileLayer.on) {
+        tileLayer.on('load', checkLoaded);
+      }
+      
+      // Fallback au cas où les tuiles sont déjà chargées
+      setTimeout(checkLoaded, 200);
+    });
 
     // Capture d'écran de la carte cachée
     const mapContainer = mapInstance._container;

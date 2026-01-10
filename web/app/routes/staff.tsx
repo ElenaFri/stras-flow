@@ -78,6 +78,11 @@ export async function loader() {
   return { teams, allUsers, events, plannings };
 }
 
+// Cache côté client pour les utilisateurs
+let clientStaffUsersCache: User[] | null = null;
+let clientStaffUsersCacheTime = 0;
+const CLIENT_CACHE_DURATION = 2 * 60 * 1000; // 2 minutes
+
 export async function clientLoader({
   serverLoader,
 }: {
@@ -90,7 +95,16 @@ export async function clientLoader({
     throw redirect("/");
   }
 
+  const now = Date.now();
   const data = await serverLoader();
+  
+  // Utiliser le cache pour les utilisateurs
+  if (clientStaffUsersCache && (now - clientStaffUsersCacheTime) < CLIENT_CACHE_DURATION) {
+    data.allUsers = clientStaffUsersCache;
+  } else {
+    clientStaffUsersCache = data.allUsers;
+    clientStaffUsersCacheTime = now;
+  }
 
   // Filtrer les équipes selon l'événement sélectionné
   const selectedEventId = sessionStorage.getItem("selectedEventId");
