@@ -29,8 +29,8 @@ describe("HiddenMapForPDF", () => {
 
     const hiddenDiv = container.firstChild as HTMLElement;
     expect(hiddenDiv).toBeDefined();
-    expect(hiddenDiv.style.position).toBe("absolute");
-    expect(hiddenDiv.style.visibility).toBe("hidden");
+    expect(hiddenDiv.style.position).toBe("fixed");
+    expect(hiddenDiv.style.opacity).toBe("0");
   });
 
   it("devrait avoir les bonnes dimensions pour la capture", () => {
@@ -43,13 +43,14 @@ describe("HiddenMapForPDF", () => {
     expect(hiddenDiv.style.height).toBe("600px");
   });
 
-  it("devrait contenir un conteneur avec classe leaflet-container", () => {
+  it("devrait contenir un conteneur avec classe leaflet-container et ID unique", () => {
     const { container } = render(
       <HiddenMapForPDF onMapReady={mockOnMapReady} />
     );
 
     const leafletContainer = container.querySelector(".leaflet-container");
     expect(leafletContainer).toBeDefined();
+    expect(leafletContainer?.id).toBe("hidden-map-for-pdf");
   });
 
   it("devrait avoir pointerEvents désactivé", () => {

@@ -153,7 +153,11 @@ export default function ProjectSelection({ loaderData }: any) {
   };
 
   const handleSelectEvent = () => {
-    if (selectedEvent) navigate(`/map?eventId=${selectedEvent.id}`);
+    if (selectedEvent) {
+      // Sauvegarder l'événement sélectionné dans sessionStorage
+      sessionStorage.setItem("selectedEventId", selectedEvent.id.toString());
+      navigate(`/map?eventId=${selectedEvent.id}`);
+    }
   };
 
   const handleAddEvent = () => {

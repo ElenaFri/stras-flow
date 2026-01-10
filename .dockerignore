@@ -10,19 +10,29 @@ dist
 **/build
 **/.react-router
 
-# Tests
+# Tests et coverage
 coverage
 **/coverage
 **/*.test.*
 **/*.spec.*
-tests
+**/tests/
+**/test/
+**/__tests__/
+web/tests
+mobile/src/__tests__
+mobile/src/hooks/__tests__
+mobile/src/services/__tests__
+api/src/**/__tests__
+*.config.test.*
+vitest.config.ts
+vitest.setup.ts
 
 # Development files
-README.md
 *.md
-.git
-.gitignore
-**/.git
+README.md
+LICENSE
+CONTRIBUTING.md
+CHANGELOG.md
 
 # IDE
 .vscode
@@ -42,20 +52,15 @@ Thumbs.db
 
 # Visuals et documentation
 visuals/
-*.png
-*.jpg
-*.jpeg
-*.gif
 screenshots/
 maquette/
 
-# Photos lourdes dans l'API (ne pas copier)
+# Photos dans l'API (ne pas copier)
 api/public/photos/
 
 # Scripts de développement et déploiement
 scripts/
 docker.sh
-# *.sh (commenté pour permettre start.sh)
 !start.sh
 
 # Mobile (non utilisé en prod web)
@@ -68,20 +73,6 @@ exports/
 *.xlsx
 *.xls
 
-# Tests et couverture
-**/*.test.ts
-**/*.test.tsx
-**/*.spec.ts
-**/*.spec.tsx
-**/tests/
-**/test/
-**/__tests__/
-**/coverage/
-*.config.test.*
-vitest.config.ts
-vitest.setup.ts
-web/tests/
-
 # Fichiers Git
 .git/
 .gitignore
@@ -92,13 +83,6 @@ docker-compose.yml
 Dockerfile
 **/Dockerfile
 **/.dockerignore
-
-# Documentation
-README.md
-LICENSE
-CONTRIBUTING.md
-CHANGELOG.md
-**/*.md
 
 # Fichiers temporaires
 *.tmp

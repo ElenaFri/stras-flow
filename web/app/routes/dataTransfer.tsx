@@ -42,9 +42,14 @@ export default function DataTransferPage() {
   const sendCanvasRef = useRef<HTMLCanvasElement>(null);
   const receiveCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Récupérer l'événement depuis l'URL (sélectionné sur la page précédente)
+  // Récupérer l'événement depuis l'URL ou sessionStorage
   const urlEventId = searchParams.get("eventId");
-  const selectedEventId = urlEventId ? Number(urlEventId) : null;
+  const storedEventId = typeof window !== "undefined" 
+    ? sessionStorage.getItem("selectedEventId") 
+    : null;
+  const selectedEventId = urlEventId 
+    ? Number(urlEventId) 
+    : (storedEventId ? Number(storedEventId) : null);
   
   // Sauvegarder l'eventId en sessionStorage si présent
   useEffect(() => {

@@ -218,7 +218,12 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     const team = teams.find((t: any) => t.id === teamId);
     if (!team) return;
 
-    const teamPlannings = plannings.filter((p: any) => p.teamId === teamId);
+    // Les plannings sont des objets avec des actions imbriquées
+    // On doit aplatir pour obtenir toutes les actions
+    const teamPlannings = plannings
+      .filter((p: any) => p.teamId === teamId)
+      .flatMap((p: any) => p.actions || []);
+    
     const selectedEvent = events?.find((e: any) => e.id === selectedEventId);
 
     if (!selectedEvent) {

@@ -130,6 +130,7 @@ export async function generatePlanningPDF({
     const fileName = `planning_${sanitizeFileName(teamName)}_${sanitizeFileName(eventName)}_${new Date()
         .toISOString()
         .split("T")[0]}.pdf`;
+    
     pdf.save(fileName);
 }
 

@@ -13,8 +13,12 @@ export function useSelectedEventId(
     return eventId;
   }
 
-  // Si pas d'eventId dans l'URL, ne pas restaurer depuis sessionStorage
-  // Afficher tous les événements par défaut
+  // Si pas d'eventId dans l'URL, restaurer depuis sessionStorage
+  const storedEventId = sessionStorage.getItem("selectedEventId");
+  if (storedEventId) {
+    return Number(storedEventId);
+  }
+
   return null;
 }
 
