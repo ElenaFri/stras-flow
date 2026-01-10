@@ -63,17 +63,19 @@ export function HiddenMapForPDF({ onMapReady }: HiddenMapForPDFProps) {
   return (
     <div
       style={{
-        position: "absolute",
+        position: "fixed",
         left: "-9999px",
         top: "-9999px",
         width: "800px",
         height: "600px",
-        visibility: "hidden",
+        opacity: 0,
         pointerEvents: "none",
+        zIndex: -1,
       }}
     >
       <div
         ref={mapContainerRef}
+        id="hidden-map-for-pdf"
         className="leaflet-container"
         style={{
           width: "100%",

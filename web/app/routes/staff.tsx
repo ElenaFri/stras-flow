@@ -11,6 +11,8 @@ import { SideMenu } from "~/components/map/SideMenu";
 import { TeamCard } from "~/components/staff/TeamCard";
 import { EventHeader } from "~/components/shared/EventHeader";
 import { CreateTeamModal } from "~/components/staff/CreateTeamModal";
+import { generatePlanningPDF } from "~/components/export/GeneratePDFPlanign";
+import { HiddenMapForPDF } from "~/components/export/HiddenMapForPDF";
 
 // CSS pour l'effet de survol des bulles
 const tooltipStyles = `
@@ -50,19 +52,30 @@ export function meta() {
 }
 
 export async function loader() {
-  const [teamsResponse, usersResponse] = await Promise.all([
+  const [teamsResponse, usersResponse, eventsResponse] = await Promise.all([
     fetch(`${API_BASE_URL}/teams`),
     fetch(`${API_BASE_URL}/users`),
+    fetch(`${API_BASE_URL}/events`),
   ]);
 
-  if (!teamsResponse.ok || !usersResponse.ok) {
+  if (!teamsResponse.ok || !usersResponse.ok || !eventsResponse.ok) {
     throw new Error("Erreur lors du chargement des données");
   }
 
   const teams: Team[] = await teamsResponse.json();
   const allUsers: User[] = await usersResponse.json();
+  const events = await eventsResponse.json();
 
-  return { teams, allUsers };
+  // Récupérer les plannings de toutes les équipes
+  const planningsPromises = teams.map((team: any) =>
+    fetch(`${API_BASE_URL}/assignments/team/${team.id}`)
+      .then(res => res.ok ? res.json() : [])
+      .catch(() => [])
+  );
+  const planningsArrays = await Promise.all(planningsPromises);
+  const plannings = planningsArrays.flat();
+
+  return { teams, allUsers, events, plannings };
 }
 
 export async function clientLoader({
@@ -85,19 +98,25 @@ export async function clientLoader({
     const filteredTeams = data.teams.filter(
       (team: Team) => team.eventId === parseInt(selectedEventId),
     );
-    return { teams: filteredTeams, allUsers: data.allUsers };
+    return { 
+      teams: filteredTeams, 
+      allUsers: data.allUsers,
+      events: data.events,
+      plannings: data.plannings
+    };
   }
 
   return data;
 }
 
 export default function StaffPage({ loaderData }: Route.ComponentProps) {
-  const { teams } = loaderData;
+  const { teams, events, plannings } = loaderData;
   const [searchParams, setSearchParams] = useSearchParams();
   const [expandedTeamId, setExpandedTeamId] = useState<number | null>(() => {
     const teamId = searchParams.get("expanded");
     return teamId ? Number(teamId) : null;
   });
+  const [hiddenMap, setHiddenMap] = useState<any>(null);
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [showCreateTeamModal, setShowCreateTeamModal] = useState(false);
   const navigate = useNavigate();
@@ -195,6 +214,47 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     ? (sessionStorage.getItem("selectedEventId") ? parseInt(sessionStorage.getItem("selectedEventId")!) : null)
     : null;
 
+  const handleGeneratePDF = async (teamId: number) => {
+    const team = teams.find((t: any) => t.id === teamId);
+    if (!team) return;
+
+    const teamPlannings = plannings.filter((p: any) => p.teamId === teamId);
+    const selectedEvent = events?.find((e: any) => e.id === selectedEventId);
+
+    if (!selectedEvent) {
+      alert("Aucun événement sélectionné");
+      return;
+    }
+
+    if (teamPlannings.length === 0) {
+      alert(`Aucune action planifiée pour ${team.name}`);
+      return;
+    }
+
+    if (!hiddenMap) {
+      alert("La carte n'est pas encore prête. Veuillez réessayer dans quelques secondes.");
+      return;
+    }
+
+    // Formatter les données pour la génération PDF
+    const teamPlanning = {
+      teamId: team.id,
+      teamName: team.name,
+      actions: teamPlannings,
+    };
+
+    try {
+      await generatePlanningPDF({
+        event: selectedEvent,
+        teamPlanning,
+        mapInstance: hiddenMap,
+      });
+    } catch (error) {
+      console.error("Erreur lors de la génération du PDF", error);
+      alert("Impossible de générer le PDF");
+    }
+  };
+
   return (
     <>
       <style>{tooltipStyles}</style>
@@ -278,6 +338,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
                 }}
                 onRemoveMember={handleRemoveMember}
                 onDeleteTeam={handleDeleteTeam}
+                onGeneratePDF={handleGeneratePDF}
               />
             ))}
             {teams.length === 0 && (
@@ -311,6 +372,9 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
 
       {/* Outlet pour les routes modales */}
       <Outlet />
+
+      {/* Carte cachée pour la génération de PDF */}
+      <HiddenMapForPDF onMapReady={setHiddenMap} />
     </>
   );
 }
