@@ -13,6 +13,8 @@ interface Event {
   equipmentColor?: string;
   equipmentShape?: EquipmentShape;
   equipmentTypeName?: string;
+  equipmentTypeId?: number;
+  poiId?: number;
 }
 
 interface TimelineProps {
@@ -20,6 +22,7 @@ interface TimelineProps {
   rangeStart?: string;
   rangeEnd?: string;
   eventName?: string;
+  onEventFilterChange?: (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null) => void;
 }
 
 const parseDate = (value?: string | null) => {
@@ -39,7 +42,7 @@ const formatDayWithName = (isoDate: string) => {
   });
 };
 
-export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelineProps) {
+export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilterChange }: TimelineProps) {
   const [offset, setOffset] = useState(0);
 
   const getShapeStyle = (shape: EquipmentShape | undefined, color: string) => {
@@ -327,6 +330,15 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelinePr
                           className="event-marker-wrapper"
                           style={{
                             position: "relative",
+                            cursor: "pointer",
+                          }}
+                          onClick={() => {
+                            onEventFilterChange?.({
+                              typeId: event.equipmentTypeId ?? null,
+                              poiId: event.poiId ?? null,
+                              date: event.startDate,
+                              type: event.type,
+                            });
                           }}
                         >
                           <div
@@ -441,6 +453,15 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName }: TimelinePr
                             position: "relative",
                             width: "20px",
                             height: "20px",
+                            cursor: "pointer",
+                          }}
+                          onClick={() => {
+                            onEventFilterChange?.({
+                              typeId: event.equipmentTypeId ?? null,
+                              poiId: event.poiId ?? null,
+                              date: event.startDate,
+                              type: event.type,
+                            });
                           }}
                         >
                           {/* Tooltip */}

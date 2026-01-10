@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   useLoaderData,
   useSearchParams,
@@ -101,22 +101,14 @@ export default function MapView() {
     equipmentTypes.map((t: EquipmentType) => t.id), // Tous sélectionnés par défaut
   );
 
-  // État de l'événement sélectionné - persister dans sessionStorage
+  // Filtre activé depuis la timeline (type/poi/date/action)
+  const [timelineFilter, setTimelineFilter] = useState<{ typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null>(null);
+
+  // État de l'événement sélectionné
   const selectedEventId = useMemo(
     () => useSelectedEventId(searchParams),
     [searchParams.get("eventId")],
   );
-
-  // Restaurer l'événement sélectionné dans l'URL si absent
-  useEffect(() => {
-    if (!searchParams.get("eventId") && selectedEventId) {
-      setSearchParams((prev) => {
-        const params = new URLSearchParams(prev);
-        params.set("eventId", selectedEventId.toString());
-        return params;
-      }, { replace: true });
-    }
-  }, [selectedEventId, searchParams, setSearchParams]);
 
   // État depuis URL
   const isPlacementMode = searchParams.get("mode") === "placement";
@@ -229,6 +221,41 @@ export default function MapView() {
     [events, selectedEventId],
   );
 
+  // Réinitialiser le filtre timeline quand l'événement change
+  useEffect(() => {
+    setTimelineFilter(null);
+  }, [selectedEventId]);
+
+  const handleTimelineFilterChange = useCallback(
+    (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null) => {
+      console.log("Timeline filter clicked:", filter);
+
+      // Recentrer la carte sur le POI lié pour un retour visuel immédiat
+      if (filter?.poiId) {
+        const poi = pois.find((p: any) => p.id === filter.poiId);
+        if (poi && typeof poi.lat === "number" && typeof poi.lon === "number") {
+          const params = new URLSearchParams(searchParams);
+          params.set("lat", String(poi.lat));
+          params.set("lon", String(poi.lon));
+          if (!params.get("zoom")) params.set("zoom", "18");
+          setSearchParams(params, { replace: true });
+        }
+      }
+
+      setTimelineFilter((prev) => {
+        const same =
+          prev?.typeId === filter?.typeId &&
+          prev?.poiId === filter?.poiId &&
+          prev?.date === filter?.date &&
+          prev?.type === filter?.type;
+        const newFilter = same ? null : filter;
+        console.log("Previous filter:", prev, "New filter:", newFilter);
+        return newFilter;
+      });
+    },
+    [pois, searchParams, setSearchParams],
+  );
+
   // Filtrer les équipements par POIs ET par types sélectionnés
   const filteredEquipments = useMemo(
     () =>
@@ -236,91 +263,147 @@ export default function MapView() {
     [filteredPois, equipments, selectedTypeIds],
   );
 
+  const timelineFilteredEquipments = useMemo(() => {
+    if (!timelineFilter) return filteredEquipments;
+
+    const sameOrBeforeDay = (a?: string | null, b?: string | null) => {
+      if (!a || !b) return false;
+      const da = new Date(a);
+      const db = new Date(b);
+      if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return false;
+      // Comparer à la précision du jour
+      const d1 = new Date(da.getFullYear(), da.getMonth(), da.getDate());
+      const d2 = new Date(db.getFullYear(), db.getMonth(), db.getDate());
+      return d1.getTime() <= d2.getTime();
+    };
+
+    const isSameDay = (a?: string | null, b?: string | null) => {
+      if (!a || !b) return false;
+      const da = new Date(a);
+      const db = new Date(b);
+      if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return false;
+      return (
+        da.getFullYear() === db.getFullYear() &&
+        da.getMonth() === db.getMonth() &&
+        da.getDate() === db.getDate()
+      );
+    };
+
+    return filteredEquipments.filter((eq: any) => {
+      const poi = pois.find((p: any) => p.id === eq.poiId);
+      const installAt = eq.installAt || poi?.expectedInstall || null;
+      const removeAt = eq.removeAt || poi?.expectedRemove || null;
+
+      // Clic sur symbole d'installation: afficher tous les équipements installés le même jour ou avant
+      if (timelineFilter.type === "install" && timelineFilter.date) {
+        return sameOrBeforeDay(installAt, timelineFilter.date);
+      }
+
+      // Clic sur symbole de dépose: masquer les équipements déposés le même jour ou avant
+      if (timelineFilter.type === "remove" && timelineFilter.date) {
+        // Demande: masquer les équipements déposés le même jour ou avant la date cliquée
+        // => on garde tous ceux qui sont déposés APRÈS cette date
+        return !sameOrBeforeDay(removeAt, timelineFilter.date);
+      }
+
+      return true;
+    });
+  }, [filteredEquipments, timelineFilter, pois]);
+
+  const timelineFilteredPois = useMemo(() => {
+    if (!timelineFilter) return filteredPois;
+    // Afficher les POI qui ont au moins un équipement visible après le filtre (ne pas restreindre au POI cliqué)
+    const visiblePoiIds = new Set<number>();
+    timelineFilteredEquipments.forEach((eq: any) => visiblePoiIds.add(eq.poiId));
+    return filteredPois.filter((p: any) => visiblePoiIds.has(p.id));
+  }, [filteredPois, timelineFilter, timelineFilteredEquipments]);
+
   // Extraire les géométries de l'événement sélectionné
   const allProjectGeometries = useMemo(
     () => getProjectGeometries(selectedEventId, events),
     [selectedEventId, events],
   );
 
-  // Timeline des poses prévues
+  // Timeline des poses prévues (par équipement, pas par POI)
   const timelineEvents = useMemo(() => {
-    const poses = filteredPois
-      .map((poi: any) => {
-        const dateValue = poi.expectedInstall;
-        if (!dateValue) return null;
-        const parsed = new Date(dateValue);
-        if (Number.isNaN(parsed.getTime())) return null;
+    if (!selectedEvent) return [];
 
-        // Trouver l'équipement associé
-        const equipment = filteredEquipments.find((eq: any) => eq.poiId === poi.id);
-        const visual = equipment ? equipmentVisualMap.get(equipment.typeId) : null;
-        const equipmentType = equipment ? equipmentTypes.find((t: any) => t.id === equipment.typeId) : null;
+    const eventStart = new Date(selectedEvent.startDate);
+    const eventEnd = new Date(selectedEvent.endDate);
 
-        return {
-          id: `install-${poi.id}`,
-          title: poi.name || `POI #${poi.id}`,
-          startDate: dateValue,
+    // Construire des événements par équipement
+    const events = filteredEquipments.map((eq: any, index: number) => {
+      const poi = filteredPois.find((p: any) => p.id === eq.poiId) || pois.find((p: any) => p.id === eq.poiId);
+      const visual = equipmentVisualMap.get(eq.typeId);
+      const equipmentType = equipmentTypes.find((t: any) => t.id === eq.typeId);
+
+      const installAt = eq.installAt || poi?.expectedInstall || null;
+      const removeAt = eq.removeAt || poi?.expectedRemove || null;
+
+      const result: any[] = [];
+
+      if (installAt) {
+        result.push({
+          id: `eq-${eq.id}-install`,
+          title: poi?.name || `POI #${eq.poiId}`,
+          startDate: installAt,
           type: "install" as const,
           equipmentColor: visual?.color,
           equipmentShape: visual?.shape,
           equipmentTypeName: equipmentType?.name,
-        };
-      })
-      .filter(Boolean);
+          equipmentTypeId: eq.typeId,
+          poiId: eq.poiId,
+        });
+      } else {
+        // Répartition si aucune date définie
+        const dayRange = Math.max(1, Math.ceil((eventEnd.getTime() - eventStart.getTime()) / (24 * 60 * 60 * 1000)));
+        const eqPosition = (index / Math.max(1, filteredEquipments.length)) * dayRange;
+        const fallbackInstall = new Date(eventStart.getTime() + eqPosition * 24 * 60 * 60 * 1000);
+        result.push({
+          id: `eq-${eq.id}-install`,
+          title: poi?.name || `POI #${eq.poiId}`,
+          startDate: fallbackInstall.toISOString(),
+          type: "install" as const,
+          equipmentColor: visual?.color,
+          equipmentShape: visual?.shape,
+          equipmentTypeName: equipmentType?.name,
+          equipmentTypeId: eq.typeId,
+          poiId: eq.poiId,
+        });
+      }
 
-    const deposes = filteredPois
-      .map((poi: any) => {
-        const dateValue = poi.expectedRemove;
-        if (!dateValue) return null;
-        const parsed = new Date(dateValue);
-        if (Number.isNaN(parsed.getTime())) return null;
-
-        // Trouver l'équipement associé
-        const equipment = filteredEquipments.find((eq: any) => eq.poiId === poi.id);
-        const visual = equipment ? equipmentVisualMap.get(equipment.typeId) : null;
-        const equipmentType = equipment ? equipmentTypes.find((t: any) => t.id === equipment.typeId) : null;
-
-        return {
-          id: `remove-${poi.id}`,
-          title: poi.name || `POI #${poi.id}`,
-          startDate: dateValue,
+      if (removeAt) {
+        result.push({
+          id: `eq-${eq.id}-remove`,
+          title: poi?.name || `POI #${eq.poiId}`,
+          startDate: removeAt,
           type: "remove" as const,
           equipmentColor: visual?.color,
           equipmentShape: visual?.shape,
           equipmentTypeName: equipmentType?.name,
-        };
-      })
-      .filter(Boolean);
+          equipmentTypeId: eq.typeId,
+          poiId: eq.poiId,
+        });
+      }
 
-    return [...poses, ...deposes]
-      .sort(
-        (a: any, b: any) =>
-          new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
-      );
-  }, [filteredPois, filteredEquipments, equipmentVisualMap]);
+      return result;
+    }).flat();
+
+    return events.filter(Boolean).sort(
+      (a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
+    );
+  }, [selectedEvent, filteredEquipments, filteredPois, equipmentVisualMap, equipmentTypes, pois]);
 
   const timelineRange = useMemo(() => {
-    const start = selectedEvent?.startDate;
-    const end = selectedEvent?.endDate;
-
-    if (start && end) return { start, end };
-
-    const dates = timelineEvents
-      .map((e: any) => e.startDate)
-      .filter(Boolean)
-      .sort();
-
-    if (dates.length >= 2) {
-      return { start: dates[0], end: dates[dates.length - 1] };
-    }
-    if (dates.length === 1) {
-      const only = dates[0];
-      const d = new Date(only).getTime();
-      const plusWeek = new Date(d + 7 * 24 * 60 * 60 * 1000).toISOString();
-      return { start: only, end: plusWeek };
+    // Toujours utiliser les dates de l'événement sélectionné pour les bornes de la timeline
+    if (selectedEvent?.startDate && selectedEvent?.endDate) {
+      return {
+        start: selectedEvent.startDate,
+        end: selectedEvent.endDate
+      };
     }
     return null;
-  }, [selectedEvent, timelineEvents]);
+  }, [selectedEvent]);
 
   return (
     <div
@@ -334,96 +417,95 @@ export default function MapView() {
     >
       <EventHeader isMenuExpanded={isMenuExpanded} />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
-      {!isMenuExpanded && (
-        <>
-          <SearchBar isMenuExpanded={isMenuExpanded} />
-          {timelineEvents.length > 0 && (
+      <SearchBar isMenuExpanded={isMenuExpanded} />
+      {selectedEvent && timelineRange && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: "18px",
+            left: "18px",
+            width: "360px",
+            zIndex: 650,
+            overflow: "visible",
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "rgba(255, 255, 255, 0.9)",
+              borderRadius: "10px",
+              padding: "10px",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+              backdropFilter: "blur(4px)",
+              overflow: "visible",
+            }}
+          >
             <div
               style={{
-                position: "absolute",
-                bottom: "18px",
-                left: "18px",
-                width: "360px",
-                zIndex: 650,
-                overflow: "visible",
+                display: "flex",
+                alignItems: "baseline",
+                gap: "8px",
+                fontWeight: 700,
+                color: "#000",
+                marginBottom: "6px",
+                fontSize: "0.9rem",
               }}
             >
-              <div
-                style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.9)",
-                  borderRadius: "10px",
-                  padding: "10px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-                  backdropFilter: "blur(4px)",
-                  overflow: "visible",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "baseline",
-                    gap: "8px",
-                    fontWeight: 700,
-                    color: "#000",
-                    marginBottom: "6px",
-                    fontSize: "0.9rem",
-                  }}
-                >
-                  <span>{selectedEvent?.title || "Timeline des poses prévues"}</span>
-                  <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "#4A4A4A" }}>
-                    {new Date().toLocaleDateString("fr-FR", {
-                      weekday: "long",
-                      day: "2-digit",
-                    })}
-                  </span>
-                </div>
-                <Timeline
-                  events={timelineEvents}
-                  rangeStart={timelineRange?.start}
-                  rangeEnd={timelineRange?.end}
-                  eventName={selectedEvent?.title}
-                />
-              </div>
+              <span style={{ fontWeight: 600, fontSize: "0.85rem", color: "#4A4A4A" }}>
+                {new Date().toLocaleDateString("fr-FR", {
+                  weekday: "long",
+                  day: "2-digit",
+                  month: "long",
+                })}
+              </span>
             </div>
-          )}
-          {!isPlacementMode && !showSuccessIndicator && <PlacementModeButton />}
-
-          {/* Bouton filtre équipements */}
-          <button
-            onClick={() => setShowTypeFilter(!showTypeFilter)}
-            style={{
-              position: "absolute",
-              top: "20px",
-              right: "20px",
-              width: "48px",
-              height: "48px",
-              borderRadius: "50%",
-              border: "none",
-              backgroundColor: showTypeFilter ? "white" : "#8A33A6",
-              color: showTypeFilter ? "#8A33A6" : "white",
-              cursor: "pointer",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 1000,
-              transition: "all 0.2s",
-            }}
-            title="Filtrer les équipements par type"
-          >
-            <Filter size={24} />
-          </button>
-
-          {/* Panel de filtre des équipements */}
-          {showTypeFilter && (
-            <EquipmentTypeFilter
-              equipmentTypes={equipmentTypes}
-              selectedTypeIds={selectedTypeIds}
-              onSelectionChange={setSelectedTypeIds}
-              onClose={() => setShowTypeFilter(false)}
+            <Timeline
+              events={timelineEvents}
+              rangeStart={timelineRange?.start}
+              rangeEnd={timelineRange?.end}
+              eventName={selectedEvent?.title}
+              onEventFilterChange={handleTimelineFilterChange}
             />
-          )}
-        </>
+          </div>
+        </div>
+      )}
+      {!isPlacementMode && !showSuccessIndicator && (
+        <PlacementModeButton />
+      )}
+
+      {/* Bouton filtre équipements */}
+      <button
+        onClick={() => setShowTypeFilter(!showTypeFilter)}
+        style={{
+          position: "absolute",
+          top: "20px",
+          right: "20px",
+          width: "48px",
+          height: "48px",
+          borderRadius: "50%",
+          border: "none",
+          backgroundColor: showTypeFilter ? "white" : "#8A33A6",
+          color: showTypeFilter ? "#8A33A6" : "white",
+          cursor: "pointer",
+          boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1000,
+          transition: "all 0.2s",
+        }}
+        title="Filtrer les équipements par type"
+      >
+        <Filter size={24} />
+      </button>
+
+      {/* Panel de filtre des équipements */}
+      {showTypeFilter && (
+        <EquipmentTypeFilter
+          equipmentTypes={equipmentTypes}
+          selectedTypeIds={selectedTypeIds}
+          onSelectionChange={setSelectedTypeIds}
+          onClose={() => setShowTypeFilter(false)}
+        />
       )}
 
       {isPlacementMode && (
@@ -439,8 +521,8 @@ export default function MapView() {
       )}
 
       <MapClient
-        pois={filteredPois}
-        equipments={filteredEquipments}
+        pois={timelineFilteredPois}
+        equipments={timelineFilteredEquipments}
         frontendTypes={frontendTypes}
         osmFeatures={osmFeatures}
         searchResults={searchResults}
@@ -458,9 +540,9 @@ export default function MapView() {
       />
 
       <ConfirmationPopup />
-      {!isMenuExpanded && <ExportModal mapInstance={map} />}
+      <ExportModal mapInstance={map} />
 
-      {!isMenuExpanded && <MapControls mapInstance={map} />}
+      <MapControls mapInstance={map} />
 
       <Outlet
         context={{ osmFeatures, equipmentTypes, pois, equipments, events }}
