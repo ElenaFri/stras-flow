@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { redirect, useNavigate, useRevalidator } from "react-router";
 import { generatePlanningPDF } from "~/components/export/GeneratePDFPlanign";
+import { HiddenMapForPDF } from "~/components/export/HiddenMapForPDF";
 import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
 import { InterventionModal } from "~/components/intervention/InterventionModal";
@@ -93,6 +94,7 @@ export default function SecurityCalendarPage({
   );
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [highlightedItem, setHighlightedItem] = useState<HighlightedItem | null>(null);
+  const [hiddenMap, setHiddenMap] = useState<any>(null);
 
   // Fonction pour trouver l'équipe assignée à un équipement pour un type d'action
   const getAssignedTeam = (equipmentId: number, actionType: "INSTALL" | "REMOVE") => {
@@ -343,6 +345,7 @@ export default function SecurityCalendarPage({
                         teamName: selectedTeam.name,
                         actions: allActions,
                       },
+                      mapInstance: hiddenMap,
                     });
                   } catch (error) {
                     console.error("Erreur lors de la génération du PDF", error);
@@ -527,6 +530,9 @@ export default function SecurityCalendarPage({
           onSave={handleUpdateDates}
         />
       )}
+
+      {/* Carte cachée pour la génération de PDF */}
+      <HiddenMapForPDF onMapReady={setHiddenMap} />
     </>
   );
 }
