@@ -26,6 +26,8 @@
 
 ![Client lourd - Plannings](visuals/screenshots/equipment_placement.png)
 
+![Client lourd - Plannings par équipe](visuals/screenshots/equipment_selection.png)
+
 ![Client lourd - Transfert de données](visuals/screenshots/sync.png)
 
 ## Règles de collaboration Git

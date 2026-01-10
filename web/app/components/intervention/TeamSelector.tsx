@@ -36,15 +36,17 @@ export const TeamSelector: FC<TeamSelectorProps> = ({
         padding: "0.75rem",
         fontSize: "1rem",
         borderRadius: "6px",
-        border: "1px solid #ddd",
+        border: "2px solid #333",
         backgroundColor: "white",
+        color: "#000",
         cursor: "pointer",
         minWidth: "200px",
+        fontWeight: 500,
       }}
     >
       <option value="all">Toutes les équipes</option>
       {teams.map((team) => (
-        <option key={team.id} value={team.id}>
+        <option key={team.id} value={team.id} style={{ color: "#000", backgroundColor: "white" }}>
           {team.name}
         </option>
       ))}

@@ -315,11 +315,22 @@ describe("SecurityCalendarPage Component", () => {
   });
 
   describe("PDF Export Functionality", () => {
-    it("should render PDF export buttons for each team", () => {
+    it("should not show PDF button when no team is selected", () => {
       render(<SecurityCalendarPage loaderData={mockLoaderData} />);
 
-      expect(screen.getByText("PDF Team A")).toBeInTheDocument();
-      expect(screen.getByText("PDF Team B")).toBeInTheDocument();
+      expect(screen.queryByText("Imprimer")).not.toBeInTheDocument();
+    });
+
+    it("should show PDF button when a team is selected", async () => {
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      // Sélectionner une équipe dans le select
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
     });
 
     it("should call generatePlanningPDF with team data when button is clicked", async () => {
@@ -330,7 +341,15 @@ describe("SecurityCalendarPage Component", () => {
 
       render(<SecurityCalendarPage loaderData={mockLoaderData} />);
 
-      const exportButton = screen.getByText("PDF Team A");
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
       fireEvent.click(exportButton);
 
       await vi.waitFor(() => {
@@ -350,7 +369,15 @@ describe("SecurityCalendarPage Component", () => {
       
       render(<SecurityCalendarPage loaderData={mockLoaderData} />);
 
-      const exportButton = screen.getByText("PDF Team A");
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
       fireEvent.click(exportButton);
 
       await vi.waitFor(() => {
@@ -373,7 +400,15 @@ describe("SecurityCalendarPage Component", () => {
 
       render(<SecurityCalendarPage loaderData={loaderDataEmptyTeam} />);
 
-      const exportButton = screen.getByText("PDF Team A");
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
       fireEvent.click(exportButton);
 
       await vi.waitFor(() => {
@@ -392,7 +427,15 @@ describe("SecurityCalendarPage Component", () => {
 
       render(<SecurityCalendarPage loaderData={mockLoaderData} />);
 
-      const exportButton = screen.getByText("PDF Team A");
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
       fireEvent.click(exportButton);
 
       await vi.waitFor(() => {

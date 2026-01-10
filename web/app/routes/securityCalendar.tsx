@@ -121,28 +121,38 @@ export default function SecurityCalendarPage({
     ? allPoints.filter((point: PointOfInterest) => point.eventId === selectedEventId)
     : [];
 
-  // Filtrer et trier les points pour la pose et la dépose
-  // Important : on filtre AUSSI par événement sélectionné !
-  let pointsToFilter = selectedEventId ? filteredPoints : allPoints;
+  // Filtrage séparé pour poses et déposes selon l'équipe sélectionnée
+  let installPointsToFilter = selectedEventId ? filteredPoints : allPoints;
+  let removePointsToFilter = selectedEventId ? filteredPoints : allPoints;
   
   // Filtrer par équipe si une équipe est sélectionnée
   if (selectedTeam) {
-    // Récupérer les équipements assignés à cette équipe
+    // Récupérer les actions d'installation et de retrait de cette équipe
     const teamPlannings = plannings.filter((p: any) => p.teamId === selectedTeam.id);
-    const teamEquipmentIds = new Set(
+    const installEquipmentIds = new Set(
       teamPlannings.flatMap((p: any) => 
-        (p.actions || []).map((a: any) => a.equipmentId)
+        (p.actions || []).filter((a: any) => a.type === "INSTALL").map((a: any) => a.equipmentId)
+      )
+    );
+    const removeEquipmentIds = new Set(
+      teamPlannings.flatMap((p: any) => 
+        (p.actions || []).filter((a: any) => a.type === "REMOVE").map((a: any) => a.equipmentId)
       )
     );
     
-    // Filtrer les points qui ont au moins un équipement assigné à cette équipe
-    pointsToFilter = pointsToFilter.filter((point: PointOfInterest) => {
-      return point.equipments?.some((eq: any) => teamEquipmentIds.has(eq.id));
+    // Filtrer les points pour les poses
+    installPointsToFilter = installPointsToFilter.filter((point: PointOfInterest) => {
+      return point.equipments?.some((eq: any) => installEquipmentIds.has(eq.id));
+    });
+    
+    // Filtrer les points pour les déposes
+    removePointsToFilter = removePointsToFilter.filter((point: PointOfInterest) => {
+      return point.equipments?.some((eq: any) => removeEquipmentIds.has(eq.id));
     });
   }
   
-  const installPoints = filterInstallPoints(pointsToFilter);
-  const removePoints = filterRemovePoints(pointsToFilter, events);
+  const installPoints = filterInstallPoints(installPointsToFilter);
+  const removePoints = filterRemovePoints(removePointsToFilter, events);
 
   const handleValidateInstall = async (pointId: number) => {
     try {
@@ -300,17 +310,17 @@ export default function SecurityCalendarPage({
               selectedTeam={selectedTeam}
               onSelectTeam={setSelectedTeam}
             />
-            <button
-              type="button"
-              onClick={async () => {
-                const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
-                if (!currentEvent) {
-                  alert("Sélectionnez un événement avant d'exporter.");
-                  return;
-                }
-                
-                if (selectedTeam) {
-                  // Export pour une équipe spécifique
+            {selectedTeam && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
+                  if (!currentEvent) {
+                    alert("Sélectionnez un événement avant d'exporter.");
+                    return;
+                  }
+                  
+                  // Export pour l'équipe sélectionnée
                   const teamPlannings = plannings.filter(p => p.teamId === selectedTeam.id);
                   
                   if (teamPlannings.length === 0) {
@@ -338,43 +348,22 @@ export default function SecurityCalendarPage({
                     console.error("Erreur lors de la génération du PDF", error);
                     alert("Impossible de générer le PDF");
                   }
-                } else {
-                  // Export pour toutes les équipes - générer un PDF par équipe
-                  for (const team of teams) {
-                    const teamPlannings = plannings.filter(p => p.teamId === team.id);
-                    const allActions = teamPlannings.flatMap(p => p.actions || []);
-                    
-                    if (allActions.length > 0) {
-                      try {
-                        await generatePlanningPDF({
-                          event: currentEvent,
-                          teamPlanning: {
-                            teamId: team.id,
-                            teamName: team.name,
-                            actions: allActions,
-                          },
-                        });
-                      } catch (error) {
-                        console.error(`Erreur lors de la génération du PDF pour ${team.name}`, error);
-                      }
-                    }
-                  }
-                }
-              }}
-              style={{
-                backgroundColor: "#4CAF50",
-                color: "white",
-                border: "none",
-                padding: "0.75rem 1.5rem",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: 600,
-                fontSize: "1rem",
-                boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-              }}
-            >
-              Exporter en PDF
-            </button>
+                }}
+                style={{
+                  backgroundColor: "#4CAF50",
+                  color: "white",
+                  border: "none",
+                  padding: "0.75rem 1.5rem",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontWeight: 600,
+                  fontSize: "1rem",
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+                }}
+              >
+                Imprimer
+              </button>
+            )}
           </div>
 
           {/* Grille trois colonnes : Sélecteur événement | Poses | Déposes */}
