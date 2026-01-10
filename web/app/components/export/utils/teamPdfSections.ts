@@ -9,6 +9,8 @@ interface TeamAction {
     poiId: number;
     elements: number;
     elementLength?: number | null;
+    installAt?: Date | string | null;
+    removeAt?: Date | string | null;
     type: {
       id: number;
       name: string;
@@ -19,6 +21,9 @@ interface TeamAction {
       address?: string;
       lat: number;
       lon: number;
+      status?: "PENDING" | "DONE";
+      expectedInstall?: Date | string | null;
+      expectedRemove?: Date | string | null;
     };
   };
 }
@@ -73,7 +78,7 @@ export function addTeamMapImage(
 
   pdf.setFontSize(12);
   pdf.setFont("helvetica", "bold");
-  pdf.text("Plan des points d'intervention", PAGE_MARGIN, y);
+  pdf.text("Plan des points à sécuriser", PAGE_MARGIN, y);
   y += 8;
 
   // Dimensions de l'image
@@ -105,7 +110,7 @@ export function drawChronologicalList(
   groupedPoints.forEach((point, index) => {
     const pointNumber = index + 1;
 
-    ({ y } = ensureSpace(pdf, y, 20));
+    ({ y } = ensureSpace(pdf, y, 25));
 
     // En-tête du point
     pdf.setFontSize(11);
@@ -113,7 +118,7 @@ export function drawChronologicalList(
     pdf.setFillColor(230, 230, 230);
     pdf.rect(PAGE_MARGIN, y, PAGE_WIDTH - 2 * PAGE_MARGIN, 8, "F");
     pdf.text(
-      `Point ${pointNumber} : ${point.poi.name}`,
+      `${pointNumber}. ${point.poi.name}`,
       PAGE_MARGIN + 2,
       y + 5,
     );
@@ -132,9 +137,10 @@ export function drawChronologicalList(
 
     // Liste des actions
     point.actions.forEach((action, actionIndex) => {
-      ({ y } = ensureSpace(pdf, y, 12));
+      ({ y } = ensureSpace(pdf, y, 15));
 
-      const actionLabel = action.type === "INSTALL" ? "Pose" : "Dépose";
+      const actionLabel = action.type === "INSTALL" ? "Mise en place" : "Retrait";
+      const datePrefix = action.type === "INSTALL" ? "prévue le" : "prévu le";
       const equipmentName = action.equipment.type.name;
       const quantity = action.equipment.elements;
       const size = action.equipment.elementLength
@@ -150,15 +156,15 @@ export function drawChronologicalList(
         PAGE_MARGIN + 4,
         y + 3,
       );
-      y += 5;
+      y += 6;
       pdf.setFontSize(8);
       pdf.setTextColor(100, 100, 100);
-      pdf.text(`      Prévu le ${dateStr}`, PAGE_MARGIN + 4, y);
-      y += 6;
+      pdf.text(`      ${datePrefix} ${dateStr}`, PAGE_MARGIN + 4, y);
+      y += 7;
       pdf.setTextColor(0, 0, 0);
     });
 
-    y += 3;
+    y += 4;
   });
 
   return y;
@@ -166,8 +172,35 @@ export function drawChronologicalList(
 
 /**
  * Grouper les actions par POI et trier chronologiquement
+ * Filtre les actions déjà réalisées (cochées = date 1982 ou POI avec status DONE)
  */
 export function groupActionsByPOI(actions: TeamAction[]): GroupedPoint[] {
+  const COMPLETED_DATE = new Date("1982-03-20T00:00:00.000Z");
+  
+  // Filtrer uniquement les actions non réalisées
+  const pendingActions = actions.filter((action) => {
+    // Si le POI a le status DONE, exclure toutes ses actions
+    if (action.equipment.poi.status === "DONE") return false;
+    
+    // Vérifier si l'action est cochée (date mise à 1982)
+    const poi = action.equipment.poi;
+    if (action.type === "INSTALL") {
+      // Si expectedInstall est 1982, l'action est cochée/réalisée
+      if (poi.expectedInstall) {
+        const installDate = new Date(poi.expectedInstall);
+        if (installDate.getTime() === COMPLETED_DATE.getTime()) return false;
+      }
+    } else if (action.type === "REMOVE") {
+      // Si expectedRemove est 1982, l'action est cochée/réalisée
+      if (poi.expectedRemove) {
+        const removeDate = new Date(poi.expectedRemove);
+        if (removeDate.getTime() === COMPLETED_DATE.getTime()) return false;
+      }
+    }
+    
+    return true;
+  });
+
   const pointsMap = new Map<
     number,
     {
@@ -176,7 +209,7 @@ export function groupActionsByPOI(actions: TeamAction[]): GroupedPoint[] {
     }
   >();
 
-  actions.forEach((action) => {
+  pendingActions.forEach((action) => {
     const poiId = action.equipment.poiId;
     if (!pointsMap.has(poiId)) {
       pointsMap.set(poiId, {

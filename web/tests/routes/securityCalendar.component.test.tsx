@@ -353,14 +353,17 @@ describe("SecurityCalendarPage Component", () => {
       fireEvent.click(exportButton);
 
       await vi.waitFor(() => {
-        expect(generatePlanningPDF).toHaveBeenCalledWith({
-          event: expect.objectContaining({ id: 1, title: "Event 1" }),
-          teamPlanning: expect.objectContaining({
-            teamId: 1,
-            teamName: "Team A",
-            actions: expect.any(Array),
-          }),
-        });
+        expect(generatePlanningPDF).toHaveBeenCalledWith(
+          expect.objectContaining({
+            event: expect.objectContaining({ id: 1, title: "Event 1" }),
+            teamPlanning: expect.objectContaining({
+              teamId: 1,
+              teamName: "Team A",
+              actions: expect.any(Array),
+            }),
+            mapInstance: expect.any(Object),
+          })
+        );
       });
     });
 

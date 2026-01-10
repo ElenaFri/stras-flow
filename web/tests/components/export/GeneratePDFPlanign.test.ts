@@ -14,6 +14,7 @@ const mockSetDrawColor = vi.fn();
 const mockSetLineWidth = vi.fn();
 const mockSetFillColor = vi.fn();
 const mockSetPage = vi.fn();
+const mockAddImage = vi.fn();
 const mockSplitTextToSize = vi.fn((text) => Array.isArray(text) ? text : [String(text)]);
 
 // Mock jsPDF
@@ -29,6 +30,7 @@ vi.mock("jspdf", () => ({
     rect: mockRect,
     circle: mockCircle,
     addPage: mockAddPage,
+    addImage: mockAddImage,
     save: mockSave,
     setPage: mockSetPage,
     getTextWidth: vi.fn(() => 50),
@@ -47,14 +49,22 @@ vi.mock("jspdf", () => ({
 // Mock utils
 const mockAddPDFHeader = vi.fn(() => 30);
 const mockAddPageNumber = vi.fn();
+const mockCaptureTeamMap = vi.fn(() => Promise.resolve("data:image/png;base64,mockImageData"));
+const mockRestoreMapDisplay = vi.fn();
 
 vi.mock("~/components/export/utils/pdfLayout", () => ({
   addPDFHeader: mockAddPDFHeader,
   addPageNumber: mockAddPageNumber,
 }));
 
+vi.mock("~/components/export/utils/teamMapCapture", () => ({
+  captureTeamMap: mockCaptureTeamMap,
+  restoreMapDisplay: mockRestoreMapDisplay,
+}));
+
 describe("GeneratePDFPlanign", () => {
   let mockEvent: Event;
+  let mockMapInstance: any;
   let mockTeamPlanning: {
     teamId: number;
     teamName: string;
@@ -96,13 +106,24 @@ describe("GeneratePDFPlanign", () => {
     mockSetLineWidth.mockClear();
     mockSetFillColor.mockClear();
     mockSetPage.mockClear();
+    mockAddImage.mockClear();
     mockSplitTextToSize.mockClear();
     mockAddPDFHeader.mockClear();
     mockAddPageNumber.mockClear();
+    mockCaptureTeamMap.mockClear();
+    mockRestoreMapDisplay.mockClear();
     
     // Reset implementation
     mockSplitTextToSize.mockImplementation((text) => Array.isArray(text) ? text : [String(text)]);
     mockAddPDFHeader.mockReturnValue(30);
+    mockCaptureTeamMap.mockResolvedValue("data:image/png;base64,mockImageData");
+    
+    // Mock map instance
+    mockMapInstance = {
+      setView: vi.fn(),
+      fitBounds: vi.fn(),
+      invalidateSize: vi.fn(),
+    };
 
     mockEvent = {
       id: 1,
@@ -240,13 +261,14 @@ describe("GeneratePDFPlanign", () => {
       await generatePlanningPDF({
         event: mockEvent,
         teamPlanning: mockTeamPlanning,
+        mapInstance: mockMapInstance,
       });
 
-      // Vérifier que le texte "Plan des points d'intervention" est présent
-      expect(mockText).toHaveBeenCalledWith("Plan des points d'intervention", expect.any(Number), expect.any(Number));
+      // Vérifier que captureTeamMap a été appelée
+      expect(mockCaptureTeamMap).toHaveBeenCalled();
       
-      // Vérifier que des cercles sont dessinés pour les points
-      expect(mockCircle).toHaveBeenCalled();
+      // Vérifier que le texte "Plan des points à sécuriser" est présent
+      expect(mockText).toHaveBeenCalledWith("Plan des points à sécuriser", expect.any(Number), expect.any(Number));
     });
 
     it("should draw chronological list section", async () => {
@@ -269,9 +291,9 @@ describe("GeneratePDFPlanign", () => {
         teamPlanning: mockTeamPlanning,
       });
 
-      // Les 2 POIs doivent être affichés avec leurs numéros (Point 1, Point 2)
-      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("Point 1:"), expect.any(Number), expect.any(Number));
-      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("Point 2:"), expect.any(Number), expect.any(Number));
+      // Les 2 POIs doivent être affichés avec leurs numéros (1., 2.)
+      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("1."), expect.any(Number), expect.any(Number));
+      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("2."), expect.any(Number), expect.any(Number));
     });
 
     it("should handle empty actions", async () => {
@@ -347,9 +369,16 @@ describe("GeneratePDFPlanign", () => {
             },
           ],
         },
+        mapInstance: mockMapInstance,
       });
 
-      expect(mockText).toHaveBeenCalledWith("Adresse non renseignee", expect.any(Number), expect.any(Number));
+      // Vérifier que le nom du POI est présent
+      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("Place Kléber"), expect.any(Number), expect.any(Number));
+      
+      // Vérifier que "Adresse :" n'est PAS présent (car pas d'adresse)
+      const textCalls = mockText.mock.calls.map(call => call[0]);
+      const hasAddress = textCalls.some(text => typeof text === "string" && text.includes("Adresse :"));
+      expect(hasAddress).toBe(false);
     });
   });
 

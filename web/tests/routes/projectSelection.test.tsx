@@ -27,7 +27,7 @@ describe("projectSelection - handleSelectEvent", () => {
   });
 
   it("devrait sauvegarder l'eventId dans sessionStorage lors de la sélection", () => {
-    const selectedEvent = {
+    const selectedEvent: { id: number; title: string; description: string; startDate: string; endDate: string } = {
       id: 42,
       title: "Festival d'été",
       description: "Grand événement",
@@ -42,7 +42,7 @@ describe("projectSelection - handleSelectEvent", () => {
   });
 
   it("ne devrait pas sauvegarder si aucun événement sélectionné", () => {
-    const selectedEvent = null;
+    const selectedEvent: { id: number; title: string; description: string; startDate: string; endDate: string } | null = null;
 
     if (selectedEvent) {
       sessionStorage.setItem("selectedEventId", selectedEvent.id.toString());
