@@ -398,6 +398,7 @@ describe("map.poi.new route", () => {
     it("should enable submit button when name is filled", () => {
       mockSearchParams.set("lat", "48.5734");
       mockSearchParams.set("lon", "7.7521");
+      mockSearchParams.set("eventId", "1");
 
       render(<POINewModal />);
 
