@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from "react-router";
 import type { Route } from "./+types/staff";
+import { toast } from "~/utils/toast";
 import { API_BASE_URL } from "~/components/map/constants";
 import { SideMenu } from "~/components/map/SideMenu";
 import { TeamCard } from "~/components/staff/TeamCard";
@@ -153,7 +154,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
   };
 
   const handleRemoveMember = async (teamId: number, userId: number) => {
-    if (!confirm("Êtes-vous sûr de vouloir retirer ce membre de l'équipe ?")) {
+    if (!(await toast.confirm("Êtes-vous sûr de vouloir retirer ce membre de l'équipe ?"))) {
       return;
     }
 
@@ -174,7 +175,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
   };
 
   const handleDeleteTeam = async (teamId: number) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer cette équipe ? Tous les membres seront retirés de l'équipe.")) {
+    if (!(await toast.confirm("Êtes-vous sûr de vouloir supprimer cette équipe ? Tous les membres seront retirés de l'équipe."))) {
       return;
     }
 
@@ -186,11 +187,11 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
       if (response.ok) {
         window.location.href = "/staff";
       } else {
-        alert("Erreur lors de la suppression de l'équipe");
+        toast.error("Erreur lors de la suppression de l'équipe");
       }
     } catch (error) {
       console.error("Erreur lors de la suppression de l'équipe:", error);
-      alert("Erreur lors de la suppression de l'équipe");
+      toast.error("Erreur lors de la suppression de l'équipe");
     }
   };
 
@@ -241,17 +242,17 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
     const selectedEvent = events?.find((e: any) => e.id === selectedEventId);
 
     if (!selectedEvent) {
-      alert("Aucun événement sélectionné");
+      toast.warning("Aucun événement sélectionné");
       return;
     }
 
     if (teamPlannings.length === 0) {
-      alert(`Aucune action planifiée pour ${team.name}`);
+      toast.warning(`Aucune action planifiée pour ${team.name}`);
       return;
     }
 
     if (!hiddenMap) {
-      alert("La carte n'est pas encore prête. Veuillez réessayer dans quelques secondes.");
+      toast.warning("La carte n'est pas encore prête. Veuillez réessayer dans quelques secondes.");
       return;
     }
 
@@ -270,7 +271,7 @@ export default function StaffPage({ loaderData }: Route.ComponentProps) {
       });
     } catch (error) {
       console.error("Erreur lors de la génération du PDF", error);
-      alert("Impossible de générer le PDF");
+      toast.error("Impossible de générer le PDF");
     }
   };
 

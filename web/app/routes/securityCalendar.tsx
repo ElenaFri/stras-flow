@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { redirect, useNavigate, useRevalidator } from "react-router";
+import { toast } from "~/utils/toast";
 import { generatePlanningPDF } from "~/components/export/GeneratePDFPlanign";
 import { HiddenMapForPDF } from "~/components/export/HiddenMapForPDF";
 import { SideMenu } from "~/components/map/SideMenu";
@@ -167,11 +168,11 @@ export default function SecurityCalendarPage({
       if (response.ok) {
         revalidator.revalidate();
       } else {
-        alert("Erreur lors de la validation");
+        toast.error("Erreur lors de la validation");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la validation");
+      toast.error("Erreur lors de la validation");
     }
   };
 
@@ -186,11 +187,11 @@ export default function SecurityCalendarPage({
       if (response.ok) {
         revalidator.revalidate();
       } else {
-        alert("Erreur lors de la validation");
+        toast.error("Erreur lors de la validation");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la validation");
+      toast.error("Erreur lors de la validation");
     }
   };
 
@@ -210,11 +211,11 @@ export default function SecurityCalendarPage({
       if (response.ok) {
         window.location.reload();
       } else {
-        alert("Erreur lors de la mise à jour");
+        toast.error("Erreur lors de la mise à jour");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la mise à jour");
+      toast.error("Erreur lors de la mise à jour");
     }
   };
 
@@ -229,7 +230,7 @@ export default function SecurityCalendarPage({
       // Récupérer les équipements du point
       const point = allPoints.find((p) => p.id === pointId);
       if (!point || !point.equipments) {
-        alert("Point ou équipements introuvables");
+        toast.error("Point ou équipements introuvables");
         return;
       }
 
@@ -257,15 +258,15 @@ export default function SecurityCalendarPage({
       );
 
       if (response.ok) {
-        alert(`Équipement(s) assigné(s) à l'équipe pour ${actionType === "install" ? "la pose" : "la dépose"}`);
+        toast.success(`Équipement(s) assigné(s) à l'équipe pour ${actionType === "install" ? "la pose" : "la dépose"}`);
         revalidator.revalidate();
       } else {
         const error = await response.json();
-        alert(`Erreur: ${error.error || "Impossible d'assigner l'équipe"}`);
+        toast.error(`Erreur: ${error.error || "Impossible d'assigner l'équipe"}`);
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de l'assignation");
+      toast.error("Erreur lors de l'assignation");
     }
   };
 
@@ -318,7 +319,7 @@ export default function SecurityCalendarPage({
                 onClick={async () => {
                   const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
                   if (!currentEvent) {
-                    alert("Sélectionnez un événement avant d'exporter.");
+                    toast.warning("Sélectionnez un événement avant d'exporter.");
                     return;
                   }
                   
@@ -326,14 +327,14 @@ export default function SecurityCalendarPage({
                   const teamPlannings = plannings.filter(p => p.teamId === selectedTeam.id);
                   
                   if (teamPlannings.length === 0) {
-                    alert(`Aucune intervention planifiée pour ${selectedTeam.name}`);
+                    toast.warning(`Aucune intervention planifiée pour ${selectedTeam.name}`);
                     return;
                   }
                   
                   const allActions = teamPlannings.flatMap(p => p.actions || []);
                   
                   if (allActions.length === 0) {
-                    alert(`Aucune action planifiée pour ${selectedTeam.name}`);
+                    toast.warning(`Aucune action planifiée pour ${selectedTeam.name}`);
                     return;
                   }
                   
@@ -349,7 +350,7 @@ export default function SecurityCalendarPage({
                     });
                   } catch (error) {
                     console.error("Erreur lors de la génération du PDF", error);
-                    alert("Impossible de générer le PDF");
+                    toast.error("Impossible de générer le PDF");
                   }
                 }}
                 style={{

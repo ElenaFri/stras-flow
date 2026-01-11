@@ -2,6 +2,7 @@
  * Utilitaires pour le placement interactif des équipements sur la carte
  */
 
+import { toast } from "~/utils/toast";
 import { checkBuildingCollision } from "./buildingCollision";
 import { API_BASE_URL } from "../constants";
 
@@ -111,7 +112,7 @@ export async function finalizeEquipmentPlacement(
         ? ` et ${collisionCheck.buildingNames.length - 3} autre(s)`
         : "";
 
-    const confirmed = confirm(
+    const confirmed = await toast.confirm(
       `⚠️ Attention : L'équipement traverse ${collisionCheck.buildingNames.length} bâtiment(s): ${buildingList}${more}.\n\nVoulez-vous placer l'équipement malgré tout ?`
     );
 
@@ -152,7 +153,7 @@ export async function finalizeEquipmentPlacement(
           ? `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Équipements longitudinaux: ${result.data.longitudinalCount}\n- Équipements latéraux: ${result.data.lateralCount}\n- Total: ${calculatedCount}`
           : `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Total: ${calculatedCount}`;
 
-        const confirmed = confirm(
+        const confirmed = await toast.confirm(
           `📊 Calcul automatique : ${calculatedCount} équipement(s) nécessaire(s)${details}\n\nVoulez-vous placer ${calculatedCount} équipement(s) ?`
         );
 
@@ -166,7 +167,7 @@ export async function finalizeEquipmentPlacement(
       }
     } catch (error) {
       console.error("Erreur lors du calcul automatique:", error);
-      alert(
+      toast.error(
         "Erreur lors du calcul automatique. Utilisation de la valeur par défaut."
       );
     }

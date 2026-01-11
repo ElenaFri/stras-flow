@@ -1,4 +1,5 @@
 import { Form } from "react-router";
+import { toast } from "~/utils/toast";
 import { isValidEventName } from "~/utils/validators";
 
 interface EventFormStep1Props {
@@ -29,7 +30,7 @@ export function EventFormStep1({
           params.set("step", "2");
           onNext(params);
         } else {
-          alert("Le nom de l'événement doit contenir au moins 2 caractères.");
+          toast.warning("Le nom de l'événement doit contenir au moins 2 caractères.");
         }
       }}
     >

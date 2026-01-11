@@ -1,4 +1,5 @@
 import { Form } from "react-router";
+import { toast } from "~/utils/toast";
 
 interface EventFormStep2Props {
   startDate: string;
@@ -30,7 +31,7 @@ export function EventFormStep2({
           const endDate = new Date(end);
 
           if (endDate < startDate) {
-            alert(
+            toast.warning(
               "La date de fin doit être postérieure ou égale à la date de début.",
             );
             return;

@@ -9,6 +9,7 @@ import {
 import type { Route } from "./+types/map.poi.$poiId.equipment";
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../components/map/constants";
+import { toast } from "~/utils/toast";
 import { DraggableModal } from "../components/common/DraggableModal";
 
 export async function loader({ params: _params }: Route.LoaderArgs) {
@@ -100,11 +101,11 @@ export default function EquipmentModal() {
     navigate("/map?" + searchParams.toString());
   };
 
-  const handleDelete = (e: React.FormEvent) => {
+  const handleDelete = async (e: React.FormEvent) => {
     if (
-      !confirm(
+      !(await toast.confirm(
         `Supprimer le point à sécuriser "${poiName}" et tous ses équipements ?`,
-      )
+      ))
     ) {
       e.preventDefault();
     }

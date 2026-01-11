@@ -6,6 +6,7 @@ import {
 } from "react-router";
 import { useState, useEffect } from "react";
 import type { FrontendEquipmentType } from "./types";
+import { toast } from "~/utils/toast";
 import { DraggableModal } from "~/components/common/DraggableModal";
 
 export function EquipmentModal() {
@@ -57,11 +58,11 @@ export function EquipmentModal() {
     navigate(`/map?${params}`);
   };
 
-  const handleDelete = (e: React.FormEvent) => {
+  const handleDelete = async (e: React.FormEvent) => {
     if (
-      !confirm(
+      !(await toast.confirm(
         `Supprimer le point d'intérêt "${poiName}" et tous ses équipements ?`,
-      )
+      ))
     ) {
       e.preventDefault();
     }

@@ -10,6 +10,7 @@ import {
 } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { API_BASE_URL } from "~/components/map/constants";
+import { toast } from "~/utils/toast";
 import { AddUserModal } from "~/components/staff/AddUserModal";
 import { LogoutButton } from "~/components/projectSelection/LogoutButton";
 import { EventsPanel } from "~/components/projectSelection/EventsPanel";
@@ -184,19 +185,19 @@ export default function ProjectSelection({ loaderData }: any) {
 
   const handleEditEvent = () => {
     if (!selectedEvent) {
-      alert("Veuillez d'abord sélectionner un événement à modifier");
+      toast.warning("Veuillez d'abord sélectionner un événement à modifier");
       return;
     }
-    navigate(`/projectSelection/events/${selectedEvent.id}/edit`);
+    navigate(`/events/${selectedEvent.id}/edit`);
   };
 
-  const handleDeleteEvent = () => {
+  const handleDeleteEvent = async () => {
     if (!selectedEvent) {
-      alert("Veuillez d'abord sélectionner un événement à supprimer");
+      toast.warning("Veuillez d'abord sélectionner un événement à supprimer");
       return;
     }
 
-    if (!confirm(`Supprimer l'événement "${selectedEvent.title}" ?`)) {
+    if (!(await toast.confirm(`Supprimer l'événement "${selectedEvent.title}" ?`))) {
       return;
     }
 

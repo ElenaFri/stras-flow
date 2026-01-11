@@ -124,7 +124,10 @@ WORKDIR /app
 
 # Copier le script de démarrage
 COPY start.sh /app/start.sh
-RUN chmod +x /app/start.sh
+
+# Convertir les fins de ligne Windows -> Linux et rendre exécutable
+RUN sed -i 's/\r$//' /app/start.sh && \
+    chmod +x /app/start.sh
 
 # Nettoyer les fichiers inutiles dans node_modules (une seule passe optimisée)
 RUN find /app -type f \( -name "*.md" -o -name "LICENSE*" -o -name "CHANGELOG*" -o -name "*.ts" ! -name "*.d.ts" \) -delete 2>/dev/null || true && \

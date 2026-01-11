@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useRevalidator, Form, useSubmit } from "react-router";
+import { toast } from "~/utils/toast";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { AttentionPoint } from "~/types/calendar";
 import type { SearchResult } from "./utils/searchHelpers";
@@ -172,12 +173,12 @@ export function MapClient({
         const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
 
         if (!selectedEventId) {
-          alert("Veuillez sélectionner un projet avant de placer un point d'intérêt.");
+          toast.warning("Veuillez sélectionner un projet avant de placer un point d'intérêt.");
           return;
         }
 
         if (!eventPerimeters || eventPerimeters.length === 0) {
-          alert("Le projet sélectionné n'a pas de périmètre défini.");
+          toast.warning("Le projet sélectionné n'a pas de périmètre défini.");
           return;
         }
 
@@ -204,7 +205,7 @@ export function MapClient({
       // Mode placement point d'attention
       if (mode === "attentionPoint") {
         if (!selectedEventId) {
-          alert("Veuillez sélectionner un projet avant de placer un point d'attention.");
+          toast.warning("Veuillez sélectionner un projet avant de placer un point d'attention.");
           return;
         }
 
