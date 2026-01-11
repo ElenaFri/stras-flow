@@ -336,6 +336,7 @@ export default function MapView() {
         selectedEventId={selectedEventId}
         searchParams={searchParams}
         attentionPoints={filteredAttentionPoints}
+        selectedTypeIds={selectedTypeIds}
       />
 
       <ConfirmationPopup />

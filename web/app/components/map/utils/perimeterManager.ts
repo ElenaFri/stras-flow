@@ -94,6 +94,7 @@ export async function addProjectPerimeters({
           interactive: !isPlacementMode,
           className: "project-geometry",
         }).addTo(map);
+        (perimeterLayer as any)._isPersistent = true;
 
         // Ajouter un tooltip avec le nom de la zone
         if (perimeter.name) {

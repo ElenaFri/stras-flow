@@ -44,6 +44,7 @@ export interface MapClientProps {
   selectedEventId?: number | null;
   searchParams?: URLSearchParams;
   attentionPoints?: AttentionPoint[];
+  selectedTypeIds?: number[];
 }
 
 export function MapClient({
@@ -58,6 +59,7 @@ export function MapClient({
   selectedEventId,
   searchParams: searchParamsFromParent,
   attentionPoints = [],
+  selectedTypeIds = [],
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
   const [equipmentPoints, setEquipmentPoints] = useState<{lat: number, lon: number}[]>([]);
@@ -305,7 +307,7 @@ export function MapClient({
         cleanupVisibility();
       }
     };
-  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId, navigate, attentionPoints]);
+  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId, navigate, attentionPoints, selectedTypeIds?.join(',')]);
 
   // useEffect pour afficher toutes les géométries de tous les projets
   useEffect(() => {

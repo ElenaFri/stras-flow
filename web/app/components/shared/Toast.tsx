@@ -33,7 +33,7 @@ export function Toast({ message, type = "info", onClose, duration = 4000 }: Toas
 
   return (
     <div
-      className={`fixed bottom-6 right-6 ${colors[type]} text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3 max-w-md z-[9999] animate-slide-up`}
+      className={`${colors[type]} text-white px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3 max-w-md animate-slide-up`}
       role="alert"
     >
       <span className="text-2xl font-bold">{icons[type]}</span>
