@@ -8,15 +8,18 @@ export async function initializeMap(mapElementId: string = "map") {
   await import("leaflet/dist/leaflet.css");
 
   // Créer la carte centrée sur Strasbourg avec limites de zoom
+  // Bounds restreints à la zone couverte par les tuiles locales
   const bounds = L.latLngBounds(
-    L.latLng(48.4, 7.5), // Sud-Ouest (élargi pour inclure Blaesheim et environs)
-    L.latLng(48.7, 7.9), // Nord-Est
+    L.latLng(48.494768, 7.569580), // Sud-Ouest (limites des tuiles)
+    L.latLng(48.661943, 7.789307), // Nord-Est (limites des tuiles)
   );
 
   const mapInstance = L.map(mapElementId, {
     zoomControl: false,
     maxBounds: bounds,
     maxBoundsViscosity: 1.0,
+    minZoom: 15,
+    maxZoom: 20,
   }).setView([48.5734, 7.7521], 15); // Position initiale : Strasbourg
 
   // Ajouter le contrôle de zoom en bas à gauche
@@ -30,6 +33,8 @@ export async function initializeMap(mapElementId: string = "map") {
     updateWhenIdle: false,
     updateWhenZooming: false,
     keepBuffer: 2,
+    noWrap: true,
+    bounds: bounds,
   }).addTo(mapInstance);
 
   return mapInstance;

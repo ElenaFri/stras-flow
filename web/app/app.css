@@ -47,3 +47,7 @@ body {
 .animate-slide-up {
   animation: slide-up 0.3s ease-out;
 }
+
+#map {
+  background-color: #E8F5E9 !important;
+}
