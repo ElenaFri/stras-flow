@@ -9,9 +9,12 @@ services:
     container_name: stras-flow-container
     network_mode: host
     volumes:
-      # Persister la base de données dans un dossier dédié
+      # Persister la base de données dans un volume dédié
       - stras-flow-db:/app/api/data
-      - ./api/public/photos:/app/api/public/photos
+      # Persister les photos dans un volume dédié (modifiables)
+      - stras-flow-photos:/app/api/public/photos
+      # Monter les tuiles depuis l'hôte (bind mount, non modifiables)
+      - ./web/public/tiles:/app/web/public/tiles
     restart: unless-stopped
     environment:
       - NODE_ENV=production
@@ -32,3 +35,4 @@ services:
 
 volumes:
   stras-flow-db:
+  stras-flow-photos:
