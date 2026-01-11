@@ -307,7 +307,7 @@ export function MapClient({
         cleanupVisibility();
       }
     };
-  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId, navigate, attentionPoints, selectedTypeIds?.join(',')]);
+  }, [map, pois, equipments, frontendTypes, searchParams, selectedEventId, navigate, attentionPoints]);
 
   // useEffect pour afficher toutes les géométries de tous les projets
   useEffect(() => {

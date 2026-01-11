@@ -428,29 +428,20 @@ export async function clearMarkers(map: any): Promise<void> {
   const layersToRemove: any[] = [];
 
   map.eachLayer((layer: any) => {
-    // Ne pas supprimer les TileLayer ni les couches marquées comme persistantes
+    // Ne pas supprimer les TileLayer ni les périmètres d'événements
     if (layer instanceof L.TileLayer || layer._isPersistent) {
       return;
     }
 
-    // Supprimer les rotation handles et vertex markers si présents
-    if (layer._rotationHandles) {
-      layer._rotationHandles.forEach((handle: any) => {
-        if (handle) {
-          layersToRemove.push(handle);
-        }
-      });
+    // Collecter markers, polylines et polygones
+    if (
+      layer instanceof L.Marker ||
+      layer instanceof L.Polyline ||
+      layer instanceof L.Polygon ||
+      layer instanceof L.CircleMarker
+    ) {
+      layersToRemove.push(layer);
     }
-    if (layer._vertexMarkers) {
-      layer._vertexMarkers.forEach((vertex: any) => {
-        if (vertex) {
-          layersToRemove.push(vertex);
-        }
-      });
-    }
-
-    // Supprimer la couche elle-même
-    layersToRemove.push(layer);
   });
 
   // Supprimer toutes les couches collectées
