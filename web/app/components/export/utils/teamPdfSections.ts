@@ -115,6 +115,7 @@ export function drawChronologicalList(
     // En-tête du point
     pdf.setFontSize(11);
     pdf.setFont("helvetica", "bold");
+    pdf.setTextColor(0, 0, 0);
     pdf.setFillColor(230, 230, 230);
     pdf.rect(PAGE_MARGIN, y, PAGE_WIDTH - 2 * PAGE_MARGIN, 8, "F");
     pdf.text(

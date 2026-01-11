@@ -314,10 +314,10 @@ describe("MiniMapClient", () => {
     await waitFor(() => {
       expect(mockLeaflet.divIcon).toHaveBeenCalledWith(
         expect.objectContaining({
-          html: expect.stringContaining("background-color: #FF6B6B"),
+          html: expect.stringContaining("background-color: rgba(138, 51, 166, 0.6)"),
           className: "",
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
+          iconSize: [8, 8],
+          iconAnchor: [4, 4],
         })
       );
     });
