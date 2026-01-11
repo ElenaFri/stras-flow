@@ -85,7 +85,6 @@ tests:
     key: ${CI_COMMIT_REF_SLUG}-web-tests
     paths:
       - web/node_modules/
-      - mobile/node_modules/
   artifacts:
     when: on_success
     reports:
@@ -119,6 +118,53 @@ tests:
         - "**/*.spec.*"
     # Toujours exécuter si dans main ou develop
     - if: $CI_COMMIT_BRANCH == "main"
+
+# Tests unitaires Mobile
+tests-mobile:
+  extends: .base-job
+  stage: test
+  image: node:24-alpine
+  script:
+    - cd mobile
+    - npm ci --legacy-peer-deps --ignore-scripts
+    - npm rebuild
+    - npm test -- --coverage
+  coverage: '/All files\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*([\d\.]+)/'
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-mobile-tests
+    paths:
+      - mobile/node_modules/
+  artifacts:
+    when: on_success
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: mobile/coverage/cobertura-coverage.xml
+    paths:
+      - mobile/coverage/
+    expire_in: 1 week
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      changes:
+        - "mobile/**/*.ts"
+        - "mobile/**/*.tsx"
+        - "mobile/**/*.js"
+        - "mobile/**/*.jsx"
+        - "mobile/package*.json"
+        - "mobile/**/*.test.*"
+        - "mobile/**/*.spec.*"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - "mobile/**/*.ts"
+        - "mobile/**/*.tsx"
+        - "mobile/**/*.js"
+        - "mobile/**/*.jsx"
+        - "mobile/package*.json"
+        - "mobile/**/*.test.*"
+        - "mobile/**/*.spec.*"
+    - if: $CI_COMMIT_BRANCH == "main"
+
 
 backup:
   extends: .base-job

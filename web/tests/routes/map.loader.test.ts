@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { loader, clientLoader } from "../../app/routes/map";
+import { loader, clientLoader, clearClientCache } from "../../app/routes/map";
 
 // Mock fetch global
 global.fetch = vi.fn();
@@ -25,6 +25,7 @@ Object.defineProperty(window, "sessionStorage", { value: sessionStorageMock });
 describe("map.tsx - clientLoader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearClientCache(); // Réinitialiser le cache entre les tests
     sessionStorageMock.setItem("authenticated", "true");
   });
 
@@ -137,6 +138,7 @@ describe("map.tsx - clientLoader", () => {
         geometries: [],
       },
     ];
+    const mockAttentionPoints = [];
 
     (global.fetch as any).mockImplementation((url: string) => {
       if (url.includes("/types")) {
@@ -151,6 +153,9 @@ describe("map.tsx - clientLoader", () => {
       if (url.includes("/events")) {
         return Promise.resolve({ ok: true, json: async () => mockEvents });
       }
+      if (url.includes("/attention-points")) {
+        return Promise.resolve({ ok: true, json: async () => mockAttentionPoints });
+      }
       return Promise.resolve({ ok: true, json: async () => [] });
     });
 
@@ -163,8 +168,9 @@ describe("map.tsx - clientLoader", () => {
       pois: mockPOIs,
       equipments: mockEquipments,
       events: mockEvents,
+      attentionPoints: mockAttentionPoints,
       osmFeatures: null, // Ajouté après refactorisation
     });
-    expect(global.fetch).toHaveBeenCalledTimes(4);
+    expect(global.fetch).toHaveBeenCalledTimes(5);
   });
 });

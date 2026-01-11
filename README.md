@@ -1,7 +1,10 @@
 # StrasFlow - Version 2 "Gefjun"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/feature/32-polylines/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+![Tests Web](https://img.shields.io/badge/tests%20web-2277%20passed-success)
+[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/refactor/38-demo/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+![Tests Mobile](https://img.shields.io/badge/tests%20mobile-50%20passed-success)
+[![Coverage Mobile](https://git.unistra.fr/fenrir/stras-flow/badges/refactor/38-demo/coverage.svg?job=tests-mobile)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -15,11 +18,17 @@
 
 ![Client lourd - Lancement](visuals/screenshots/web_launch.png)
 
+![Client lourd - Menu](visuals/screenshots/map_with_menu_deployed.png)
+
 ![Client lourd - Carte](visuals/screenshots/map_with_controls.png)
 
-![Client lourd - Personnels](visuals/screenshots/staff.png)
+![Client lourd - Employés](visuals/screenshots/staff.png)
 
-![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
+![Client lourd - Plannings](visuals/screenshots/equipment_placement.png)
+
+![Client lourd - Plannings par équipe](visuals/screenshots/equipment_selection.png)
+
+![Client lourd - Transfert de données](visuals/screenshots/sync.png)
 
 ## Règles de collaboration Git
 
@@ -93,13 +102,13 @@ Cette évolution de l'application concerne principalement la manière d'afficher
 #### Fonctionnalités attendues
 
 - [x] Saisie sous forme de polyligne des éléments de type barrière ou bloc de béton sur la carte
-- [ ] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
-- [ ] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
-- [ ] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
+- [x] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
+- [x] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
+- [x] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
 - [x] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
-- [ ] Possibilité d'ajouter des points d'attention sur la carte (symbole ! par exemple avec une description associée, pas de notion de temps pour ces éléments)
-- [ ] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
-- [ ] Génération d'un planning par équipe (PDF)
+- [x] Possibilité d'ajouter des points d'attention sur la carte (symbole ! avec une description associée, pas de notion de temps pour ces éléments)
+- [x] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
+- [x] Génération d'un planning par équipe (PDF)
 - [ ] Récupération d'un planning sur l'application mobile
 
 ---
@@ -226,8 +235,8 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 2.33Go
-- Tuiles + données OSM (fonctionnement offline)
+- Taille (API + client lourd) : 808Mo
+- Tuiles + données OSM (fonctionnement offline), montées en _bind mount_
 - `tini` pour gérer les signaux
 
 ### Fonctionnalités d'export

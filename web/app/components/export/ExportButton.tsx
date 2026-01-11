@@ -1,5 +1,6 @@
 import { useLoaderData, useSearchParams } from "react-router";
 import * as XLSX from "xlsx-js-style";
+import { toast } from "~/utils/toast";
 import type { POI } from "../map/types";
 
 interface ExportButtonProps {
@@ -193,7 +194,7 @@ export function ExportButton(_props: ExportButtonProps) {
       XLSX.writeFile(wb, fileName, writeOptions);
     } catch (error) {
       console.error("Erreur lors de l'export:", error);
-      alert("Erreur lors de l'export des données");
+      toast.error("Erreur lors de l'export des données");
     }
   };
 

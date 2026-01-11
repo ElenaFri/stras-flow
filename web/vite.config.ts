@@ -7,7 +7,13 @@ export default defineConfig({
   plugins: [tailwindcss(), reactRouter(), tsconfigPaths()],
   server: {
     watch: {
-      ignored: ['**/public/tiles/**', '**/build/client/tiles/**']
+      ignored: [
+        /\/tiles\//,
+        /\/coverage\//,
+        /\/node_modules\//,
+        /\/\.git\//,
+      ],
+      usePolling: false,
     },
     proxy: {
       '/api': {

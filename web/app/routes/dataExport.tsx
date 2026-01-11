@@ -68,6 +68,7 @@ export default function DataExportRoute({ loaderData }: {
         color="violet"
         isMenuExpanded={isMenuExpanded}
         offsetFromMenu={20}
+        eventId={selectedEventId}
       />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
 

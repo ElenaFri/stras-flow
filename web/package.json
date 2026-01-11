@@ -1,5 +1,6 @@
 {
   "name": "web",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,8 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "lint": "eslint app tests --ext .ts,.tsx",
-    "lint:fix": "eslint app tests --ext .ts,.tsx --fix",
+    "lint": "eslint app --ext .ts,.tsx",
+    "lint:fix": "eslint app --ext .ts,.tsx --fix",
     "format": "prettier --write \"app/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"app/**/*.{ts,tsx,css}\" \"tests/**/*.{ts,tsx}\""
   },

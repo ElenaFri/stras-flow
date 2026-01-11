@@ -1,7 +1,11 @@
 import type { POI, BackendEquipment, FrontendEquipmentType } from "../types";
+import type { AttentionPoint } from "~/types/calendar";
 import { generateHorizontalPolyline } from "./geometryRotation";
 import { makeEquipmentDraggable, type DragDropHandlers } from "./equipmentDragDrop";
 import { makePolylineRotatable, removeRotationHandles } from "./polylineRotation";
+import { calculatePolylineLength, formatLength } from "./equipmentPlacement";
+import { makePolylineEditable } from "./polylineEditor";
+import { API_BASE_URL } from "../constants";
 
 export interface AddPOIMarkersOptions {
   map: any;
@@ -48,6 +52,7 @@ export async function addPOIMarkers({
         iconAnchor: [12, 12],
       }),
     }).addTo(map);
+    (marker as any)._isManaged = true;
 
     // Tooltip au survol avec nom et nombre d'équipements
     marker.bindTooltip(`${poi.name} (${equipmentCount})`, {
@@ -114,6 +119,12 @@ export async function addEquipmentMarkers({
       // Convertir les coordonnées [lon, lat] en [lat, lon] pour Leaflet
       const latLngs = eq.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
       
+      // Calculer la longueur totale : si elementLength défini, utiliser elements × elementLength
+      const totalLength = eq.elementLength 
+        ? eq.elements * eq.elementLength 
+        : calculatePolylineLength(eq.geometry.coordinates);
+      const lengthText = formatLength(totalLength);
+      
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
         color: "#8A33A6",
@@ -126,9 +137,10 @@ export async function addEquipmentMarkers({
       } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Longueur totale : ${lengthText}<br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
+      (polyline as any)._isManaged = true;
 
       // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
       if (onEquipmentSelect) {
@@ -167,6 +179,18 @@ export async function addEquipmentMarkers({
       // Activer le drag & drop si le handler est fourni
       if (dragDropHandlers) {
         makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
+      }
+
+      // Activer l'édition des vertices pour les polylignes (y compris lignes droites)
+      if (onEquipmentUpdate && eq.geometry.coordinates.length >= 2) {
+        makePolylineEditable(polyline, eq, map, {
+          onVertexDragEnd: (equipmentId, geometry) => {
+            onEquipmentUpdate(equipmentId, { geometry });
+          },
+        }).then((markers) => {
+          // Stocker les marqueurs de vertex sur la polyligne
+          (polyline as any)._vertexMarkers = markers;
+        });
       }
 
       equipmentMarkers.push(polyline);
@@ -201,6 +225,7 @@ export async function addEquipmentMarkers({
           `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
+      (polyline as any)._isManaged = true;
 
       // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
       if (onEquipmentSelect) {
@@ -241,6 +266,27 @@ export async function addEquipmentMarkers({
         makeEquipmentDraggable(polyline, eq, map, dragDropHandlers);
       }
 
+      // Activer l'édition des vertices pour les polylignes auto-générées
+      if (onEquipmentUpdate) {
+        // Créer un équipement avec la géométrie pour makePolylineEditable
+        const equipmentWithGeometry = {
+          ...eq,
+          geometry: {
+            type: "LineString" as const,
+            coordinates: coords,
+          },
+        };
+        
+        makePolylineEditable(polyline, equipmentWithGeometry, map, {
+          onVertexDragEnd: (equipmentId, geometry) => {
+            onEquipmentUpdate(equipmentId, { geometry });
+          },
+        }).then((markers) => {
+          // Stocker les marqueurs de vertex sur la polyligne
+          (polyline as any)._vertexMarkers = markers;
+        });
+      }
+
       equipmentMarkers.push(polyline);
     } 
     else {
@@ -258,6 +304,17 @@ export async function addEquipmentMarkers({
           `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false, direction: "top" }
         );
+      (marker as any)._isManaged = true;
+
+      // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
+      if (onEquipmentSelect) {
+        marker.on("click", (e: any) => {
+          if (e.originalEvent) {
+            e.originalEvent.stopPropagation?.();
+          }
+          onEquipmentSelect(eq);
+        });
+      }
 
       // Activer le drag & drop si le handler est fourni
       if (dragDropHandlers) {
@@ -290,6 +347,15 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
             map.removeLayer(handles.endHandle);
           }
         }
+        // Masquer aussi les vertex markers si ils existent
+        if ((marker as any)._vertexMarkers) {
+          const vertexMarkers = (marker as any)._vertexMarkers;
+          vertexMarkers.forEach((vm: any) => {
+            if (vm && map.hasLayer(vm)) {
+              map.removeLayer(vm);
+            }
+          });
+        }
       } else if (!map.hasLayer(marker)) {
         marker.addTo(map);
         // Réafficher les poignées de rotation si elles existent
@@ -301,6 +367,15 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
           if (handles.endHandle && !map.hasLayer(handles.endHandle)) {
             handles.endHandle.addTo(map);
           }
+        }
+        // Réafficher les vertex markers si ils existent
+        if ((marker as any)._vertexMarkers) {
+          const vertexMarkers = (marker as any)._vertexMarkers;
+          vertexMarkers.forEach((vm: any) => {
+            if (vm && !map.hasLayer(vm)) {
+              vm.addTo(map);
+            }
+          });
         }
       }
     });
@@ -349,9 +424,124 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
 export async function clearMarkers(map: any): Promise<void> {
   const L = await import("leaflet");
 
+  // Collecter d'abord toutes les couches à supprimer
+  const layersToRemove: any[] = [];
+
   map.eachLayer((layer: any) => {
-    if (layer instanceof L.Marker) {
-      map.removeLayer(layer);
+    // Ne pas supprimer les TileLayer ni les périmètres d'événements
+    if (layer instanceof L.TileLayer || layer._isPersistent) {
+      return;
+    }
+
+    // Collecter markers, polylines et polygones
+    if (
+      layer instanceof L.Marker ||
+      layer instanceof L.Polyline ||
+      layer instanceof L.Polygon ||
+      layer instanceof L.CircleMarker
+    ) {
+      layersToRemove.push(layer);
     }
   });
+
+  // Supprimer toutes les couches collectées
+  layersToRemove.forEach((layer) => {
+    try {
+      if (map.hasLayer(layer)) {
+        map.removeLayer(layer);
+      }
+    } catch (e) {
+      // Ignorer les erreurs si la couche est déjà supprimée
+    }
+  });
+}
+
+/**
+ * Ajoute les markers de points d'attention à la carte
+ */
+export async function addAttentionPointMarkers(
+  map: any,
+  attentionPoints: AttentionPoint[],
+): Promise<any[]> {
+  const L = await import("leaflet");
+  const markers: any[] = [];
+
+  attentionPoints.forEach((point: AttentionPoint) => {
+    const marker = L.marker([point.lat, point.lon], {
+      icon: L.divIcon({
+        className: "attention-point-marker",
+        html: `<div data-attention-point-id="${point.id}" style="
+          background: #FF6B00; 
+          color: white;
+          width: 28px; 
+          height: 28px; 
+          border-radius: 50%; 
+          border: 2px solid white; 
+          box-shadow: 0 2px 5px rgba(0,0,0,0.3); 
+          position: relative; 
+          z-index: 15;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: bold;
+          font-size: 18px;
+        ">!</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      }),
+    }).addTo(map);
+    (marker as any)._isManaged = true;
+
+    // Tooltip au survol
+    marker.bindTooltip(point.name, {
+      permanent: false,
+      direction: "top",
+      offset: [0, -14],
+      className: "attention-point-tooltip",
+    });
+
+    // Popup avec détails
+    const popupContent = `
+      <div style="min-width: 200px;">
+        <strong style="color: #FF6B00; font-size: 14px;">⚠️ ${point.name}</strong>
+        ${point.address ? `<div style="margin-top: 8px; font-size: 12px; color: #666;">${point.address}</div>` : ""}
+        ${point.comment ? `<div style="margin-top: 8px; font-size: 13px;">${point.comment}</div>` : ""}
+      </div>
+    `;
+    marker.bindPopup(popupContent);
+
+    // Clic droit pour supprimer
+    marker.on("contextmenu", async (e: any) => {
+      L.DomEvent.stopPropagation(e);
+      
+      const { toast } = await import("~/utils/toast");
+      const confirmed = await toast.confirm(
+        `Voulez-vous supprimer le point d'attention "${point.name}" ?`
+      );
+      
+      if (confirmed) {
+        try {
+          const url = `${API_BASE_URL}/attention-points/${point.id}`;
+          const response = await fetch(url, {
+            method: "DELETE",
+          });
+          
+          if (response.ok) {
+            toast.success("Point d'attention supprimé");
+            // Recharger la page pour mettre à jour la carte
+            setTimeout(() => window.location.reload(), 500);
+          } else {
+            const errorText = await response.text();
+            toast.error(`Erreur lors de la suppression: ${response.status}`);
+          }
+        } catch (error) {
+          toast.error(`Erreur réseau: ${error}`);
+        }
+      }
+    });
+
+    markers.push(marker);
+  });
+
+  return markers;
 }

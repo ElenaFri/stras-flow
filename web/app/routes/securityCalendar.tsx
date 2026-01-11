@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { redirect, useNavigate, useRevalidator } from "react-router";
+import { toast } from "~/utils/toast";
 import { generatePlanningPDF } from "~/components/export/GeneratePDFPlanign";
+import { HiddenMapForPDF } from "~/components/export/HiddenMapForPDF";
 import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
 import { InterventionModal } from "~/components/intervention/InterventionModal";
 import { ItemSelector } from "~/components/intervention/ItemSelector";
+import { TeamSelector } from "~/components/intervention/TeamSelector";
 import { EventHeader } from "~/components/shared/EventHeader";
 import { InstallList } from "~/components/calendar/InstallList";
 import { RemoveList } from "~/components/calendar/RemoveList";
@@ -25,27 +28,38 @@ export function meta() {
 }
 
 export async function loader() {
-  const [eventsResponse, pointsResponse, equipmentsResponse] =
+  const [eventsResponse, pointsResponse, equipmentsResponse, teamsResponse] =
     await Promise.all([
       fetch(`${API_BASE_URL}/events`),
       fetch(`${API_BASE_URL}/points`),
       fetch(`${API_BASE_URL}/equipments`),
+      fetch(`${API_BASE_URL}/teams`),
     ]);
 
-  if (!eventsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok) {
+  if (!eventsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok || !teamsResponse.ok) {
     throw new Error("Erreur lors du chargement des données");
   }
 
   const events: Event[] = await eventsResponse.json();
   const allPoints: PointOfInterest[] = await pointsResponse.json();
   const equipments = await equipmentsResponse.json();
+  const teams = await teamsResponse.json();
+
+  // Récupérer les plannings de toutes les équipes
+  const planningsPromises = teams.map((team: any) =>
+    fetch(`${API_BASE_URL}/assignments/team/${team.id}`)
+      .then(res => res.ok ? res.json() : [])
+      .catch(() => [])
+  );
+  const planningsArrays = await Promise.all(planningsPromises);
+  const plannings = planningsArrays.flat();
 
   // Associer les équipements aux points
   allPoints.forEach((point) => {
     point.equipments = equipments.filter((eq: any) => eq.poiId === point.id);
   });
 
-  return { events, allPoints };
+  return { events, allPoints, teams, plannings };
 }
 
 export async function clientLoader({
@@ -65,12 +79,13 @@ export async function clientLoader({
 export default function SecurityCalendarPage({
   loaderData,
 }: {
-  loaderData: { events: Event[]; allPoints: PointOfInterest[] };
+  loaderData: { events: Event[]; allPoints: PointOfInterest[]; teams: any[]; plannings: any[] };
 }) {
-  const { events, allPoints } = loaderData;
+  const { events, allPoints, teams, plannings } = loaderData;
   const navigate = useNavigate();
   const revalidator = useRevalidator();
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
+  const [selectedTeam, setSelectedTeam] = useState<any | null>(null);
   const [selectedPoint, setSelectedPoint] = useState<PointOfInterest | null>(
     null,
   );
@@ -80,6 +95,20 @@ export default function SecurityCalendarPage({
   );
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [highlightedItem, setHighlightedItem] = useState<HighlightedItem | null>(null);
+  const [hiddenMap, setHiddenMap] = useState<any>(null);
+
+  // Fonction pour trouver l'équipe assignée à un équipement pour un type d'action
+  const getAssignedTeam = (equipmentId: number, actionType: "INSTALL" | "REMOVE") => {
+    for (const planning of plannings) {
+      const action = planning.actions?.find(
+        (a: any) => a.equipmentId === equipmentId && a.type === actionType
+      );
+      if (action) {
+        return planning.teamId;
+      }
+    }
+    return null;
+  };
 
   // Récupérer l'événement sélectionné depuis sessionStorage
   const [selectedEventId, _setSelectedEventId] = useState<number | null>(() => {
@@ -95,11 +124,38 @@ export default function SecurityCalendarPage({
     ? allPoints.filter((point: PointOfInterest) => point.eventId === selectedEventId)
     : [];
 
-  // Filtrer et trier les points pour la pose et la dépose
-  // Important : on filtre AUSSI par événement sélectionné !
-  const pointsToFilter = selectedEventId ? filteredPoints : allPoints;
-  const installPoints = filterInstallPoints(pointsToFilter);
-  const removePoints = filterRemovePoints(pointsToFilter, events);
+  // Filtrage séparé pour poses et déposes selon l'équipe sélectionnée
+  let installPointsToFilter = selectedEventId ? filteredPoints : allPoints;
+  let removePointsToFilter = selectedEventId ? filteredPoints : allPoints;
+  
+  // Filtrer par équipe si une équipe est sélectionnée
+  if (selectedTeam) {
+    // Récupérer les actions d'installation et de retrait de cette équipe
+    const teamPlannings = plannings.filter((p: any) => p.teamId === selectedTeam.id);
+    const installEquipmentIds = new Set(
+      teamPlannings.flatMap((p: any) => 
+        (p.actions || []).filter((a: any) => a.type === "INSTALL").map((a: any) => a.equipmentId)
+      )
+    );
+    const removeEquipmentIds = new Set(
+      teamPlannings.flatMap((p: any) => 
+        (p.actions || []).filter((a: any) => a.type === "REMOVE").map((a: any) => a.equipmentId)
+      )
+    );
+    
+    // Filtrer les points pour les poses
+    installPointsToFilter = installPointsToFilter.filter((point: PointOfInterest) => {
+      return point.equipments?.some((eq: any) => installEquipmentIds.has(eq.id));
+    });
+    
+    // Filtrer les points pour les déposes
+    removePointsToFilter = removePointsToFilter.filter((point: PointOfInterest) => {
+      return point.equipments?.some((eq: any) => removeEquipmentIds.has(eq.id));
+    });
+  }
+  
+  const installPoints = filterInstallPoints(installPointsToFilter);
+  const removePoints = filterRemovePoints(removePointsToFilter, events);
 
   const handleValidateInstall = async (pointId: number) => {
     try {
@@ -112,11 +168,11 @@ export default function SecurityCalendarPage({
       if (response.ok) {
         revalidator.revalidate();
       } else {
-        alert("Erreur lors de la validation");
+        toast.error("Erreur lors de la validation");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la validation");
+      toast.error("Erreur lors de la validation");
     }
   };
 
@@ -131,11 +187,11 @@ export default function SecurityCalendarPage({
       if (response.ok) {
         revalidator.revalidate();
       } else {
-        alert("Erreur lors de la validation");
+        toast.error("Erreur lors de la validation");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la validation");
+      toast.error("Erreur lors de la validation");
     }
   };
 
@@ -143,22 +199,74 @@ export default function SecurityCalendarPage({
     pointId: number,
     expectedInstall?: string,
     expectedRemove?: string,
+    address?: string,
   ) => {
     try {
       const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedInstall, expectedRemove }),
+        body: JSON.stringify({ expectedInstall, expectedRemove, address }),
       });
 
       if (response.ok) {
         window.location.reload();
       } else {
-        alert("Erreur lors de la mise à jour");
+        toast.error("Erreur lors de la mise à jour");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la mise à jour");
+      toast.error("Erreur lors de la mise à jour");
+    }
+  };
+
+  const handleTeamChange = async (
+    pointId: number,
+    teamId: number | null,
+    actionType: "install" | "remove",
+  ) => {
+    if (!teamId) return;
+
+    try {
+      // Récupérer les équipements du point
+      const point = allPoints.find((p) => p.id === pointId);
+      if (!point || !point.equipments) {
+        toast.error("Point ou équipements introuvables");
+        return;
+      }
+
+      // Préparer les données selon le type d'action
+      const equipments = point.equipments.map((eq) => {
+        const assignment: any = { equipmentId: eq.id };
+        
+        if (actionType === "install" && point.expectedInstall) {
+          assignment.installAt = point.expectedInstall;
+        } else if (actionType === "remove" && point.expectedRemove) {
+          assignment.removeAt = point.expectedRemove;
+        }
+        
+        return assignment;
+      });
+
+      // Assigner les équipements à l'équipe
+      const response = await fetch(
+        `${API_BASE_URL}/assignments/team/${teamId}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ equipments }),
+        },
+      );
+
+      if (response.ok) {
+        toast.success(`Équipement(s) assigné(s) à l'équipe pour ${actionType === "install" ? "la pose" : "la dépose"}`);
+        revalidator.revalidate();
+      } else {
+        const error = await response.json();
+        toast.error(`Erreur: ${error.error || "Impossible d'assigner l'équipe"}`);
+      }
+    } catch (error) {
+      console.error("Erreur:", error);
+      toast.error("Erreur lors de l'assignation");
     }
   };
 
@@ -168,6 +276,7 @@ export default function SecurityCalendarPage({
         color="violet"
         isMenuExpanded={isMenuExpanded}
         offsetFromMenu={20}
+        eventId={selectedEventId}
       />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
       <div
@@ -190,53 +299,83 @@ export default function SecurityCalendarPage({
             style={{
               fontSize: "2rem",
               fontWeight: "bold",
-              marginBottom: "2rem",
+              marginBottom: "1rem",
               color: "#000",
             }}
           >
             Plannings
           </h1>
-          <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "1.5rem" }}>
-            <button
-              type="button"
-              onClick={async () => {
-                const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
-                if (!currentEvent) {
-                  alert("Sélectionnez un événement avant d'exporter.");
-                  return;
-                }
-                try {
-                  await generatePlanningPDF({
-                    event: currentEvent,
-                    installPoints,
-                    removePoints,
-                  });
-                } catch (error) {
-                  console.error("Erreur lors de la génération du PDF", error);
-                  alert("Impossible de générer le PDF");
-                }
-              }}
-              style={{
-                backgroundColor: "#d8b51e",
-                color: "white",
-                border: "none",
-                padding: "0.75rem 1.25rem",
-                borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: 600,
-                boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-              }}
-            >
-              Exporter le planning en PDF
-            </button>
+          
+          {/* Sélecteur d'équipe et bouton PDF */}
+          <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2rem" }}>
+            <TeamSelector
+              teams={teams}
+              selectedTeam={selectedTeam}
+              onSelectTeam={setSelectedTeam}
+            />
+            {selectedTeam && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const currentEvent = selectedEvent || events.find((ev) => ev.id === selectedEventId);
+                  if (!currentEvent) {
+                    toast.warning("Sélectionnez un événement avant d'exporter.");
+                    return;
+                  }
+                  
+                  // Export pour l'équipe sélectionnée
+                  const teamPlannings = plannings.filter(p => p.teamId === selectedTeam.id);
+                  
+                  if (teamPlannings.length === 0) {
+                    toast.warning(`Aucune intervention planifiée pour ${selectedTeam.name}`);
+                    return;
+                  }
+                  
+                  const allActions = teamPlannings.flatMap(p => p.actions || []);
+                  
+                  if (allActions.length === 0) {
+                    toast.warning(`Aucune action planifiée pour ${selectedTeam.name}`);
+                    return;
+                  }
+                  
+                  try {
+                    await generatePlanningPDF({
+                      event: currentEvent,
+                      teamPlanning: {
+                        teamId: selectedTeam.id,
+                        teamName: selectedTeam.name,
+                        actions: allActions,
+                      },
+                      mapInstance: hiddenMap,
+                    });
+                  } catch (error) {
+                    console.error("Erreur lors de la génération du PDF", error);
+                    toast.error("Impossible de générer le PDF");
+                  }
+                }}
+                style={{
+                  backgroundColor: "#4CAF50",
+                  color: "white",
+                  border: "none",
+                  padding: "0.75rem 1.5rem",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontWeight: 600,
+                  fontSize: "1rem",
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+                }}
+              >
+                Imprimer
+              </button>
+            )}
           </div>
 
-          {/* Grille trois colonnes : Sélecteur | Poses | Déposes */}
+          {/* Grille trois colonnes : Sélecteur événement | Poses | Déposes */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "400px 1fr 1fr",
-              gap: "3rem",
+              gridTemplateColumns: "300px 1fr 1fr",
+              gap: "2rem",
             }}
           >
             {/* Colonne Sélecteur d'événement */}
@@ -300,6 +439,8 @@ export default function SecurityCalendarPage({
                   installPoints={installPoints}
                   highlightedItem={highlightedItem}
                   expandedEquipments={expandedEquipments}
+                  teams={teams}
+                  getAssignedTeam={getAssignedTeam}
                   onPointClick={(point) => {
                     setSelectedPoint(point);
                     setShowModal(true);
@@ -317,6 +458,7 @@ export default function SecurityCalendarPage({
                     });
                   }}
                   onValidate={handleValidateInstall}
+                  onTeamChange={handleTeamChange}
                 />
               </div>
             </div>
@@ -350,7 +492,10 @@ export default function SecurityCalendarPage({
                 </div>
                 <RemoveList
                   removePoints={removePoints}
+                  highlightedItem={highlightedItem}
                   expandedEquipments={expandedEquipments}
+                  teams={teams}
+                  getAssignedTeam={getAssignedTeam}
                   onPointClick={(point) => {
                     setSelectedPoint(point);
                     setShowModal(true);
@@ -368,6 +513,7 @@ export default function SecurityCalendarPage({
                     });
                   }}
                   onValidate={handleValidateRemove}
+                  onTeamChange={handleTeamChange}
                 />
               </div>
             </div>
@@ -385,6 +531,9 @@ export default function SecurityCalendarPage({
           onSave={handleUpdateDates}
         />
       )}
+
+      {/* Carte cachée pour la génération de PDF */}
+      <HiddenMapForPDF onMapReady={setHiddenMap} />
     </>
   );
 }

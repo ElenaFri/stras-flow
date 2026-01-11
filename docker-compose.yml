@@ -11,9 +11,12 @@ services:
       - "3000:3000"
       - "4000:4000"
     volumes:
-      # Persister la base de données dans un dossier dédié
+      # Persister la base de données dans un volume dédié
       - stras-flow-db:/app/api/data
-      - ./api/public/photos:/app/api/public/photos
+      # Persister les photos dans un volume dédié (modifiables)
+      - stras-flow-photos:/app/api/public/photos
+      # Monter les fichiers publics web (tuiles + map.osm + icônes)
+      - ./web/public:/app/web/public
     restart: unless-stopped
     environment:
       - NODE_ENV=production
@@ -34,3 +37,4 @@ services:
 
 volumes:
   stras-flow-db:
+  stras-flow-photos:

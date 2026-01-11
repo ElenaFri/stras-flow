@@ -1,4 +1,5 @@
 import { Form, Link } from "react-router";
+import { toast } from "~/utils/toast";
 
 interface Event {
   id: number;
@@ -97,11 +98,11 @@ export function EventSelector({
             <Form
               method="POST"
               action="/map"
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 if (
-                  !confirm(
+                  !(await toast.confirm(
                     `Êtes-vous sûr de vouloir supprimer l'événement "${selectedEvent.title}" ?`,
-                  )
+                  ))
                 ) {
                   e.preventDefault();
                 }

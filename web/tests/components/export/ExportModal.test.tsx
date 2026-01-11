@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { ExportModal } from "~/components/export/ExportModal";
 import type { POI } from "~/components/map/types";
+import { mockToast } from "../../testHelpers/toastHelpers";
 
 // Mock generatePOIPDF
 const mockGeneratePOIPDF = vi.fn();
@@ -87,7 +88,6 @@ describe("ExportModal", () => {
     mockSearchParams = new URLSearchParams();
     mockLoaderData = { pois: mockPois, events: mockEvents };
     mockGeneratePOIPDF.mockResolvedValue(undefined);
-    global.alert = vi.fn();
   });
 
   afterEach(() => {
@@ -382,15 +382,19 @@ describe("ExportModal", () => {
     });
 
     it("shows alert on generation error", async () => {
+      const { toastSpy, cleanup } = mockToast();
       mockGeneratePOIPDF.mockRejectedValueOnce(new Error("PDF error"));
 
       render(<ExportModal mapInstance={mockMapInstance} />);
 
       await waitFor(() => {
-        expect(global.alert).toHaveBeenCalledWith(
-          "Erreur lors de la génération du PDF. Veuillez réessayer."
+        expect(toastSpy).toHaveBeenCalledWith(
+          "Erreur lors de la génération du PDF. Veuillez réessayer.",
+          "error"
         );
       });
+      
+      cleanup();
     });
 
     it("removes pdfGenerating flag after error", async () => {
@@ -410,6 +414,7 @@ describe("ExportModal", () => {
     });
 
     it("keeps modal open after error", async () => {
+      const { toastSpy, cleanup } = mockToast();
       mockSearchParams = new URLSearchParams(
         "exportModal=pdf&pdfGenerating=true"
       );
@@ -418,12 +423,14 @@ describe("ExportModal", () => {
       render(<ExportModal mapInstance={mockMapInstance} />);
 
       await waitFor(() => {
-        expect(global.alert).toHaveBeenCalled();
+        expect(toastSpy).toHaveBeenCalled();
       });
 
       // Modal should still be open (we can still see its content)
       expect(screen.getByText("Événement sélectionné:")).toBeInTheDocument();
       expect(screen.getByTestId("draggable-modal")).toBeInTheDocument();
+      
+      cleanup();
     });
   });
 

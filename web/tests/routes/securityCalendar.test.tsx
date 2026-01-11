@@ -17,6 +17,8 @@ describe("securityCalendar route", () => {
         { id: 1, name: "Point 1", geometryId: 1, equipments: [] },
       ];
       const mockEquipments = [{ id: 1, name: "Equip 1", poiId: 1 }];
+      const mockTeams = [{ id: 1, name: "Équipe A" }];
+      const mockPlannings = [{ id: 1, teamId: 1, equipmentId: 1 }];
 
       (global.fetch as any)
         .mockResolvedValueOnce({
@@ -30,11 +32,20 @@ describe("securityCalendar route", () => {
         .mockResolvedValueOnce({
           ok: true,
           json: async () => mockEquipments,
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => mockTeams,
+        })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => mockPlannings,
         });
 
       const result = await loader();
 
       expect(result.events).toEqual(mockEvents);
+      expect(result.teams).toEqual(mockTeams);
       expect(result.allPoints[0].equipments).toEqual([
         { id: 1, name: "Equip 1", poiId: 1 },
       ]);

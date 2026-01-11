@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { AddUserModal } from "~/components/staff/AddUserModal";
 import { API_BASE_URL } from "~/components/map/constants";
+import { mockToast } from "../../testHelpers/toastHelpers";
 
 // Mock DraggableModal
 vi.mock("~/components/common/DraggableModal", () => ({
@@ -33,7 +34,6 @@ describe("AddUserModal", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     global.fetch = vi.fn();
-    global.alert = vi.fn();
   });
 
   afterEach(() => {
@@ -155,6 +155,7 @@ describe("AddUserModal", () => {
 
   describe("Form Validation", () => {
     it("shows alert when firstName is only whitespace", async () => {
+      const { toastSpy, cleanup } = mockToast();
       const { container } = render(
         <AddUserModal onClose={mockOnClose} onSuccess={mockOnSuccess} />
       );
@@ -167,13 +168,17 @@ describe("AddUserModal", () => {
       fireEvent.submit(form);
 
       await waitFor(() => {
-        expect(global.alert).toHaveBeenCalledWith(
-          "Le prénom et le nom sont obligatoires"
+        expect(toastSpy).toHaveBeenCalledWith(
+          "Le prénom et le nom sont obligatoires",
+          "warning"
         );
       });
+      
+      cleanup();
     });
 
     it("shows alert when lastName is only whitespace", async () => {
+      const { toastSpy, cleanup } = mockToast();
       const { container } = render(
         <AddUserModal onClose={mockOnClose} onSuccess={mockOnSuccess} />
       );
@@ -186,10 +191,13 @@ describe("AddUserModal", () => {
       fireEvent.submit(form);
 
       await waitFor(() => {
-        expect(global.alert).toHaveBeenCalledWith(
-          "Le prénom et le nom sont obligatoires"
+        expect(toastSpy).toHaveBeenCalledWith(
+          "Le prénom et le nom sont obligatoires",
+          "warning"
         );
       });
+      
+      cleanup();
     });
   });
 
@@ -341,6 +349,7 @@ describe("AddUserModal", () => {
 
   describe("Form Submission - Error Handling", () => {
     it("shows alert when API returns error", async () => {
+      const { toastSpy, cleanup } = mockToast();
       (global.fetch as any).mockResolvedValueOnce({ ok: false });
 
       const { container } = render(
@@ -355,14 +364,18 @@ describe("AddUserModal", () => {
       fireEvent.click(submitButton);
 
       await waitFor(() => {
-        expect(global.alert).toHaveBeenCalledWith(
-          "Erreur lors de la création de l'utilisateur"
+        expect(toastSpy).toHaveBeenCalledWith(
+          "Erreur lors de la création de l'utilisateur",
+          "error"
         );
       });
       expect(mockOnSuccess).not.toHaveBeenCalled();
+      
+      cleanup();
     });
 
     it("shows alert when fetch throws exception", async () => {
+      const { toastSpy, cleanup } = mockToast();
       (global.fetch as any).mockRejectedValueOnce(new Error("Network error"));
 
       const { container } = render(
@@ -377,11 +390,14 @@ describe("AddUserModal", () => {
       fireEvent.click(submitButton);
 
       await waitFor(() => {
-        expect(global.alert).toHaveBeenCalledWith(
-          "Erreur lors de la création de l'utilisateur"
+        expect(toastSpy).toHaveBeenCalledWith(
+          "Erreur lors de la création de l'utilisateur",
+          "error"
         );
       });
       expect(mockOnSuccess).not.toHaveBeenCalled();
+      
+      cleanup();
     });
   });
 
@@ -462,6 +478,7 @@ describe("AddUserModal", () => {
     });
 
     it("re-enables buttons after submission fails", async () => {
+      const { toastSpy, cleanup } = mockToast();
       (global.fetch as any).mockResolvedValueOnce({ ok: false });
 
       const { container } = render(
@@ -475,12 +492,14 @@ describe("AddUserModal", () => {
       fireEvent.click(screen.getByText("Ajouter"));
 
       await waitFor(() => {
-        expect(global.alert).toHaveBeenCalled();
+        expect(toastSpy).toHaveBeenCalled();
       });
 
       // After error, buttons should be re-enabled
       expect(screen.getByText("Ajouter")).not.toBeDisabled();
       expect(screen.getByText("Annuler")).not.toBeDisabled();
+      
+      cleanup();
     });
   });
 

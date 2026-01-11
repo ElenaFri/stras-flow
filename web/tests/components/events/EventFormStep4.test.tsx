@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { EventFormStep4 } from "~/components/events/EventFormStep4";
+import { mockToast } from "../../testHelpers/toastHelpers";
 
 vi.mock("react-router", async () => {
   const actual = await vi.importActual("react-router");
@@ -252,14 +253,14 @@ describe("EventFormStep4", () => {
     });
 
     it("alerte si le nom est vide lors du démarrage du dessin", () => {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      const { toastSpy, cleanup } = mockToast();
       renderWithRouter(<EventFormStep4 {...defaultProps} />);
       
       fireEvent.click(screen.getByText("Ajouter une géométrie"));
       fireEvent.click(screen.getByText("Commencer le dessin"));
       
-      expect(alertSpy).toHaveBeenCalledWith("Veuillez donner un nom à la géométrie");
-      alertSpy.mockRestore();
+      expect(toastSpy).toHaveBeenCalledWith("Veuillez donner un nom à la géométrie", "warning");
+      cleanup();
     });
 
     it("appelle onZonesUpdate avec les bons paramètres lors du démarrage du dessin", () => {
@@ -306,7 +307,7 @@ describe("EventFormStep4", () => {
     });
 
     it("valide les champs obligatoires pour les parcours - startTime manquant", () => {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      const { toastSpy, cleanup } = mockToast();
       renderWithRouter(<EventFormStep4 {...defaultProps} />);
       
       fireEvent.click(screen.getByText("Ajouter une géométrie"));
@@ -319,8 +320,8 @@ describe("EventFormStep4", () => {
       
       fireEvent.click(screen.getByText("Commencer le dessin"));
       
-      expect(alertSpy).toHaveBeenCalledWith("Veuillez indiquer la date et heure de début du parcours");
-      alertSpy.mockRestore();
+      expect(toastSpy).toHaveBeenCalledWith("Veuillez indiquer la date et heure de début du parcours", "warning");
+      cleanup();
     });
   });
 

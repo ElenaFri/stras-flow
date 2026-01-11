@@ -13,10 +13,10 @@ export function useSelectedEventId(
     return eventId;
   }
 
-  // Essayer de restaurer depuis sessionStorage si pas dans l'URL
-  const stored = sessionStorage.getItem("selectedEventId");
-  if (stored) {
-    return Number(stored);
+  // Si pas d'eventId dans l'URL, restaurer depuis sessionStorage
+  const storedEventId = sessionStorage.getItem("selectedEventId");
+  if (storedEventId) {
+    return Number(storedEventId);
   }
 
   return null;
@@ -39,7 +39,7 @@ export function getProjectGeometries(
   if (!selectedEventId) {
     return events.flatMap((event: any) => {
       if (!event || !event.geometries) return [];
-
+      
       return event.geometries.map((geom: any) => ({
         coordinates: geom.coordinates,
         name: geom.name,

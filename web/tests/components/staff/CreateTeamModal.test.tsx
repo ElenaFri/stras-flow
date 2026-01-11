@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { CreateTeamModal } from "~/components/staff/CreateTeamModal";
+import { mockToast } from "../../testHelpers/toastHelpers";
 
 // Mock fetch
 global.fetch = vi.fn();
@@ -16,7 +17,6 @@ describe("CreateTeamModal", () => {
       ok: true,
       json: async () => ({}),
     });
-    global.alert = vi.fn();
   });
 
   it("affiche le modal avec le titre correct", () => {
@@ -132,6 +132,7 @@ describe("CreateTeamModal", () => {
   });
 
   it("affiche une erreur en cas d'échec de la requête", async () => {
+    const { toastSpy, cleanup } = mockToast();
     (global.fetch as any).mockResolvedValueOnce({
       ok: false,
     });
@@ -149,13 +150,17 @@ describe("CreateTeamModal", () => {
     fireEvent.click(screen.getByText("Créer l'équipe"));
 
     await waitFor(() => {
-      expect(global.alert).toHaveBeenCalledWith(
-        "Erreur lors de la création de l'équipe"
+      expect(toastSpy).toHaveBeenCalledWith(
+        "Erreur lors de la création de l'équipe",
+        "error"
       );
     });
+    
+    cleanup();
   });
 
   it("affiche une erreur en cas d'exception réseau", async () => {
+    const { toastSpy, cleanup } = mockToast();
     (global.fetch as any).mockRejectedValueOnce(new Error("Network error"));
 
     render(
@@ -171,10 +176,13 @@ describe("CreateTeamModal", () => {
     fireEvent.click(screen.getByText("Créer l'équipe"));
 
     await waitFor(() => {
-      expect(global.alert).toHaveBeenCalledWith(
-        "Erreur lors de la création de l'équipe"
+      expect(toastSpy).toHaveBeenCalledWith(
+        "Erreur lors de la création de l'équipe",
+        "error"
       );
     });
+    
+    cleanup();
   });
 
   it("désactive les boutons pendant la soumission", async () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { UserListItem } from "~/components/staff/UserListItem";
+import { mockToast } from "../../testHelpers/toastHelpers";
 
 describe("UserListItem", () => {
   const mockUser = {
@@ -240,8 +241,8 @@ describe("UserListItem", () => {
   });
 
   it("should handle delete confirmation accept", async () => {
+    const { confirmSpy, cleanup } = mockToast();
     const onDelete = vi.fn();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
 
     render(
       <UserListItem
@@ -259,7 +260,12 @@ describe("UserListItem", () => {
     const deleteButton = screen.getByTitle(/Retirer de la liste/);
     fireEvent.click(deleteButton);
 
-    expect(onDelete).toHaveBeenCalled();
+    // L'auto-confirm du mockToast devrait appeler onDelete
+    await vi.waitFor(() => {
+      expect(onDelete).toHaveBeenCalled();
+    });
+    
+    cleanup();
   });
 
   it("should display complete user info when not editing", () => {

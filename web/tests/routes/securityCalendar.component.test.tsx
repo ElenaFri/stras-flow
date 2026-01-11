@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import SecurityCalendarPage from "~/routes/securityCalendar";
+import { mockToast } from "../testHelpers/toastHelpers";
 
 const mockNavigate = vi.fn();
 const mockRevalidate = vi.fn();
@@ -15,6 +16,10 @@ vi.mock("react-router", async () => {
     redirect: vi.fn(),
   };
 });
+
+vi.mock("~/components/export/GeneratePDFPlanign", () => ({
+  generatePlanningPDF: vi.fn().mockResolvedValue(undefined),
+}));
 
 vi.mock("~/components/map/SideMenu", () => ({
   SideMenu: ({ onExpandedChange }: any) => (
@@ -74,8 +79,9 @@ describe("SecurityCalendarPage Component", () => {
     global.fetch = vi.fn();
     vi.stubGlobal("sessionStorage", {
       getItem: vi.fn().mockReturnValue(null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
     });
-    vi.stubGlobal("alert", vi.fn());
   });
 
   const mockLoaderData = {
@@ -98,6 +104,30 @@ describe("SecurityCalendarPage Component", () => {
         expectedInstall: "2024-01-01",
         expectedRemove: null,
         equipments: [] 
+      },
+    ],
+    teams: [
+      { id: 1, name: "Team A" },
+      { id: 2, name: "Team B" },
+    ],
+    plannings: [
+      {
+        id: 1,
+        teamId: 1,
+        actions: [
+          {
+            equipmentId: 1,
+            type: "INSTALL",
+            at: "2024-01-01T08:00:00Z",
+            equipment: {
+              id: 1,
+              poiId: 1,
+              elements: 10,
+              type: { id: 1, name: "Barrière" },
+              poi: { id: 1, name: "Point 1", lat: 48.5, lon: 7.7 },
+            },
+          },
+        ],
       },
     ],
   };
@@ -197,6 +227,7 @@ describe("SecurityCalendarPage Component", () => {
   });
 
   it("should show alert on validate error", async () => {
+    const { toastSpy, cleanup } = mockToast();
     (global.fetch as any).mockResolvedValueOnce({
       ok: false,
     });
@@ -207,11 +238,14 @@ describe("SecurityCalendarPage Component", () => {
     fireEvent.click(validateButtons[0]);
 
     await vi.waitFor(() => {
-      expect(alert).toHaveBeenCalledWith("Erreur lors de la validation");
+      expect(toastSpy).toHaveBeenCalledWith("Erreur lors de la validation", "error");
     });
+    
+    cleanup();
   });
 
   it("should handle network error on validate", async () => {
+    const { toastSpy, cleanup } = mockToast();
     (global.fetch as any).mockRejectedValueOnce(new Error("Network error"));
 
     render(<SecurityCalendarPage loaderData={mockLoaderData} />);
@@ -220,8 +254,10 @@ describe("SecurityCalendarPage Component", () => {
     fireEvent.click(validateButtons[0]);
 
     await vi.waitFor(() => {
-      expect(alert).toHaveBeenCalledWith("Erreur lors de la validation");
+      expect(toastSpy).toHaveBeenCalledWith("Erreur lors de la validation", "error");
     });
+    
+    cleanup();
   });
 
   it("should toggle expanded equipments", () => {
@@ -261,6 +297,7 @@ describe("SecurityCalendarPage Component", () => {
   });
 
   it("should show alert on update error", async () => {
+    const { toastSpy, cleanup } = mockToast();
     (global.fetch as any).mockResolvedValueOnce({
       ok: false,
     });
@@ -271,8 +308,10 @@ describe("SecurityCalendarPage Component", () => {
     fireEvent.click(screen.getByText("Save"));
 
     await vi.waitFor(() => {
-      expect(alert).toHaveBeenCalledWith("Erreur lors de la mise à jour");
+      expect(toastSpy).toHaveBeenCalledWith("Erreur lors de la mise à jour", "error");
     });
+    
+    cleanup();
   });
 
   it("should handle event selection", () => {
@@ -282,5 +321,152 @@ describe("SecurityCalendarPage Component", () => {
 
     // L'événement devrait être sélectionné
     expect(screen.getByTestId("item-selector")).toBeInTheDocument();
+  });
+
+  describe("PDF Export Functionality", () => {
+    it("should not show PDF button when no team is selected", () => {
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      expect(screen.queryByText("Imprimer")).not.toBeInTheDocument();
+    });
+
+    it("should show PDF button when a team is selected", async () => {
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      // Sélectionner une équipe dans le select
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+    });
+
+    it("should call generatePlanningPDF with team data when button is clicked", async () => {
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      // Sélectionner un événement via sessionStorage
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(generatePlanningPDF).toHaveBeenCalledWith(
+          expect.objectContaining({
+            event: expect.objectContaining({ id: 1, title: "Event 1" }),
+            teamPlanning: expect.objectContaining({
+              teamId: 1,
+              teamName: "Team A",
+              actions: expect.any(Array),
+            }),
+            mapInstance: expect.any(Object),
+          })
+        );
+      });
+    });
+
+    it("should show alert when no event is selected", async () => {
+      const { toastSpy, cleanup } = mockToast();
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(toastSpy).toHaveBeenCalledWith("Sélectionnez un événement avant d'exporter.", "warning");
+      });
+
+      expect(generatePlanningPDF).not.toHaveBeenCalled();
+      
+      cleanup();
+    });
+
+    it("should show alert when team has no planning", async () => {
+      const { toastSpy, cleanup } = mockToast();
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      
+      // Loader data with a team that has no plannings
+      const loaderDataEmptyTeam = {
+        ...mockLoaderData,
+        plannings: [],
+      };
+
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={loaderDataEmptyTeam} />);
+
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(toastSpy).toHaveBeenCalledWith("Aucune intervention planifiée pour Team A", "warning");
+      });
+
+      expect(generatePlanningPDF).not.toHaveBeenCalled();
+      
+      cleanup();
+    });
+
+    it("should handle PDF generation error", async () => {
+      const { toastSpy, cleanup } = mockToast();
+      const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      (generatePlanningPDF as any).mockRejectedValueOnce(new Error("PDF generation failed"));
+
+      (sessionStorage.getItem as any).mockReturnValue("1");
+
+      render(<SecurityCalendarPage loaderData={mockLoaderData} />);
+
+      // Sélectionner une équipe
+      const teamSelector = screen.getByRole("combobox");
+      fireEvent.change(teamSelector, { target: { value: "1" } });
+
+      await vi.waitFor(() => {
+        expect(screen.getByText("Imprimer")).toBeInTheDocument();
+      });
+
+      const exportButton = screen.getByText("Imprimer");
+      fireEvent.click(exportButton);
+
+      await vi.waitFor(() => {
+        expect(consoleErrorSpy).toHaveBeenCalledWith(
+          "Erreur lors de la génération du PDF",
+          expect.any(Error)
+        );
+        expect(toastSpy).toHaveBeenCalledWith("Impossible de générer le PDF", "error");
+      });
+
+      consoleErrorSpy.mockRestore();
+      cleanup();
+    });
   });
 });

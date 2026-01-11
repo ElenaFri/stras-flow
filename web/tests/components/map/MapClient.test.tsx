@@ -17,8 +17,10 @@ function resetMocks() {
     off: vi.fn(),
     fitBounds: vi.fn(),
     getZoom: vi.fn().mockReturnValue(13),
+    getCenter: vi.fn().mockReturnValue({ lat: 48.5839, lng: 7.7455 }),
     eachLayer: vi.fn(),
     removeLayer: vi.fn(),
+    addLayer: vi.fn(),
     getBounds: vi.fn().mockReturnValue({
       getSouthWest: () => ({ lat: 48.5, lng: 7.7 }),
       getNorthEast: () => ({ lat: 48.6, lng: 7.8 }),
@@ -70,6 +72,7 @@ vi.mock("../../../app/components/map/utils/osmLoader", () => ({
 vi.mock("../../../app/components/map/utils/markerManager", () => ({
   addPOIMarkers: vi.fn(),
   addEquipmentMarkers: vi.fn(),
+  addAttentionPointMarkers: vi.fn(),
   setupEquipmentVisibility: vi.fn(),
   clearMarkers: vi.fn(),
 }));
@@ -82,6 +85,7 @@ describe("MapClient", () => {
   const defaultProps = {
     pois: [],
     equipments: [],
+    attentionPoints: [],
     frontendTypes: [],
     osmFeatures: null,
     onMapReady: vi.fn(),
@@ -571,7 +575,7 @@ describe("MapClient", () => {
   });
 
   describe("Message de placement d'équipement", () => {
-    it("affiche le message pour le premier clic en mode equipmentPlacement", () => {
+    it("affiche le message pour le point de départ en mode equipmentPlacement", () => {
       const searchParams = new URLSearchParams("mode=equipmentPlacement");
       
       const { container } = render(
@@ -580,7 +584,7 @@ describe("MapClient", () => {
         </MemoryRouter>
       );
 
-      expect(container.textContent).toContain("Cliquez sur le point de départ");
+      expect(container.textContent).toContain("Cliquez pour placer le point de départ");
     });
 
     it("n'affiche pas le message hors mode equipmentPlacement", () => {
@@ -590,7 +594,20 @@ describe("MapClient", () => {
         </MemoryRouter>
       );
 
-      expect(container.textContent).not.toContain("Cliquez sur le point");
+      expect(container.textContent).not.toContain("Cliquez pour placer");
+    });
+
+    it("n'affiche pas les boutons Annuler/Terminer avec moins de 2 points", () => {
+      const searchParams = new URLSearchParams("mode=equipmentPlacement");
+      
+      const { container } = render(
+        <MemoryRouter>
+          <MapClient {...defaultProps} searchParams={searchParams} />
+        </MemoryRouter>
+      );
+
+      expect(container.textContent).not.toContain("Annuler");
+      expect(container.textContent).not.toContain("Terminer");
     });
   });
 

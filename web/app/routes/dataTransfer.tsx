@@ -1,6 +1,6 @@
 import { redirect, useLoaderData, useSearchParams } from "react-router";
 import { SideMenu } from "~/components/map/SideMenu";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
 import { EventHeader } from "~/components/shared/EventHeader";
 import { MiniMapClient } from "~/components/map/MiniMapClient";
@@ -42,24 +42,37 @@ export default function DataTransferPage() {
   const sendCanvasRef = useRef<HTMLCanvasElement>(null);
   const receiveCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  // Récupérer l'événement depuis l'URL (sélectionné sur la page précédente)
-  const selectedEventId = searchParams.get("eventId")
-    ? Number(searchParams.get("eventId"))
+  // Récupérer l'événement depuis l'URL ou sessionStorage
+  const urlEventId = searchParams.get("eventId");
+  const storedEventId = typeof window !== "undefined" 
+    ? sessionStorage.getItem("selectedEventId") 
     : null;
+  const selectedEventId = urlEventId 
+    ? Number(urlEventId) 
+    : (storedEventId ? Number(storedEventId) : null);
+  
+  // Sauvegarder l'eventId en sessionStorage si présent
+  useEffect(() => {
+    if (selectedEventId) {
+      sessionStorage.setItem("selectedEventId", selectedEventId.toString());
+    }
+  }, [selectedEventId]);
+  
   const selectedEvent = events.find((e: any) => e.id === selectedEventId);
   
   // Filtrer les POI de l'événement sélectionné
   const eventPois = selectedEventId
-    ? pois.filter((poi: any) => 
-        poi.geometries?.some((g: any) => g.eventId === selectedEventId)
-      )
+    ? pois.filter((poi: any) => poi.eventId === selectedEventId)
     : [];
 
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [localIp, setLocalIp] = useState<string | null>(null);
   const [apiPort, setApiPort] = useState<string>("4000");
+  const [lastUpdate, setLastUpdate] = useState(Date.now());
 
+  // Détecter l'IP locale
   useEffect(() => {
+    // Utiliser directement l'API pour récupérer l'IP
     fetch(`${API_BASE_URL}/mobile-sync/ip`)
       .then((r) => r.json())
       .then((d) => {
@@ -67,43 +80,95 @@ export default function DataTransferPage() {
         setApiPort(String(d.port));
       })
       .catch(() => {
-        setLocalIp(null);
+        // En cas d'erreur, essayer de détecter via WebRTC
+        try {
+          const pc = new RTCPeerConnection({ iceServers: [] });
+          pc.createDataChannel("");
+          pc.createOffer().then((offer) => pc.setLocalDescription(offer));
+
+          pc.onicecandidate = (ice) => {
+            if (!ice || !ice.candidate || !ice.candidate.candidate) return;
+            
+            const ipRegex = /([0-9]{1,3}\.){3}[0-9]{1,3}/;
+            const match = ipRegex.exec(ice.candidate.candidate);
+            
+            if (match) {
+              const detectedIp = match[0];
+              if (!detectedIp.startsWith("127.") && !detectedIp.startsWith("172.")) {
+                setLocalIp(detectedIp);
+                pc.close();
+              }
+            }
+          };
+        } catch (e) {
+          console.error("Impossible de détecter l'IP:", e);
+        }
       });
   }, []);
 
-  useEffect(() => {
-    const loadQR = async () => {
-      if (!localIp || !receiveCanvasRef.current) return;
-
-      const QRCode = (await import("qrcode")).default;
-
-      const receiveUrl = `http://${localIp}:${apiPort}/api/mobile-sync/sync`;
-
-      QRCode.toCanvas(receiveCanvasRef.current, receiveUrl, {
-        width: 250,
-        margin: 2,
-      });
-    };
-
-    loadQR();
+  // Mémoriser les URLs des QR codes pour éviter de les recalculer
+  const receiveUrl = useMemo(() => {
+    if (!localIp) return null;
+    return `http://${localIp}:${apiPort}/api/mobile-sync/sync`;
   }, [localIp, apiPort]);
 
+  const sendUrl = useMemo(() => {
+    if (!localIp || !selectedEventId) return null;
+    return `http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`;
+  }, [localIp, apiPort, selectedEventId]);
+
+  // Générer le QR code de réception une seule fois
+  const generateReceiveQR = useCallback(async () => {
+    if (!receiveUrl || !receiveCanvasRef.current) return;
+    const QRCode = (await import("qrcode")).default;
+    QRCode.toCanvas(receiveCanvasRef.current, receiveUrl, {
+      width: 250,
+      margin: 2,
+    });
+  }, [receiveUrl]);
+
+  // Générer le QR code d'envoi une seule fois
+  const generateSendQR = useCallback(async () => {
+    if (!sendUrl || !sendCanvasRef.current) return;
+    const QRCode = (await import("qrcode")).default;
+    QRCode.toCanvas(sendCanvasRef.current, sendUrl, {
+      width: 250,
+      margin: 2,
+    });
+  }, [sendUrl]);
+
+  // Générer les QR codes uniquement quand les URLs changent ou quand on revient sur l'onglet
   useEffect(() => {
-    const loadQR = async () => {
-      if (!localIp || !selectedEventId || !sendCanvasRef.current) return;
+    if (mode === "receive") {
+      generateReceiveQR();
+    }
+  }, [generateReceiveQR, mode]);
 
-      const QRCode = (await import("qrcode")).default;
+  useEffect(() => {
+    if (mode === "send") {
+      generateSendQR();
+    }
+  }, [generateSendQR, mode]);
 
-      const sendUrl = `http://${localIp}:${apiPort}/api/mobile-sync/event/${selectedEventId}`;
+  // Polling pour détecter les nouveaux POI du mobile
+  useEffect(() => {
+    const interval = setInterval(async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/mobile-sync/check`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.lastSync > lastUpdate) {
+            setLastUpdate(data.lastSync);
+            window.location.reload();
+          }
+        }
+      } catch (e) {
+        // Ignorer les erreurs de polling
+      }
+    }, 2000); // Vérifier toutes les 2 secondes
 
-      QRCode.toCanvas(sendCanvasRef.current, sendUrl, {
-        width: 250,
-        margin: 2,
-      });
-    };
-
-    loadQR();
-  }, [selectedEventId, localIp, apiPort]);
+    return () => clearInterval(interval);
+  }, [lastUpdate]);
 
   return (
     <>
@@ -111,6 +176,7 @@ export default function DataTransferPage() {
         color="violet"
         isMenuExpanded={isMenuExpanded}
         offsetFromMenu={20}
+        eventId={selectedEventId}
       />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
 
@@ -118,10 +184,9 @@ export default function DataTransferPage() {
         style={{
           minHeight: "100vh",
           backgroundColor: "rgba(88,168,76,0.85)",
-          paddingLeft: isMenuExpanded ? "280px" : "40px",
-          paddingRight: "40px",
-          paddingTop: "120px",
-          paddingBottom: "2rem",
+          padding: "2rem",
+          paddingLeft: isMenuExpanded ? "260px" : "20px",
+          paddingTop: "100px",
           transition: "padding-left 0.3s ease",
         }}
       >

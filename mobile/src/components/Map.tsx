@@ -90,6 +90,26 @@ export const Map = ({
   const visitedMarkersRef = useRef<Set<number>>(new Set());
 
   // -------------------------------------------------------------
+  // Recentrer la carte sur les géométries chargées
+  // -------------------------------------------------------------
+  useEffect(() => {
+    if (!geometries || geometries.length === 0) return;
+    
+    const allCoords: LatLng[] = [];
+    geometries.forEach((geom) => {
+      const coords = convertGeometryCoordinates(geom);
+      allCoords.push(...coords);
+    });
+
+    if (allCoords.length > 0 && mapRef.current) {
+      mapRef.current.fitToCoordinates(allCoords, {
+        edgePadding: { top: 100, right: 100, bottom: 100, left: 100 },
+        animated: true,
+      });
+    }
+  }, [geometries]);
+
+  // -------------------------------------------------------------
   // Trace OSRM
   // -------------------------------------------------------------
   const handleTraceAll = async () => {

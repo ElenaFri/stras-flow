@@ -7,6 +7,7 @@ interface EventHeaderProps {
   isMenuExpanded?: boolean;
   color?: "green" | "violet";
   offsetFromMenu?: number; // Décalage supplémentaire par rapport au menu (en px)
+  eventId?: number | null; // ID de l'événement à afficher (prioritaire sur sessionStorage)
 }
 
 interface EventData {
@@ -20,18 +21,21 @@ export function EventHeader({
   isMenuExpanded = false,
   color = "green",
   offsetFromMenu = -40,
+  eventId: propEventId = null,
 }: EventHeaderProps) {
   const [eventData, setEventData] = useState<EventData | null>(null);
 
   useEffect(() => {
-    const selectedEventId = sessionStorage.getItem("selectedEventId");
+    // Utiliser l'eventId passé en prop, sinon chercher dans sessionStorage
+    const eventIdStr = propEventId?.toString() || sessionStorage.getItem("selectedEventId");
+    const selectedEventId = eventIdStr ? parseInt(eventIdStr) : null;
 
     if (selectedEventId) {
       fetch(`${API_BASE_URL}/events`)
         .then((res) => res.json())
         .then((events) => {
           const selectedEvent = events.find(
-            (e: any) => e.id === parseInt(selectedEventId),
+            (e: any) => e.id === selectedEventId,
           );
           if (selectedEvent) {
             setEventData({
@@ -47,7 +51,7 @@ export function EventHeader({
     } else {
       setEventData(null);
     }
-  }, []);
+  }, [propEventId]);
 
   if (!eventData) {
     return null;

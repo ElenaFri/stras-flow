@@ -22,6 +22,7 @@ export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClien
       const newMap = L.map(mapRef.current!, {
         center: [48.5734, 7.7521],
         zoom: 15,
+        minZoom: 15,
         zoomControl: true,
         dragging: true,
         touchZoom: true,
@@ -33,7 +34,8 @@ export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClien
 
       L.tileLayer("/tiles/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap contributors",
-        maxZoom: 19,
+        minZoom: 15,
+        maxZoom: 20,
       }).addTo(newMap);
 
       setMap(newMap);
@@ -109,7 +111,7 @@ export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClien
       // Centrer la carte sur toutes les géométries
       if (allBounds.length > 0) {
         const group = L.featureGroup(allBounds.map((b: any) => L.rectangle(b)));
-        map.fitBounds(group.getBounds(), { padding: [20, 20] });
+        map.fitBounds(group.getBounds(), { padding: [20, 20], minZoom: 15 });
       }
     };
 
@@ -130,19 +132,18 @@ export function MiniMapClient({ eventGeometries, eventName, pois }: MiniMapClien
         }
       });
 
-      // Créer une icône personnalisée pour les POI
+      // Créer une icône personnalisée pour les POI (version discrète)
       const poiIcon = L.divIcon({
         html: `<div style="
-          background-color: #FF6B6B;
-          width: 24px;
-          height: 24px;
+          background-color: rgba(138, 51, 166, 0.6);
+          width: 8px;
+          height: 8px;
           border-radius: 50%;
-          border: 3px solid white;
-          box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+          border: 1px solid rgba(255, 255, 255, 0.8);
         "></div>`,
         className: '',
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
+        iconSize: [8, 8],
+        iconAnchor: [4, 4],
       });
 
       // Ajouter un marqueur pour chaque POI

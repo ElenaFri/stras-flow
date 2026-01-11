@@ -19,6 +19,9 @@ export async function initializeMap(mapElementId: string = "map") {
     maxBoundsViscosity: 1.0,
   }).setView([48.5734, 7.7521], 15); // Position initiale : Strasbourg
 
+  // Ajouter le contrôle de zoom en bas à gauche
+  L.control.zoom({ position: 'bottomleft' }).addTo(mapInstance);
+
   // Utiliser tuiles locales minimalistes
   L.tileLayer("/tiles/{z}/{x}/{y}.png", {
     maxZoom: 20,

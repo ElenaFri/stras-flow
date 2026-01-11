@@ -1,6 +1,19 @@
 import { PrismaClient } from "@prisma/client";
+import { writeFileSync } from "fs";
+import { join } from "path";
 
 const prisma = new PrismaClient();
+
+// Timestamp de dernière synchronisation
+let lastSyncTimestamp = Date.now();
+
+export function getLastSyncTimestamp() {
+  return lastSyncTimestamp;
+}
+
+export function updateSyncTimestamp() {
+  lastSyncTimestamp = Date.now();
+}
 
 /**
  * PC → mobile
@@ -35,7 +48,7 @@ export const getEventDataForMobile = async (eventId: number) => {
   if (!event) {
     throw new Error("Event not found");
   }
-
+  
   return event;
 };
 
@@ -94,6 +107,42 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           ? poi.photos.map(String)
           : [];
 
+      // Sauvegarder les photos base64 en fichiers et obtenir les chemins
+      const photoFilenames: string[] = [];
+      const timestamp = Date.now();
+      
+      for (let i = 0; i < normalizedPhotos.length; i++) {
+        const photoData = normalizedPhotos[i];
+        
+        // Vérifier si c'est une data URI base64
+        if (photoData.startsWith("data:image/")) {
+          try {
+            // Extraire le type et les données base64
+            const matches = photoData.match(/^data:image\/(\w+);base64,(.+)$/);
+            if (matches) {
+              const extension = matches[1]; // jpeg, png, etc.
+              const base64Data = matches[2];
+              
+              // Créer un nom de fichier unique avec timestamp
+              const filename = `poi_${timestamp}_${i}.${extension}`;
+              const filepath = join(process.cwd(), "public", "photos", filename);
+              
+              // Convertir base64 en buffer et sauvegarder
+              const buffer = Buffer.from(base64Data, "base64");
+              writeFileSync(filepath, buffer);
+              
+              // Stocker seulement le nom du fichier (pas le chemin complet)
+              photoFilenames.push(filename);
+            }
+          } catch (error) {
+            console.error("Erreur lors de la sauvegarde de la photo:", error);
+          }
+        } else {
+          // Si ce n'est pas base64, garder tel quel (ancien format)
+          photoFilenames.push(photoData);
+        }
+      }
+
       const createdPoi = await prisma.pointOfInterest.create({
         data: {
           name: poi.name,
@@ -101,7 +150,7 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           lat: poi.lat,
           lon: poi.lon,
           comment: poi.comment ?? null,
-          photos: normalizedPhotos,
+          photos: photoFilenames,
           orderIndex: poi.orderIndex ?? null,
           expectedInstall: poi.expectedInstall
             ? new Date(poi.expectedInstall)
@@ -135,6 +184,9 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
 
         createdEquipments.push(eq);
       }
+
+      // Mettre à jour le timestamp
+      updateSyncTimestamp();
 
       return {
         success: true,

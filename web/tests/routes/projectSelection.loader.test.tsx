@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { loader, clientLoader, action } from "~/routes/projectSelection";
 import ProjectSelection from "~/routes/projectSelection";
+import { mockToast } from "../testHelpers/toastHelpers";
 
 const mockNavigate = vi.fn();
 const mockSetSearchParams = vi.fn();
@@ -87,7 +88,6 @@ describe("projectSelection.tsx", () => {
       removeItem: vi.fn(),
     });
     vi.stubGlobal("confirm", vi.fn().mockReturnValue(true));
-    vi.stubGlobal("alert", vi.fn());
   });
 
   describe("loader", () => {
@@ -274,11 +274,14 @@ describe("projectSelection.tsx", () => {
     });
 
     it("should show alert if no event selected when editing", () => {
+      const { toastSpy, cleanup } = mockToast();
       render(<ProjectSelection loaderData={{ events: [], users: [] }} />);
       
       fireEvent.click(screen.getByText("Edit Event"));
 
-      expect(alert).toHaveBeenCalledWith("Veuillez d'abord sélectionner un événement à modifier");
+      expect(toastSpy).toHaveBeenCalledWith("Veuillez d'abord sélectionner un événement à modifier", "warning");
+      
+      cleanup();
     });
 
     it("should handle event selection", () => {

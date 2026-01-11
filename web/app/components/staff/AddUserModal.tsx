@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
 import { DraggableModal } from "~/components/common/DraggableModal";
+import { toast } from "~/utils/toast";
 
 interface AddUserModalProps {
   onClose: () => void;
@@ -19,7 +20,7 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
     e.preventDefault();
 
     if (!firstName.trim() || !lastName.trim()) {
-      alert("Le prénom et le nom sont obligatoires");
+      toast.warning("Le prénom et le nom sont obligatoires");
       return;
     }
 
@@ -41,11 +42,11 @@ export function AddUserModal({ onClose, onSuccess }: AddUserModalProps) {
       if (response.ok) {
         onSuccess();
       } else {
-        alert("Erreur lors de la création de l'utilisateur");
+        toast.error("Erreur lors de la création de l'utilisateur");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la création de l'utilisateur");
+      toast.error("Erreur lors de la création de l'utilisateur");
     } finally {
       setIsSubmitting(false);
     }

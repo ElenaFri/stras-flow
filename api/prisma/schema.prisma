@@ -1,6 +1,8 @@
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+  // Pour WSL/Windows: utilise dev.db par défaut si DATABASE_URL n'est pas défini
+  // url      = "file:./dev.db"
 }
 
 generator client {
@@ -14,10 +16,11 @@ model Event {
   endDate     DateTime
   description String?
 
-  geometries  Geometry[]
-  points      PointOfInterest[]
-  equipments  PlacedEquipment[]
-  teams       Team[]
+  geometries      Geometry[]
+  points          PointOfInterest[]
+  equipments      PlacedEquipment[]
+  teams           Team[]
+  attentionPoints AttentionPoint[]
 }
 
 enum GeometryType {
@@ -142,4 +145,19 @@ model Action {
 
   planning  Planning @relation(fields: [planningId], references: [id], onDelete: Cascade)
   equipment PlacedEquipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+}
+
+model AttentionPoint {
+  id        Int @id @default(autoincrement())
+  name      String
+  address   String?
+  eventId   Int
+  lat       Float
+  lon       Float
+  comment   String?
+  photos    Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
 }
