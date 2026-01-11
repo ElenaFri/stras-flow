@@ -371,6 +371,7 @@ export default function MapView() {
           equipmentTypeName: equipmentType?.name,
           equipmentTypeId: eq.typeId,
           poiId: eq.poiId,
+          elements: eq.elements || 1,
         });
       } else {
         // Répartition si aucune date définie
@@ -387,6 +388,7 @@ export default function MapView() {
           equipmentTypeName: equipmentType?.name,
           equipmentTypeId: eq.typeId,
           poiId: eq.poiId,
+          elements: eq.elements || 1,
         });
       }
 
@@ -401,6 +403,7 @@ export default function MapView() {
           equipmentTypeName: equipmentType?.name,
           equipmentTypeId: eq.typeId,
           poiId: eq.poiId,
+          elements: eq.elements || 1,
         });
       } else {
         // Répartition si aucune date définie
@@ -417,6 +420,7 @@ export default function MapView() {
           equipmentTypeName: equipmentType?.name,
           equipmentTypeId: eq.typeId,
           poiId: eq.poiId,
+          elements: eq.elements || 1,
         });
       }
 

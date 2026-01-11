@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatMonthName } from "~/utils/formatters";
+import { calculateNextAction } from "./Timeline.utils";
 
 type EquipmentShape = "circle" | "square" | "diamond" | "triangle";
 
@@ -144,6 +145,9 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
   const canGoLeft = clampedOffset > 0;
   const canGoRight = clampedOffset < maxOffset;
 
+  // Trouver la prochaine action à venir
+  const nextAction = useMemo(() => calculateNextAction(events), [events]);
+
   return (
     <>
       <style>
@@ -154,6 +158,69 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
           }
         `}
       </style>
+      {nextAction && (
+        <div
+          style={{
+            marginBottom: "8px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: "12px",
+          }}
+        >
+          <span
+            style={{
+              padding: "6px 12px",
+              backgroundColor: "#C997EA",
+              color: "white",
+              borderRadius: "6px",
+              fontSize: "14px",
+              fontWeight: "600",
+            }}
+          >
+            Prochaine action :
+          </span>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+            <span
+              style={{
+                padding: "6px 12px",
+                backgroundColor: "#8A33A6",
+                color: "white",
+                borderRadius: "6px",
+                fontSize: "14px",
+                fontWeight: "600",
+              }}
+            >
+              le {nextAction.date.toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
+            </span>
+            <span
+              style={{
+                padding: "6px 12px",
+                backgroundColor: "#8A33A6",
+                color: "white",
+                borderRadius: "6px",
+                fontSize: "14px",
+                fontWeight: "600",
+              }}
+            >
+              à {nextAction.date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+            </span>
+            <span
+              style={{
+                padding: "6px 12px",
+                backgroundColor: "transparent",
+                color: "#58A84C",
+                border: "2px solid #58A84C",
+                borderRadius: "6px",
+                fontSize: "14px",
+                fontWeight: "600",
+              }}
+            >
+              {nextAction.description}
+            </span>
+          </div>
+        </div>
+      )}
       <div
         style={{
           position: "relative",
