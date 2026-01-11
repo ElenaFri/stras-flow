@@ -41,6 +41,12 @@ export async function generatePOIPDF({
   hideEquipmentMarkers();
   hideStreetLabels();
 
+  // Masquer les contrôles de zoom pour la capture
+  const zoomControls = document.querySelectorAll('.leaflet-control-zoom');
+  zoomControls.forEach((control) => {
+    (control as HTMLElement).style.display = 'none';
+  });
+
   // Numéroter les POIs
   numberPOIMarkers(pois.map((poi) => poi.id));
 
@@ -156,7 +162,10 @@ export async function generatePOIPDF({
   // Sauvegarder le PDF
   const fileName = `carte_${selectedEvent.replace(/[^a-z0-9]/gi, "_")}_${new Date().toISOString().split("T")[0]}.pdf`;
   pdf.save(fileName);
-
+  // Restaurer les contrôles de zoom
+  zoomControls.forEach((control) => {
+    (control as HTMLElement).style.display = '';
+  });
   // Restaurer l'affichage
   showEquipmentMarkers();
   showStreetLabels();

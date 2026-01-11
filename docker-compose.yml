@@ -13,8 +13,8 @@ services:
       - stras-flow-db:/app/api/data
       # Persister les photos dans un volume dédié (modifiables)
       - stras-flow-photos:/app/api/public/photos
-      # Monter les tuiles depuis l'hôte (bind mount, non modifiables)
-      - ./web/public/tiles:/app/web/public/tiles
+      # Monter les fichiers publics web (tuiles + map.osm + icônes)
+      - ./web/public:/app/web/public
     restart: unless-stopped
     environment:
       - NODE_ENV=production

@@ -74,9 +74,8 @@ COPY web/package*.json ./
 # Copier les fichiers de configuration
 COPY web/tsconfig.json web/vite.config.ts web/react-router.config.ts ./
 
-# Copier le code source
+# Copier le code source (web/public sera monté comme volume)
 COPY web/app ./app
-COPY web/public ./public
 
 # Build avec cache Vite monté et partagé
 RUN --mount=type=cache,target=/web/node_modules/.vite,sharing=locked \
@@ -114,7 +113,7 @@ WORKDIR /app
 # ---- Copier le client web ----
 COPY --from=web-builder /web/package*.json ./web/
 COPY --from=web-builder /web/build ./web/build
-COPY --from=web-builder /web/public ./web/public
+# Note: web/public sera monté comme volume au runtime
 
 # Installer uniquement les dépendances de production pour le web
 WORKDIR /app/web

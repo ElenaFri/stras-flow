@@ -235,8 +235,8 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 2.33Go
-- Tuiles + données OSM (fonctionnement offline)
+- Taille (API + client lourd) : 808Mo
+- Tuiles + données OSM (fonctionnement offline), montées en _bind mount_
 - `tini` pour gérer les signaux
 
 ### Fonctionnalités d'export

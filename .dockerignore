@@ -54,12 +54,9 @@ visuals/
 screenshots/
 maquette/
 
-# Fichiers OSM volumineux (si non utilisés en prod)
-web/public/map.osm
-
 # Photos et tuiles (montés comme volumes, pas copiés)
 api/public/photos/
-web/public/tiles/
+web/public/
 
 # Scripts de développement et déploiement
 scripts/
