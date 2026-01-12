@@ -72,7 +72,7 @@ export default function DataTransferPage() {
 
   // Détecter l'IP locale
   useEffect(() => {
-    // Utiliser directement l'API pour récupérer l'IP
+    // Utiliser l'API pour récupérer l'IP (détecte automatiquement l'IP réseau même si on accède via localhost)
     fetch(`${API_BASE_URL}/mobile-sync/ip`)
       .then((r) => r.json())
       .then((d) => {
@@ -80,29 +80,8 @@ export default function DataTransferPage() {
         setApiPort(String(d.port));
       })
       .catch(() => {
-        // En cas d'erreur, essayer de détecter via WebRTC
-        try {
-          const pc = new RTCPeerConnection({ iceServers: [] });
-          pc.createDataChannel("");
-          pc.createOffer().then((offer) => pc.setLocalDescription(offer));
-
-          pc.onicecandidate = (ice) => {
-            if (!ice || !ice.candidate || !ice.candidate.candidate) return;
-            
-            const ipRegex = /([0-9]{1,3}\.){3}[0-9]{1,3}/;
-            const match = ipRegex.exec(ice.candidate.candidate);
-            
-            if (match) {
-              const detectedIp = match[0];
-              if (!detectedIp.startsWith("127.") && !detectedIp.startsWith("172.")) {
-                setLocalIp(detectedIp);
-                pc.close();
-              }
-            }
-          };
-        } catch (e) {
-          console.error("Impossible de détecter l'IP:", e);
-        }
+        // Fallback sur window.location.hostname
+        setLocalIp(window.location.hostname);
       });
   }, []);
 

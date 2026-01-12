@@ -38,7 +38,7 @@ export default function DataExportRoute({ loaderData }: {
   const [localIp, setLocalIp] = useState<string | null>(null);
   const [apiPort, setApiPort] = useState<string>("4000");
 
-  // Récupérer l'IP locale depuis l'API
+  // Récupérer l'IP locale depuis l'API (détecte automatiquement l'IP réseau)
   useEffect(() => {
     const fetchLocalIp = async () => {
       try {
@@ -48,7 +48,6 @@ export default function DataExportRoute({ loaderData }: {
           setLocalIp(data.ip);
           setApiPort(data.port?.toString() || "4000");
         } else {
-          // Fallback sur window.location.hostname
           setLocalIp(window.location.hostname);
         }
       } catch (err) {
@@ -85,7 +84,6 @@ export default function DataExportRoute({ loaderData }: {
         color="violet"
         isMenuExpanded={isMenuExpanded}
         offsetFromMenu={20}
-        eventId={selectedEventId}
       />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
 

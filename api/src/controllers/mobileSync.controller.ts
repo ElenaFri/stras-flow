@@ -39,17 +39,19 @@ function getLocalIp() {
 
 export const getLocalIpForFront = (req: Request, res: Response) => {
   // Utiliser l'IP/hostname avec lequel le client a accédé à l'API
-  // Cela fonctionne même si l'API tourne dans Docker
   const host = req.headers.host || req.hostname;
   
   // Extraire juste l'IP/hostname (sans le port)
-  const ip = host.split(':')[0];
+  let ip = host.split(':')[0];
   
-  // Si c'est localhost, essayer de trouver l'IP réelle
-  const finalIp = (ip === 'localhost' || ip === '127.0.0.1') ? getLocalIp() : ip;
+  // Si c'est localhost, utiliser HOST_IP de l'environnement ou détecter l'IP
+  if (ip === 'localhost' || ip === '127.0.0.1') {
+    // Priorité à la variable d'environnement HOST_IP (passée par Docker)
+    ip = process.env.HOST_IP || getLocalIp();
+  }
   
   const port = process.env.API_PORT || process.env.PORT || 4000;
-  return res.json({ ip: finalIp, port });
+  return res.json({ ip, port });
 };
 
 // sens 1 : PC → mobile
