@@ -5,6 +5,7 @@ import { makeEquipmentDraggable, type DragDropHandlers } from "./equipmentDragDr
 import { makePolylineRotatable, removeRotationHandles } from "./polylineRotation";
 import { calculatePolylineLength, formatLength } from "./equipmentPlacement";
 import { makePolylineEditable } from "./polylineEditor";
+import { API_BASE_URL } from "../constants";
 
 export interface AddPOIMarkersOptions {
   map: any;
@@ -51,6 +52,7 @@ export async function addPOIMarkers({
         iconAnchor: [12, 12],
       }),
     }).addTo(map);
+    (marker as any)._isManaged = true;
 
     // Tooltip au survol avec nom et nombre d'équipements
     marker.bindTooltip(`${poi.name} (${equipmentCount})`, {
@@ -138,6 +140,7 @@ export async function addEquipmentMarkers({
           `<strong>${typeLabel}</strong><br>Longueur totale : ${lengthText}<br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
+      (polyline as any)._isManaged = true;
 
       // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
       if (onEquipmentSelect) {
@@ -222,6 +225,7 @@ export async function addEquipmentMarkers({
           `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}`,
           { sticky: true, permanent: false }
         );
+      (polyline as any)._isManaged = true;
 
       // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
       if (onEquipmentSelect) {
@@ -300,6 +304,7 @@ export async function addEquipmentMarkers({
           `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Pour : ${poiName}`,
           { sticky: true, permanent: false, direction: "top" }
         );
+      (marker as any)._isManaged = true;
 
       // Ajouter les gestionnaires de clic si onEquipmentSelect est fourni
       if (onEquipmentSelect) {
@@ -419,9 +424,34 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
 export async function clearMarkers(map: any): Promise<void> {
   const L = await import("leaflet");
 
+  // Collecter d'abord toutes les couches à supprimer
+  const layersToRemove: any[] = [];
+
   map.eachLayer((layer: any) => {
-    if (layer instanceof L.Marker) {
-      map.removeLayer(layer);
+    // Ne pas supprimer les TileLayer ni les périmètres d'événements
+    if (layer instanceof L.TileLayer || layer._isPersistent) {
+      return;
+    }
+
+    // Collecter markers, polylines et polygones
+    if (
+      layer instanceof L.Marker ||
+      layer instanceof L.Polyline ||
+      layer instanceof L.Polygon ||
+      layer instanceof L.CircleMarker
+    ) {
+      layersToRemove.push(layer);
+    }
+  });
+
+  // Supprimer toutes les couches collectées
+  layersToRemove.forEach((layer) => {
+    try {
+      if (map.hasLayer(layer)) {
+        map.removeLayer(layer);
+      }
+    } catch (e) {
+      // Ignorer les erreurs si la couche est déjà supprimée
     }
   });
 }
@@ -460,6 +490,7 @@ export async function addAttentionPointMarkers(
         iconAnchor: [14, 14],
       }),
     }).addTo(map);
+    (marker as any)._isManaged = true;
 
     // Tooltip au survol
     marker.bindTooltip(point.name, {
@@ -478,6 +509,36 @@ export async function addAttentionPointMarkers(
       </div>
     `;
     marker.bindPopup(popupContent);
+
+    // Clic droit pour supprimer
+    marker.on("contextmenu", async (e: any) => {
+      L.DomEvent.stopPropagation(e);
+      
+      const { toast } = await import("~/utils/toast");
+      const confirmed = await toast.confirm(
+        `Voulez-vous supprimer le point d'attention "${point.name}" ?`
+      );
+      
+      if (confirmed) {
+        try {
+          const url = `${API_BASE_URL}/attention-points/${point.id}`;
+          const response = await fetch(url, {
+            method: "DELETE",
+          });
+          
+          if (response.ok) {
+            toast.success("Point d'attention supprimé");
+            // Recharger la page pour mettre à jour la carte
+            setTimeout(() => window.location.reload(), 500);
+          } else {
+            const errorText = await response.text();
+            toast.error(`Erreur lors de la suppression: ${response.status}`);
+          }
+        } catch (error) {
+          toast.error(`Erreur réseau: ${error}`);
+        }
+      }
+    });
 
     markers.push(marker);
   });

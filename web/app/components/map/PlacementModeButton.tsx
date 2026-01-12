@@ -1,9 +1,15 @@
-import { Link, useSearchParams } from "react-router";
+import { Link, useSearchParams, useLocation } from "react-router";
 
 export function PlacementModeButton() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const isPlacementMode = searchParams.get("mode") === "placement";
-  const eventId = searchParams.get("eventId");
+  // Supporter eventId via query (?eventId=2), via chemin (/map/events/2), ou via sessionStorage
+  const queryEventId = searchParams.get("eventId");
+  const pathMatch = location.pathname.match(/\/events\/(\d+)/);
+  const pathEventId = pathMatch ? pathMatch[1] : null;
+  const storedEventId = typeof window !== "undefined" ? sessionStorage.getItem("selectedEventId") : null;
+  const eventId = queryEventId || pathEventId || storedEventId;
 
   // Ne pas afficher le bouton si aucun événement n'est sélectionné
   if (!eventId) {
@@ -31,7 +37,8 @@ export function PlacementModeButton() {
       }}
     >
       <Link
-        to={`/map${newSearch}`}
+        // Préserver le chemin courant (ex: /map/events/2) en ne modifiant que les query params
+        to={`${location.pathname}${newSearch}`}
         style={{
           padding: "10px",
           background: "#D8B51E",

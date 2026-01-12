@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { EventFormStep2 } from "~/components/events/EventFormStep2";
+import { mockToast } from "../../testHelpers/toastHelpers";
 
 // Mock Form component
 vi.mock("react-router", async () => {
@@ -144,7 +145,7 @@ describe("EventFormStep2", () => {
     });
 
     it("rejette si date de fin < date de début", () => {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      const { toastSpy, cleanup } = mockToast();
       const onNext = vi.fn();
       const { container } = renderWithRouter(
         <EventFormStep2 {...defaultProps} onNext={onNext} />
@@ -157,12 +158,13 @@ describe("EventFormStep2", () => {
       fireEvent.change(endInput, { target: { value: "2025-01-15" } });
       fireEvent.click(screen.getByText("Suivant"));
 
-      expect(alertSpy).toHaveBeenCalledWith(
-        "La date de fin doit être postérieure ou égale à la date de début."
+      expect(toastSpy).toHaveBeenCalledWith(
+        "La date de fin doit être postérieure ou égale à la date de début.",
+        "warning"
       );
       expect(onNext).not.toHaveBeenCalled();
 
-      alertSpy.mockRestore();
+      cleanup();
     });
 
     it("passe step=3 dans les paramètres", () => {

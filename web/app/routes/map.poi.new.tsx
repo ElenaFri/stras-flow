@@ -7,7 +7,7 @@ import {
   useOutletContext,
 } from "react-router";
 import type { Route } from "./+types/map.poi.new";
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { findNearestAddress } from "../components/map/utils/reverseGeocoding";
 import { API_BASE_URL } from "../components/map/constants";
 
@@ -94,6 +94,26 @@ export default function POINewModal() {
   const poiLon = searchParams.get("lon");
   const eventId = searchParams.get("eventId");
 
+  // Récupérer l'eventId depuis le stockage si absent de l'URL
+  const [resolvedEventId, setResolvedEventId] = useState<string | null>(
+    eventId,
+  );
+
+  useEffect(() => {
+    if (eventId) {
+      setResolvedEventId(eventId);
+      return;
+    }
+
+    const stored = typeof window !== "undefined"
+      ? sessionStorage.getItem("selectedEventId")
+      : null;
+
+    if (stored) {
+      setResolvedEventId(stored);
+    }
+  }, [eventId]);
+
   // Calculer l'adresse détectée (état dérivé)
   const detectedAddress = useMemo(() => {
     if (poiLat && poiLon && osmFeatures?.features) {
@@ -108,6 +128,8 @@ export default function POINewModal() {
   const [name, setName] = useState("");
   const [comment, setComment] = useState("");
   const [manualAddress, setManualAddress] = useState<string | null>(null);
+
+  const isEventSelected = Boolean(resolvedEventId);
 
   // Utiliser l'adresse manuelle si définie, sinon l'adresse détectée
   const address =
@@ -177,7 +199,25 @@ export default function POINewModal() {
             <input type="hidden" name="intent" value="create-poi" />
             <input type="hidden" name="lat" value={poiLat} />
             <input type="hidden" name="lon" value={poiLon} />
-            {eventId && <input type="hidden" name="eventId" value={eventId} />}
+            {isEventSelected && (
+              <input type="hidden" name="eventId" value={resolvedEventId!} />
+            )}
+
+            {!isEventSelected && (
+              <div
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: "6px",
+                  backgroundColor: "#FFF4E5",
+                  color: "#8A4B00",
+                  marginBottom: "16px",
+                  fontSize: "13px",
+                  border: "1px solid #F6C665",
+                }}
+              >
+                Sélectionnez d'abord un événement pour associer ce point.
+              </div>
+            )}
 
             {/* Champ nom */}
             <div style={{ marginBottom: "16px" }}>
@@ -301,12 +341,12 @@ export default function POINewModal() {
               </button>
               <button
                 type="submit"
-                disabled={!name.trim() || navigation.state === "submitting"}
+                disabled={!name.trim() || !isEventSelected || navigation.state === "submitting"}
                 style={{
                   padding: "10px 20px",
                   border: "none",
                   background:
-                    name.trim() && navigation.state !== "submitting"
+                    name.trim() && isEventSelected && navigation.state !== "submitting"
                       ? "#8A33A6"
                       : "#ccc",
                   color: "white",

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { EventFormStep1 } from "~/components/events/EventFormStep1";
+import { mockToast } from "../../testHelpers/toastHelpers";
 
 // Mock Form component from react-router
 vi.mock("react-router", async () => {
@@ -192,7 +193,7 @@ describe("EventFormStep1", () => {
     });
 
     it("rejette un nom avec 1 caractère seulement", () => {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      const { toastSpy, cleanup } = mockToast();
       const onNext = vi.fn();
       
       renderWithRouter(<EventFormStep1 {...defaultProps} onNext={onNext} />);
@@ -201,16 +202,17 @@ describe("EventFormStep1", () => {
       fireEvent.change(input, { target: { value: "X" } });
       fireEvent.click(screen.getByText("Suivant"));
       
-      expect(alertSpy).toHaveBeenCalledWith(
-        "Le nom de l'événement doit contenir au moins 2 caractères."
+      expect(toastSpy).toHaveBeenCalledWith(
+        "Le nom de l'événement doit contenir au moins 2 caractères.",
+        "warning"
       );
       expect(onNext).not.toHaveBeenCalled();
       
-      alertSpy.mockRestore();
+      cleanup();
     });
 
     it("rejette un nom avec 1 caractère", () => {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      const { toastSpy, cleanup } = mockToast();
       const onNext = vi.fn();
       
       renderWithRouter(<EventFormStep1 {...defaultProps} onNext={onNext} />);
@@ -219,10 +221,10 @@ describe("EventFormStep1", () => {
       fireEvent.change(input, { target: { value: "A" } });
       fireEvent.click(screen.getByText("Suivant"));
       
-      expect(alertSpy).toHaveBeenCalled();
+      expect(toastSpy).toHaveBeenCalled();
       expect(onNext).not.toHaveBeenCalled();
       
-      alertSpy.mockRestore();
+      cleanup();
     });
 
     it("accepte un nom avec 2 caractères", () => {
@@ -237,7 +239,7 @@ describe("EventFormStep1", () => {
     });
 
     it("rejette un nom avec uniquement des espaces", () => {
-      const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+      const { toastSpy, cleanup } = mockToast();
       const onNext = vi.fn();
       
       renderWithRouter(<EventFormStep1 {...defaultProps} onNext={onNext} />);
@@ -246,10 +248,10 @@ describe("EventFormStep1", () => {
       fireEvent.change(input, { target: { value: "   " } });
       fireEvent.click(screen.getByText("Suivant"));
       
-      expect(alertSpy).toHaveBeenCalled();
+      expect(toastSpy).toHaveBeenCalled();
       expect(onNext).not.toHaveBeenCalled();
       
-      alertSpy.mockRestore();
+      cleanup();
     });
   });
 

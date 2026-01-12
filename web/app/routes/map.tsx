@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import {
   useLoaderData,
   useSearchParams,
@@ -19,6 +19,7 @@ import { SideMenu } from "~/components/map/SideMenu";
 import { EquipmentTypeFilter } from "~/components/map/EquipmentTypeFilter";
 import { Filter } from "lucide-react";
 import { EventHeader } from "~/components/shared/EventHeader";
+import { Timeline } from "~/components/Timeline";
 import {
   searchOSMFeatures,
   formatSearchResults,
@@ -30,6 +31,8 @@ import {
   filterEquipmentsByPoisAndTypes,
   mapEquipmentTypesToFrontend,
 } from "./map.utils";
+
+type EquipmentShape = "circle" | "square" | "diamond" | "triangle";
 
 export function meta() {
   return [
@@ -54,11 +57,22 @@ export async function loader() {
     equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
     events: eventsRes.ok ? await eventsRes.json() : [],
     attentionPoints: attentionPointsRes.ok ? await attentionPointsRes.json() : [],
-    osmFeatures: null, // Sera chargé côté client
+    osmFeatures: null,
   };
 }
 
-// ClientLoader pour l'auth check (s'exécute après le loader serveur)
+// Cache côté client pour les données statiques
+let clientTypesCache: any[] | null = null;
+let clientTypesCacheTime = 0;
+const CLIENT_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+// Fonction pour réinitialiser le cache (utile pour les tests)
+export function clearClientCache() {
+  clientTypesCache = null;
+  clientTypesCacheTime = 0;
+}
+
+// ClientLoader pour l'auth check et le cache côté client
 export async function clientLoader({
   serverLoader,
 }: {
@@ -72,8 +86,20 @@ export async function clientLoader({
     throw redirect("/");
   }
 
-  // Retourner les données du loader serveur
-  return serverLoader();
+  // Récupérer les données du serveur
+  const serverData = await serverLoader();
+  
+  // Utiliser le cache pour les types d'équipement (données statiques)
+  const now = Date.now();
+  if (clientTypesCache && (now - clientTypesCacheTime) < CLIENT_CACHE_DURATION) {
+    return { ...serverData, equipmentTypes: clientTypesCache };
+  }
+  
+  // Mettre en cache pour la prochaine fois
+  clientTypesCache = serverData.equipmentTypes;
+  clientTypesCacheTime = now;
+  
+  return serverData;
 }
 
 export { action } from "./map.actions";
@@ -100,6 +126,9 @@ export default function MapView() {
   const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>(
     equipmentTypes.map((t: EquipmentType) => t.id), // Tous sélectionnés par défaut
   );
+
+  // État du filtre timeline
+  const [timelineFilter, setTimelineFilter] = useState<{ typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null>(null);
 
   // État de l'événement sélectionné - persister dans sessionStorage
   const selectedEventId = useMemo(
@@ -187,10 +216,51 @@ export default function MapView() {
     [equipmentTypes],
   );
 
+  // Mapping visuel pour la timeline
+  const equipmentVisualMap = useMemo(() => {
+    const visual = new Map<number, { color: string; shape: EquipmentShape }>();
+
+    // Mapping spécifique par nom de type
+    const specificMapping: Record<string, { color: string; shape: EquipmentShape }> = {
+      "Véhicules": { color: "#9C27B0", shape: "square" }, // Carré violet
+      "Glissières béton armé": { color: "#757575", shape: "square" }, // Carré gris
+      "Blocs de béton": { color: "#616161", shape: "square" }, // Carré gris foncé
+      "Barrières Vauban": { color: "#FF9800", shape: "diamond" }, // Losange orange
+      "Barrières Héras": { color: "#FF5722", shape: "diamond" }, // Losange rouge-orange
+      "Obstacles": { color: "#F44336", shape: "triangle" }, // Triangle rouge
+      "Engins de blocage": { color: "#2196F3", shape: "circle" }, // Cercle bleu
+    };
+
+    // Couleurs et formes par défaut pour types non spécifiés
+    const defaultColors = ["#4CAF50", "#00BCD4", "#CDDC39", "#E91E63", "#009688"];
+    const defaultShapes: EquipmentShape[] = ["circle", "square", "diamond", "triangle"];
+
+    equipmentTypes.forEach((type, idx) => {
+      const mapping = specificMapping[type.name];
+      if (mapping) {
+        visual.set(type.id, mapping);
+      } else {
+        // Utiliser les valeurs par défaut pour les types non spécifiés
+        visual.set(type.id, {
+          color: defaultColors[idx % defaultColors.length],
+          shape: defaultShapes[idx % defaultShapes.length],
+        });
+      }
+    });
+
+    return visual;
+  }, [equipmentTypes]);
+
   // Filtrer les POI par événement sélectionné
   const filteredPois = useMemo(
     () => filterPoisByEvent(selectedEventId, pois),
     [selectedEventId, pois],
+  );
+
+  // Récupérer l'événement sélectionné complet
+  const selectedEvent = useMemo(
+    () => events.find((e: any) => e.id === selectedEventId),
+    [selectedEventId, events],
   );
 
   // Filtrer les points d'attention par événement sélectionné
@@ -206,10 +276,204 @@ export default function MapView() {
     [filteredPois, equipments, selectedTypeIds],
   );
 
+  // Filtrer par timeline (pose d'équipement)
+  const timelineFilteredEquipments = useMemo(() => {
+    if (!timelineFilter) return filteredEquipments;
+
+    const sameOrBeforeDay = (a?: string | null, b?: string | null) => {
+      if (!a || !b) return false;
+      const da = new Date(a);
+      const db = new Date(b);
+      if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return false;
+      // Comparer à la précision du jour
+      const d1 = new Date(da.getFullYear(), da.getMonth(), da.getDate());
+      const d2 = new Date(db.getFullYear(), db.getMonth(), db.getDate());
+      return d1.getTime() <= d2.getTime();
+    };
+
+    const isSameDay = (a?: string | null, b?: string | null) => {
+      if (!a || !b) return false;
+      const da = new Date(a);
+      const db = new Date(b);
+      if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return false;
+      return (
+        da.getFullYear() === db.getFullYear() &&
+        da.getMonth() === db.getMonth() &&
+        da.getDate() === db.getDate()
+      );
+    };
+
+    return filteredEquipments.filter((eq: any) => {
+      const poi = filteredPois.find((p: any) => p.id === eq.poiId);
+      const installAt = eq.installAt || poi?.expectedInstall || null;
+      const removeAt = eq.removeAt || poi?.expectedRemove || null;
+
+      const filterDate = timelineFilter.date;
+      const filterType = timelineFilter.type;
+      const filterPoiId = timelineFilter.poiId;
+
+      // Filtrage POI si spécifié
+      if (filterPoiId !== undefined && filterPoiId !== null && eq.poiId !== filterPoiId) {
+        return false;
+      }
+
+      if (filterType === "install") {
+        return isSameDay(installAt, filterDate);
+      } else if (filterType === "remove") {
+        return isSameDay(removeAt, filterDate);
+      } else {
+        // Pas de type spécifique : on affiche si déjà installé (installAt <= filterDate)
+        return sameOrBeforeDay(installAt, filterDate);
+      }
+    });
+  }, [filteredEquipments, filteredPois, timelineFilter]);
+
+  const timelineFilteredPois = useMemo(() => {
+    if (!timelineFilter) return filteredPois;
+    // Afficher les POI qui ont au moins un équipement visible après le filtre (ne pas restreindre au POI cliqué)
+    const visiblePoiIds = new Set<number>();
+    timelineFilteredEquipments.forEach((eq: any) => visiblePoiIds.add(eq.poiId));
+    return filteredPois.filter((p: any) => visiblePoiIds.has(p.id));
+  }, [filteredPois, timelineFilter, timelineFilteredEquipments]);
+
   // Extraire les géométries de l'événement sélectionné
   const allProjectGeometries = useMemo(
     () => getProjectGeometries(selectedEventId, events),
     [selectedEventId, events],
+  );
+
+  // Timeline des poses prévues (par équipement, pas par POI)
+  const timelineEvents = useMemo(() => {
+    if (!selectedEvent) return [];
+
+    const eventStart = new Date(selectedEvent.startDate);
+    const eventEnd = new Date(selectedEvent.endDate);
+
+    // Construire des événements par équipement
+    const events = filteredEquipments.map((eq: any, index: number) => {
+      const poi = filteredPois.find((p: any) => p.id === eq.poiId) || pois.find((p: any) => p.id === eq.poiId);
+      const visual = equipmentVisualMap.get(eq.typeId);
+      const equipmentType = equipmentTypes.find((t: any) => t.id === eq.typeId);
+
+      const installAt = eq.installAt || poi?.expectedInstall || null;
+      const removeAt = eq.removeAt || poi?.expectedRemove || null;
+
+      const result: any[] = [];
+
+      if (installAt) {
+        result.push({
+          id: `eq-${eq.id}-install`,
+          title: poi?.name || `POI #${eq.poiId}`,
+          startDate: installAt,
+          type: "install" as const,
+          equipmentColor: visual?.color,
+          equipmentShape: visual?.shape,
+          equipmentTypeName: equipmentType?.name,
+          equipmentTypeId: eq.typeId,
+          poiId: eq.poiId,
+          elements: eq.elements || 1,
+        });
+      } else {
+        // Répartition si aucune date définie
+        const dayRange = Math.max(1, Math.ceil((eventEnd.getTime() - eventStart.getTime()) / (24 * 60 * 60 * 1000)));
+        const eqPosition = (index / Math.max(1, filteredEquipments.length)) * dayRange;
+        const fallbackInstall = new Date(eventStart.getTime() + eqPosition * 24 * 60 * 60 * 1000);
+        result.push({
+          id: `eq-${eq.id}-install`,
+          title: poi?.name || `POI #${eq.poiId}`,
+          startDate: fallbackInstall.toISOString(),
+          type: "install" as const,
+          equipmentColor: visual?.color,
+          equipmentShape: visual?.shape,
+          equipmentTypeName: equipmentType?.name,
+          equipmentTypeId: eq.typeId,
+          poiId: eq.poiId,
+          elements: eq.elements || 1,
+        });
+      }
+
+      if (removeAt) {
+        result.push({
+          id: `eq-${eq.id}-remove`,
+          title: poi?.name || `POI #${eq.poiId}`,
+          startDate: removeAt,
+          type: "remove" as const,
+          equipmentColor: visual?.color,
+          equipmentShape: visual?.shape,
+          equipmentTypeName: equipmentType?.name,
+          equipmentTypeId: eq.typeId,
+          poiId: eq.poiId,
+          elements: eq.elements || 1,
+        });
+      } else {
+        // Répartition si aucune date définie
+        const dayRange = Math.max(1, Math.ceil((eventEnd.getTime() - eventStart.getTime()) / (24 * 60 * 60 * 1000)));
+        const eqPosition = (index / Math.max(1, filteredEquipments.length)) * dayRange;
+        const fallbackRemove = new Date(eventStart.getTime() + eqPosition * 24 * 60 * 60 * 1000 + 12 * 60 * 60 * 1000); // +12h
+        result.push({
+          id: `eq-${eq.id}-remove`,
+          title: poi?.name || `POI #${eq.poiId}`,
+          startDate: fallbackRemove.toISOString(),
+          type: "remove" as const,
+          equipmentColor: visual?.color,
+          equipmentShape: visual?.shape,
+          equipmentTypeName: equipmentType?.name,
+          equipmentTypeId: eq.typeId,
+          poiId: eq.poiId,
+          elements: eq.elements || 1,
+        });
+      }
+
+      return result;
+    }).flat();
+
+    return events.filter(Boolean).sort(
+      (a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
+    );
+  }, [selectedEvent, filteredEquipments, filteredPois, equipmentVisualMap, equipmentTypes, pois]);
+
+  const timelineRange = useMemo(() => {
+    // Toujours utiliser les dates de l'événement sélectionné pour les bornes de la timeline
+    if (selectedEvent?.startDate && selectedEvent?.endDate) {
+      return {
+        start: selectedEvent.startDate,
+        end: selectedEvent.endDate
+      };
+    }
+    return null;
+  }, [selectedEvent]);
+
+  // Réinitialiser le filtre timeline quand l'événement change
+  useEffect(() => {
+    setTimelineFilter(null);
+  }, [selectedEventId]);
+
+  const handleTimelineFilterChange = useCallback(
+    (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null) => {
+      console.log("Timeline filter clicked:", filter);
+
+      // Recentrer la carte sur le POI lié pour un retour visuel immédiat
+      if (filter?.poiId) {
+        const poi = pois.find((p: any) => p.id === filter.poiId);
+        if (poi && typeof poi.lat === "number" && typeof poi.lon === "number") {
+          const params = new URLSearchParams(searchParams);
+          params.set("lat", String(poi.lat));
+          params.set("lon", String(poi.lon));
+          if (!params.get("zoom")) params.set("zoom", "18");
+          setSearchParams(params, { replace: true });
+        }
+      }
+
+      setTimelineFilter((prev) => {
+        const same =
+          prev?.typeId === filter?.typeId &&
+          prev?.poiId === filter?.poiId &&
+          prev?.date === filter?.date &&
+          prev?.type === filter?.type;
+        return same ? null : filter;
+      });
+    },
+    [pois, searchParams, setSearchParams],
   );
 
   return (
@@ -296,8 +560,8 @@ export default function MapView() {
       )}
 
       <MapClient
-        pois={filteredPois}
-        equipments={filteredEquipments}
+        pois={timelineFilteredPois}
+        equipments={timelineFilteredEquipments}
         frontendTypes={frontendTypes}
         osmFeatures={osmFeatures}
         searchResults={searchResults}
@@ -313,7 +577,39 @@ export default function MapView() {
         selectedEventId={selectedEventId}
         searchParams={searchParams}
         attentionPoints={filteredAttentionPoints}
+        selectedTypeIds={selectedTypeIds}
       />
+
+      {selectedEvent && timelineRange && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: "18px",
+            left: "60px",
+            width: "calc(100vw - 300px)",
+            maxWidth: "750px",
+            zIndex: 650,
+            overflow: "visible",
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "rgba(255, 255, 255, 0.95)",
+              borderRadius: "10px",
+              padding: "10px",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+            }}
+          >
+            <Timeline
+              events={timelineEvents}
+              rangeStart={timelineRange?.start}
+              rangeEnd={timelineRange?.end}
+              eventName={selectedEvent?.title}
+              onEventFilterChange={handleTimelineFilterChange}
+            />
+          </div>
+        </div>
+      )}
 
       <ConfirmationPopup />
       {!isMenuExpanded && <ExportModal mapInstance={map} />}

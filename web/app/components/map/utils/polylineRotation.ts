@@ -62,6 +62,7 @@ export async function makePolylineRotatable(
       handle.addTo(map);
     }
     
+    (handle as any)._isManaged = true;
     return handle;
   };
 

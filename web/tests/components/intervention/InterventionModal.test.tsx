@@ -87,7 +87,8 @@ describe("InterventionModal", () => {
         />
       );
 
-      expect(screen.getByText("123 Rue de Test")).toBeInTheDocument();
+      const addressInput = screen.getByPlaceholderText("Saisir l'adresse du point");
+      expect(addressInput).toHaveValue("123 Rue de Test");
     });
 
     it("displays point comment when provided", () => {
@@ -102,7 +103,7 @@ describe("InterventionModal", () => {
       expect(screen.getByText("Commentaire de test")).toBeInTheDocument();
     });
 
-    it("shows default address text when address is missing", () => {
+    it("shows empty address input when address is missing", () => {
       const pointWithoutAddress = { ...mockPoint, address: undefined };
 
       render(
@@ -113,7 +114,8 @@ describe("InterventionModal", () => {
         />
       );
 
-      expect(screen.getByText("Adresse non renseignée")).toBeInTheDocument();
+      const addressInput = screen.getByPlaceholderText("Saisir l'adresse du point");
+      expect(addressInput).toHaveValue("");
     });
 
     it("does not display comment section when comment is missing", () => {
@@ -317,7 +319,8 @@ describe("InterventionModal", () => {
         expect(mockOnSave).toHaveBeenCalledWith(
           1,
           new Date("2024-05-01T10:00").toISOString(),
-          new Date("2024-05-05T15:00").toISOString()
+          new Date("2024-05-05T15:00").toISOString(),
+          "123 Rue de Test"
         );
       });
     });
@@ -341,7 +344,7 @@ describe("InterventionModal", () => {
       fireEvent.submit(form);
 
       await waitFor(() => {
-        expect(mockOnSave).toHaveBeenCalledWith(1, undefined, undefined);
+        expect(mockOnSave).toHaveBeenCalledWith(1, undefined, undefined, "123 Rue de Test");
       });
     });
 

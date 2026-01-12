@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useRevalidator, Form, useSubmit } from "react-router";
+import { toast } from "~/utils/toast";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { AttentionPoint } from "~/types/calendar";
 import type { SearchResult } from "./utils/searchHelpers";
@@ -43,6 +44,7 @@ export interface MapClientProps {
   selectedEventId?: number | null;
   searchParams?: URLSearchParams;
   attentionPoints?: AttentionPoint[];
+  selectedTypeIds?: number[];
 }
 
 export function MapClient({
@@ -57,6 +59,7 @@ export function MapClient({
   selectedEventId,
   searchParams: searchParamsFromParent,
   attentionPoints = [],
+  selectedTypeIds = [],
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
   const [equipmentPoints, setEquipmentPoints] = useState<{lat: number, lon: number}[]>([]);
@@ -172,12 +175,12 @@ export function MapClient({
         const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
 
         if (!selectedEventId) {
-          alert("Veuillez sélectionner un projet avant de placer un point d'intérêt.");
+          toast.warning("Veuillez sélectionner un projet avant de placer un point d'intérêt.");
           return;
         }
 
         if (!eventPerimeters || eventPerimeters.length === 0) {
-          alert("Le projet sélectionné n'a pas de périmètre défini.");
+          toast.warning("Le projet sélectionné n'a pas de périmètre défini.");
           return;
         }
 
@@ -204,7 +207,7 @@ export function MapClient({
       // Mode placement point d'attention
       if (mode === "attentionPoint") {
         if (!selectedEventId) {
-          alert("Veuillez sélectionner un projet avant de placer un point d'attention.");
+          toast.warning("Veuillez sélectionner un projet avant de placer un point d'attention.");
           return;
         }
 

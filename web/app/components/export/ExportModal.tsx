@@ -1,5 +1,6 @@
 import { useSearchParams, useLoaderData } from "react-router";
 import { useEffect, useState, useRef } from "react";
+import { toast } from "~/utils/toast";
 import type { POI } from "../map/types";
 import { generatePOIPDF } from "./generatePOIPDF";
 import { DraggableModal } from "~/components/common/DraggableModal";
@@ -55,7 +56,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
         })
         .catch((error) => {
           console.error("Erreur lors de la génération du PDF:", error);
-          alert("Erreur lors de la génération du PDF. Veuillez réessayer.");
+          toast.error("Erreur lors de la génération du PDF. Veuillez réessayer.");
           // Réinitialiser les flags
           const params = new URLSearchParams(searchParams);
           params.delete("pdfGenerating");
@@ -169,7 +170,7 @@ export function ExportModal({ mapInstance }: ExportModalProps) {
         <button
           onClick={() => {
             if (!mapInstance) {
-              alert("La carte n'est pas encore chargée. Veuillez patienter.");
+              toast.warning("La carte n'est pas encore chargée. Veuillez patienter.");
               return;
             }
             if (isGenerating || hasGenerated.current) {

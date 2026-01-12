@@ -12,6 +12,11 @@ const mockTileLayer = {
   addTo: vi.fn().mockReturnThis(),
 };
 
+// Mock Zoom Control
+const mockZoomControl = {
+  addTo: vi.fn().mockReturnThis(),
+};
+
 // Mock LatLng
 const mockLatLng = vi.fn((lat, lng) => ({ lat, lng }));
 
@@ -21,6 +26,7 @@ const mockLatLngBounds = vi.fn((sw, ne) => ({ sw, ne }));
 // Mock Leaflet
 const mockLeafletMap = vi.fn(() => mockMap);
 const mockLeafletTileLayer = vi.fn(() => mockTileLayer);
+const mockControlZoom = vi.fn(() => mockZoomControl);
 
 vi.mock("leaflet", () => ({
   default: {
@@ -28,11 +34,17 @@ vi.mock("leaflet", () => ({
     tileLayer: mockLeafletTileLayer,
     latLng: mockLatLng,
     latLngBounds: mockLatLngBounds,
+    control: {
+      zoom: mockControlZoom,
+    },
   },
   map: mockLeafletMap,
   tileLayer: mockLeafletTileLayer,
   latLng: mockLatLng,
   latLngBounds: mockLatLngBounds,
+  control: {
+    zoom: mockControlZoom,
+  },
 }));
 
 vi.mock("leaflet/dist/leaflet.css", () => ({}));
@@ -61,11 +73,11 @@ describe("mapInit", () => {
     it("creates bounds with Strasbourg coordinates", async () => {
       await initializeMap();
 
-      expect(mockLatLng).toHaveBeenCalledWith(48.4, 7.5); // Sud-Ouest
-      expect(mockLatLng).toHaveBeenCalledWith(48.7, 7.9); // Nord-Est
+      expect(mockLatLng).toHaveBeenCalledWith(48.494768, 7.569580); // Sud-Ouest
+      expect(mockLatLng).toHaveBeenCalledWith(48.661943, 7.789307); // Nord-Est
       expect(mockLatLngBounds).toHaveBeenCalledWith(
-        { lat: 48.4, lng: 7.5 },
-        { lat: 48.7, lng: 7.9 }
+        { lat: 48.494768, lng: 7.569580 },
+        { lat: 48.661943, lng: 7.789307 }
       );
     });
 
@@ -75,7 +87,7 @@ describe("mapInit", () => {
       const mapOptions = mockLeafletMap.mock.calls[0][1];
 
       expect(mapOptions.zoomControl).toBe(false);
-      expect(mapOptions.maxBounds).toEqual({ sw: { lat: 48.4, lng: 7.5 }, ne: { lat: 48.7, lng: 7.9 } });
+      expect(mapOptions.maxBounds).toEqual({ sw: { lat: 48.494768, lng: 7.569580 }, ne: { lat: 48.661943, lng: 7.789307 } });
       expect(mapOptions.maxBoundsViscosity).toBe(1.0);
     });
 
@@ -159,6 +171,13 @@ describe("mapInit", () => {
 
       const mapOptions = mockLeafletMap.mock.calls[0][1];
       expect(mapOptions.zoomControl).toBe(false);
+    });
+
+    it("adds zoom control at bottom left position", async () => {
+      await initializeMap();
+
+      expect(mockControlZoom).toHaveBeenCalledWith({ position: 'bottomleft' });
+      expect(mockZoomControl.addTo).toHaveBeenCalledWith(mockMap);
     });
 
     it("sets max bounds viscosity to prevent panning outside", async () => {

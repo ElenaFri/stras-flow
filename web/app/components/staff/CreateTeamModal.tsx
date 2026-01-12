@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { API_BASE_URL } from "~/components/map/constants";
 import { DraggableModal } from "~/components/common/DraggableModal";
+import { toast } from "~/utils/toast";
 
 interface CreateTeamModalProps {
   onClose: () => void;
@@ -20,7 +21,7 @@ export function CreateTeamModal({
     e.preventDefault();
 
     if (!name.trim()) {
-      alert("Le nom de l'équipe est obligatoire");
+      toast.warning("Le nom de l'équipe est obligatoire");
       return;
     }
 
@@ -39,11 +40,11 @@ export function CreateTeamModal({
       if (response.ok) {
         onSuccess();
       } else {
-        alert("Erreur lors de la création de l'équipe");
+        toast.error("Erreur lors de la création de l'équipe");
       }
     } catch (error) {
       console.error("Erreur:", error);
-      alert("Erreur lors de la création de l'équipe");
+      toast.error("Erreur lors de la création de l'équipe");
     } finally {
       setIsSubmitting(false);
     }

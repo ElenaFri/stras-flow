@@ -10,6 +10,7 @@ import {
 } from "react-router";
 import type { ActionFunctionArgs } from "react-router";
 import { API_BASE_URL } from "~/components/map/constants";
+import { toast } from "~/utils/toast";
 import { AddUserModal } from "~/components/staff/AddUserModal";
 import { LogoutButton } from "~/components/projectSelection/LogoutButton";
 import { EventsPanel } from "~/components/projectSelection/EventsPanel";
@@ -50,6 +51,11 @@ export async function loader() {
   return { events, users };
 }
 
+// Cache côté client pour les utilisateurs
+let clientUsersCache: User[] | null = null;
+let clientUsersCacheTime = 0;
+const CLIENT_USERS_CACHE_DURATION = 2 * 60 * 1000; // 2 minutes
+
 export async function clientLoader({
   serverLoader,
 }: {
@@ -61,7 +67,20 @@ export async function clientLoader({
   ) {
     throw redirect("/");
   }
-  return serverLoader();
+  
+  const serverData = await serverLoader();
+  const now = Date.now();
+  
+  // Utiliser le cache pour les utilisateurs si disponible (déjà triés)
+  if (clientUsersCache && (now - clientUsersCacheTime) < CLIENT_USERS_CACHE_DURATION) {
+    return { ...serverData, users: clientUsersCache };
+  }
+  
+  // Mettre en cache (déjà triés par le loader)
+  clientUsersCache = serverData.users;
+  clientUsersCacheTime = now;
+  
+  return serverData;
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -153,7 +172,11 @@ export default function ProjectSelection({ loaderData }: any) {
   };
 
   const handleSelectEvent = () => {
-    if (selectedEvent) navigate(`/map?eventId=${selectedEvent.id}`);
+    if (selectedEvent) {
+      // Sauvegarder l'événement sélectionné dans sessionStorage
+      sessionStorage.setItem("selectedEventId", selectedEvent.id.toString());
+      navigate(`/map?eventId=${selectedEvent.id}`);
+    }
   };
 
   const handleAddEvent = () => {
@@ -162,19 +185,19 @@ export default function ProjectSelection({ loaderData }: any) {
 
   const handleEditEvent = () => {
     if (!selectedEvent) {
-      alert("Veuillez d'abord sélectionner un événement à modifier");
+      toast.warning("Veuillez d'abord sélectionner un événement à modifier");
       return;
     }
-    navigate(`/projectSelection/events/${selectedEvent.id}/edit`);
+    navigate(`/events/${selectedEvent.id}/edit`);
   };
 
-  const handleDeleteEvent = () => {
+  const handleDeleteEvent = async () => {
     if (!selectedEvent) {
-      alert("Veuillez d'abord sélectionner un événement à supprimer");
+      toast.warning("Veuillez d'abord sélectionner un événement à supprimer");
       return;
     }
 
-    if (!confirm(`Supprimer l'événement "${selectedEvent.title}" ?`)) {
+    if (!(await toast.confirm(`Supprimer l'événement "${selectedEvent.title}" ?`))) {
       return;
     }
 

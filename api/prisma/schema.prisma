@@ -1,6 +1,8 @@
 datasource db {
   provider = "sqlite"
   url      = env("DATABASE_URL")
+  // Pour WSL/Windows: utilise dev.db par défaut si DATABASE_URL n'est pas défini
+  // url      = "file:./dev.db"
 }
 
 generator client {

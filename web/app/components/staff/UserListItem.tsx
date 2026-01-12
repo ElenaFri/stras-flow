@@ -1,6 +1,7 @@
 import React from "react";
 import { EditableField } from "./EditableField";
 import { ActionButton } from "./ActionButton";
+import { toast } from "~/utils/toast";
 
 export interface User {
   id: number;
@@ -76,7 +77,7 @@ export function UserListItem({
 
   const handleDelete = async () => {
     if (
-      window.confirm(
+      await toast.confirm(
         `Êtes-vous sûr de vouloir retirer ${user.firstName} ${user.lastName} de la liste des agents ?`,
       )
     ) {

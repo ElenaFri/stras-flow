@@ -27,6 +27,7 @@ const mockPolyline = {
 const mockDivIcon = vi.fn(() => ({}));
 const mockMarkerConstructor = vi.fn(() => mockMarker);
 const mockPolylineConstructor = vi.fn(() => mockPolyline);
+const mockTileLayer = class TileLayer {};
 
 vi.mock("leaflet", () => ({
   default: {
@@ -34,6 +35,7 @@ vi.mock("leaflet", () => ({
     divIcon: mockDivIcon,
     polyline: mockPolylineConstructor,
     Marker: class Marker {},
+    TileLayer: mockTileLayer,
     DomEvent: {
       stopPropagation: vi.fn(),
     },
@@ -42,6 +44,7 @@ vi.mock("leaflet", () => ({
   divIcon: mockDivIcon,
   polyline: mockPolylineConstructor,
   Marker: class Marker {},
+  TileLayer: mockTileLayer,
   DomEvent: {
     stopPropagation: vi.fn(),
   },
@@ -853,16 +856,20 @@ describe("markerManager", () => {
     });
 
     it("does not remove non-marker layers", async () => {
-      const circleLayer = {};
-      const polygonLayer = {};
+      const tileLayer = { _isPersistent: false };
+      const persistentLayer = { _isPersistent: true };
+
+      // Simuler instanceof TileLayer
+      Object.setPrototypeOf(tileLayer, mockTileLayer.prototype);
 
       mockMap.eachLayer.mockImplementation((callback: any) => {
-        callback(circleLayer);
-        callback(polygonLayer);
+        callback(tileLayer);
+        callback(persistentLayer);
       });
 
       await clearMarkers(mockMap);
 
+      // Ni le TileLayer ni le layer persistent ne doivent être supprimés
       expect(mockMap.removeLayer).not.toHaveBeenCalled();
     });
 

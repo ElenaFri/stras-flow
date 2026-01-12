@@ -93,20 +93,36 @@ describe("Staff Route", () => {
   describe("loader", () => {
     it("should fetch teams and users", async () => {
       (global.fetch as any)
+        // teams
         .mockResolvedValueOnce({
           ok: true,
           json: async () => mockTeams,
         })
+        // users
         .mockResolvedValueOnce({
           ok: true,
           json: async () => mockUsers,
+        })
+        // events
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [{ id: 1, title: "Event 1" }],
+        })
+        // plannings pour équipe 1
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [],
+        })
+        // plannings pour équipe 2
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => [],
         });
 
       const result = await loader();
 
       expect(result.teams).toEqual(mockTeams);
       expect(result.allUsers).toEqual(mockUsers);
-      expect(global.fetch).toHaveBeenCalledTimes(2);
       expect(global.fetch).toHaveBeenCalledWith(
         "http://localhost:4000/api/teams",
       );

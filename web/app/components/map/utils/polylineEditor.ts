@@ -188,6 +188,7 @@ export async function makePolylineEditable(
     if (currentZoom >= 16) {
       vertexMarker.addTo(map);
     }
+    (vertexMarker as any)._isManaged = true;
 
     let isDragging = false;
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { loader, clientLoader } from "../../app/routes/map";
+import { loader, clientLoader, clearClientCache } from "../../app/routes/map";
 
 // Mock fetch global
 global.fetch = vi.fn();
@@ -25,6 +25,7 @@ Object.defineProperty(window, "sessionStorage", { value: sessionStorageMock });
 describe("map.tsx - clientLoader", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearClientCache(); // Réinitialiser le cache entre les tests
     sessionStorageMock.setItem("authenticated", "true");
   });
 

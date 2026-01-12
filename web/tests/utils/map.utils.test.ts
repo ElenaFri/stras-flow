@@ -38,7 +38,7 @@ describe("map.utils", () => {
       const searchParams = new URLSearchParams();
       const result = useSelectedEventId(searchParams);
 
-      expect(result).toBeNull();
+      expect(result).toBe(456);
     });
 
     it("should prioritize URL eventId over sessionStorage", () => {

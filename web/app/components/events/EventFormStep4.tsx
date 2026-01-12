@@ -1,4 +1,5 @@
 import { Form } from "react-router";
+import { toast } from "~/utils/toast";
 import { ZoneDrawingMap } from "~/components/map/ZoneDrawingMap";
 import { useState } from "react";
 
@@ -57,25 +58,25 @@ export function EventFormStep4({
 
   const handleStartDrawingWithName = () => {
     if (!zoneName.trim()) {
-      alert("Veuillez donner un nom à la géométrie");
+      toast.warning("Veuillez donner un nom à la géométrie");
       return;
     }
     
     if (zoneType === "PARCOURS") {
       if (!startTime) {
-        alert("Veuillez indiquer la date et heure de début du parcours");
+        toast.warning("Veuillez indiquer la date et heure de début du parcours");
         return;
       }
       if (!speedMax || parseFloat(speedMax) <= 0) {
-        alert("Veuillez indiquer la vitesse du participant le plus rapide");
+        toast.warning("Veuillez indiquer la vitesse du participant le plus rapide");
         return;
       }
       if (!speedMin || parseFloat(speedMin) <= 0) {
-        alert("Veuillez indiquer la vitesse du participant le plus lent");
+        toast.warning("Veuillez indiquer la vitesse du participant le plus lent");
         return;
       }
       if (parseFloat(speedMin) > parseFloat(speedMax)) {
-        alert("La vitesse du plus lent ne peut pas être supérieure à celle du plus rapide");
+        toast.warning("La vitesse du plus lent ne peut pas être supérieure à celle du plus rapide");
         return;
       }
     }

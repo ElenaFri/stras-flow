@@ -30,6 +30,7 @@ interface TeamCardProps {
   onAddMembers: (teamId: number) => void;
   onRemoveMember: (teamId: number, userId: number) => void;
   onDeleteTeam: (teamId: number) => void;
+  onGeneratePDF?: (teamId: number) => void;
 }
 
 export function TeamCard({
@@ -39,6 +40,7 @@ export function TeamCard({
   onAddMembers,
   onRemoveMember,
   onDeleteTeam,
+  onGeneratePDF,
 }: TeamCardProps) {
   return (
     <div
@@ -139,7 +141,7 @@ export function TeamCard({
           </div>
 
           {/* Boutons d'actions */}
-          <div style={{ marginTop: "1.5rem", display: "flex", gap: "1rem" }}>
+          <div style={{ marginTop: "1.5rem", display: "flex", gap: "1rem", flexWrap: "wrap" }}>
             <button
               onClick={() => onDeleteTeam(team.id)}
               style={{
@@ -157,6 +159,29 @@ export function TeamCard({
             >
               Supprimer l'équipe
             </button>
+            {onGeneratePDF && (
+              <button
+                onClick={() => onGeneratePDF(team.id)}
+                style={{
+                  backgroundColor: "#4CAF50",
+                  color: "white",
+                  padding: "0.5rem 1rem",
+                  borderRadius: "4px",
+                  border: "none",
+                  cursor: "pointer",
+                  fontWeight: "500",
+                  fontSize: "0.9rem",
+                  flex: "0 0 auto",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "0.5rem",
+                }}
+                title="Générer le planning PDF de l'équipe"
+              >
+                <span>📄</span>
+                Télécharger le planning
+              </button>
+            )}
             <button
               onClick={() => onAddMembers(team.id)}
               style={{

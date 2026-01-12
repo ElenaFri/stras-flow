@@ -19,6 +19,7 @@ interface InterventionModalProps {
     pointId: number,
     expectedInstall?: string,
     expectedRemove?: string,
+    address?: string,
   ) => Promise<void>;
 }
 
@@ -27,6 +28,7 @@ export function InterventionModal({
   onClose,
   onSave,
 }: InterventionModalProps) {
+  const [address, setAddress] = useState(point.address || "");
   const [expectedInstall, setExpectedInstall] = useState(
     point.expectedInstall
       ? new Date(point.expectedInstall).toISOString().slice(0, 16)
@@ -48,6 +50,7 @@ export function InterventionModal({
         point.id,
         expectedInstall ? new Date(expectedInstall).toISOString() : undefined,
         expectedRemove ? new Date(expectedRemove).toISOString() : undefined,
+        address || undefined,
       );
       onClose();
     } catch (error) {
@@ -84,11 +87,6 @@ export function InterventionModal({
         >
           {point.name}
         </div>
-        <div
-          style={{ fontSize: "0.9rem", color: "#666", marginBottom: "0.25rem" }}
-        >
-          {point.address || "Adresse non renseignée"}
-        </div>
         {point.comment && (
           <div
             style={{ fontSize: "0.9rem", color: "#666", marginTop: "0.5rem" }}
@@ -99,6 +97,34 @@ export function InterventionModal({
       </div>
 
       <form onSubmit={handleSubmit}>
+        {/* Adresse */}
+        <div style={{ marginBottom: "1.5rem" }}>
+          <label
+            style={{
+              display: "block",
+              marginBottom: "0.5rem",
+              fontWeight: "500",
+              color: "#000",
+            }}
+          >
+            Adresse
+          </label>
+          <input
+            type="text"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Saisir l'adresse du point"
+            style={{
+              width: "100%",
+              padding: "0.5rem",
+              border: "1px solid #ddd",
+              borderRadius: "4px",
+              fontSize: "1rem",
+              color: "#000",
+            }}
+          />
+        </div>
+
         {/* Date et heure de pose */}
         <div style={{ marginBottom: "1.5rem" }}>
           <label
