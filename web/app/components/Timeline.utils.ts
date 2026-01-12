@@ -12,6 +12,7 @@ interface Event {
 interface NextAction {
   date: Date;
   description: string;
+  firstEvent: Event; // Pour accéder aux infos de filtre
 }
 
 export function calculateNextActions(events: Event[]): NextAction[] {
@@ -66,7 +67,8 @@ export function calculateNextActions(events: Event[]): NextAction[] {
 
     actions.push({
       date: new Date(timestamp),
-      description: actionDescriptions.join(", ")
+      description: actionDescriptions.join(", "),
+      firstEvent: sameTimeEvents[0] // Garder le premier événement pour les infos de filtre
     });
   });
 

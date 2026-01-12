@@ -234,7 +234,20 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
             </span>
             {nextActions.length > 1 && (
               <button
-                onClick={() => setActionIndex(prev => (prev + 1) % nextActions.length)}
+                onClick={() => {
+                  const nextIndex = (validActionIndex + 1) % nextActions.length;
+                  setActionIndex(nextIndex);
+                  // Recentrer sur les équipements de la prochaine action
+                  const nextAction = nextActions[nextIndex];
+                  if (nextAction && onEventFilterChange) {
+                    onEventFilterChange({
+                      typeId: nextAction.firstEvent.equipmentTypeId ?? null,
+                      poiId: nextAction.firstEvent.poiId ?? null,
+                      date: nextAction.firstEvent.startDate,
+                      type: nextAction.firstEvent.type,
+                    });
+                  }
+                }}
                 style={{
                   width: "32px",
                   height: "32px",
