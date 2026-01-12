@@ -14,7 +14,7 @@ interface NextAction {
   description: string;
 }
 
-export function calculateNextAction(events: Event[]): NextAction | null {
+export function calculateNextActions(events: Event[]): NextAction[] {
   const now = new Date();
   const COMPLETED_DATE = new Date("1982-03-20T00:00:00.000Z");
   
@@ -31,33 +31,44 @@ export function calculateNextAction(events: Event[]): NextAction | null {
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 
-  if (futureEvents.length === 0) return null;
+  if (futureEvents.length === 0) return [];
 
-  const firstEventDate = futureEvents[0].date;
-  const sameTimeEvents = futureEvents.filter(
-    e => e.date.getTime() === firstEventDate.getTime()
-  );
-
-  // Compter par type (nombre d'éléments, pas d'équipements)
-  const typeCount = sameTimeEvents.reduce((acc, event) => {
-    const typeName = event.equipmentTypeName || "équipement";
-    const action = event.type === "remove" ? "-" : "+";
-    const key = `${action}|${typeName}`;
-    const elementsCount = event.elements || 1;
-    acc[key] = (acc[key] || 0) + elementsCount;
-    return acc;
-  }, {} as Record<string, number>);
-
-  const actions = Object.entries(typeCount).map(([key, count]) => {
-    const [sign, typeName] = key.split("|");
-    const lowerTypeName = typeName.toLowerCase();
-    // Pluraliser si count > 1 (ajouter un 's' seulement si le nom ne se termine pas déjà par 's')
-    const displayName = count > 1 && !lowerTypeName.endsWith('s') ? `${lowerTypeName}s` : lowerTypeName;
-    return `${sign} ${count} ${displayName}`;
+  // Grouper les événements par date/heure
+  const groupedByTime = new Map<number, typeof futureEvents>();
+  futureEvents.forEach(event => {
+    const timestamp = event.date.getTime();
+    if (!groupedByTime.has(timestamp)) {
+      groupedByTime.set(timestamp, []);
+    }
+    groupedByTime.get(timestamp)!.push(event);
   });
 
-  return {
-    date: firstEventDate,
-    description: actions.join(", ")
-  };
+  // Créer une NextAction pour chaque groupe
+  const actions: NextAction[] = [];
+  groupedByTime.forEach((sameTimeEvents, timestamp) => {
+    // Compter par type (nombre d'éléments, pas d'équipements)
+    const typeCount = sameTimeEvents.reduce((acc, event) => {
+      const typeName = event.equipmentTypeName || "équipement";
+      const action = event.type === "remove" ? "-" : "+";
+      const key = `${action}|${typeName}`;
+      const elementsCount = event.elements || 1;
+      acc[key] = (acc[key] || 0) + elementsCount;
+      return acc;
+    }, {} as Record<string, number>);
+
+    const actionDescriptions = Object.entries(typeCount).map(([key, count]) => {
+      const [sign, typeName] = key.split("|");
+      const lowerTypeName = typeName.toLowerCase();
+      // Pluraliser si count > 1 (ajouter un 's' seulement si le nom ne se termine pas déjà par 's')
+      const displayName = count > 1 && !lowerTypeName.endsWith('s') ? `${lowerTypeName}s` : lowerTypeName;
+      return `${sign} ${count} ${displayName}`;
+    });
+
+    actions.push({
+      date: new Date(timestamp),
+      description: actionDescriptions.join(", ")
+    });
+  });
+
+  return actions;
 }

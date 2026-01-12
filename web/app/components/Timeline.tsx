@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatMonthName } from "~/utils/formatters";
-import { calculateNextAction } from "./Timeline.utils";
+import { calculateNextActions } from "./Timeline.utils";
 
 type EquipmentShape = "circle" | "square" | "diamond" | "triangle";
 
@@ -45,6 +45,7 @@ const formatDayWithName = (isoDate: string) => {
 
 export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilterChange }: TimelineProps) {
   const [offset, setOffset] = useState(0);
+  const [actionIndex, setActionIndex] = useState(0);
 
   const getShapeStyle = (shape: EquipmentShape | undefined, color: string) => {
     const size = 20;
@@ -145,8 +146,17 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
   const canGoLeft = clampedOffset > 0;
   const canGoRight = clampedOffset < maxOffset;
 
-  // Trouver la prochaine action à venir
-  const nextAction = useMemo(() => calculateNextAction(events), [events]);
+  // Trouver toutes les prochaines actions à venir
+  const nextActions = useMemo(() => calculateNextActions(events), [events]);
+  
+  // Limiter l'index au nombre d'actions disponibles
+  const validActionIndex = Math.min(actionIndex, Math.max(0, nextActions.length - 1));
+  const currentAction = nextActions.length > 0 ? nextActions[validActionIndex] : null;
+  
+  // Déterminer le label du titre
+  const actionLabel = validActionIndex === 0 ? "Prochaine action :" : 
+                      validActionIndex === nextActions.length - 1 ? "Fin :" : 
+                      "";
 
   return (
     <>
@@ -158,7 +168,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
           }
         `}
       </style>
-      {nextAction && (
+      {currentAction && (
         <div
           style={{
             marginBottom: "8px",
@@ -168,18 +178,22 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
             gap: "12px",
           }}
         >
-          <span
-            style={{
-              padding: "6px 12px",
-              backgroundColor: "#C997EA",
-              color: "white",
-              borderRadius: "6px",
-              fontSize: "14px",
-              fontWeight: "600",
-            }}
-          >
-            Prochaine action :
-          </span>
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            {actionLabel && (
+              <span
+                style={{
+                  padding: "6px 12px",
+                  backgroundColor: "#C997EA",
+                  color: "white",
+                  borderRadius: "6px",
+                  fontSize: "14px",
+                  fontWeight: "600",
+                }}
+              >
+                {actionLabel}
+              </span>
+            )}
+          </div>
           <div style={{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
             <span
               style={{
@@ -191,7 +205,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 fontWeight: "600",
               }}
             >
-              le {nextAction.date.toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
+              le {currentAction.date.toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" })}
             </span>
             <span
               style={{
@@ -203,7 +217,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 fontWeight: "600",
               }}
             >
-              à {nextAction.date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+              à {currentAction.date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
             </span>
             <span
               style={{
@@ -216,8 +230,29 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 fontWeight: "600",
               }}
             >
-              {nextAction.description}
+              {currentAction.description}
             </span>
+            {nextActions.length > 1 && (
+              <button
+                onClick={() => setActionIndex(prev => (prev + 1) % nextActions.length)}
+                style={{
+                  width: "32px",
+                  height: "32px",
+                  padding: 0,
+                  border: "none",
+                  borderRadius: "4px",
+                  backgroundColor: "#C997EA",
+                  color: "white",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+                title="Action suivante"
+              >
+                <ChevronRight size={20} />
+              </button>
+            )}
           </div>
         </div>
       )}

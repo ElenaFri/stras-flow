@@ -587,7 +587,7 @@ export default function MapView() {
             bottom: "18px",
             left: "60px",
             width: "calc(100vw - 300px)",
-            maxWidth: "650px",
+            maxWidth: "750px",
             zIndex: 650,
             overflow: "visible",
           }}
