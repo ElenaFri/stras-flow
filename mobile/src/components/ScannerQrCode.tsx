@@ -94,7 +94,7 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
                         style={styles.closeButton} 
                         onPress={() => {
                           setCameraVisible(false);
-                          setIsScanning(false);
+                          setScannedData(null); // Réinitialiser pour pouvoir rescanner
                         }}
                     >
                         <MaterialCommunityIcons name="close" size={40} color="white" />
