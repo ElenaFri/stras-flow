@@ -1,9 +1,8 @@
-// expo-camera fournit le scan de QR code via onBarcodeScanned
 import { useCameraPermissions, CameraView } from "expo-camera";
 import { View, TouchableOpacity, StyleSheet } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { Overlay } from "./Overlay";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { getOneProject, getEventForMobile } from "../api";
 import { UseProjectReturn } from "../hooks/useProject";
 import { ModalType } from "../hooks/useModals";
@@ -11,76 +10,72 @@ import { ModalType } from "../hooks/useModals";
 interface ScannQrCodeProps {
   project: UseProjectReturn;
   setSyncUrl: (url: string) => void;
-  modals: ModalType;              // <<< AJOUT IMPORTANT
+  modals: ModalType;
+  onClose?: () => void;
+  autoOpen?: boolean; 
 }
 
-export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) => {
+export const ScannQrCode = ({ project, setSyncUrl, modals, onClose, autoOpen }: ScannQrCodeProps) => {
   const [permission, requestPermission] = useCameraPermissions();
   const isPermissionGranted = permission?.granted;
   const [cameraVisible, setCameraVisible] = useState(false);
   const [scannedData, setScannedData] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!autoOpen) return;
+    (async () => {
+      const perm = await requestPermission();
+      if (perm.granted) setCameraVisible(true);
+    })();
+  }, [autoOpen]);
+
   const handlePressScan = async () => {
-    setScannedData(null); // Reset
     if (!isPermissionGranted) {
       const perm = await requestPermission();
-      if (perm.granted) {
-        setCameraVisible(true);
-      }
+      if (perm.granted) setCameraVisible(true);
     } else {
       setCameraVisible(true);
     }
   };
-
+  
   return (
-    <View style={styles.container}>
-      
-      {/* Bouton QR */}
-      <TouchableOpacity style={styles.qrCodeButton} onPress={handlePressScan}>
-        <MaterialCommunityIcons name="qrcode-scan" size={50} color="#8A33A6" />
-      </TouchableOpacity>
+    <View style={[styles.container, cameraVisible && styles.containerActive]}>
+      {!autoOpen && !cameraVisible && (
+        <TouchableOpacity style={styles.qrCodeButton} onPress={handlePressScan}>
+          <MaterialCommunityIcons name="qrcode-scan" size={50} color="#8A33A6" />
+        </TouchableOpacity>
+      )}
 
-      {/* Caméra */}
       {cameraVisible && (
         <View style={StyleSheet.absoluteFillObject}>
-          
           <CameraView
             style={StyleSheet.absoluteFillObject}
             facing="back"
             onBarcodeScanned={({ data }) => {
-              // Éviter les scans multiples du même QR code
               if (scannedData === data) return;
               setScannedData(data);
               setCameraVisible(false);
+              onClose?.();
 
-              // Traiter le QR code de manière asynchrone
               (async () => {
                 try {
-                  // 1. Détection d'un événement (PC → mobile)
                   if (data.includes("/event/")) {
                     const event = await getEventForMobile(data);
                     project.setProject(event);
-                    
-                    alert(`Événement "${event.name}" chargé avec succès !\n${event.geometries.length} géométrie(s)`);
+                    alert(`Événement "${event.name}" chargé !`);
                     return;
                   }
-
-                  // 2. Détection d'un projet (ancien format)
                   if (data.includes("/project/")) {
                     const prj = await getOneProject(data);
                     project.setProject(prj);
-                    alert(`Projet "${prj.name}" chargé avec succès !`);
+                    alert(`Projet "${prj.name}" chargé !`);
                     return;
                   }
-
-                  // 3. Détection d'une URL de sync (mobile → PC)
                   if (data.includes("/sync")) {
                     setSyncUrl(data);
                     modals.setConnectionModalVisible(true);
                     return;
                   }
-
-                  // QR code non reconnu
                   alert(`QR code non reconnu : ${data}`);
                 } catch (e: any) {
                   alert(`Erreur : ${e.message || e.toString()}`);
@@ -90,15 +85,15 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
           />
 
           <Overlay />
-          <TouchableOpacity 
-                        style={styles.closeButton} 
-                        onPress={() => {
-                          setCameraVisible(false);
-                          setIsScanning(false);
-                        }}
-                    >
-                        <MaterialCommunityIcons name="close" size={40} color="white" />
-                    </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={() => {
+              setCameraVisible(false);
+              onClose?.();
+            }}
+          >
+            <MaterialCommunityIcons name="close" size={40} color="white" />
+          </TouchableOpacity>
         </View>
       )}
     </View>
@@ -106,22 +101,28 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
 };
 
 const styles = StyleSheet.create({
-    container: {
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-    },
-    qrCodeButton: {
-        position: "absolute",
-        bottom: 120,
-        right: 30,
-    },
-    closeButton: {
-        position: "absolute",
-        top: 50,
-        right: 20,
-        backgroundColor: 'rgba(0,0,0,0.5)',
-        borderRadius: 25,
-        padding: 10,
-    }
+  container: {
+    // Ne pas mettre position absolute ici pour ne pas bloquer les interactions
+  },
+  containerActive: {
+    position: 'absolute',
+    width: '100%',
+    height: '100%',
+    zIndex: 999,
+  },
+  qrCodeButton: {
+    position: "absolute",
+    bottom: 120,
+    right: 30,
+    zIndex: 10,
+  },
+  closeButton: {
+    position: "absolute",
+    top: 50,
+    right: 20,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: 25,
+    padding: 10,
+    zIndex: 1000,
+  },
 });
