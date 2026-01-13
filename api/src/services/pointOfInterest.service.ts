@@ -9,7 +9,6 @@ const prisma = new PrismaClient();
 export const getAllPoints = () => {
   return prisma.pointOfInterest.findMany({
     include: {
-      equipments: { include: { type: true } },
       geometry: { include: { event: true } },
       event: true,
     },
@@ -20,8 +19,9 @@ export const getPointsByEvent = (eventId: number) => {
   return prisma.pointOfInterest.findMany({
     where: { eventId },
     include: {
-      equipments: { include: { type: true } },
+      geometry: true,
     },
+    
   });
 };
 
@@ -39,7 +39,6 @@ export const createPoint = async (data: POICreateInput) => {
       throw new Error("Geometry does not belong to this event");
     }
   }
-
   return prisma.pointOfInterest.create({
     data: {
       name: data.name,
@@ -54,10 +53,8 @@ export const createPoint = async (data: POICreateInput) => {
       expectedInstall: data.expectedInstall ?? null,
       expectedRemove: data.expectedRemove ?? null,
     },
-    include: {
-      equipments: true,
-    },
   });
+  
 };
 
 export const updatePoint = async (id: number, data: POIUpdateInput) => {
@@ -109,12 +106,10 @@ export const updatePoint = async (id: number, data: POIUpdateInput) => {
       ...(data.expectedRemove !== undefined && {
         expectedRemove: data.expectedRemove,
       }),
-      ...(data.status !== undefined && { status: data.status }), 
-    },
-    include: {
-      equipments: true,
+      ...(data.status !== undefined && { status: data.status }),
     },
   });
+  
   
 };
 

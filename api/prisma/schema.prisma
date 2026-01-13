@@ -65,7 +65,6 @@ model PointOfInterest {
 
   event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   geometry  Geometry? @relation(fields: [geometryId], references: [id], onDelete: SetNull)
-  equipments PlacedEquipment[]
 }
 
 model EquipmentType {
@@ -81,7 +80,6 @@ model PlacedEquipment {
   id            Int @id @default(autoincrement())
   typeId        Int
   eventId       Int
-  poiId         Int
   elements      Int
   elementLength Float?
   lat           Float
@@ -92,7 +90,6 @@ model PlacedEquipment {
   comment       String?
 
   type   EquipmentType @relation(fields: [typeId], references: [id])
-  poi    PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
   event  Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   actions Action[]
 }

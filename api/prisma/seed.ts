@@ -457,7 +457,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Véhicules") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 11").id } },
       elements: 1,
       comment: "Camionnette communale - accès bloqué dès le 03/10/2026 à 14h jusqu'à 23h30",
       lat: 48.5060261,
@@ -471,7 +470,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Véhicules") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 2").id } },
       elements: 1,
       comment: "Tracteur de Robert - accès ouvert pendant mini-course, libérer après dernier coureur 5km",
       lat: 48.5091439,
@@ -485,7 +483,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Véhicules") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 3").id } },
       elements: 1,
       comment: "Voiture du maire",
       lat: 48.5139166,
@@ -500,7 +497,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Blocs de béton") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 8").id } },
       elements: 1,
       elementLength: 1.0,
       comment: "Libérer l'accès au village après le passage du dernier coureur",
@@ -515,7 +511,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Blocs de béton") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 25").id } },
       elements: 1,
       elementLength: 2.0,
       comment: "Largeur 2m - libérer l'accès au village après passage du dernier coureur",
@@ -616,7 +611,6 @@ async function main() {
       data: {
         type: { connect: { id: typeId("Barrières Vauban") } },
         event: { connect: { id: event.id } },
-        poi: { connect: { id: getPoi(b.poi).id } },
         elements: b.elements,
         elementLength: 2.0,
         comment: b.comment,
@@ -634,7 +628,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Barrières Héras") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 11").id } },
       elements: 4,
       elementLength: 3.5,
       comment: "Zone de stockage - à mettre en place dès le 02/10/2026 à 15h, à démonter le 04/10/2026 à 8h",
