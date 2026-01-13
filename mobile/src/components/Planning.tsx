@@ -11,7 +11,10 @@ type Equipment = {
 };
 
 // Exemple de données
-const pendingEquipments: Equipment[] = []; // vide pour tester le message
+const pendingEquipments: Equipment[] = [
+    { id: "1", name: "Équipement A" },
+    { id: "2", name: "Équipement B" },
+]; // vide pour tester le message
 const placedEquipments: Equipment[] = [
   { id: "3", name: "Équipement C" },
   { id: "4", name: "Équipement D" },
@@ -28,6 +31,12 @@ export default function Planning() {
   const renderItem = ({ item }: { item: Equipment }) => (
     <View style={styles.item}>
       <Text>{item.name}</Text>
+      <TouchableOpacity
+        style={styles.goButton}
+        onPress={() => {}}
+        >
+        <Text style={styles.goButtonText}>Y aller</Text>
+      </TouchableOpacity>
     </View>
   );
 
@@ -61,32 +70,25 @@ export default function Planning() {
       </View>
 
       {/* Contenu */}
-      {activeTab === "todo" && data.length === 0 ? (
-        <View style={styles.emptyContainer}>
-          <Text style={styles.emptyText}>Aucun équipement à placer.</Text>
-          <Text style={styles.emptyText}>Vous pouvez scanner un QR code pour en ajouter.</Text>
-          <TouchableOpacity style={styles.scanButton} onPress={() => setShowScanner(true)}>
-            <Text style={styles.scanButtonText}>Scanner QR</Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <FlatList
-          data={data}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={{ padding: 10 }}
-        />
-      )}
+      {activeTab === "todo" && pendingEquipments.length === 0 && (
+            <View style={styles.emptyContainer}>
+            <Text style={styles.emptyText}>Aucun équipement à placer.</Text>
+            <Text style={styles.emptyText}>Vous pouvez scanner un QR code pour en ajouter.</Text>
+            <TouchableOpacity style={styles.scanButton} onPress={() => setShowScanner(true)}>
+                <Text style={styles.scanButtonText}>Scanner QR</Text>
+            </TouchableOpacity>
+            </View>
+        )}
 
-      {/* Historique */}
-      {activeTab === "history" && (
-        <FlatList
-          data={data}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          contentContainerStyle={{ padding: 10 }}
-        />
-      )}
+        {(activeTab === "todo" && pendingEquipments.length > 0) ||
+        activeTab === "history" ? (
+            <FlatList
+            data={activeTab === "todo" ? pendingEquipments : placedEquipments}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            contentContainerStyle={{ padding: 10 }}
+            />
+        ) : null}
       {showScanner && (
         <ScannQrCode
           project={projectHook}
@@ -108,6 +110,9 @@ const styles = StyleSheet.create({
   activeText: { color: "#fff", fontWeight: "bold" },
   inactiveText: { color: "#8A33A6", fontWeight: "bold" },
   item: {
+    flexDirection: 'row',
+    justifyContent: 'space-between', // pousse le texte à gauche et le bouton à droite
+    alignItems: 'center',
     padding: 15,
     marginVertical: 5,
     backgroundColor: "#f3f3f3",
@@ -134,5 +139,15 @@ const styles = StyleSheet.create({
   scanButtonText: {
     color: "#fff",
     fontWeight: "bold",
+  },
+  goButton: {
+    backgroundColor: '#8A33A6',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+  },
+  goButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
   },
 });
