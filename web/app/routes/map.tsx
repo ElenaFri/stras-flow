@@ -154,6 +154,7 @@ export default function MapView() {
     searchParams.get("mode") === "equipmentPlacement";
   const isDrawingMode = searchParams.get("drawing") === "true";
   const currentZoneName = searchParams.get("currentZoneName") || "";
+  const currentZoneType = searchParams.get("currentZoneType") || "ZONE";
   const searchTerm = searchParams.get("search") || "";
   const searchTrigger = searchParams.get("searchTrigger");
 
@@ -579,7 +580,11 @@ export default function MapView() {
       {isDrawingMode && currentZoneName && (
         <PlacementIndicator 
           isWaitingForCoordinates={false} 
-          message={`Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez en cliquant sur le 1er point`}
+          message={
+            currentZoneType === "PARCOURS"
+              ? `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez avec Entrée ou le bouton Valider`
+              : `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez en cliquant sur le 1er point`
+          }
         />
       )}
 
