@@ -38,9 +38,9 @@ export const ScannQrCode = ({ project, setSyncUrl, modals, onClose, autoOpen }: 
     }
   };
 
-
+  if (!cameraVisible) ;
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, cameraVisible && styles.containerActive]}>
       {!autoOpen && !cameraVisible && (
         <TouchableOpacity style={styles.qrCodeButton} onPress={handlePressScan}>
           <MaterialCommunityIcons name="qrcode-scan" size={50} color="#8A33A6" />
@@ -103,6 +103,9 @@ export const ScannQrCode = ({ project, setSyncUrl, modals, onClose, autoOpen }: 
 
 const styles = StyleSheet.create({
   container: {
+    // Ne pas mettre position absolute ici pour ne pas bloquer les interactions
+  },
+  containerActive: {
     position: 'absolute',
     width: '100%',
     height: '100%',
@@ -112,6 +115,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 120,
     right: 30,
+    zIndex: 10,
   },
   closeButton: {
     position: "absolute",
@@ -120,5 +124,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.5)',
     borderRadius: 25,
     padding: 10,
+    zIndex: 1000,
   },
 });
