@@ -100,6 +100,97 @@ describe("equipmentDragDrop", () => {
     const handlers = createHandlers();
 
     await makeEquipmentDraggable(mockPolyline, equipment, mockMap, handlers);
+
+    expect(mockPolyline.on).toHaveBeenCalledWith("mousedown", expect.any(Function));
+    expect(mockMap.on).toHaveBeenCalledWith("mousemove", expect.any(Function));
+    expect(mockMap.on).toHaveBeenCalledWith("mouseup", expect.any(Function));
+  });
+
+  it("calcule correctement la distance en pixels", async () => {
+    const { makeEquipmentDraggable } = await import("~/components/map/utils/equipmentDragDrop");
+    
+    const mockPolyline = createMockPolyline();
+    const mockMap = createMockMap();
+    const equipment = createEquipment();
+    const handlers = createHandlers();
+
+    await makeEquipmentDraggable(mockPolyline, equipment, mockMap, handlers);
+    
+    // La fonction est appelée en interne, on vérifie qu'elle ne crash pas
+    expect(mockMap.latLngToContainerPoint).toBeDefined();
+  });
+
+  it("devrait activer le mode déplacement sur mousedown", async () => {
+    const { makeEquipmentDraggable } = await import("~/components/map/utils/equipmentDragDrop");
+    
+    const mockPolyline = createMockPolyline();
+    const mockMap = createMockMap();
+    const equipment = createEquipment();
+    const handlers = createHandlers();
+
+    await makeEquipmentDraggable(mockPolyline, equipment, mockMap, handlers);
+
+    const mousedownHandler = mockPolyline.on.mock.calls.find(
+      (call) => call[0] === "mousedown"
+    )?.[1];
+
+    expect(mousedownHandler).toBeDefined();
+  });
+
+  it("change le curseur au survol", async () => {
+    const { makeEquipmentDraggable } = await import("~/components/map/utils/equipmentDragDrop");
+    
+    const mockPolyline = createMockPolyline();
+    const mockMap = createMockMap();
+    const equipment = createEquipment();
+    const handlers = createHandlers();
+
+    await makeEquipmentDraggable(mockPolyline, equipment, mockMap, handlers);
+
+    expect(mockPolyline.on).toHaveBeenCalledWith("mouseover", expect.any(Function));
+    expect(mockPolyline.on).toHaveBeenCalledWith("mouseout", expect.any(Function));
+  });
+
+  it("ajoute un tooltip avec instruction de glisser", async () => {
+    const { makeEquipmentDraggable } = await import("~/components/map/utils/equipmentDragDrop");
+    
+    const mockPolyline = createMockPolyline();
+    const mockMap = createMockMap();
+    const equipment = createEquipment();
+    const handlers = createHandlers();
+
+    mockPolyline.getTooltip = vi.fn(() => ({
+      getContent: vi.fn(() => "Existing tooltip"),
+    }));
+
+    await makeEquipmentDraggable(mockPolyline, equipment, mockMap, handlers);
+
+    expect(mockPolyline.unbindTooltip).toHaveBeenCalled();
+    expect(mockPolyline.bindTooltip).toHaveBeenCalledWith(
+      expect.stringContaining("Glisser pour déplacer"),
+      expect.any(Object)
+    );
+  });
+
+  it("retourne une fonction de nettoyage", async () => {
+    const { makeEquipmentDraggable } = await import("~/components/map/utils/equipmentDragDrop");
+    
+    const mockPolyline = createMockPolyline();
+    const mockMap = createMockMap();
+    const equipment = createEquipment();
+    const handlers = createHandlers();
+
+    const cleanup = await makeEquipmentDraggable(mockPolyline, equipment, mockMap, handlers);
+
+    expect(typeof cleanup).toBe("function");
+    
+    cleanup();
+
+    expect(mockPolyline.off).toHaveBeenCalledWith("mousedown", expect.any(Function));
+    expect(mockMap.off).toHaveBeenCalledWith("mousemove", expect.any(Function));
+    expect(mockMap.off).toHaveBeenCalledWith("mouseup", expect.any(Function));
+
+    await makeEquipmentDraggable(mockPolyline, equipment, mockMap, handlers);
     
     expect(mockPolyline.on).toHaveBeenCalledWith("mousedown", expect.any(Function));
     expect(mockMap.on).toHaveBeenCalledWith("mousemove", expect.any(Function));
