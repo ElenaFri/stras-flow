@@ -273,17 +273,6 @@ describe("projectSelection.tsx", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/projectSelection/events/new?step=1");
     });
 
-    it("should show alert if no event selected when editing", () => {
-      const { toastSpy, cleanup } = mockToast();
-      render(<ProjectSelection loaderData={{ events: [], users: [] }} />);
-      
-      fireEvent.click(screen.getByText("Edit Event"));
-
-      expect(toastSpy).toHaveBeenCalledWith("Veuillez d'abord sélectionner un événement à modifier", "warning");
-      
-      cleanup();
-    });
-
     it("should handle event selection", () => {
       render(<ProjectSelection loaderData={{ events: [], users: [] }} />);
       

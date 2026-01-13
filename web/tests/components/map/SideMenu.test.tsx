@@ -55,6 +55,9 @@ vi.mock("lucide-react", () => ({
   ArrowDownLeft: ({ size, color }: any) => (
     <svg data-testid="arrow-down-left" width={size} fill={color} />
   ),
+  Pencil: ({ size, color }: any) => (
+    <svg data-testid="pencil-icon" width={size} fill={color} />
+  ),
 }));
 
 describe("SideMenu", () => {

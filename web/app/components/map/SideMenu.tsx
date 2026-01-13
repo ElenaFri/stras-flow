@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ArrowRight,
   ArrowDownLeft,
+  Pencil,
 } from "lucide-react";
 import { useState, CSSProperties } from "react";
 
@@ -194,6 +195,19 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
           paddingBottom: "20px",
         }}
       >
+        {/* Bouton Modifier l'événement */}
+        {eventId && (
+          <Link
+            to={getLinkPath(`/map/events/${eventId}/edit`)}
+            style={getMenuItemStyle(location.pathname === `/map/events/${eventId}/edit`)}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+          >
+            <Pencil size={20} color="white" style={{ flexShrink: 0 }} />
+            {isExpanded && <span>Modifier événement</span>}
+          </Link>
+        )}
+
         <button
           onClick={handleBack}
           style={getMenuItemStyle(false)}
