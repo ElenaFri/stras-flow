@@ -37,8 +37,7 @@ export const ScannQrCode = ({ project, setSyncUrl, modals, onClose, autoOpen }: 
       setCameraVisible(true);
     }
   };
-
-  if (!cameraVisible) ;
+  
   return (
     <View style={[styles.container, cameraVisible && styles.containerActive]}>
       {!autoOpen && !cameraVisible && (
