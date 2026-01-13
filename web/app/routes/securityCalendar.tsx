@@ -127,33 +127,33 @@ export default function SecurityCalendarPage({
   // Filtrage séparé pour poses et déposes selon l'équipe sélectionnée
   let installPointsToFilter = selectedEventId ? filteredPoints : allPoints;
   let removePointsToFilter = selectedEventId ? filteredPoints : allPoints;
-  
+
   // Filtrer par équipe si une équipe est sélectionnée
   if (selectedTeam) {
     // Récupérer les actions d'installation et de retrait de cette équipe
     const teamPlannings = plannings.filter((p: any) => p.teamId === selectedTeam.id);
     const installEquipmentIds = new Set(
-      teamPlannings.flatMap((p: any) => 
+      teamPlannings.flatMap((p: any) =>
         (p.actions || []).filter((a: any) => a.type === "INSTALL").map((a: any) => a.equipmentId)
       )
     );
     const removeEquipmentIds = new Set(
-      teamPlannings.flatMap((p: any) => 
+      teamPlannings.flatMap((p: any) =>
         (p.actions || []).filter((a: any) => a.type === "REMOVE").map((a: any) => a.equipmentId)
       )
     );
-    
+
     // Filtrer les points pour les poses
     installPointsToFilter = installPointsToFilter.filter((point: PointOfInterest) => {
       return point.equipments?.some((eq: any) => installEquipmentIds.has(eq.id));
     });
-    
+
     // Filtrer les points pour les déposes
     removePointsToFilter = removePointsToFilter.filter((point: PointOfInterest) => {
       return point.equipments?.some((eq: any) => removeEquipmentIds.has(eq.id));
     });
   }
-  
+
   const installPoints = filterInstallPoints(installPointsToFilter);
   const removePoints = filterRemovePoints(removePointsToFilter, events);
 
@@ -237,13 +237,13 @@ export default function SecurityCalendarPage({
       // Préparer les données selon le type d'action
       const equipments = point.equipments.map((eq) => {
         const assignment: any = { equipmentId: eq.id };
-        
+
         if (actionType === "install" && point.expectedInstall) {
           assignment.installAt = point.expectedInstall;
         } else if (actionType === "remove" && point.expectedRemove) {
           assignment.removeAt = point.expectedRemove;
         }
-        
+
         return assignment;
       });
 
@@ -305,7 +305,7 @@ export default function SecurityCalendarPage({
           >
             Plannings
           </h1>
-          
+
           {/* Sélecteur d'équipe et bouton PDF */}
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2rem" }}>
             <TeamSelector
@@ -322,22 +322,22 @@ export default function SecurityCalendarPage({
                     toast.warning("Sélectionnez un événement avant d'exporter.");
                     return;
                   }
-                  
+
                   // Export pour l'équipe sélectionnée
                   const teamPlannings = plannings.filter(p => p.teamId === selectedTeam.id);
-                  
+
                   if (teamPlannings.length === 0) {
                     toast.warning(`Aucune intervention planifiée pour ${selectedTeam.name}`);
                     return;
                   }
-                  
+
                   const allActions = teamPlannings.flatMap(p => p.actions || []);
-                  
+
                   if (allActions.length === 0) {
                     toast.warning(`Aucune action planifiée pour ${selectedTeam.name}`);
                     return;
                   }
-                  
+
                   try {
                     await generatePlanningPDF({
                       event: currentEvent,
@@ -445,7 +445,6 @@ export default function SecurityCalendarPage({
                     setSelectedPoint(point);
                     setShowModal(true);
                   }}
-                  onHighlight={setHighlightedItem}
                   onToggleExpand={(pointId) => {
                     setExpandedEquipments((prev) => {
                       const newSet = new Set(prev);
