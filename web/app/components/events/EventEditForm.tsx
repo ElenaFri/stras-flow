@@ -43,8 +43,11 @@ export function EventEditForm({
   );
 
   // Gestion des géométries
-  const securityZonesStr = searchParams.get("securityZones") || JSON.stringify(existingZones);
-  const securityZones = JSON.parse(securityZonesStr);
+  // newZones = nouvelles géométries à enregistrer (envoyées à l'API)
+  // securityZones = toutes les géométries (existantes + nouvelles) pour affichage
+  const newZonesStr = searchParams.get("securityZones");
+  const newZones = newZonesStr ? JSON.parse(newZonesStr) : [];
+  const securityZones = [...existingZones, ...newZones];
   const isDrawing = searchParams.get("drawing") === "true";
   const currentZoneName = searchParams.get("currentZoneName") || "";
 
@@ -97,9 +100,18 @@ export function EventEditForm({
   };
 
   const handleDeleteZone = (index: number) => {
-    const newZones = securityZones.filter((_: any, i: number) => i !== index);
+    // Si l'index est dans les zones existantes, on ne peut pas les supprimer ici
+    // (il faudrait une API de suppression séparée)
+    if (index < existingZones.length) {
+      toast.warning("Impossible de supprimer les géométries existantes depuis cette interface");
+      return;
+    }
+    
+    // Supprimer uniquement des nouvelles zones
+    const newZoneIndex = index - existingZones.length;
+    const updatedNewZones = newZones.filter((_: any, i: number) => i !== newZoneIndex);
     const params = new URLSearchParams(searchParams);
-    params.set("securityZones", JSON.stringify(newZones));
+    params.set("securityZones", JSON.stringify(updatedNewZones));
     onZonesUpdate(params);
   };
 
@@ -118,7 +130,7 @@ export function EventEditForm({
     >
       <Form method="post">
         <input type="hidden" name="intent" value="update-event" />
-        <input type="hidden" name="securityZones" value={JSON.stringify(securityZones)} />
+        <input type="hidden" name="newSecurityZones" value={JSON.stringify(newZones)} />
 
         {/* Informations de base */}
         <div style={{ marginBottom: "24px" }}>

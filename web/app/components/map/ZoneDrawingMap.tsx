@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from "react";
 interface ZoneDrawingMapProps {
   onZoneDrawn: (coordinates: number[][]) => void;
   initialZone?: number[][];
+  geometryType?: "Polygon" | "LineString";
 }
 
 export function ZoneDrawingMap({
   onZoneDrawn,
   initialZone,
+  geometryType = "Polygon",
 }: ZoneDrawingMapProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
@@ -64,8 +66,8 @@ export function ZoneDrawingMap({
         // Stocker en format GeoJSON [lng, lat] directement
         const clickedPoint = [e.latlng.lng, e.latlng.lat];
 
-        // Si on a au moins 3 points, vérifier si on clique sur le premier point
-        if (pointsRef.current.length >= 3) {
+        // Pour les polygones: vérifier si on clique sur le premier point (au moins 3 points)
+        if (geometryType === "Polygon" && pointsRef.current.length >= 3) {
           const firstPoint = pointsRef.current[0];
           const firstPointLatLng = LRef.current.latLng(firstPoint[1], firstPoint[0]);
           const clickedLatLng = LRef.current.latLng(e.latlng.lat, e.latlng.lng);
@@ -82,7 +84,7 @@ export function ZoneDrawingMap({
           if (pixelDistance < 100) {
             setIsDrawing(false);
             isDrawingRef.current = false;
-            // GeoJSON requiert que le premier et dernier point soient identiques
+            // GeoJSON requiert que le premier et dernier point soient identiques pour un Polygon
             const closedPolygon = [...pointsRef.current, pointsRef.current[0]];
             onZoneDrawn(closedPolygon);
             return;
@@ -95,6 +97,23 @@ export function ZoneDrawingMap({
         setPoints(newPoints);
         drawPolygon(newPoints);
       });
+
+      // Gérer la touche Enter pour terminer un LineString
+      const handleKeyPress = (e: KeyboardEvent) => {
+        if (e.key === "Enter" && isDrawingRef.current && geometryType === "LineString" && pointsRef.current.length >= 2) {
+          setIsDrawing(false);
+          isDrawingRef.current = false;
+          // Pour LineString, pas besoin de fermer la géométrie
+          onZoneDrawn(pointsRef.current);
+        }
+      };
+
+      document.addEventListener("keydown", handleKeyPress);
+
+      // Retourner une fonction de nettoyage pour supprimer le listener
+      return () => {
+        document.removeEventListener("keydown", handleKeyPress);
+      };
     }
 
     function drawPolygon(pts: number[][]) {
@@ -111,43 +130,57 @@ export function ZoneDrawingMap({
         const marker = LRef.current
           .circleMarker([pt[1], pt[0]], {
             // Inverser pour Leaflet
-            radius: isFirstPoint && pts.length >= 3 ? 12 : 6,
-            fillColor: isFirstPoint && pts.length >= 3 ? "#D8B51E" : "#8A33A6",
+            radius: isFirstPoint && pts.length >= 3 && geometryType === "Polygon" ? 12 : 6,
+            fillColor: isFirstPoint && pts.length >= 3 && geometryType === "Polygon" ? "#D8B51E" : "#8A33A6",
             color: "#fff",
-            weight: isFirstPoint && pts.length >= 3 ? 4 : 2,
+            weight: isFirstPoint && pts.length >= 3 && geometryType === "Polygon" ? 4 : 2,
             opacity: 1,
-            fillOpacity: isFirstPoint && pts.length >= 3 ? 1 : 0.8,
+            fillOpacity: isFirstPoint && pts.length >= 3 && geometryType === "Polygon" ? 1 : 0.8,
           })
           .addTo(markersLayerRef.current);
 
         marker.bindPopup(
-          isFirstPoint && pts.length >= 3
+          isFirstPoint && pts.length >= 3 && geometryType === "Polygon"
             ? `Point 1 (cliquer pour fermer)`
             : `Point ${index + 1}`,
         );
       });
 
-      // Dessiner le polygone si au moins 3 points
-      if (pts.length >= 3) {
-        const leafletCoords = pts.map(([lng, lat]) => [lat, lng]); // Inverser pour Leaflet
-        LRef.current
-          .polygon(leafletCoords, {
-            color: "#8A33A6",
-            fillColor: "#C997EA",
-            fillOpacity: 0.3,
-            weight: 2,
-          })
-          .addTo(polygonLayerRef.current);
-      } else if (pts.length === 2) {
-        // Dessiner une ligne entre les 2 points
-        const leafletCoords = pts.map(([lng, lat]) => [lat, lng]); // Inverser pour Leaflet
-        LRef.current
-          .polyline(leafletCoords, {
-            color: "#8A33A6",
-            weight: 2,
-            dashArray: "5, 5",
-          })
-          .addTo(polygonLayerRef.current);
+      // Dessiner le polygone ou la ligne selon le type de géométrie
+      if (geometryType === "LineString") {
+        // Pour LineString: dessiner une ligne si au moins 2 points
+        if (pts.length >= 2) {
+          const leafletCoords = pts.map(([lng, lat]) => [lat, lng]); // Inverser pour Leaflet
+          LRef.current
+            .polyline(leafletCoords, {
+              color: "#8A33A6",
+              weight: 3,
+            })
+            .addTo(polygonLayerRef.current);
+        }
+      } else {
+        // Pour Polygon: dessiner le polygone si au moins 3 points
+        if (pts.length >= 3) {
+          const leafletCoords = pts.map(([lng, lat]) => [lat, lng]); // Inverser pour Leaflet
+          LRef.current
+            .polygon(leafletCoords, {
+              color: "#8A33A6",
+              fillColor: "#C997EA",
+              fillOpacity: 0.3,
+              weight: 2,
+            })
+            .addTo(polygonLayerRef.current);
+        } else if (pts.length === 2) {
+          // Dessiner une ligne entre les 2 points
+          const leafletCoords = pts.map(([lng, lat]) => [lat, lng]); // Inverser pour Leaflet
+          LRef.current
+            .polyline(leafletCoords, {
+              color: "#8A33A6",
+              weight: 2,
+              dashArray: "5, 5",
+            })
+            .addTo(polygonLayerRef.current);
+        }
       }
     }
 
@@ -177,12 +210,18 @@ export function ZoneDrawingMap({
   };
 
   const handleValidatePolygon = () => {
-    if (pointsRef.current.length >= 3) {
+    const minPoints = geometryType === "LineString" ? 2 : 3;
+    if (pointsRef.current.length >= minPoints) {
       setIsDrawing(false);
       isDrawingRef.current = false;
-      // GeoJSON requiert que le premier et dernier point soient identiques
-      const closedPolygon = [...pointsRef.current, pointsRef.current[0]];
-      onZoneDrawn(closedPolygon);
+      if (geometryType === "Polygon") {
+        // GeoJSON requiert que le premier et dernier point soient identiques pour un Polygon
+        const closedPolygon = [...pointsRef.current, pointsRef.current[0]];
+        onZoneDrawn(closedPolygon);
+      } else {
+        // Pour LineString, pas besoin de fermer la géométrie
+        onZoneDrawn(pointsRef.current);
+      }
     }
   };
 
@@ -243,7 +282,8 @@ export function ZoneDrawingMap({
               >
                 Effacer
               </button>
-              {points.length >= 3 && (
+              {((geometryType === "Polygon" && points.length >= 3) || 
+                (geometryType === "LineString" && points.length >= 2)) && (
                 <button
                   type="button"
                   onClick={handleValidatePolygon}
@@ -258,11 +298,11 @@ export function ZoneDrawingMap({
                     fontSize: "14px",
                   }}
                 >
-                  Valider la zone
+                  {geometryType === "LineString" ? "Valider le parcours" : "Valider la zone"}
                 </button>
               )}
             </div>
-            {points.length >= 3 && (
+            {geometryType === "Polygon" && points.length >= 3 && (
               <p
                 style={{
                   margin: 0,
@@ -274,7 +314,19 @@ export function ZoneDrawingMap({
                 Cliquez sur le point jaune OU sur "Valider la zone"
               </p>
             )}
-            {points.length > 0 && points.length < 3 && (
+            {geometryType === "LineString" && points.length >= 2 && (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: "13px",
+                  color: "#8A33A6",
+                  fontWeight: "bold",
+                }}
+              >
+                Appuyez sur Entrée OU sur "Valider le parcours"
+              </p>
+            )}
+            {geometryType === "Polygon" && points.length > 0 && points.length < 3 && (
               <p
                 style={{
                   margin: 0,
@@ -285,9 +337,21 @@ export function ZoneDrawingMap({
                 {points.length} point(s) - minimum 3 requis
               </p>
             )}
+            {geometryType === "LineString" && points.length === 1 && (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: "13px",
+                  color: "#666",
+                }}
+              >
+                1 point - minimum 2 requis
+              </p>
+            )}
           </div>
         )}
-        {!isDrawing && points.length >= 3 && (
+        {!isDrawing && ((geometryType === "Polygon" && points.length >= 3) || 
+                         (geometryType === "LineString" && points.length >= 2)) && (
           <div
             style={{
               padding: "8px 16px",
@@ -298,7 +362,7 @@ export function ZoneDrawingMap({
               fontSize: "14px",
             }}
           >
-            ✓ Zone définie ({points.length} points)
+            ✓ {geometryType === "LineString" ? "Parcours défini" : "Zone définie"} ({points.length} points)
           </div>
         )}
       </div>

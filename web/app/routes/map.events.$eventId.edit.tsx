@@ -27,7 +27,7 @@ export async function action({ params, request }: Route.ActionArgs) {
   const intent = formData.get("intent");
 
   if (intent === "update-event") {
-    const securityZonesStr = formData.get("securityZones") as string;
+    const securityZonesStr = formData.get("newSecurityZones") as string;
     const securityZones = securityZonesStr ? JSON.parse(securityZonesStr) : [];
 
     const updated = {

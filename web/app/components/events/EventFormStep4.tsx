@@ -186,14 +186,19 @@ export function EventFormStep4({
             {/* ZoneDrawingMap uniquement pour la création (pas l'édition) */}
             {!isEditMode && (
               <ZoneDrawingMap
+                geometryType={
+                  (searchParams?.get("currentZoneType") || "ZONE") === "PARCOURS" 
+                    ? "LineString" 
+                    : "Polygon"
+                }
                 onZoneDrawn={(coords) => {
                   const geomType = searchParams?.get("currentZoneType") || "ZONE";
                   const newZone: SecurityZone = {
                     name: currentZoneName,
                     type: geomType,
                     geometry: {
-                      type: "Polygon",
-                      coordinates: [coords],
+                      type: geomType === "PARCOURS" ? "LineString" : "Polygon",
+                      coordinates: geomType === "PARCOURS" ? coords : [coords],
                     },
                     color: zoneColor,
                   };
