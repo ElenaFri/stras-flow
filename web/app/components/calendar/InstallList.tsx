@@ -16,7 +16,6 @@ interface InstallListProps {
   teams: Team[];
   getAssignedTeam: (equipmentId: number, actionType: "INSTALL" | "REMOVE") => number | null;
   onPointClick: (point: PointOfInterest) => void;
-  onHighlight: (item: { pointId: number; type: "install" | "remove" } | null) => void;
   onToggleExpand: (pointId: number) => void;
   onValidate: (pointId: number) => void;
   onTeamChange: (pointId: number, teamId: number | null, actionType: "install") => void;
@@ -29,7 +28,6 @@ export function InstallList({
   teams,
   getAssignedTeam,
   onPointClick,
-  onHighlight,
   onToggleExpand,
   onValidate,
   onTeamChange,
@@ -54,21 +52,21 @@ export function InstallList({
         {installPoints.map((point) => {
           const isExpanded = expandedEquipments.has(point.id);
           const equipmentCount = point.equipments?.length || 0;
-          
+
           return (
             <div
               key={point.id}
               style={{
                 border:
                   highlightedItem?.pointId === point.id &&
-                  highlightedItem?.type === "install"
+                    highlightedItem?.type === "install"
                     ? "2px solid #4CAF50"
                     : "1px solid #e0e0e0",
                 borderRadius: "4px",
                 overflow: "hidden",
                 backgroundColor:
                   highlightedItem?.pointId === point.id &&
-                  highlightedItem?.type === "install"
+                    highlightedItem?.type === "install"
                     ? "#f1f8f4"
                     : "white",
               }}
@@ -81,32 +79,6 @@ export function InstallList({
                   alignItems: "flex-start",
                 }}
               >
-                <input
-                  type="checkbox"
-                  onChange={(e) => {
-                    e.stopPropagation();
-                    if (e.target.checked) {
-                      onHighlight({
-                        pointId: point.id,
-                        type: "install",
-                      });
-                      onValidate(point.id);
-                    }
-                  }}
-                  onClick={() =>
-                    onHighlight({
-                      pointId: point.id,
-                      type: "install",
-                    })
-                  }
-                  style={{
-                    width: "20px",
-                    height: "20px",
-                    cursor: "pointer",
-                    marginTop: "0.25rem",
-                    flexShrink: 0,
-                  }}
-                />
                 <div
                   style={{
                     flex: 1,
@@ -148,11 +120,11 @@ export function InstallList({
                     const firstEquipment = point.equipments?.[0];
                     const assignedTeamId = firstEquipment ? getAssignedTeam(firstEquipment.id, "INSTALL") : null;
                     const assignedTeam = assignedTeamId ? teams.find(t => t.id === assignedTeamId) : null;
-                    
+
                     return (
                       <div style={{ marginTop: "0.5rem" }}>
                         {assignedTeam ? (
-                          <div style={{ 
+                          <div style={{
                             padding: "0.35rem",
                             backgroundColor: "#f0f0f0",
                             borderRadius: "4px",
