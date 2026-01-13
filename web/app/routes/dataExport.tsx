@@ -36,12 +36,28 @@ export default function DataExportRoute({ loaderData }: {
   const sendCanvasRef = useRef<HTMLCanvasElement>(null);
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
   const [localIp, setLocalIp] = useState<string | null>(null);
-  const [apiPort] = useState<string>("4000");
+  const [apiPort, setApiPort] = useState<string>("4000");
 
-  // Déterminer l'hôte local à partir de l'URL courante
+  // Récupérer l'IP locale depuis l'API (détecte automatiquement l'IP réseau)
   useEffect(() => {
+    const fetchLocalIp = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/mobile-sync/ip`);
+        if (res.ok) {
+          const data = await res.json();
+          setLocalIp(data.ip);
+          setApiPort(data.port?.toString() || "4000");
+        } else {
+          setLocalIp(window.location.hostname);
+        }
+      } catch (err) {
+        console.error("Erreur récupération IP:", err);
+        setLocalIp(window.location.hostname);
+      }
+    };
+    
     if (typeof window !== "undefined") {
-      setLocalIp(window.location.hostname);
+      fetchLocalIp();
     }
   }, []);
 
@@ -68,7 +84,6 @@ export default function DataExportRoute({ loaderData }: {
         color="violet"
         isMenuExpanded={isMenuExpanded}
         offsetFromMenu={20}
-        eventId={selectedEventId}
       />
       <SideMenu onExpandedChange={setIsMenuExpanded} />
 

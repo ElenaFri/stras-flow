@@ -62,7 +62,19 @@ export async function addPOIMarkers({
       className: "poi-tooltip",
     });
 
-    marker.bindPopup(`<strong>${poi.name}</strong><br>${poi.address || ""}`);
+    // Popup avec photo si disponible
+    let popupContent = `<strong>${poi.name}</strong>`;
+    if (poi.address) {
+      popupContent += `<br>${poi.address}`;
+    }
+    
+    // Afficher la première photo si elle existe
+    if (poi.photos && Array.isArray(poi.photos) && poi.photos.length > 0) {
+      const photoUrl = `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:4000/photos/${poi.photos[0]}`;
+      popupContent += `<br><img src="${photoUrl}" style="max-width: 200px; margin-top: 8px; border-radius: 4px;" alt="Photo du POI" />`;
+    }
+    
+    marker.bindPopup(popupContent);
 
     // Gérer les clics sur POI
     marker.on("click", (_e: any) => {

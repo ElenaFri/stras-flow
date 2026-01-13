@@ -88,7 +88,7 @@ export async function assignEquipmentsToTeam(
           equipment: {
             include: {
               type: true,
-              poi: true,
+              event: true, 
             },
           },
         },
@@ -115,7 +115,7 @@ export async function getTeamAssignments(teamId: number) {
           equipment: {
             include: {
               type: true,
-              poi: true,
+              event: true, 
             },
           },
         },
@@ -136,7 +136,6 @@ export async function getTeamAssignments(teamId: number) {
  * Supprimer une affectation (planning et actions associées)
  */
 export async function removeTeamAssignment(planningId: number) {
-  // La suppression en cascade est gérée par Prisma
   await prisma.planning.delete({
     where: { id: planningId },
   });
