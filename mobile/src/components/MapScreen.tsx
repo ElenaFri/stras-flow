@@ -193,7 +193,7 @@ export default function MapScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScannQrCode project={projectHook} setSyncUrl={setSyncUrl}  modals={modals} />
+      <ScannQrCode project={projectHook} setSyncUrl={setSyncUrl}  modals={modals} autoOpen={false} />
       <ConnectionModal modals={modals} markers={markers.markers} handleSendData={handleSendData}/>
       <ListModal modals={modals} markers={markers} slideAnim={slideAnim}/>
       <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
