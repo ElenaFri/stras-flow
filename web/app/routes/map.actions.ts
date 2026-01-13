@@ -35,11 +35,8 @@ export async function handleDeleteEventAction(
     throw new Error("Erreur lors de la suppression de l'événement");
   }
 
-  const currentEventId = url.searchParams.get("eventId");
-  if (currentEventId === eventId) {
-    return redirect("/map");
-  }
-  return redirect(url.pathname + url.search);
+  // Toujours rediriger vers la page d'accueil après suppression
+  return redirect("/projectSelection");
 }
 
 /**

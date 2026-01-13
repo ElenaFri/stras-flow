@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate, useRevalidator, Form, useSubmit } from "react-router";
+import { useNavigate, useRevalidator, Form, useSubmit, useLocation } from "react-router";
 import { toast } from "~/utils/toast";
 import type { POI, BackendEquipment, FrontendEquipmentType } from "./types";
 import type { AttentionPoint } from "~/types/calendar";
@@ -23,6 +23,13 @@ import {
   finalizeEquipmentPlacement,
   getPlacementMessage 
 } from "./utils/equipmentPlacement";
+import { 
+  startZoneDrawing, 
+  addDrawingPoint, 
+  clearZoneDrawing, 
+  finalizeZoneDrawing,
+  finishLineString
+} from "./utils/zoneDrawing";
 import { API_BASE_URL } from "./constants";
 import { EquipmentDeleteModal } from "./EquipmentDeleteModal";
 
@@ -45,6 +52,8 @@ export interface MapClientProps {
   searchParams?: URLSearchParams;
   attentionPoints?: AttentionPoint[];
   selectedTypeIds?: number[];
+  isDrawingMode?: boolean;
+  onZoneComplete?: (params: URLSearchParams) => void;
 }
 
 export function MapClient({
@@ -60,11 +69,15 @@ export function MapClient({
   searchParams: searchParamsFromParent,
   attentionPoints = [],
   selectedTypeIds = [],
+  isDrawingMode = false,
+  onZoneComplete,
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
   const [equipmentPoints, setEquipmentPoints] = useState<{lat: number, lon: number}[]>([]);
   const [equipmentToDelete, setEquipmentToDelete] = useState<BackendEquipment | null>(null);
+  const LRef = useRef<any>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const revalidator = useRevalidator();
   const submit = useSubmit();
   
@@ -84,6 +97,11 @@ export function MapClient({
       if (!mounted) return;
 
       mapInstance = await initializeMap();
+      
+      // Stocker la référence Leaflet
+      const L = (await import("leaflet")).default;
+      LRef.current = L;
+      
       setMap(mapInstance);
       onMapReady(mapInstance);
 
@@ -133,6 +151,92 @@ export function MapClient({
     }
   }, [map, urlLat, urlLon, urlZoom]);
 
+  // useEffect pour gérer l'initialisation/nettoyage du mode dessin
+  useEffect(() => {
+    if (!map || !LRef.current) return;
+
+    const currentZoneType = searchParams.get("currentZoneType") || "ZONE";
+    const isLineString = currentZoneType === "PARCOURS";
+
+    if (isDrawingMode) {
+      // Initialiser le mode dessin
+      startZoneDrawing(map, LRef.current, isLineString);
+      
+      // Ajouter un gestionnaire pour la touche Entrée (terminer un parcours)
+      const handleKeyPress = (e: KeyboardEvent) => {
+        if (e.key === "Enter" && isLineString) {
+          const canFinish = finishLineString();
+          if (canFinish) {
+            // Simuler la fin du dessin
+            handleZoneComplete();
+          }
+        }
+      };
+      
+      window.addEventListener("keydown", handleKeyPress);
+      
+      return () => {
+        window.removeEventListener("keydown", handleKeyPress);
+        if (!isDrawingMode) {
+          clearZoneDrawing(map);
+        }
+      };
+    } else {
+      // Nettoyer le mode dessin
+      clearZoneDrawing(map);
+    }
+  }, [map, isDrawingMode, searchParams.get("currentZoneType")]);
+  
+  const handleZoneComplete = () => {
+    if (!map) return;
+    
+    const coordinates = finalizeZoneDrawing();
+    clearZoneDrawing(map);
+    
+    const currentZoneName = searchParams.get("currentZoneName") || "";
+    const currentZoneColor = searchParams.get("currentZoneColor") || "#8A33A6";
+    const currentZoneType = searchParams.get("currentZoneType") || "ZONE";
+    const securityZonesStr = searchParams.get("securityZones") || "[]";
+    const securityZones = JSON.parse(securityZonesStr);
+    
+    const newZone: any = {
+      name: currentZoneName,
+      type: currentZoneType,
+      geometry: {
+        type: currentZoneType === "PARCOURS" ? "LineString" : "Polygon",
+        coordinates: currentZoneType === "PARCOURS" ? coordinates : [coordinates],
+      },
+      color: currentZoneColor,
+    };
+    
+    if (currentZoneType === "PARCOURS") {
+      newZone.startTime = searchParams.get("currentStartTime") || undefined;
+      const speedMin = searchParams.get("currentSpeedMin");
+      const speedMax = searchParams.get("currentSpeedMax");
+      if (speedMin) newZone.speedMin = parseFloat(speedMin);
+      if (speedMax) newZone.speedMax = parseFloat(speedMax);
+    }
+    
+    const updatedZones = [...securityZones, newZone];
+    const params = new URLSearchParams(searchParams);
+    params.set("securityZones", JSON.stringify(updatedZones));
+    params.set("currentZoneName", "");
+    params.delete("drawing");
+    params.delete("currentZoneType");
+    params.delete("currentZoneColor");
+    params.delete("currentStartTime");
+    params.delete("currentSpeedMin");
+    params.delete("currentSpeedMax");
+    
+    toast.success(`${currentZoneType === "PARCOURS" ? "Parcours" : "Zone"} "${currentZoneName}" ajouté${currentZoneType === "PARCOURS" ? "" : "e"} avec succès !`);
+    
+    if (onZoneComplete) {
+      onZoneComplete(params);
+    } else {
+      navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+    }
+  };
+
   // useEffect pour nettoyer les marqueurs temporaires quand on quitte le mode placement
   useEffect(() => {
     if (!map) return;
@@ -149,7 +253,7 @@ export function MapClient({
 
   // useEffect pour gérer les clics sur la carte (réactif aux searchParams)
   useEffect(() => {
-    if (!map) return;
+    if (!map || !LRef.current) return;
 
     const handleMapClick = async (e: any) => {
       // Ignorer les clics sur les polylignes et autres éléments interactifs
@@ -161,6 +265,18 @@ export function MapClient({
       }
 
       const mode = searchParams.get("mode");
+
+      // Mode dessin de zone/géométrie
+      if (isDrawingMode && LRef.current) {
+        const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
+        const isComplete = addDrawingPoint(clickedPoint, map, LRef.current);
+        
+        if (isComplete) {
+          handleZoneComplete();
+          return;
+        }
+        return;
+      }
 
       // Mode placement équipement
       if (mode === "equipmentPlacement") {

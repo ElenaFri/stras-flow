@@ -38,6 +38,9 @@ export const createEvent = async (data: any) => {
             }
           : undefined,
     },
+    include: {
+      geometries: true,
+    },
   });
 };
 
@@ -65,6 +68,8 @@ export const getEventById = (id: number) =>
   });
 
 export const updateEvent = async (id: number, data: any) => {
+  const { securityZones, ...eventData } = data;
+  
   const existing = await prisma.event.findUnique({
     where: { id },
   });
@@ -74,18 +79,39 @@ export const updateEvent = async (id: number, data: any) => {
   }
 
   // Valider les dates seulement si au moins une est fournie
-  if (data.startDate || data.endDate) {
-    const newStart = data.startDate ?? existing.startDate;
-    const newEnd = data.endDate ?? existing.endDate;
+  if (eventData.startDate || eventData.endDate) {
+    const newStart = eventData.startDate ?? existing.startDate;
+    const newEnd = eventData.endDate ?? existing.endDate;
 
     if (newEnd <= newStart) {
       throw new Error("endDate must be after startDate");
     }
   }
 
+  // Si securityZones est fourni, ajouter les nouvelles géométries
+  const updateData: any = { ...eventData };
+  
+  if (securityZones !== undefined && Array.isArray(securityZones) && securityZones.length > 0) {
+    // Ajouter les nouvelles géométries sans supprimer les anciennes
+    updateData.geometries = {
+      create: securityZones.map((zone: any) => ({
+        type: zone.type || "ZONE",
+        name: zone.name,
+        color: zone.color || "#8A33A6",
+        coordinates: zone.geometry,
+        startTime: zone.startTime ? new Date(zone.startTime) : null,
+        speedMin: zone.speedMin || null,
+        speedMax: zone.speedMax || null,
+      })),
+    };
+  }
+
   return prisma.event.update({
     where: { id },
-    data,
+    data: updateData,
+    include: {
+      geometries: true,
+    },
   });
 };
 

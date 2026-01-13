@@ -27,6 +27,8 @@ interface EventFormStep4Props {
   onBack: () => void;
   onStartDrawing?: () => void;
   onZonesUpdate?: (params: URLSearchParams) => void;
+  isEditMode?: boolean;
+  eventId?: string;
 }
 
 export function EventFormStep4({
@@ -40,6 +42,8 @@ export function EventFormStep4({
   onBack,
   onStartDrawing,
   onZonesUpdate,
+  isEditMode = false,
+  eventId,
 }: EventFormStep4Props) {
   const isZoneDrawingMode = searchParams?.get("drawing") === "true";
   const storedColor = searchParams?.get("currentZoneColor") || "#8A33A6";
@@ -165,60 +169,68 @@ export function EventFormStep4({
 
         {isZoneDrawingMode ? (
           <>
+            {/* Afficher un message différent selon le contexte */}
             <p
               style={{
                 marginBottom: "16px",
                 color: "#555",
                 fontWeight: "bold",
+                textAlign: "center",
               }}
             >
-              Définissez la géométrie "{currentZoneName}" en cliquant sur la carte (terminez avec le premier point jaune).
+              {isEditMode 
+                ? `🗺️ Dessinez "${currentZoneName}" directement sur la carte principale. Cliquez pour ajouter des points, terminez en cliquant sur le premier point (jaune).`
+                : `Définissez la géométrie "${currentZoneName}" en cliquant sur la carte (terminez avec le premier point jaune).`}
             </p>
-            <ZoneDrawingMap
-              onZoneDrawn={(coords) => {
-                const geomType = searchParams?.get("currentZoneType") || "ZONE";
-                const newZone: SecurityZone = {
-                  name: currentZoneName,
-                  type: geomType,
-                  geometry: {
-                    type: "Polygon",
-                    coordinates: [coords],
-                  },
-                  color: zoneColor,
-                };
-                
-                // Ajouter les champs spécifiques aux parcours
-                if (geomType === "PARCOURS") {
-                  newZone.startTime = searchParams?.get("currentStartTime") || undefined;
-                  newZone.speedMin = searchParams?.get("currentSpeedMin") 
-                    ? parseFloat(searchParams.get("currentSpeedMin")!) 
-                    : undefined;
-                  newZone.speedMax = searchParams?.get("currentSpeedMax") 
-                    ? parseFloat(searchParams.get("currentSpeedMax")!) 
-                    : undefined;
-                }
-                
-                const updatedZones = [...securityZones, newZone];
-                const params = new URLSearchParams(searchParams);
-                params.set("securityZones", JSON.stringify(updatedZones));
-                params.set("currentZoneName", "");
-                params.delete("drawing");
-                params.delete("currentZoneType");
-                params.delete("currentStartTime");
-                params.delete("currentSpeedMin");
-                params.delete("currentSpeedMax");
-                onZonesUpdate?.(params);
-                
-                // Réinitialiser les états locaux
-                setShowNameInput(false);
-                setZoneName("");
-                setZoneColor("#8A33A6");
-                setZoneType("ZONE");
-                setStartTime("");
-                setSpeedMin("");
-                setSpeedMax("");
-              }}
-            />
+            
+            {/* ZoneDrawingMap uniquement pour la création (pas l'édition) */}
+            {!isEditMode && (
+              <ZoneDrawingMap
+                onZoneDrawn={(coords) => {
+                  const geomType = searchParams?.get("currentZoneType") || "ZONE";
+                  const newZone: SecurityZone = {
+                    name: currentZoneName,
+                    type: geomType,
+                    geometry: {
+                      type: "Polygon",
+                      coordinates: [coords],
+                    },
+                    color: zoneColor,
+                  };
+                  
+                  // Ajouter les champs spécifiques aux parcours
+                  if (geomType === "PARCOURS") {
+                    newZone.startTime = searchParams?.get("currentStartTime") || undefined;
+                    newZone.speedMin = searchParams?.get("currentSpeedMin") 
+                      ? parseFloat(searchParams.get("currentSpeedMin")!) 
+                      : undefined;
+                    newZone.speedMax = searchParams?.get("currentSpeedMax") 
+                      ? parseFloat(searchParams.get("currentSpeedMax")!) 
+                      : undefined;
+                  }
+                  
+                  const updatedZones = [...securityZones, newZone];
+                  const params = new URLSearchParams(searchParams);
+                  params.set("securityZones", JSON.stringify(updatedZones));
+                  params.set("currentZoneName", "");
+                  params.delete("drawing");
+                  params.delete("currentZoneType");
+                  params.delete("currentStartTime");
+                  params.delete("currentSpeedMin");
+                  params.delete("currentSpeedMax");
+                  onZonesUpdate?.(params);
+                  
+                  // Réinitialiser les états locaux
+                  setShowNameInput(false);
+                  setZoneName("");
+                  setZoneColor("#8A33A6");
+                  setZoneType("ZONE");
+                  setStartTime("");
+                  setSpeedMin("");
+                  setSpeedMax("");
+                }}
+              />
+            )}
           </>
         ) : showNameInput ? (
           <div style={{ marginBottom: "16px" }}>
@@ -509,7 +521,7 @@ export function EventFormStep4({
               zIndex: 2000,
             }}
           >
-            <input type="hidden" name="intent" value="create-event" />
+            <input type="hidden" name="intent" value={isEditMode ? "update-event" : "create-event"} />
             <input type="hidden" name="name" value={name} />
             <input type="hidden" name="startDate" value={startDate} />
             <input type="hidden" name="endDate" value={endDate} />
@@ -531,7 +543,7 @@ export function EventFormStep4({
                 boxShadow: "0 2px 4px rgba(0,0,0,0.2)",
               }}
             >
-              ✓ Créer l'événement
+              ✓ {isEditMode ? "Mettre à jour" : "Créer l'événement"}
             </button>
           </Form>
         )}

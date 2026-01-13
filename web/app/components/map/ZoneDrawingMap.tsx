@@ -78,8 +78,8 @@ export function ZoneDrawingMap({
             Math.pow(firstPointPixel.y - clickedPixel.y, 2)
           );
 
-          // Rayon de 25 pixels pour une meilleure sensibilité, indépendant du zoom
-          if (pixelDistance < 25) {
+          // Rayon de 100 pixels pour une meilleure sensibilité, indépendant du zoom
+          if (pixelDistance < 100) {
             setIsDrawing(false);
             isDrawingRef.current = false;
             // GeoJSON requiert que le premier et dernier point soient identiques
