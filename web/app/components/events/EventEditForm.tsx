@@ -97,6 +97,17 @@ export function EventEditForm({
 
     params.set("drawing", "true");
     onZonesUpdate(params);
+    
+    // Fermer le formulaire d'ajout pour éviter que la carte soit non cliquable
+    setShowAddZone(false);
+    
+    // Réinitialiser les champs pour permettre d'ajouter une autre géométrie après
+    setZoneName("");
+    setZoneColor("#8A33A6");
+    setZoneType("ZONE");
+    setStartTime("");
+    setSpeedMin("");
+    setSpeedMax("");
   };
 
   const handleDeleteZone = (index: number) => {
@@ -501,6 +512,14 @@ export function EventEditForm({
           </button>
           <button
             type="submit"
+            onClick={(e) => {
+              // Validation des dates
+              if (startDate && endDate && endDate < startDate) {
+                e.preventDefault();
+                toast.error("La date de fin ne peut pas être antérieure à la date de début");
+                return;
+              }
+            }}
             style={{
               flex: 1,
               padding: "14px",
