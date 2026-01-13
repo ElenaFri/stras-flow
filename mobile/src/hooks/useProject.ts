@@ -10,11 +10,14 @@ export type UseProjectReturn = {
   setProject: React.Dispatch<React.SetStateAction<Project | null>>;
   geometries: Geometry[];
   setGeometries: React.Dispatch<React.SetStateAction<Geometry[]>>;
+  selectedGeometry: Geometry | null;
+  setSelectedGeometry: React.Dispatch<React.SetStateAction<Geometry | null>>;
 };
 
 export function useProject(): UseProjectReturn {
   const [project, setProject] = useState<Project | null>(null);
   const [geometries, setGeometries] = useState<Geometry[]>([]);
+  const [selectedGeometry, setSelectedGeometry] = useState<Geometry | null>(null);
 
   // Charger le projet sauvegardé au démarrage
   useEffect(() => {
@@ -66,5 +69,7 @@ export function useProject(): UseProjectReturn {
     setProject,
     geometries,
     setGeometries,
+    selectedGeometry,
+    setSelectedGeometry,
   };
 }

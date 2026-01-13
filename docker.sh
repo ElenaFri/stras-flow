@@ -6,7 +6,7 @@
 set -e
 
 # Détecter l'IP locale de l'hôte
-HOST_IP=$(ip addr show | grep 'inet ' | grep -v '127.0.0.1' | awk '{print $2}' | cut -d'/' -f1 | head -1)
+HOST_IP=$(ipconfig.exe | sed -n '/Wi-Fi/,/IPv4/p' | grep "IPv4" | awk '{print $NF}')
 export HOST_IP
 echo "IP locale détectée: $HOST_IP"
 

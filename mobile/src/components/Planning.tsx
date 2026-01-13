@@ -4,91 +4,102 @@ import { View, Text, TouchableOpacity, FlatList, StyleSheet, Alert } from "react
 import { ScannQrCode } from "./ScannerQrCode";
 import { useProject } from "../hooks/useProject";
 import { useModals } from "../hooks/useModals";
-
-type Equipment = {
-  id: string;
-  name: string;
-};
-
-// Exemple de données
-const pendingEquipments: Equipment[] = [
-    { id: "1", name: "Équipement A" },
-    { id: "2", name: "Équipement B" },
-]; // vide pour tester le message
-const placedEquipments: Equipment[] = [
-  { id: "3", name: "Équipement C" },
-  { id: "4", name: "Équipement D" },
-];
+import { Geometry } from "../types";
 
 export default function Planning() {
- const modals = useModals();
- const projectHook = useProject();
+  const modals = useModals();
+  const projectHook = useProject();
 
-  const [activeTab, setActiveTab] = useState<"todo" | "history">("todo");
+  const [activeTab, setActiveTab] = useState<"A faire" | "Historique" >("A faire");
   const [showScanner, setShowScanner] = useState(false);
   const [syncUrl, setSyncUrl] = useState<string | null>(null);
 
-  const renderItem = ({ item }: { item: Equipment }) => (
+  const renderItem = ({ item }: { item: Geometry }) => (
     <View style={styles.item}>
-      <Text>{item.name}</Text>
-      <TouchableOpacity
-        style={styles.goButton}
-        onPress={() => {}}
+      <View style={styles.itemContent}>
+        <View
+          style={[
+            styles.typeTag,
+            {
+              backgroundColor: item.color || "#8A33A6",
+            },
+          ]}
         >
-        <Text style={styles.goButtonText}>Y aller</Text>
+          <Text style={styles.typeTagText}>{item.type}</Text>
+        </View>
+        <Text style={styles.itemName}>{item.name}</Text>
+      </View>
+      <TouchableOpacity 
+        style={styles.goButton} 
+        onPress={() => {
+          console.log("🔍 Clic sur Détail pour géométrie:", item);
+          projectHook.setSelectedGeometry(item);
+        }}
+      >
+        <Text style={styles.goButtonText}>Détail</Text>
       </TouchableOpacity>
     </View>
   );
 
-  const data = activeTab === "todo" ? pendingEquipments : placedEquipments;
-
-  const handleScanQr = () => {
-    setShowScanner(true);
+  const getFilteredGeometries = () => {
+    if (activeTab === "A faire") return projectHook.geometries;
+    if (activeTab === "Historique")
+        return projectHook.geometries.filter((geom) => geom.type === "ZONE");
   };
 
+  const filteredData = getFilteredGeometries();
+  
   return (
     <View style={styles.container}>
       {/* Header avec boutons pour changer de “menu” */}
       <View style={styles.tabHeader}>
         <TouchableOpacity
-          style={[styles.tabButton, activeTab === "todo" && styles.activeTab]}
-          onPress={() => setActiveTab("todo")}
+          style={[styles.tabButton, activeTab === "A faire" && styles.activeTab]}
+          onPress={() => setActiveTab("A faire")}
         >
-          <Text style={activeTab === "todo" ? styles.activeText : styles.inactiveText}>
-            À faire
+          <Text style={activeTab === "A faire" ? styles.activeText : styles.inactiveText}>
+            A faire
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.tabButton, activeTab === "history" && styles.activeTab]}
-          onPress={() => setActiveTab("history")}
+          style={[styles.tabButton, activeTab === "Historique" && styles.activeTab]}
+          onPress={() => setActiveTab("Historique")}
         >
-          <Text style={activeTab === "history" ? styles.activeText : styles.inactiveText}>
+          <Text style={activeTab === "Historique" ? styles.activeText : styles.inactiveText}>
             Historique
           </Text>
         </TouchableOpacity>
       </View>
 
       {/* Contenu */}
-      {activeTab === "todo" && pendingEquipments.length === 0 && (
-            <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>Aucun équipement à placer.</Text>
-            <Text style={styles.emptyText}>Vous pouvez scanner un QR code pour en ajouter.</Text>
-            <TouchableOpacity style={styles.scanButton} onPress={() => setShowScanner(true)}>
-                <Text style={styles.scanButtonText}>Scanner QR</Text>
-            </TouchableOpacity>
-            </View>
-        )}
+      {projectHook.project && filteredData.length === 0 && (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>Aucun élément de ce type.</Text>
+        </View>
+      )}
 
-        {(activeTab === "todo" && pendingEquipments.length > 0) ||
-        activeTab === "history" ? (
-            <FlatList
-            data={activeTab === "todo" ? pendingEquipments : placedEquipments}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            contentContainerStyle={{ padding: 10 }}
-            />
-        ) : null}
+      {!projectHook.project && projectHook.geometries.length === 0 && (
+        <View style={styles.emptyContainer}>
+          <Text style={styles.emptyText}>Aucun projet chargé.</Text>
+          <Text style={styles.emptyText}>Scannez un QR code pour charger un événement.</Text>
+          <TouchableOpacity
+            style={styles.scanButton}
+            onPress={() => setShowScanner(true)}
+          >
+            <Text style={styles.scanButtonText}>Scanner QR</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {filteredData.length > 0 && (
+        <FlatList
+          data={filteredData}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={renderItem}
+          contentContainerStyle={{ padding: 10 }}
+        />
+      )}
       {showScanner && (
         <ScannQrCode
           project={projectHook}
@@ -110,13 +121,34 @@ const styles = StyleSheet.create({
   activeText: { color: "#fff", fontWeight: "bold" },
   inactiveText: { color: "#8A33A6", fontWeight: "bold" },
   item: {
-    flexDirection: 'row',
-    justifyContent: 'space-between', // pousse le texte à gauche et le bouton à droite
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     padding: 15,
     marginVertical: 5,
     backgroundColor: "#f3f3f3",
     borderRadius: 8,
+  },
+  itemContent: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  itemName: {
+    fontSize: 16,
+    fontWeight: "500",
+    color: "#333",
+  },
+  typeTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+  },
+  typeTagText: {
+    color: "#fff",
+    fontSize: 12,
+    fontWeight: "bold",
   },
   emptyContainer: {
     flex: 1,
@@ -141,13 +173,13 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   goButton: {
-    backgroundColor: '#8A33A6',
+    backgroundColor: "#8A33A6",
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 6,
   },
   goButtonText: {
-    color: '#fff',
-    fontWeight: 'bold',
+    color: "#fff",
+    fontWeight: "bold",
   },
 });
