@@ -30,45 +30,22 @@ vi.mock("~/components/map/SideMenu", () => ({
   ),
 }));
 
-vi.mock("~/components/intervention/InterventionModal", () => ({
-  InterventionModal: ({ onClose, onSave, point }: any) => (
-    <div data-testid="intervention-modal">
-      <div>Point: {point.id}</div>
-      <button onClick={onClose}>Close</button>
-      <button onClick={() => onSave(point.id, "2024-01-01", "2024-12-31")}>Save</button>
-    </div>
-  ),
-}));
-
-vi.mock("~/components/intervention/ItemSelector", () => ({
-  ItemSelector: ({ onSelectItem, onSelectPoint }: any) => (
-    <div data-testid="item-selector">
-      <button onClick={() => onSelectItem({ id: 1, title: "Event 1" })}>Select Event</button>
-      <button onClick={() => onSelectPoint({ id: 1, name: "Point 1" })}>Select Point</button>
-    </div>
-  ),
-}));
-
 vi.mock("~/components/shared/EventHeader", () => ({
   EventHeader: () => <div data-testid="event-header" />,
 }));
 
-vi.mock("~/components/calendar/InstallList", () => ({
-  InstallList: ({ onPointClick, onValidate, onToggleExpand }: any) => (
-    <div data-testid="install-list">
-      <button onClick={() => onPointClick({ id: 1 })}>Point 1</button>
-      <button onClick={() => onValidate(1)}>Validate</button>
-      <button onClick={() => onToggleExpand(1)}>Toggle</button>
-    </div>
-  ),
+vi.mock("~/components/calendar/MapPreview", () => ({
+  MapPreview: () => <div data-testid="map-preview" />,
 }));
 
-vi.mock("~/components/calendar/RemoveList", () => ({
-  RemoveList: ({ onPointClick, onValidate, onToggleExpand }: any) => (
-    <div data-testid="remove-list">
-      <button onClick={() => onPointClick({ id: 2 })}>Point 2</button>
-      <button onClick={() => onValidate(2)}>Validate</button>
-      <button onClick={() => onToggleExpand(2)}>Toggle</button>
+vi.mock("~/components/export/HiddenMapForPDF", () => ({
+  HiddenMapForPDF: () => <div data-testid="hidden-map" />,
+}));
+
+vi.mock("~/components/intervention/TeamSelector", () => ({
+  TeamSelector: ({ onSelectTeam }: any) => (
+    <div data-testid="team-selector">
+      <button onClick={() => onSelectTeam({ id: 1, name: "Team A" })}>Select Team</button>
     </div>
   ),
 }));
@@ -88,27 +65,39 @@ describe("SecurityCalendarPage Component", () => {
     events: [
       { id: 1, title: "Event 1", startDate: "2024-01-01", endDate: "2024-12-31" },
     ],
-    allPoints: [
+    equipments: [
       { 
         id: 1, 
-        name: "Point 1", 
+        typeId: 1,
         eventId: 1,
-        expectedInstall: null,
-        expectedRemove: null,
-        equipments: [] 
+        elements: 10,
+        elementLength: null,
+        lat: 48.5734,
+        lon: 7.7521,
+        geometry: null,
+        installAt: "2024-01-01T08:00:00Z",
+        removeAt: null,
+        comment: null,
+        type: { id: 1, name: "Barrière", description: null }
       },
       { 
         id: 2, 
-        name: "Point 2", 
+        typeId: 2,
         eventId: 1,
-        expectedInstall: "2024-01-01",
-        expectedRemove: null,
-        equipments: [] 
+        elements: 5,
+        elementLength: 2.0,
+        lat: 48.5800,
+        lon: 7.7600,
+        geometry: null,
+        installAt: null,
+        removeAt: "2024-12-31T18:00:00Z",
+        comment: null,
+        type: { id: 2, name: "Rubalise", description: null }
       },
     ],
     teams: [
-      { id: 1, name: "Team A" },
-      { id: 2, name: "Team B" },
+      { id: 1, name: "Team A", eventId: 1 },
+      { id: 2, name: "Team B", eventId: 1 },
     ],
     plannings: [
       {
@@ -116,16 +105,11 @@ describe("SecurityCalendarPage Component", () => {
         teamId: 1,
         actions: [
           {
+            id: 1,
+            planningId: 1,
             equipmentId: 1,
             type: "INSTALL",
             at: "2024-01-01T08:00:00Z",
-            equipment: {
-              id: 1,
-              poiId: 1,
-              elements: 10,
-              type: { id: 1, name: "Barrière" },
-              poi: { id: 1, name: "Point 1", lat: 48.5, lon: 7.7 },
-            },
           },
         ],
       },
@@ -137,17 +121,17 @@ describe("SecurityCalendarPage Component", () => {
 
     expect(screen.getByTestId("side-menu")).toBeInTheDocument();
     expect(screen.getByTestId("event-header")).toBeInTheDocument();
-    expect(screen.getByTestId("item-selector")).toBeInTheDocument();
-    expect(screen.getByTestId("install-list")).toBeInTheDocument();
-    expect(screen.getByTestId("remove-list")).toBeInTheDocument();
+    expect(screen.getByTestId("team-selector")).toBeInTheDocument();
+    expect(screen.getByTestId("map-preview")).toBeInTheDocument();
   });
 
   it("should render title", () => {
     render(<SecurityCalendarPage loaderData={mockLoaderData} />);
 
     expect(screen.getByText("Plannings")).toBeInTheDocument();
-    expect(screen.getByText("À mettre en place")).toBeInTheDocument();
-    expect(screen.getByText("À retirer")).toBeInTheDocument();
+    expect(screen.getByText(/À mettre en place/i)).toBeInTheDocument();
+    expect(screen.getByText(/À retirer/i)).toBeInTheDocument();
+  });
   });
 
   it("should handle menu expansion", () => {
@@ -169,158 +153,22 @@ describe("SecurityCalendarPage Component", () => {
     expect(mainDiv).toHaveStyle({ paddingLeft: "20px" });
   });
 
-  it("should open intervention modal on point click", () => {
+  it("should render equipment cards", () => {
     render(<SecurityCalendarPage loaderData={mockLoaderData} />);
 
-    fireEvent.click(screen.getByText("Point 1"));
-
-    expect(screen.getByTestId("intervention-modal")).toBeInTheDocument();
-    expect(screen.getByText("Point: 1")).toBeInTheDocument();
+    // Should show equipment types
+    expect(screen.getByText(/Barrière × 10/i)).toBeInTheDocument();
+    expect(screen.getByText(/Rubalise × 5 \(2m\)/i)).toBeInTheDocument();
   });
 
-  it("should close intervention modal", () => {
+  it("should select event from dropdown", () => {
     render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    fireEvent.click(screen.getByText("Point 1"));
-    expect(screen.getByTestId("intervention-modal")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText("Close"));
-    expect(screen.queryByTestId("intervention-modal")).not.toBeInTheDocument();
-  });
-
-  it("should handle validate install", async () => {
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: true,
-    });
-
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    const validateButtons = screen.getAllByText("Validate");
-    fireEvent.click(validateButtons[0]);
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/points/1"),
-      expect.objectContaining({
-        method: "PUT",
-        body: expect.stringContaining("expectedInstall"),
-      })
-    );
-  });
-
-  it("should handle validate remove", async () => {
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: true,
-    });
-
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    const validateButtons = screen.getAllByText("Validate");
-    fireEvent.click(validateButtons[1]);
-
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/points/2"),
-      expect.objectContaining({
-        method: "PUT",
-        body: expect.stringContaining("expectedRemove"),
-      })
-    );
-  });
-
-  it("should show alert on validate error", async () => {
-    const { toastSpy, cleanup } = mockToast();
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: false,
-    });
-
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    const validateButtons = screen.getAllByText("Validate");
-    fireEvent.click(validateButtons[0]);
-
-    await vi.waitFor(() => {
-      expect(toastSpy).toHaveBeenCalledWith("Erreur lors de la validation", "error");
-    });
     
-    cleanup();
-  });
-
-  it("should handle network error on validate", async () => {
-    const { toastSpy, cleanup } = mockToast();
-    (global.fetch as any).mockRejectedValueOnce(new Error("Network error"));
-
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    const validateButtons = screen.getAllByText("Validate");
-    fireEvent.click(validateButtons[0]);
-
-    await vi.waitFor(() => {
-      expect(toastSpy).toHaveBeenCalledWith("Erreur lors de la validation", "error");
-    });
+    const eventSelector = screen.getAllByRole("combobox")[0];
+    expect(eventSelector).toBeInTheDocument();
     
-    cleanup();
-  });
-
-  it("should toggle expanded equipments", () => {
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    const toggleButtons = screen.getAllByText("Toggle");
-    fireEvent.click(toggleButtons[0]);
-
-    // Vérifier que l'état a changé (difficile à tester directement)
-    expect(toggleButtons[0]).toBeInTheDocument();
-  });
-
-  it("should handle update dates from modal", async () => {
-    const mockReload = vi.fn();
-    Object.defineProperty(window, "location", {
-      value: { reload: mockReload },
-      writable: true,
-    });
-
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: true,
-    });
-
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    fireEvent.click(screen.getByText("Point 1"));
-    fireEvent.click(screen.getByText("Save"));
-
-    await vi.waitFor(() => {
-      expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining("/points/1"),
-        expect.objectContaining({
-          method: "PUT",
-        })
-      );
-    });
-  });
-
-  it("should show alert on update error", async () => {
-    const { toastSpy, cleanup } = mockToast();
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: false,
-    });
-
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    fireEvent.click(screen.getByText("Point 1"));
-    fireEvent.click(screen.getByText("Save"));
-
-    await vi.waitFor(() => {
-      expect(toastSpy).toHaveBeenCalledWith("Erreur lors de la mise à jour", "error");
-    });
-    
-    cleanup();
-  });
-
-  it("should handle event selection", () => {
-    render(<SecurityCalendarPage loaderData={mockLoaderData} />);
-
-    fireEvent.click(screen.getByText("Select Event"));
-
-    // L'événement devrait être sélectionné
-    expect(screen.getByTestId("item-selector")).toBeInTheDocument();
+    fireEvent.change(eventSelector, { target: { value: "1" } });
+    expect(eventSelector).toHaveValue("1");
   });
 
   describe("PDF Export Functionality", () => {

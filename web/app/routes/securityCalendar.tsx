@@ -1,24 +1,197 @@
 import { useState } from "react";
-import { redirect, useNavigate, useRevalidator } from "react-router";
+import { redirect, useRevalidator } from "react-router";
 import { toast } from "~/utils/toast";
+import { assignEquipmentToTeam } from "~/utils/teamAssignment";
 import { generatePlanningPDF } from "~/components/export/GeneratePDFPlanign";
 import { HiddenMapForPDF } from "~/components/export/HiddenMapForPDF";
 import { SideMenu } from "~/components/map/SideMenu";
 import { API_BASE_URL } from "~/components/map/constants";
-import { InterventionModal } from "~/components/intervention/InterventionModal";
-import { ItemSelector } from "~/components/intervention/ItemSelector";
 import { TeamSelector } from "~/components/intervention/TeamSelector";
 import { EventHeader } from "~/components/shared/EventHeader";
-import { InstallList } from "~/components/calendar/InstallList";
-import { RemoveList } from "~/components/calendar/RemoveList";
-import type { Event, PointOfInterest, HighlightedItem } from "~/types/calendar";
-import {
-  filterInstallPoints,
-  filterRemovePoints,
-  getEventStatus,
-  getDaysUntil,
-  getEventPoints,
-} from "~/utils/calendarFilters";
+import { MapPreview } from "~/components/calendar/MapPreview";
+import type { Event } from "~/types/calendar";
+
+// Composant pour afficher une carte d'équipement
+function EquipmentCard({
+  equipment,
+  actionType,
+  teams,
+  plannings,
+  onTeamAssign,
+  onHover,
+}: {
+  equipment: any;
+  actionType: "INSTALL" | "REMOVE";
+  teams: any[];
+  plannings: any[];
+  onTeamAssign: (equipmentId: number, teamId: number, actionType: "INSTALL" | "REMOVE", dateTime: string) => Promise<void>;
+  onHover: (equipment: any | null) => void;
+}) {
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const getAssignedTeam = (): any | null => {
+    for (const planning of plannings) {
+      const action = planning.actions?.find(
+        (a: any) => a.equipmentId === equipment.id && a.type === actionType
+      );
+      if (action) {
+        return teams.find((t) => t.id === planning.teamId) || null;
+      }
+    }
+    return null;
+  };
+
+  const checkTeamConflict = (teamId: number, dateTime: string): string | null => {
+    const targetDate = new Date(dateTime);
+    
+    for (const planning of plannings) {
+      if (planning.teamId !== teamId) continue;
+
+      for (const action of planning.actions || []) {
+        if (action.equipmentId === equipment.id) continue;
+        if (action.type !== actionType) continue;
+
+        const actionDate = new Date(action.at);
+        const timeDiff = Math.abs(targetDate.getTime() - actionDate.getTime());
+        const hoursDiff = timeDiff / (1000 * 60 * 60);
+
+        if (hoursDiff < 1) {
+          return `Cette équipe est déjà assignée au même moment`;
+        }
+      }
+    }
+    return null;
+  };
+
+  const formatDateTime = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("fr-FR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  const handleTeamChange = async (teamId: number) => {
+    const dateTime = actionType === "INSTALL" ? equipment.installAt! : equipment.removeAt!;
+    
+    const conflictError = checkTeamConflict(teamId, dateTime);
+
+    if (conflictError) {
+      setLocalError(conflictError);
+      setTimeout(() => setLocalError(null), 3000);
+      return;
+    }
+
+    setLocalError(null);
+    await onTeamAssign(equipment.id, teamId, actionType, dateTime);
+  };
+
+  const assignedTeam = getAssignedTeam();
+  const dateTime = actionType === "INSTALL" ? equipment.installAt! : equipment.removeAt!;
+
+  return (
+    <div
+      onClick={() => setIsExpanded(!isExpanded)}
+      onDoubleClick={() => setIsExpanded(false)}
+      onMouseEnter={() => onHover(equipment)}
+      onMouseLeave={() => onHover(null)}
+      style={{
+        border: "1px solid #e0e0e0",
+        borderRadius: "4px",
+        padding: isExpanded ? "0.75rem" : "0.5rem",
+        backgroundColor: "white",
+        cursor: "pointer",
+        transition: "all 0.2s",
+      }}
+    >
+      {/* En-tête toujours visible */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+        <div style={{ fontWeight: 600, color: "#000", fontSize: "0.9rem", flex: 1 }}>
+          {equipment.type.name} × {equipment.elements}
+          {equipment.elementLength ? ` (${equipment.elementLength}m)` : ""}
+        </div>
+        <div style={{ fontSize: "0.8rem", color: "#8A33A6", fontWeight: 500, whiteSpace: "nowrap" }}>
+          {formatDateTime(dateTime)}
+        </div>
+        <div style={{ 
+          fontSize: "0.8rem", 
+          color: "#666", 
+          transition: "transform 0.2s",
+          transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
+          marginLeft: "0.25rem"
+        }}>
+          ▼
+        </div>
+      </div>
+
+      {/* Détails dépliables */}
+      {isExpanded && (
+        <div style={{ marginTop: "0.75rem" }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ fontSize: "0.85rem", color: "#666", marginBottom: "0.5rem" }}>
+            Lat: {equipment.lat.toFixed(6)}, Lon: {equipment.lon.toFixed(6)}
+          </div>
+
+          {equipment.comment && (
+            <div style={{ fontSize: "0.85rem", color: "#666", marginBottom: "0.75rem", fontStyle: "italic" }}>
+              {equipment.comment}
+            </div>
+          )}
+
+          {localError && (
+            <div style={{
+              padding: "0.5rem",
+              backgroundColor: "#fee",
+              color: "#c00",
+              borderRadius: "4px",
+              fontSize: "0.85rem",
+              marginBottom: "0.75rem"
+            }}>
+              {localError}
+            </div>
+          )}
+
+          <div>
+            <select
+              value={assignedTeam?.id || ""}
+              onChange={(e) => {
+                e.stopPropagation();
+                const teamId = e.target.value ? parseInt(e.target.value) : null;
+                if (teamId && teamId !== assignedTeam?.id) {
+                  handleTeamChange(teamId);
+                }
+              }}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: "100%",
+                padding: "0.5rem",
+                border: localError ? "2px solid #c00" : "1px solid #ddd",
+                borderRadius: "4px",
+                fontSize: "0.85rem",
+                color: assignedTeam ? "#000" : "#666",
+                backgroundColor: assignedTeam ? "#e8f5e9" : "white",
+                cursor: "pointer",
+                fontWeight: assignedTeam ? 500 : 400,
+              }}
+            >
+              <option value="">Assigner à une équipe...</option>
+              {teams
+                .filter((team) => team.eventId === equipment.eventId)
+                .map((team) => (
+                  <option key={team.id} value={team.id}>
+                    {team.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function meta() {
   return [
@@ -28,38 +201,32 @@ export function meta() {
 }
 
 export async function loader() {
-  const [eventsResponse, pointsResponse, equipmentsResponse, teamsResponse] =
+  const [eventsResponse, equipmentsResponse, teamsResponse] =
     await Promise.all([
       fetch(`${API_BASE_URL}/events`),
-      fetch(`${API_BASE_URL}/points`),
       fetch(`${API_BASE_URL}/equipments`),
       fetch(`${API_BASE_URL}/teams`),
     ]);
 
-  if (!eventsResponse.ok || !pointsResponse.ok || !equipmentsResponse.ok || !teamsResponse.ok) {
+  if (!eventsResponse.ok || !equipmentsResponse.ok || !teamsResponse.ok) {
     throw new Error("Erreur lors du chargement des données");
   }
 
   const events: Event[] = await eventsResponse.json();
-  const allPoints: PointOfInterest[] = await pointsResponse.json();
   const equipments = await equipmentsResponse.json();
   const teams = await teamsResponse.json();
 
-  // Récupérer les plannings de toutes les équipes
+  // Récupérer le planning de chaque équipe (1 planning max par équipe)
   const planningsPromises = teams.map((team: any) =>
     fetch(`${API_BASE_URL}/assignments/team/${team.id}`)
       .then(res => res.ok ? res.json() : [])
       .catch(() => [])
   );
   const planningsArrays = await Promise.all(planningsPromises);
+  // Chaque équipe retourne un tableau de plannings, on aplatit pour avoir un seul tableau
   const plannings = planningsArrays.flat();
 
-  // Associer les équipements aux points
-  allPoints.forEach((point) => {
-    point.equipments = equipments.filter((eq: any) => eq.poiId === point.id);
-  });
-
-  return { events, allPoints, teams, plannings };
+  return { events, equipments, teams, plannings };
 }
 
 export async function clientLoader({
@@ -79,39 +246,18 @@ export async function clientLoader({
 export default function SecurityCalendarPage({
   loaderData,
 }: {
-  loaderData: { events: Event[]; allPoints: PointOfInterest[]; teams: any[]; plannings: any[] };
+  loaderData: { events: Event[]; equipments: any[]; teams: any[]; plannings: any[] };
 }) {
-  const { events, allPoints, teams, plannings } = loaderData;
-  const navigate = useNavigate();
+  const { events, equipments, teams, plannings } = loaderData;
   const revalidator = useRevalidator();
   const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<any | null>(null);
-  const [selectedPoint, setSelectedPoint] = useState<PointOfInterest | null>(
-    null,
-  );
-  const [showModal, setShowModal] = useState(false);
-  const [expandedEquipments, setExpandedEquipments] = useState<Set<number>>(
-    new Set(),
-  );
+  const [hoveredEquipment, setHoveredEquipment] = useState<any | null>(null);
   const [isMenuExpanded, setIsMenuExpanded] = useState(false);
-  const [highlightedItem, setHighlightedItem] = useState<HighlightedItem | null>(null);
   const [hiddenMap, setHiddenMap] = useState<any>(null);
 
-  // Fonction pour trouver l'équipe assignée à un équipement pour un type d'action
-  const getAssignedTeam = (equipmentId: number, actionType: "INSTALL" | "REMOVE") => {
-    for (const planning of plannings) {
-      const action = planning.actions?.find(
-        (a: any) => a.equipmentId === equipmentId && a.type === actionType
-      );
-      if (action) {
-        return planning.teamId;
-      }
-    }
-    return null;
-  };
-
   // Récupérer l'événement sélectionné depuis sessionStorage
-  const [selectedEventId, _setSelectedEventId] = useState<number | null>(() => {
+  const [selectedEventId, setSelectedEventId] = useState<number | null>(() => {
     if (typeof window !== "undefined") {
       const stored = sessionStorage.getItem("selectedEventId");
       return stored ? parseInt(stored, 10) : null;
@@ -119,154 +265,57 @@ export default function SecurityCalendarPage({
     return null;
   });
 
-  // Filtrer les points pour l'événement sélectionné
-  const filteredPoints = selectedEventId
-    ? allPoints.filter((point: PointOfInterest) => point.eventId === selectedEventId)
-    : [];
+  // Filtrer les équipements selon l'événement sélectionné
+  const filteredEquipments = selectedEventId
+    ? equipments.filter((eq: any) => eq.eventId === selectedEventId)
+    : equipments;
 
-  // Filtrage séparé pour poses et déposes selon l'équipe sélectionnée
-  let installPointsToFilter = selectedEventId ? filteredPoints : allPoints;
-  let removePointsToFilter = selectedEventId ? filteredPoints : allPoints;
-
-  // Filtrer par équipe si une équipe est sélectionnée
-  if (selectedTeam) {
-    // Récupérer les actions d'installation et de retrait de cette équipe
-    const teamPlannings = plannings.filter((p: any) => p.teamId === selectedTeam.id);
-    const installEquipmentIds = new Set(
-      teamPlannings.flatMap((p: any) =>
-        (p.actions || []).filter((a: any) => a.type === "INSTALL").map((a: any) => a.equipmentId)
-      )
-    );
-    const removeEquipmentIds = new Set(
-      teamPlannings.flatMap((p: any) =>
-        (p.actions || []).filter((a: any) => a.type === "REMOVE").map((a: any) => a.equipmentId)
-      )
-    );
-
-    // Filtrer les points pour les poses
-    installPointsToFilter = installPointsToFilter.filter((point: PointOfInterest) => {
-      return point.equipments?.some((eq: any) => installEquipmentIds.has(eq.id));
-    });
-
-    // Filtrer les points pour les déposes
-    removePointsToFilter = removePointsToFilter.filter((point: PointOfInterest) => {
-      return point.equipments?.some((eq: any) => removeEquipmentIds.has(eq.id));
-    });
-  }
-
-  const installPoints = filterInstallPoints(installPointsToFilter);
-  const removePoints = filterRemovePoints(removePointsToFilter, events);
-
-  const handleValidateInstall = async (pointId: number) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedInstall: "1982-03-20T00:00:00.000Z" }),
-      });
-
-      if (response.ok) {
-        revalidator.revalidate();
-      } else {
-        toast.error("Erreur lors de la validation");
-      }
-    } catch (error) {
-      console.error("Erreur:", error);
-      toast.error("Erreur lors de la validation");
-    }
-  };
-
-  const handleValidateRemove = async (pointId: number) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedRemove: "1982-03-20T00:00:00.000Z" }),
-      });
-
-      if (response.ok) {
-        revalidator.revalidate();
-      } else {
-        toast.error("Erreur lors de la validation");
-      }
-    } catch (error) {
-      console.error("Erreur:", error);
-      toast.error("Erreur lors de la validation");
-    }
-  };
-
-  const handleUpdateDates = async (
-    pointId: number,
-    expectedInstall?: string,
-    expectedRemove?: string,
-    address?: string,
-  ) => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/points/${pointId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ expectedInstall, expectedRemove, address }),
-      });
-
-      if (response.ok) {
-        window.location.reload();
-      } else {
-        toast.error("Erreur lors de la mise à jour");
-      }
-    } catch (error) {
-      console.error("Erreur:", error);
-      toast.error("Erreur lors de la mise à jour");
-    }
-  };
-
-  const handleTeamChange = async (
-    pointId: number,
-    teamId: number | null,
-    actionType: "install" | "remove",
-  ) => {
-    if (!teamId) return;
-
-    try {
-      // Récupérer les équipements du point
-      const point = allPoints.find((p) => p.id === pointId);
-      if (!point || !point.equipments) {
-        toast.error("Point ou équipements introuvables");
-        return;
-      }
-
-      // Préparer les données selon le type d'action
-      const equipments = point.equipments.map((eq) => {
-        const assignment: any = { equipmentId: eq.id };
-
-        if (actionType === "install" && point.expectedInstall) {
-          assignment.installAt = point.expectedInstall;
-        } else if (actionType === "remove" && point.expectedRemove) {
-          assignment.removeAt = point.expectedRemove;
+  // Filtrer séparément pour les installations et les retraits
+  const displayedInstallEquipments = selectedTeam
+    ? filteredEquipments.filter((eq: any) => {
+        if (!eq.installAt) return false;
+        // Vérifier si l'équipement a une action INSTALL assignée à cette équipe
+        for (const planning of plannings) {
+          if (planning.teamId !== selectedTeam.id) continue;
+          const hasInstallAction = planning.actions?.some((a: any) => a.equipmentId === eq.id && a.type === "INSTALL");
+          if (hasInstallAction) return true;
         }
+        return false;
+      })
+    : filteredEquipments.filter((eq: any) => eq.installAt);
 
-        return assignment;
-      });
+  const displayedRemoveEquipments = selectedTeam
+    ? filteredEquipments.filter((eq: any) => {
+        if (!eq.removeAt) return false;
+        // Vérifier si l'équipement a une action REMOVE assignée à cette équipe
+        for (const planning of plannings) {
+          if (planning.teamId !== selectedTeam.id) continue;
+          const hasRemoveAction = planning.actions?.some((a: any) => a.equipmentId === eq.id && a.type === "REMOVE");
+          if (hasRemoveAction) return true;
+        }
+        return false;
+      })
+    : filteredEquipments.filter((eq: any) => eq.removeAt);
 
-      // Assigner les équipements à l'équipe
-      const response = await fetch(
-        `${API_BASE_URL}/assignments/team/${teamId}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ equipments }),
-        },
-      );
+  const handleTeamAssign = async (
+    equipmentId: number,
+    teamId: number,
+    actionType: "INSTALL" | "REMOVE",
+    dateTime: string
+  ) => {
+    const result = await assignEquipmentToTeam(
+      equipmentId,
+      teamId,
+      actionType,
+      dateTime,
+      plannings
+    );
 
-      if (response.ok) {
-        toast.success(`Équipement(s) assigné(s) à l'équipe pour ${actionType === "install" ? "la pose" : "la dépose"}`);
-        revalidator.revalidate();
-      } else {
-        const error = await response.json();
-        toast.error(`Erreur: ${error.error || "Impossible d'assigner l'équipe"}`);
-      }
-    } catch (error) {
-      console.error("Erreur:", error);
-      toast.error("Erreur lors de l'assignation");
+    if (result.success) {
+      toast.success(`Équipement assigné à l'équipe pour ${actionType === "INSTALL" ? "la pose" : "la dépose"}`);
+      revalidator.revalidate();
+    } else {
+      toast.error(`Erreur: ${result.error}`);
     }
   };
 
@@ -309,7 +358,9 @@ export default function SecurityCalendarPage({
           {/* Sélecteur d'équipe et bouton PDF */}
           <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "2rem" }}>
             <TeamSelector
-              teams={teams}
+              teams={teams.filter(team => 
+                plannings.some(p => p.teamId === team.id && p.actions && p.actions.length > 0)
+              )}
               selectedTeam={selectedTeam}
               onSelectTeam={setSelectedTeam}
             />
@@ -370,166 +421,111 @@ export default function SecurityCalendarPage({
             )}
           </div>
 
-          {/* Grille trois colonnes : Sélecteur événement | Poses | Déposes */}
+          {/* Grille adaptative : Poses | Déposes | Carte de prévisualisation */}
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "300px 1fr 1fr",
+              gridTemplateColumns: 
+                selectedTeam && displayedInstallEquipments.length === 0 && displayedRemoveEquipments.length === 0
+                  ? "450px"
+                  : selectedTeam && displayedInstallEquipments.length === 0
+                  ? "1fr 450px"
+                  : selectedTeam && displayedRemoveEquipments.length === 0
+                  ? "1fr 450px"
+                  : "1fr 1fr 450px",
               gap: "2rem",
+              minHeight: "calc(100vh - 300px)",
             }}
           >
-            {/* Colonne Sélecteur d'événement */}
-            <ItemSelector
-              items={events}
-              selectedItem={selectedEvent}
-              onSelectItem={(event) => {
-                setSelectedEvent(event);
-                _setSelectedEventId(event ? event.id : null);
-                if (typeof window !== "undefined") {
-                  if (event) {
-                    sessionStorage.setItem("selectedEventId", String(event.id));
-                  } else {
-                    sessionStorage.removeItem("selectedEventId");
-                  }
-                }
-              }}
-              onSelectPoint={(point) => {
-                setSelectedPoint(point);
-                setShowModal(true);
-              }}
-              getDaysUntil={getDaysUntil}
-              getItemPoints={getEventPoints}
-              getItemStatus={(event) => {
-                const eventPoints = getEventPoints(event as Event);
-                return getEventStatus(event as Event, eventPoints);
-              }}
-              filteredPoints={selectedEventId ? filteredPoints : undefined}
-              headerTitle="Événements"
-              mode="event"
-            />
-
-            {/* Colonne Poses */}
-            <div>
-              <div
-                style={{
-                  backgroundColor: "white",
-                  borderRadius: "8px",
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
+            {/* Colonne 1 : Équipements à mettre en place */}
+            {(!selectedTeam || displayedInstallEquipments.length > 0) && (
+              <div>
+                <div style={{ backgroundColor: "white", borderRadius: "8px", overflow: "hidden" }}>
+                  <div style={{
                     backgroundColor: "#C997EA",
                     padding: "1rem",
                     borderBottom: "1px solid #ddd",
-                  }}
-                >
-                  <h2
-                    style={{
-                      margin: 0,
-                      color: "#000",
-                      fontSize: "1.25rem",
-                      fontWeight: "600",
-                    }}
-                  >
-                    À mettre en place
-                  </h2>
+                  }}>
+                    <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
+                      Équipements à mettre en place ({displayedInstallEquipments.length})
+                    </h2>
+                  </div>
+                  <div style={{ padding: "1rem" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                      {displayedInstallEquipments.length === 0 ? (
+                        <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>
+                          Aucun équipement à installer
+                        </div>
+                      ) : (
+                        displayedInstallEquipments.map((equipment: any) => (
+                          <EquipmentCard
+                            key={equipment.id}
+                            equipment={equipment}
+                            actionType="INSTALL"
+                            teams={teams}
+                            plannings={plannings}
+                            onTeamAssign={handleTeamAssign}
+                            onHover={setHoveredEquipment}
+                          />
+                        ))
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <InstallList
-                  installPoints={installPoints}
-                  highlightedItem={highlightedItem}
-                  expandedEquipments={expandedEquipments}
-                  teams={teams}
-                  getAssignedTeam={getAssignedTeam}
-                  onPointClick={(point) => {
-                    setSelectedPoint(point);
-                    setShowModal(true);
-                  }}
-                  onToggleExpand={(pointId) => {
-                    setExpandedEquipments((prev) => {
-                      const newSet = new Set(prev);
-                      if (newSet.has(pointId)) {
-                        newSet.delete(pointId);
-                      } else {
-                        newSet.add(pointId);
-                      }
-                      return newSet;
-                    });
-                  }}
-                  onValidate={handleValidateInstall}
-                  onTeamChange={handleTeamChange}
-                />
+              </div>
+            )}
+
+            {/* Colonne 2 : Équipements à retirer */}
+            {(!selectedTeam || displayedRemoveEquipments.length > 0) && (
+              <div>
+                <div style={{ backgroundColor: "white", borderRadius: "8px", overflow: "hidden" }}>
+                  <div style={{
+                    backgroundColor: "#C997EA",
+                    padding: "1rem",
+                    borderBottom: "1px solid #ddd",
+                  }}>
+                    <h2 style={{ margin: 0, color: "#000", fontSize: "1.25rem", fontWeight: "600" }}>
+                      Équipements à retirer ({displayedRemoveEquipments.length})
+                    </h2>
+                  </div>
+                <div style={{ padding: "1rem" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}>
+                    {displayedRemoveEquipments.length === 0 ? (
+                      <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>
+                        Aucun équipement à retirer
+                      </div>
+                    ) : (
+                      displayedRemoveEquipments.map((equipment: any) => (
+                        <EquipmentCard
+                          key={equipment.id}
+                          equipment={equipment}
+                          actionType="REMOVE"
+                          teams={teams}
+                          plannings={plannings}
+                          onTeamAssign={handleTeamAssign}
+                          onHover={setHoveredEquipment}
+                        />
+                      ))
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
+            )}
 
-            {/* Colonne Déposes */}
-            <div>
-              <div
-                style={{
-                  backgroundColor: "white",
-                  borderRadius: "8px",
-                  overflow: "hidden",
-                }}
-              >
-                <div
-                  style={{
-                    backgroundColor: "#C997EA",
-                    padding: "1rem",
-                    borderBottom: "1px solid #ddd",
-                  }}
-                >
-                  <h2
-                    style={{
-                      margin: 0,
-                      color: "#000",
-                      fontSize: "1.25rem",
-                      fontWeight: "600",
-                    }}
-                  >
-                    À retirer
-                  </h2>
-                </div>
-                <RemoveList
-                  removePoints={removePoints}
-                  highlightedItem={highlightedItem}
-                  expandedEquipments={expandedEquipments}
-                  teams={teams}
-                  getAssignedTeam={getAssignedTeam}
-                  onPointClick={(point) => {
-                    setSelectedPoint(point);
-                    setShowModal(true);
-                  }}
-                  onHighlight={setHighlightedItem}
-                  onToggleExpand={(pointId) => {
-                    setExpandedEquipments((prev) => {
-                      const newSet = new Set(prev);
-                      if (newSet.has(pointId)) {
-                        newSet.delete(pointId);
-                      } else {
-                        newSet.add(pointId);
-                      }
-                      return newSet;
-                    });
-                  }}
-                  onValidate={handleValidateRemove}
-                  onTeamChange={handleTeamChange}
-                />
-              </div>
+            {/* Colonne 3 : Carte de prévisualisation */}
+            <div
+              style={{
+                position: "sticky",
+                top: "120px",
+                height: "calc(100vh - 140px)",
+              }}
+            >
+              <MapPreview equipment={hoveredEquipment} />
             </div>
           </div>
         </div>
       </div>
-
-      {showModal && selectedPoint && (
-        <InterventionModal
-          point={selectedPoint}
-          onClose={() => {
-            setShowModal(false);
-            setSelectedPoint(null);
-          }}
-          onSave={handleUpdateDates}
-        />
-      )}
 
       {/* Carte cachée pour la génération de PDF */}
       <HiddenMapForPDF onMapReady={setHiddenMap} />
