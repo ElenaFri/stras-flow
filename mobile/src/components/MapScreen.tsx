@@ -22,6 +22,7 @@ export default function MapScreen() {
   const modals = useModals();
   const projectHook = useProject();
   const markers = useMarkers();
+  const mapRef = useRef<any>(null);
 
   const editions = useEdition({
     markers: markers.markers,
@@ -49,6 +50,7 @@ export default function MapScreen() {
         imageUri: point.photos?.[0] ?? null,
       }));
 
+      // Remplacer complètement les markers avec ceux du projet
       markers.setMarkers(markersProject);
     } catch (error) {
       console.error("Error loading project markers:", error);
@@ -164,6 +166,12 @@ export default function MapScreen() {
   }, [modals.modalListPointsVisible]);
 
   
+  const handlePointPress = (point: any) => {
+    if (mapRef.current) {
+      mapRef.current.focusOnPoint({ lat: point.lat, lon: point.lon });
+    }
+  };
+
   if (!location) {
     return (
       <View style={styles.center}>
@@ -178,6 +186,7 @@ export default function MapScreen() {
     <View style={{ flex: 1 }}>
       <MapErrorBoundary>
         <Map
+          ref={mapRef}
           setTempCoordinate={setTempCoordinate}
           markers={markers}
           modals={modals}
@@ -195,8 +204,8 @@ export default function MapScreen() {
 
       <ScannQrCode project={projectHook} setSyncUrl={setSyncUrl}  modals={modals} autoOpen={false} />
       <ConnectionModal modals={modals} markers={markers.markers} handleSendData={handleSendData}/>
-      <ListModal modals={modals} markers={markers} slideAnim={slideAnim}/>
-      <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
+      <ListModal modals={modals} markers={markers} slideAnim={slideAnim} onPointPress={handlePointPress}/>
+      <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} project={projectHook.project} setProject={projectHook.setProject} />
       <Toast />
     </View>
     

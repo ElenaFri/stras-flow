@@ -1,5 +1,5 @@
 // src/components/Map.tsx
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, forwardRef, useImperativeHandle } from "react";
 import MapView, {
   MapPressEvent,
   Marker,
@@ -76,18 +76,44 @@ function convertGeometryCoordinates(geometry: any): LatLng[] {
 // -------------------------------------------------------------
 // MAP COMPONENT
 // -------------------------------------------------------------
-export const Map = ({
+export const Map = forwardRef<any, MapProps>(({
   location,
   markers,
   modals,
   editions,
   setTempCoordinate,
   geometries,
-}: MapProps) => {
+}, ref) => {
   const mapRef = useRef<MapView>(null);
 
   const [remainingRoute, setRemainingRoute] = useState<LatLng[]>([]);
   const visitedMarkersRef = useRef<Set<number>>(new Set());
+
+  // Expose focus methods to parent components
+  useImperativeHandle(ref, () => ({
+    focusOnPoint: (point: {lat: number, lon: number}) => {
+      if (mapRef.current) {
+        mapRef.current.animateToRegion(
+          {
+            latitude: point.lat,
+            longitude: point.lon,
+            latitudeDelta: 0.01,
+            longitudeDelta: 0.01,
+          },
+          300
+        );
+      }
+    },
+    focusOnGeometry: (geometry: any) => {
+      const coords = convertGeometryCoordinates(geometry);
+      if (coords.length > 0 && mapRef.current) {
+        mapRef.current.fitToCoordinates(coords, {
+          edgePadding: { top: 100, right: 100, bottom: 100, left: 100 },
+          animated: true,
+        });
+      }
+    },
+  }));
 
   // -------------------------------------------------------------
   // Recentrer la carte sur les géométries chargées
@@ -314,7 +340,7 @@ export const Map = ({
       <MarkerModal markers={markers} editions={editions} />
     </>
   );
-};
+});
 
 const styles = StyleSheet.create({
   // Conteneur principal de la carte (remplit tout l'espace disponible)
