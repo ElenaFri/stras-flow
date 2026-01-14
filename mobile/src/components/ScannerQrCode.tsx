@@ -60,8 +60,26 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
                   if (data.includes("/event/")) {
                     const event = await getEventForMobile(data);
                     project.setProject(event);
-                    
-                    alert(`Événement "${event.title}" chargé avec succès !\n${event.geometries.length} géométrie(s)${event}`);
+                    const totalTeams = event.teams?.length || 0;
+                    const firstTeam = event.teams[0];
+                    const totalPlannings = firstTeam?.plannings?.length || 0;
+                    let totalGlobalActions = 0;
+                        event.teams?.forEach(team => {
+                            team.plannings?.forEach(planning => {
+                                totalGlobalActions += planning.actions?.length || 0;
+                            });
+    });
+                    // Construction du message de debug
+                    const debugMsg = [
+                        `✅ Événement : ${event.title}`,
+                        `📍 Géométries : ${event.geometries.length}`,
+                        `👥 Équipes : ${totalTeams}`,
+                        totalTeams > 0 ? `📅 Plannings (Team 1) : ${totalPlannings}` : "",
+                        totalPlannings > 0 ? `🛠 TOTAL Actions  : ${totalGlobalActions}` : "",
+                        totalGlobalActions > 0 ? `📦 Premier matos : ${firstTeam.plannings[0].actions[0].equipment?.type?.name}` : "❌ Aucun équipement trouvé"
+                        ].filter(line => line !== "").join("\n");
+                    alert(`Événement "${event.title}" chargé avec succès !\n${event.geometries.length} géométrie(s)`);
+                    alert(debugMsg);
                     return;
                   }
 

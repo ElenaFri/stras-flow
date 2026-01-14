@@ -38,18 +38,6 @@ export async function getEventForMobile(url: string): Promise<Event> {
     };
   });
   
-  const teams: Team[] = (event.teams || []).map((t: any) => {
-
-    return {
-      id: t.id,
-      name: t.name,
-      eventId: event.id,
-      createdAt: new Date(t.createdAt),
-      updatedAt: new Date(t.updatedAt),
-      plannings: mapPlannings(t) || []
-    }
-  });
-  
   const mapPlannings = (team: any): Planning[] => {
 
     return  (team.plannings || []).map((p: any) => ({
@@ -77,7 +65,19 @@ export async function getEventForMobile(url: string): Promise<Event> {
       
     }))
   }
-  
+
+  const teams: Team[] = (event.teams || []).map((t: any) => {
+
+    return {
+      id: t.id,
+      name: t.name,
+      eventId: event.id,
+      createdAt: new Date(t.createdAt),
+      updatedAt: new Date(t.updatedAt),
+      plannings: mapPlannings(t) || []
+    }
+  });
+    
   return {
     id: event.id,
     title: event.title,
