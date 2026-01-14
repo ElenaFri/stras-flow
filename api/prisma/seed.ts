@@ -78,6 +78,18 @@ async function main() {
     data: { name: "Sécurité Départ/Arrivée", event: { connect: { id: event.id } } },
   });
 
+  const teamVehicules = await prisma.team.create({
+    data: { name: "Équipe Véhicules", event: { connect: { id: event.id } } },
+  });
+
+  const teamBarrieres = await prisma.team.create({
+    data: { name: "Équipe Barrières", event: { connect: { id: event.id } } },
+  });
+
+  const teamLogistique = await prisma.team.create({
+    data: { name: "Logistique", event: { connect: { id: event.id } } },
+  });
+
   await prisma.user.create({
     data: {
       firstName: "Cédric",
@@ -446,10 +458,6 @@ async function main() {
     ],
   });
 
-  // Récupérer les POIs créés pour associer les équipements
-  const allPois = await prisma.pointOfInterest.findMany({ where: { eventId: event.id } });
-  const getPoi = (name: string) => allPois.find(p => p.name === name)!;
-
   // ÉQUIPEMENTS DE SÉCURITÉ
 
   // Véhicules (3)
@@ -654,8 +662,8 @@ async function main() {
 
   console.log("✅ Seed COMPLET de La Blaesheimoise 2026");
   console.log(`   - Event: ${event.title}`);
-  console.log(`   - 2 Teams créées`);
-  console.log(`   - 3 Utilisateurs créés`);
+  console.log(`   - 5 Teams créées`);
+  console.log(`   - 7 Utilisateurs créés`);
   console.log(`   - 5 Geometries: 2 parcours (5km, mini-course) + 3 zones`);
   console.log(`   - 27 Points à sécuriser + 7 Points d'attention`);
   console.log(`   - ${3 + 2 + 24 + 1} Équipements: 3 véhicules, 2 blocs béton, 24 barrières Vauban, 1 barrières Héras`);

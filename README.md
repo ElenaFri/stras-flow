@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
 ![Tests Web](https://img.shields.io/badge/tests%20web-2259%20passed-success)
-[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/feature/41-menu-events/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/feature/41-menu-plannings/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Tests Mobile](https://img.shields.io/badge/tests%20mobile-50%20passed-success)
 [![Coverage Mobile](https://git.unistra.fr/fenrir/stras-flow/badges/refactor/38-demo/coverage.svg?job=tests-mobile)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
