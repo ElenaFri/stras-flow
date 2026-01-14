@@ -1,60 +1,26 @@
 import {
-  Form,
   useNavigate,
   useSearchParams,
-  useParams,
-  redirect,
   useOutletContext,
 } from "react-router";
-import type { Route } from "./+types/map.poi.$poiId.equipment";
+import type { Route } from "./+types/map.equipment";
 import { useState, useEffect } from "react";
 import { API_BASE_URL } from "../components/map/constants";
-import { toast } from "~/utils/toast";
 import { DraggableModal } from "../components/common/DraggableModal";
 
-export async function loader({ params: _params }: Route.LoaderArgs) {
-  // Récupérer les données du parent (loader de /map)
-  // On n'a pas besoin de refetch, les données sont déjà chargées par le parent
+export async function loader(): Promise<null> {
   return null;
-}
-
-export async function action({ request, params }: Route.ActionArgs) {
-  const url = new URL(request.url);
-  const formData = await request.formData();
-  const intent = formData.get("intent");
-  const poiId = params.poiId;
-
-  if (intent === "delete-poi") {
-    if (!poiId || isNaN(Number(poiId))) {
-      throw new Error("ID de POI invalide");
-    }
-
-    const response = await fetch(`${API_BASE_URL}/points/${poiId}`, {
-      method: "DELETE",
-    });
-
-    if (!response.ok && response.status !== 404) {
-      throw new Error("Erreur lors de la suppression du POI");
-    }
-
-    const searchParams = new URLSearchParams(url.searchParams);
-    return redirect(`/map?${searchParams}`);
-  }
-
-  // Aucune action reconnue, rediriger vers la carte
-  const searchParams = new URLSearchParams(url.searchParams);
-  return redirect(`/map?${searchParams}`);
 }
 
 export default function EquipmentModal() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { poiId } = useParams();
+  const eventId = searchParams.get("eventId");
+  const isOpen = true; // Toujours ouvert puisque c'est une vraie route
 
   // Récupérer les données du contexte parent via Outlet
-  const { equipmentTypes: rawTypes, pois } = useOutletContext<{
+  const { equipmentTypes: rawTypes } = useOutletContext<{
     equipmentTypes: any[];
-    pois: any[];
   }>();
 
   const equipmentTypes: any[] = rawTypes.map((t: any) => ({
@@ -67,13 +33,8 @@ export default function EquipmentModal() {
     backendName: t.name,
   }));
 
-  const currentPOI = poiId
-    ? pois.find((p: any) => p.id === parseInt(poiId))
-    : null;
-  const poiName = currentPOI?.name || "";
-
   // État local pour les champs du formulaire
-  const [type, setType] = useState("");
+  const [type, setType] = useState(equipmentTypes[0]?.value || "");
   const [elements, setElements] = useState(1);
   const [elementLength, setElementLength] = useState<number | null>(null);
   const [width, setWidth] = useState<number | null>(null);
@@ -97,40 +58,33 @@ export default function EquipmentModal() {
     }
   }, [availableSizes]);
 
-  const handleCancel = () => {
-    navigate("/map?" + searchParams.toString());
-  };
-
-  const handleDelete = async (e: React.FormEvent) => {
-    if (
-      !(await toast.confirm(
-        `Supprimer le point à sécuriser "${poiName}" et tous ses équipements ?`,
-      ))
-    ) {
-      e.preventDefault();
+  // Réinitialiser le formulaire à la fermeture
+  useEffect(() => {
+    if (!isOpen) {
+      setType(equipmentTypes[0]?.value || "");
+      setElements(1);
+      setElementLength(null);
+      setWidth(null);
+      setUseAutoCalculation(false);
     }
+  }, [isOpen, equipmentTypes]);
+
+  const handleCancel = () => {
+    const params = new URLSearchParams(searchParams);
+    navigate(`/map?${params}`);
   };
 
-  if (!poiId || !currentPOI) {
+  if (!isOpen) {
     return null;
   }
 
   return (
     <DraggableModal
-      isOpen={true}
+      isOpen={isOpen}
       onClose={handleCancel}
       title="Ajouter un équipement"
       width="550px"
     >
-      <div
-        style={{
-          fontSize: "13px",
-          marginBottom: "16px",
-          color: "#2E2E2E",
-        }}
-      >
-        Point à sécuriser : <strong>{poiName}</strong>
-      </div>
 
       <div style={{ marginBottom: "16px" }}>
         <label
@@ -355,39 +309,11 @@ export default function EquipmentModal() {
         style={{
           display: "flex",
           gap: "12px",
-          justifyContent: "space-between",
+          justifyContent: "flex-end",
           alignItems: "center",
         }}
       >
-        {currentPOI && (
-          <Form method="POST" onSubmit={handleDelete}>
-            <input type="hidden" name="intent" value="delete-poi" />
-            <input type="hidden" name="poiId" value={poiId || ""} />
-            <button
-              type="submit"
-              style={{
-                padding: "10px 20px",
-                border: "none",
-                background: "#dc3545",
-                color: "white",
-                borderRadius: "4px",
-                cursor: "pointer",
-                fontSize: "14px",
-                fontWeight: "bold",
-                transition: "background 0.2s",
-              }}
-              onMouseEnter={(e) =>
-                (e.currentTarget.style.background = "#c82333")
-              }
-              onMouseLeave={(e) =>
-                (e.currentTarget.style.background = "#dc3545")
-              }
-            >
-              🗑️ Supprimer le point
-            </button>
-          </Form>
-        )}
-        <div style={{ display: "flex", gap: "12px", marginLeft: "auto" }}>
+        <div style={{ display: "flex", gap: "12px" }}>
           <button
             type="button"
             onClick={handleCancel}
@@ -420,13 +346,16 @@ export default function EquipmentModal() {
               if (elementLength !== null) {
                 params.set("eqLength", elementLength.toString());
               }
-              params.set("poiId", poiId || "");
-              
+              // Garder l'eventId dans les params
+              if (eventId) {
+                params.set("eventId", eventId);
+              }
+
               // Ajouter les paramètres de calcul automatique
               if (useAutoCalculation) {
                 params.set("eqAutoCalc", "true");
                 // Trouver la taille formatée pour l'API
-                const sizeStr = availableSizes.find((s: string) => 
+                const sizeStr = availableSizes.find((s: string) =>
                   parseFloat(s.replace(/[^0-9.]/g, "")) === elementLength
                 ) || `${elementLength}m`;
                 params.set("eqSize", sizeStr);
@@ -434,7 +363,7 @@ export default function EquipmentModal() {
                   params.set("eqWidth", width.toString());
                 }
               }
-              
+
               navigate(`/map?${params}`);
             }}
             style={{

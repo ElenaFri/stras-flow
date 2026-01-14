@@ -92,103 +92,150 @@ export async function finalizeEquipmentPlacement(
   osmFeatures: any,
   handlers: PlacementHandlers
 ): Promise<void> {
-  if (!map || equipmentPoints.length < 2) return;
+  try {
+    if (!map || equipmentPoints.length < 2) return;
 
-  const geometry = {
-    type: "LineString" as const,
-    coordinates: equipmentPoints.map((pt) => [pt.lon, pt.lat]),
-  };
+    const geometry = {
+      type: "LineString" as const,
+      coordinates: equipmentPoints.map((pt) => [pt.lon, pt.lat]),
+    };
 
-  // Vérifier les collisions avec les bâtiments
-  const collisionCheck = await checkBuildingCollision(
-    geometry.coordinates as [number, number][],
-    osmFeatures
-  );
-
-  if (collisionCheck.hasCollision) {
-    const buildingList = collisionCheck.buildingNames.slice(0, 3).join(", ");
-    const more =
-      collisionCheck.buildingNames.length > 3
-        ? ` et ${collisionCheck.buildingNames.length - 3} autre(s)`
-        : "";
-
-    const confirmed = await toast.confirm(
-      `⚠️ Attention : L'équipement traverse ${collisionCheck.buildingNames.length} bâtiment(s): ${buildingList}${more}.\n\nVoulez-vous placer l'équipement malgré tout ?`
-    );
-
-    if (!confirmed) {
-      handlers.onCancel();
-      clearTemporaryMarkers(map);
-      return;
-    }
-  }
-
-  // Si calcul automatique activé, appeler l'API
-  let finalElements = searchParams.get("eqElements") || "1";
-  const isAutoCalc = searchParams.get("eqAutoCalc") === "true";
-
-  if (isAutoCalc) {
+    // Vérifier les collisions avec les bâtiments
+    let collisionCheck;
     try {
-      const calculationData = {
-        geometry,
-        equipmentTypeId: parseInt(searchParams.get("eqType") || "1"),
-        equipmentSize: searchParams.get("eqSize") || "2m",
-        ...(searchParams.get("eqWidth") && {
-          width: parseFloat(searchParams.get("eqWidth")!),
-        }),
-      };
+      collisionCheck = await checkBuildingCollision(
+        geometry.coordinates as [number, number][],
+        osmFeatures
+      );
+    } catch (err) {
+      console.error("Erreur lors de la vérification des collisions:", err);
+      collisionCheck = { hasCollision: false, buildingNames: [] };
+    }
 
-      const response = await fetch(`${API_BASE_URL}/equipments/calculate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(calculationData),
-      });
+    if (collisionCheck.hasCollision) {
+      const buildingList = collisionCheck.buildingNames.slice(0, 3).join(", ");
+      const more =
+        collisionCheck.buildingNames.length > 3
+          ? ` et ${collisionCheck.buildingNames.length - 3} autre(s)`
+          : "";
 
-      if (response.ok) {
-        const result = await response.json();
-        const calculatedCount = result.data.totalCount;
+      const confirmed = await toast.confirm(
+        `⚠️ Attention : L'équipement traverse ${collisionCheck.buildingNames.length} bâtiment(s): ${buildingList}${more}.\n\nVoulez-vous placer l'équipement malgré tout ?`
+      );
 
-        // Afficher le résultat et demander confirmation
-        const details = searchParams.get("eqWidth")
-          ? `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Équipements longitudinaux: ${result.data.longitudinalCount}\n- Équipements latéraux: ${result.data.lateralCount}\n- Total: ${calculatedCount}`
-          : `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Total: ${calculatedCount}`;
+      if (!confirmed) {
+        handlers.onCancel();
+        clearTemporaryMarkers(map);
+        return;
+      }
+    }
 
-        const confirmed = await toast.confirm(
-          `📊 Calcul automatique : ${calculatedCount} équipement(s) nécessaire(s)${details}\n\nVoulez-vous placer ${calculatedCount} équipement(s) ?`
-        );
+    // Si calcul automatique activé, appeler l'API
+    let finalElements = searchParams.get("eqElements") || "1";
+    const isAutoCalc = searchParams.get("eqAutoCalc") === "true";
 
-        if (!confirmed) {
+    if (isAutoCalc) {
+      try {
+        const calculationData = {
+          geometry,
+          equipmentTypeId: parseInt(searchParams.get("eqType") || "1"),
+          equipmentSize: searchParams.get("eqSize") || "2m",
+          ...(searchParams.get("eqWidth") && {
+            width: parseFloat(searchParams.get("eqWidth")!),
+          }),
+        };
+
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+
+        try {
+          const response = await fetch(`${API_BASE_URL}/equipments/calculate`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(calculationData),
+            signal: controller.signal,
+          });
+
+          clearTimeout(timeoutId);
+
+          if (response.ok) {
+            const result = await response.json();
+            const calculatedCount = result.data.totalCount;
+
+            // Afficher le résultat et demander confirmation
+            const details = searchParams.get("eqWidth")
+              ? `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Équipements longitudinaux: ${result.data.longitudinalCount}\n- Équipements latéraux: ${result.data.lateralCount}\n- Total: ${calculatedCount}`
+              : `\n\nDétails:\n- Longueur: ${result.data.totalLength}m\n- Total: ${calculatedCount}`;
+
+            const confirmed = await toast.confirm(
+              `📊 Calcul automatique : ${calculatedCount} équipement(s) nécessaire(s)${details}\n\nVoulez-vous placer ${calculatedCount} équipement(s) ?`
+            );
+
+            if (!confirmed) {
+              handlers.onCancel();
+              clearTemporaryMarkers(map);
+              return;
+            }
+
+            finalElements = calculatedCount.toString();
+          } else {
+            console.error("Erreur API calcul:", response.statusText);
+            toast.error("Erreur lors du calcul automatique.");
+            handlers.onCancel();
+            clearTemporaryMarkers(map);
+            return;
+          }
+        } catch (fetchError) {
+          clearTimeout(timeoutId);
+          if (fetchError instanceof Error && fetchError.name === "AbortError") {
+            console.error("Timeout du calcul automatique");
+            toast.error("Le calcul automatique a dépassé le délai limite.");
+          } else {
+            console.error("Erreur réseau calcul automatique:", fetchError);
+            toast.error("Erreur réseau lors du calcul automatique.");
+          }
           handlers.onCancel();
           clearTemporaryMarkers(map);
           return;
         }
-
-        finalElements = calculatedCount.toString();
+      } catch (error) {
+        console.error("Erreur lors du calcul automatique:", error);
+        toast.error("Erreur lors du calcul automatique.");
+        handlers.onCancel();
+        clearTemporaryMarkers(map);
+        return;
       }
-    } catch (error) {
-      console.error("Erreur lors du calcul automatique:", error);
-      toast.error(
-        "Erreur lors du calcul automatique. Utilisation de la valeur par défaut."
-      );
     }
+
+    // Soumettre via React Router Form
+    const formData = new FormData();
+    formData.append("intent", "place-equipment");
+    formData.append("typeId", searchParams.get("eqType") || "");
+
+    // Ajouter l'eventId directement - plus de lien avec POI
+    const eventId = searchParams.get("eventId");
+    if (eventId) {
+      formData.append("eventId", eventId);
+    }
+
+    formData.append("elements", finalElements);
+    formData.append("elementLength", searchParams.get("eqLength") || "");
+    const lastPoint = equipmentPoints[equipmentPoints.length - 1];
+    formData.append("lat", lastPoint.lat.toString());
+    formData.append("lon", lastPoint.lon.toString());
+    formData.append("geometry", JSON.stringify(geometry));
+
+    // Nettoyer les marqueurs temporaires
+    clearTemporaryMarkers(map);
+
+    // Appeler le handler onSubmit
+    handlers.onSubmit(formData);
+  } catch (error) {
+    console.error("Erreur fatale dans finalizeEquipmentPlacement:", error);
+    toast.error("Une erreur est survenue lors du placement de l'équipement.");
+    clearTemporaryMarkers(map);
+    handlers.onCancel();
   }
-
-  // Soumettre via React Router Form
-  const formData = new FormData();
-  formData.append("intent", "place-equipment");
-  formData.append("typeId", searchParams.get("eqType") || "");
-  formData.append("poiId", searchParams.get("poiId") || "");
-  formData.append("elements", finalElements);
-  formData.append("elementLength", searchParams.get("eqLength") || "");
-  const lastPoint = equipmentPoints[equipmentPoints.length - 1];
-  formData.append("lat", lastPoint.lat.toString());
-  formData.append("lon", lastPoint.lon.toString());
-  formData.append("geometry", JSON.stringify(geometry));
-
-  // Nettoyer les marqueurs temporaires
-  clearTemporaryMarkers(map);
-
-  handlers.onSubmit(formData);
 }
 
 /**
@@ -198,12 +245,12 @@ export function calculatePolylineLength(coordinates: [number, number][]): number
   if (coordinates.length < 2) return 0;
 
   let totalLength = 0;
-  
+
   // Parcourir tous les segments consécutifs et additionner leurs longueurs
   for (let i = 0; i < coordinates.length - 1; i++) {
     const [lon1, lat1] = coordinates[i];
     const [lon2, lat2] = coordinates[i + 1];
-    
+
     // Formule de Haversine pour calculer la distance d'un segment GPS
     const R = 6371000; // Rayon de la Terre en mètres
     const latRad1 = (lat1 * Math.PI) / 180;

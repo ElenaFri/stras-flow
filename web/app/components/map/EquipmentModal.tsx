@@ -15,7 +15,6 @@ export function EquipmentModal() {
   const { equipmentTypes: rawTypes, pois } = useLoaderData() as any;
 
   const isOpen = searchParams.get("modal") === "equipment";
-  const poiId = searchParams.get("poiId");
 
   const equipmentTypes: FrontendEquipmentType[] = rawTypes.map((t: any) => ({
     value: t.name
@@ -26,11 +25,6 @@ export function EquipmentModal() {
     backendId: t.id,
     backendName: t.name,
   }));
-
-  const currentPOI = poiId
-    ? pois.find((p: any) => p.id === parseInt(poiId))
-    : null;
-  const poiName = currentPOI?.name || "";
 
   // État local pour les champs du formulaire
   const [type, setType] = useState(equipmentTypes[0]?.value || "");
@@ -46,11 +40,6 @@ export function EquipmentModal() {
     }
   }, [isOpen, equipmentTypes]);
 
-  // Si le POI n'existe pas, ne pas afficher le modal (en attente de rechargement)
-  if (!isOpen || (poiId && !currentPOI)) {
-    return null;
-  }
-
   const handleCancel = () => {
     const params = new URLSearchParams(searchParams);
     params.delete("modal");
@@ -61,7 +50,7 @@ export function EquipmentModal() {
   const handleDelete = async (e: React.FormEvent) => {
     if (
       !(await toast.confirm(
-        `Supprimer le point d'intérêt "${poiName}" et tous ses équipements ?`,
+        `Supprimer l'équipements ?`,
       ))
     ) {
       e.preventDefault();
@@ -82,7 +71,7 @@ export function EquipmentModal() {
           color: "#2E2E2E",
         }}
       >
-        Point d'intérêt : <strong>{poiName}</strong>
+        Ajout d'un équipement
       </div>
 
       <div style={{ marginBottom: "16px" }}>
@@ -196,10 +185,8 @@ export function EquipmentModal() {
           alignItems: "center",
         }}
       >
-        {currentPOI && (
-          <Form method="POST" onSubmit={handleDelete}>
+        {/* <Form method="POST" onSubmit={handleDelete}>
             <input type="hidden" name="intent" value="delete-poi" />
-            <input type="hidden" name="poiId" value={poiId || ""} />
             <button
               type="submit"
               style={{
@@ -222,8 +209,7 @@ export function EquipmentModal() {
             >
               🗑️ Supprimer le POI
             </button>
-          </Form>
-        )}
+          </Form> */}
         <div style={{ display: "flex", gap: "12px", marginLeft: "auto" }}>
           <button
             type="button"

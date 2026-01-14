@@ -148,15 +148,15 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
   // Trouver toutes les prochaines actions à venir
   const nextActions = useMemo(() => calculateNextActions(events), [events]);
-  
+
   // Limiter l'index au nombre d'actions disponibles
   const validActionIndex = Math.min(actionIndex, Math.max(0, nextActions.length - 1));
   const currentAction = nextActions.length > 0 ? nextActions[validActionIndex] : null;
-  
+
   // Déterminer le label du titre
-  const actionLabel = validActionIndex === 0 ? "Prochaine action :" : 
-                      validActionIndex === nextActions.length - 1 ? "Fin :" : 
-                      "";
+  const actionLabel = validActionIndex === 0 ? "Prochaine action :" :
+    validActionIndex === nextActions.length - 1 ? "Fin :" :
+      "";
 
   return (
     <>
@@ -361,7 +361,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
             {/* Événements sur la frise */}
             {(() => {
-              // Grouper les événements par timestamp et dédupliquer par type d'équipement
+              // Grouper les événements par timestamp SANS dédupliquer
               const groupedByTime = events.reduce((acc: Record<number, typeof events>, event) => {
                 const eventDate = new Date(event.startDate);
                 if (eventDate.getTime() < visibleStart.getTime()) return acc;
@@ -372,19 +372,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
                 const timestamp = eventDate.getTime();
                 if (!acc[timestamp]) acc[timestamp] = [];
-
-                // Vérifier si un événement du même type existe déjà à ce timestamp
-                const isDuplicate = acc[timestamp].some(
-                  (existing: Event) =>
-                    existing.equipmentColor === event.equipmentColor &&
-                    existing.equipmentShape === event.equipmentShape &&
-                    existing.type === event.type
-                );
-
-                // N'ajouter que si ce n'est pas un doublon
-                if (!isDuplicate) {
-                  acc[timestamp].push(event);
-                }
+                acc[timestamp].push(event);
 
                 return acc;
               }, {});
@@ -407,10 +395,10 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
-                      gap: "2px",
+                      gap: "4px",
                     }}
                   >
-                    {groupEvents.map((event: Event) => {
+                    {groupEvents.map((event: Event, eventIndex: number) => {
                       const color = event.equipmentColor || (event.type === "remove" ? "#FF6B6B" : "#4CAF50");
                       const shapeStyle = getShapeStyle(event.equipmentShape, color);
                       const baseStyle: React.CSSProperties = {
@@ -427,21 +415,12 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                         justifyContent: "center",
                       };
 
-                      // Compter le nombre d'équipements du même type à ce timestamp
-                      const equipmentCount = events.filter(
-                        (ev) =>
-                          new Date(ev.startDate).getTime() === eventDate.getTime() &&
-                          ev.equipmentColor === event.equipmentColor &&
-                          ev.equipmentShape === event.equipmentShape &&
-                          ev.type === event.type
-                      ).length;
-
                       // Séparer le style de transformation
                       const { transform, ...shapeStyleWithoutTransform } = shapeStyle;
 
                       return (
                         <div
-                          key={event.id}
+                          key={`${event.id}-${eventIndex}`}
                           className="event-marker-wrapper"
                           style={{
                             position: "relative",
@@ -504,6 +483,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
             }}
           >
             {(() => {
+              // Grouper les événements par timestamp SANS dédupliquer
               const groupedByTime = events.reduce((acc: Record<number, typeof events>, event) => {
                 const eventDate = new Date(event.startDate);
                 if (eventDate.getTime() < visibleStart.getTime()) return acc;
@@ -514,17 +494,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
                 const timestamp = eventDate.getTime();
                 if (!acc[timestamp]) acc[timestamp] = [];
-
-                const isDuplicate = acc[timestamp].some(
-                  (existing: Event) =>
-                    existing.equipmentColor === event.equipmentColor &&
-                    existing.equipmentShape === event.equipmentShape &&
-                    existing.type === event.type
-                );
-
-                if (!isDuplicate) {
-                  acc[timestamp].push(event);
-                }
+                acc[timestamp].push(event);
 
                 return acc;
               }, {});
@@ -547,7 +517,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
-                      gap: "2px",
+                      gap: "4px",
                       pointerEvents: "auto",
                     }}
                   >
