@@ -122,6 +122,20 @@ export default function AddMemberModal({
       width="500px"
       maxHeight="80vh"
     >
+      {actionData?.error && (
+        <div
+          style={{
+            padding: "0.75rem",
+            backgroundColor: "#fee",
+            color: "#c33",
+            borderRadius: "4px",
+            marginBottom: "1rem",
+            border: "1px solid #fcc",
+          }}
+        >
+          {actionData.error}
+        </div>
+      )}
       {availableUsers.length === 0 ? (
         <p style={{ color: "#666" }}>Aucun agent disponible</p>
       ) : (
