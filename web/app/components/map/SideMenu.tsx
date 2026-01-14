@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams, Form, useSubmit } from "react-router";
 import {
   Map,
   Users,
@@ -10,8 +10,11 @@ import {
   ChevronRight,
   ArrowRight,
   ArrowDownLeft,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { useState, CSSProperties } from "react";
+import { toast } from "~/utils/toast";
 
 interface SideMenuProps {
   onExpandedChange?: (expanded: boolean) => void;
@@ -67,6 +70,7 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const submit = useSubmit();
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSmartphoneOpen, setIsSmartphoneOpen] = useState(false);
 
@@ -194,6 +198,49 @@ export function SideMenu({ onExpandedChange }: SideMenuProps) {
           paddingBottom: "20px",
         }}
       >
+        {/* Bouton Modifier l'événement */}
+        {eventId && (
+          <Link
+            to={getLinkPath(`/map/events/${eventId}/edit`)}
+            style={getMenuItemStyle(location.pathname === `/map/events/${eventId}/edit`)}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+          >
+            <Pencil size={20} color="white" style={{ flexShrink: 0 }} />
+            {isExpanded && <span>Modifier</span>}
+          </Link>
+        )}
+
+        {/* Bouton Supprimer l'événement */}
+        {eventId && (
+          <button
+            type="button"
+            onClick={async () => {
+              if (await toast.confirm("Supprimer cet événement ?")) {
+                const formData = new FormData();
+                formData.append("intent", "delete-event");
+                formData.append("eventId", eventId);
+                submit(formData, { method: "post", action: "/map" });
+              }
+            }}
+            style={{ ...getMenuItemStyle(false), color: "#ff6b6b" }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#3C3C3C")}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+          >
+            <Trash2 size={20} color="#ff6b6b" style={{ flexShrink: 0 }} />
+            {isExpanded && <span>Supprimer</span>}
+          </button>
+        )}
+
+        {/* Séparateur */}
+        <div
+          style={{
+            height: "1px",
+            backgroundColor: "#555",
+            margin: "10px 0",
+          }}
+        />
+
         <button
           onClick={handleBack}
           style={getMenuItemStyle(false)}
