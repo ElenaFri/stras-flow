@@ -244,86 +244,31 @@ deploy-android-apk:
   needs:
     - build-android-apk
 
-# Build Windows .exe avec Tauri (cross-compilation depuis Linux)
-build-windows-exe:
+# Build Linux installer (deb et AppImage) - Sans Tauri
+build-linux-installer:
   extends: .base-job
   stage: build
-  image: rust:latest
-  # Variables critiques pour éviter les OOM
-  variables:
-    # Limiter drastiquement le nombre de jobs Cargo en parallèle
-    CARGO_BUILD_JOBS: "1"
-    # Utiliser uniquement 1 core pour la compilation (réduit RAM)
-    MAKEFLAGS: "-j1"
-    # Timeout généreux pour build lent mais stable
-    GIT_DEPTH: "1"
-    # Désactiver le cache incrémental Rust (économise RAM)
-    CARGO_INCREMENTAL: "0"
-    # IMPORTANT: Désactiver LTO pour économiser 2-3Go de RAM
-    CARGO_PROFILE_RELEASE_LTO: "false"
-    # Plus d'unités = moins de RAM par unité
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    # Optimisation taille minimale
-    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
-    # Stripe les symboles
-    CARGO_PROFILE_RELEASE_STRIP: "true"
+  image: node:20-bullseye
   before_script:
-    - apt-get update && apt-get install -y procps
-    - bash ./scripts/setup-tauri-windows.sh
+    - apt-get update
+    - apt-get install -y git bash wget python3 dpkg-deb file
   script:
-    - bash ./scripts/build-tauri-exe.sh
+    - ./scripts/build-linux.sh
   artifacts:
-    name: "strasflow-windows-${CI_COMMIT_SHORT_SHA}"
+    name: "strasflow-linux-${CI_COMMIT_SHORT_SHA}"
     paths:
-      - artifacts/
-      - build.env
-      - src-tauri/build.log
+      - artifacts/linux/*.deb
+      - artifacts/linux/*.AppImage
     expire_in: 4 weeks
-    # Sauvegarder les artifacts même en cas d'échec pour debug
-    when: always
-    reports:
-      dotenv: build.env
-  needs: []
+    when: on_success
+  needs:
+    - tests
   cache:
-    key: ${CI_COMMIT_REF_SLUG}-tauri-windows
+    key: ${CI_COMMIT_REF_SLUG}-linux
     paths:
+      - api/node_modules/
       - web/node_modules/
-      - src-tauri/target/
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - when: manual
       allow_failure: true
-
-release-desktop:
-  extends: .base-job
-  stage: release
-  image: rust:latest
-  services:
-    - name: mailhog/mailhog:latest
-      alias: mailhog
-  # Variables pour économiser la RAM
-  variables:
-    CARGO_BUILD_JOBS: "1"
-    MAKEFLAGS: "-j1"
-    CARGO_INCREMENTAL: "0"
-    SMTP_URL: smtp://mailhog:1025
-    CARGO_PROFILE_RELEASE_LTO: "false"
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
-    CARGO_PROFILE_RELEASE_STRIP: "true"
-  before_script:
-    - bash ./scripts/setup-tauri-windows.sh
-  script:
-    - bash ./scripts/build-tauri-release.sh
-  artifacts:
-    name: "strasflow-release-${CI_COMMIT_TAG}"
-    paths:
-      - artifacts/
-    expire_in: 1 year
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-tauri-release
-    paths:
-      - web/node_modules/
-      - src-tauri/target/
-  rules:
-    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
