@@ -1,10 +1,13 @@
 // components/Planning.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, FlatList, StyleSheet, Alert } from "react-native";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ScannQrCode } from "./ScannerQrCode";
 import { useProject } from "../hooks/useProject";
 import { useModals } from "../hooks/useModals";
-import { Geometry } from "../types";
+import { PlacedEquipment } from "../types";
+import { getEquipmentTimings, formatEquipmentTimings, getEquipmentStatus, getNextRelevantAction, formatActionDateTime, getActionsFromEquipments, ActionDisplayItem } from "../utils/equipmentHelpers";
+import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
 
 export default function Planning() {
   const modals = useModals();
@@ -13,41 +16,117 @@ export default function Planning() {
   const [activeTab, setActiveTab] = useState<"A faire" | "Historique" >("A faire");
   const [showScanner, setShowScanner] = useState(false);
   const [syncUrl, setSyncUrl] = useState<string | null>(null);
+  const [actions, setActions] = useState<ActionDisplayItem[]>([]);
+  const [historiqueActions, setHistoriqueActions] = useState<ActionDisplayItem[]>([]);
 
-  const renderItem = ({ item }: { item: Geometry }) => (
-    <View style={styles.item}>
-      <View style={styles.itemContent}>
-        <View
-          style={[
-            styles.typeTag,
-            {
-              backgroundColor: item.color || "#8A33A6",
-            },
-          ]}
-        >
-          <Text style={styles.typeTagText}>{item.type}</Text>
-        </View>
-        <Text style={styles.itemName}>{item.name}</Text>
-      </View>
-      <TouchableOpacity 
-        style={styles.goButton} 
-        onPress={() => {
-          console.log("🔍 Clic sur Détail pour géométrie:", item);
-          projectHook.setSelectedGeometry(item);
-        }}
-      >
-        <Text style={styles.goButtonText}>Détail</Text>
-      </TouchableOpacity>
-    </View>
-  );
 
-  const getFilteredGeometries = () => {
-    if (activeTab === "A faire") return projectHook.geometries;
-    if (activeTab === "Historique")
-        return projectHook.geometries.filter((geom) => geom.type === "ZONE");
+  useEffect(() => {
+    if (!projectHook.project) return;
+
+    setHistoriqueActions([]);
+    setActiveTab("A faire");
+  }, [projectHook.project?.id]);
+
+  useEffect(() => {
+    if (!projectHook.project) return;
+    if (projectHook.equipments.length === 0) return;
+
+    const nouvellesActions = getActionsFromEquipments(
+      projectHook.equipments,
+      "A faire"
+    );
+
+    setActions(nouvellesActions);
+  }, [projectHook.equipments]);
+
+
+
+
+
+
+
+
+  const validateAction = (actionToValidate: ActionDisplayItem) => {
+    // Mettre à jour la date dans le projet
+    projectHook.updateEquipmentAction(
+      Number(actionToValidate.equipment.id),
+      actionToValidate.actionType
+    );
+
+    // ➜ Historique
+    setHistoriqueActions(prev => [actionToValidate, ...prev]);
+
+    // ➜ Retirer uniquement cette action spécifique
+    setActions(prev =>
+      prev.filter(
+        a =>
+          a.id !== actionToValidate.id // identifiant unique
+      )
+    );
   };
 
-  const filteredData = getFilteredGeometries();
+
+
+
+
+  
+  const renderItem = ({ item }: { item: ActionDisplayItem }) => {
+    const iconName = item.actionType === "INSTALL" ? "traffic-cone" : "selection-remove";
+    const iconColor = item.actionType === "INSTALL" ? "#4CAF50" : "#FF6B6B";
+    const actionLabel = item.actionType === "INSTALL" ? "Pose" : "Dépose";
+
+    return (
+      <View style={styles.item}>
+        <View style={styles.actionIcon}>
+          <MaterialCommunityIcons
+            name={iconName} 
+            size={26} 
+            color={iconColor}
+          />
+        </View>
+        
+        <View style={styles.itemContent}>
+          <View
+            style={[
+              styles.typeTag,
+              {
+                backgroundColor: iconColor,
+              },
+            ]}
+          >
+            <Text style={styles.typeTagText}>{actionLabel}</Text>
+          </View>
+          <Text style={styles.itemName}>{item.equipmentName}</Text>
+          <Text style={styles.itemSubText}>{item.equipmentElements} éléments</Text>
+          <Text style={styles.itemTime}>{formatActionDateTime(item.date)}</Text>
+        </View>
+        
+        {activeTab === "A faire" && (
+          <TouchableOpacity
+            style={[styles.goButton, { backgroundColor: "#4CAF50" }]}
+            onPress={() => validateAction(item)}
+          >
+            <Text style={styles.goButtonText}>Valider</Text>
+          </TouchableOpacity>
+        )}
+        <TouchableOpacity 
+          style={styles.goButton} 
+          onPress={() => {
+            console.log("🔍 Clic sur Détail pour action:", item);
+          }}
+        >
+          <Text style={styles.goButtonText}>Détail</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  };
+
+  const getFilteredActions = () => {
+    return activeTab === "A faire" ? actions : historiqueActions;
+  };
+
+
+  const filteredData = getFilteredActions();
   
   return (
     <View style={styles.container}>
@@ -95,7 +174,9 @@ export default function Planning() {
       {filteredData.length > 0 && (
         <FlatList
           data={filteredData}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={(item) =>
+            `${item.equipment.id}-${item.actionType}`
+          }
           renderItem={renderItem}
           contentContainerStyle={{ padding: 10 }}
         />
@@ -122,28 +203,48 @@ const styles = StyleSheet.create({
   inactiveText: { color: "#8A33A6", fontWeight: "bold" },
   item: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    padding: 15,
-    marginVertical: 5,
+    padding: 14,
+    marginVertical: 6,
     backgroundColor: "#f3f3f3",
-    borderRadius: 8,
+    borderRadius: 12,
+  },
+  actionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#EAEAEA",
+    justifyContent: "center",
+    alignItems: "center",
+    marginRight: 16,
+    marginLeft: 5,
   },
   itemContent: {
     flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+    flexDirection: "column",
   },
   itemName: {
     fontSize: 16,
-    fontWeight: "500",
+    fontWeight: "600",
     color: "#333",
+    marginBottom: 2,
+  },
+  itemSubText: {
+    fontSize: 13,
+    color: "#666",
+    marginBottom: 2,
+  },
+  itemTime: {
+    fontSize: 12,
+    color: "#8A33A6",
+    fontWeight: "600",
   },
   typeTag: {
+    alignSelf: "flex-start",
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginBottom: 6,
   },
   typeTagText: {
     color: "#fff",
@@ -173,13 +274,16 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
   },
   goButton: {
+    alignSelf: "center",
     backgroundColor: "#8A33A6",
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    marginLeft: 10,
   },
   goButtonText: {
     color: "#fff",
     fontWeight: "bold",
+    fontSize: 13,
   },
 });
