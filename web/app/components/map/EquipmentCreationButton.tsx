@@ -20,7 +20,7 @@ export function EquipmentCreationButton() {
             style={{
                 position: "absolute",
                 bottom: "80px",
-                left: "calc(50% - 90px)",
+                left: "calc(50% - 105px)",
                 zIndex: 2000,
                 pointerEvents: "auto",
                 display: "flex",

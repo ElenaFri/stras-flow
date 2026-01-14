@@ -546,8 +546,8 @@ export default function MapView() {
       )}
 
       {isDrawingMode && currentZoneName && (
-        <PlacementIndicator 
-          isWaitingForCoordinates={false} 
+        <PlacementIndicator
+          isWaitingForCoordinates={false}
           message={
             currentZoneType === "PARCOURS"
               ? `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez avec Entrée ou le bouton Valider`
@@ -597,7 +597,7 @@ export default function MapView() {
             position: "absolute",
             bottom: "18px",
             left: "60px",
-            width: "calc(100vw - 300px)",
+            width: "35%",
             maxWidth: "750px",
             zIndex: 650,
             overflow: "visible",

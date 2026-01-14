@@ -278,7 +278,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
           alignItems: "center",
           gap: "8px",
           overflow: "visible",
-          paddingTop: "30px",
+          paddingTop: "10px",
         }}
       >
         {/* Bouton navigation gauche */}
