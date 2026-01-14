@@ -6,6 +6,7 @@ interface Equipment {
   id: number;
   lat: number;
   lon: number;
+  elements?: number;
   type: {
     name: string;
   };
@@ -73,31 +74,32 @@ export function MapPreview({ equipment }: MapPreviewProps) {
           markerRef.current.remove();
         }
 
-        // Créer un nouveau marqueur
+        // Créer un nouveau marqueur avec rectangle violet
+        // Mettre le premier mot en minuscules
+        const typeName = equipment.type.name.replace(/^(\S+)/, (match) => match.toLowerCase());
+        const label = equipment.elements 
+          ? `${equipment.elements} ${typeName}`
+          : typeName;
+        
         const icon = L.divIcon({
           className: "custom-equipment-marker",
           html: `<div style="
           background-color: #8A33A6;
-          border: 2px solid white;
-          border-radius: 50%;
-          width: 24px;
-          height: 24px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
           color: white;
+          padding: 4px 8px;
+          border: 2px solid white;
+          border-radius: 4px;
+          box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+          font-size: 11px;
           font-weight: bold;
-          font-size: 12px;
-          box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-        "></div>`,
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
+          white-space: nowrap;
+          text-align: center;
+          display: inline-block;
+        ">${label}</div>`,
         });
 
         markerRef.current = L.marker([equipment.lat, equipment.lon], { icon })
-          .addTo(mapRef.current)
-          .bindPopup(`<strong>${equipment.type.name}</strong>`)
-          .openPopup();
+          .addTo(mapRef.current);
       } else {
         // Supprimer le marqueur quand il n'y a plus d'équipement survolé
         if (markerRef.current) {

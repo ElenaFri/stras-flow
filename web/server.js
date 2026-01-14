@@ -15,7 +15,7 @@ app.use(express.static("build/client", { maxAge: "1h" }));
 
 // Servir les tiles (silencieux pour les 404)
 app.use("/tiles", express.static("public/tiles", { 
-  maxAge: "1h",
+  maxAge: "30d",
   fallthrough: true 
 }));
 

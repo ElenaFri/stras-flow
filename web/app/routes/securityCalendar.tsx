@@ -271,7 +271,7 @@ export default function SecurityCalendarPage({
     : equipments;
 
   // Filtrer séparément pour les installations et les retraits
-  const displayedInstallEquipments = selectedTeam
+  const displayedInstallEquipments = (selectedTeam
     ? filteredEquipments.filter((eq: any) => {
         if (!eq.installAt) return false;
         // Vérifier si l'équipement a une action INSTALL assignée à cette équipe
@@ -282,9 +282,10 @@ export default function SecurityCalendarPage({
         }
         return false;
       })
-    : filteredEquipments.filter((eq: any) => eq.installAt);
+    : filteredEquipments.filter((eq: any) => eq.installAt))
+    .sort((a: any, b: any) => new Date(a.installAt).getTime() - new Date(b.installAt).getTime());
 
-  const displayedRemoveEquipments = selectedTeam
+  const displayedRemoveEquipments = (selectedTeam
     ? filteredEquipments.filter((eq: any) => {
         if (!eq.removeAt) return false;
         // Vérifier si l'équipement a une action REMOVE assignée à cette équipe
@@ -295,7 +296,8 @@ export default function SecurityCalendarPage({
         }
         return false;
       })
-    : filteredEquipments.filter((eq: any) => eq.removeAt);
+    : filteredEquipments.filter((eq: any) => eq.removeAt))
+    .sort((a: any, b: any) => new Date(a.removeAt).getTime() - new Date(b.removeAt).getTime());
 
   const handleTeamAssign = async (
     equipmentId: number,
@@ -389,19 +391,31 @@ export default function SecurityCalendarPage({
                     return;
                   }
 
+                  // Vérifier que les actions ont les données nécessaires
+                  const validActions = allActions.filter(a => 
+                    a && a.equipment && a.equipment.lat && a.equipment.lon && a.equipment.type
+                  );
+
+                  if (validActions.length === 0) {
+                    toast.error("Les données des équipements sont incomplètes");
+                    return;
+                  }
+
                   try {
                     await generatePlanningPDF({
                       event: currentEvent,
                       teamPlanning: {
                         teamId: selectedTeam.id,
                         teamName: selectedTeam.name,
-                        actions: allActions,
+                        actions: validActions,
                       },
                       mapInstance: hiddenMap,
                     });
+                    toast.success("PDF généré avec succès");
                   } catch (error) {
                     console.error("Erreur lors de la génération du PDF", error);
-                    toast.error("Impossible de générer le PDF");
+                    const errorMessage = error instanceof Error ? error.message : "Erreur inconnue";
+                    toast.error(`Impossible de générer le PDF: ${errorMessage}`);
                   }
                 }}
                 style={{
@@ -518,7 +532,8 @@ export default function SecurityCalendarPage({
               style={{
                 position: "sticky",
                 top: "120px",
-                height: "calc(100vh - 140px)",
+                width: "400px",
+                height: "400px",
               }}
             >
               <MapPreview equipment={hoveredEquipment} />
