@@ -61,14 +61,14 @@ export interface MapProps {
   geometries?: Geometry[];
 }
 
-export type Project = {
+export type Event = {
   id: number;
-  name: string;
-  date: Date;
-  startDate: Date | null;
-  endDate: Date | null;
+  title: string;
+  startDate: Date;
+  endDate: Date;
   description: string | null;
   geometries: Geometry[];
+  teams: Team[]
 };
 
 // 🔥 Correction : accepter Polygon ET LineString
@@ -77,22 +77,37 @@ export interface GeoJsonData {
   coordinates: number[][][] | number[][]; 
 }
 
+enum GeometryType {
+  "ZONE",
+  "PARCOURS"
+}
+
 export type Geometry = {
   id: number;
-  type: string;
-  data: GeoJsonData;
-  projectId: number;
-  points: PointOfInterest[];
+  eventId: number;
+  type: GeometryType;
+  name: string;
+  color: string;
+  startTime: Date | null;
+  speedMin: number | null;
+  speedMax: number | null;
+  coordinates: GeoJsonData;
 };
 
 export type PlacedEquipment = {
   id: number;
   typeId: number;
   poiId: number;
-  quantity: number;
+  elements: number;
+  elementLength: number | null;
   lat: number;
   lon: number;
-  createdAt: Date;
+  geometry: JSON | null;
+  installAt: Date | null;
+  removeAt: Date | null;
+  comment: string | null;
+  actions: Action[];
+  type: EquipmentType;
 };
 
 export type EquipmentType = {
@@ -104,17 +119,33 @@ export type EquipmentType = {
   equipments: PlacedEquipment[];
 };
 
-export type PointOfInterest = {
+export type Team = {
   id: number;
   name: string;
-  address: string | null;
-  lat: number;
-  lon: number;
-  comment: string | null;
-  photos: string[] | null;
-  orderIndex: number | null;
-  expectedInstall: Date | null;
-  expectedRemove: Date | null;
-  geometryId: number;
-  equipments: PlacedEquipment[];
+  eventId: number;
+  createdAt: Date;
+  updatedAt: Date;
+  plannings: Planning[];
+}
+
+
+export type Planning = {
+  id: number;
+  teamId: number;
+  route: JSON | null;
+  actions: Action[];
+}
+
+enum ActionType {
+  INSTALL,
+  REMOVE,
+}
+
+export type Action = {
+  id: number;
+  planningId: number;
+  equipmentId: number;
+  type: ActionType;
+  at: Date;
+  equipment: PlacedEquipment;
 };
