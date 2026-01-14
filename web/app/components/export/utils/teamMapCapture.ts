@@ -27,7 +27,7 @@ export async function captureTeamMap(
     const bounds = L.latLngBounds(pois.map((poi) => [poi.lat, poi.lon]));
     mapInstance.fitBounds(bounds, { padding: [50, 50] });
     
-    // Créer les lignes avec flèches reliant les points dans l'ordre
+    // Créer les lignes reliant les points dans l'ordre
     if (pois.length > 1) {
       for (let i = 0; i < pois.length - 1; i++) {
         const start = [pois[i].lat, pois[i].lon] as [number, number];
@@ -40,30 +40,6 @@ export async function captureTeamMap(
           opacity: 0.7,
           dashArray: '5, 5',
         }).addTo(mapInstance);
-        
-        // Calculer le point pour la flèche (95% du trajet, tout au bout)
-        const arrowLat = start[0] + (end[0] - start[0]) * 0.95;
-        const arrowLon = start[1] + (end[1] - start[1]) * 0.95;
-        
-        // Calculer l'angle de rotation
-        const angle = Math.atan2(end[1] - start[1], end[0] - start[0]) * 180 / Math.PI;
-        
-        // Ajouter un marqueur de flèche tout au bout, plus grande
-        const arrowIcon = L.divIcon({
-          className: 'arrow-marker',
-          html: `<div style="
-            width: 0;
-            height: 0;
-            border-left: 10px solid transparent;
-            border-right: 10px solid transparent;
-            border-bottom: 16px solid #8A33A6;
-            transform: rotate(${angle + 90}deg);
-          "></div>`,
-          iconSize: [20, 16],
-          iconAnchor: [10, 8],
-        });
-        
-        L.marker([arrowLat, arrowLon], { icon: arrowIcon }).addTo(mapInstance);
       }
     }
     
