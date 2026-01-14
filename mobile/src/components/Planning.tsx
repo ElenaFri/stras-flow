@@ -155,6 +155,13 @@ export default function Planning() {
       {projectHook.project && filteredData.length === 0 && (
         <View style={styles.emptyContainer}>
           <Text style={styles.emptyText}>Aucun élément de ce type.</Text>
+          <Text style={styles.emptyText}>Scannez un QR code pour charger un événement.</Text>
+          <TouchableOpacity
+            style={styles.scanButton}
+            onPress={() => setShowScanner(true)}
+          >
+            <Text style={styles.scanButtonText}>Scanner QR</Text>
+          </TouchableOpacity>
         </View>
       )}
 
