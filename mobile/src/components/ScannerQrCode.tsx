@@ -61,7 +61,7 @@ export const ScannQrCode = ({ project, setSyncUrl, modals }: ScannQrCodeProps) =
                     const event = await getEventForMobile(data);
                     project.setProject(event);
                     
-                    alert(`Événement "${event.name}" chargé avec succès !\n${event.geometries.length} géométrie(s)`);
+                    alert(`Événement "${event.title}" chargé avec succès !\n${event.geometries.length} géométrie(s)${event}`);
                     return;
                   }
 

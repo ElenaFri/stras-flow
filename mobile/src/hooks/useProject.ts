@@ -1,19 +1,19 @@
 // src/hooks/useProject.ts
 import { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Geometry, Project } from "../types";
+import { Geometry, Event } from "../types";
 
 const PROJECT_STORAGE_KEY = "@stras_flow_project";
 
 export type UseProjectReturn = {
-  project: Project | null;
-  setProject: React.Dispatch<React.SetStateAction<Project | null>>;
+  project: Event | null;
+  setProject: React.Dispatch<React.SetStateAction<Event | null>>;
   geometries: Geometry[];
   setGeometries: React.Dispatch<React.SetStateAction<Geometry[]>>;
 };
 
 export function useProject(): UseProjectReturn {
-  const [project, setProject] = useState<Project | null>(null);
+  const [project, setProject] = useState<Event | null>(null);
   const [geometries, setGeometries] = useState<Geometry[]>([]);
 
   // Charger le projet sauvegardé au démarrage
@@ -53,7 +53,7 @@ export function useProject(): UseProjectReturn {
     }
   };
 
-  const saveProject = async (proj: Project) => {
+  const saveProject = async (proj: Event) => {
     try {
       await AsyncStorage.setItem(PROJECT_STORAGE_KEY, JSON.stringify(proj));
     } catch (error) {

@@ -58,7 +58,7 @@ describe('API Functions', () => {
       const result = await getEventForMobile('http://localhost:3001/api/events/1');
       
       expect(result.id).toBe(1);
-      expect(result.name).toBe('Test Event');
+      expect(result.title).toBe('Test Event');
       expect(result.geometries).toEqual([]);
     });
 

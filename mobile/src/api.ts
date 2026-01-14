@@ -1,4 +1,4 @@
-import { Project, Geometry, GeoJsonData } from "./types";
+import { Event, Geometry, GeoJsonData, Team, Planning, Action,  } from "./types";
 
 export async function getOneProject(url: string) {
   const res = await fetch(url);
@@ -9,7 +9,7 @@ export async function getOneProject(url: string) {
 /**
  * Charge un événement depuis l'API et le transforme en Project pour le mobile
  */
-export async function getEventForMobile(url: string): Promise<Project> {
+export async function getEventForMobile(url: string): Promise<Event> {
   const res = await fetch(url);
   
   if (!res.ok) {
@@ -38,15 +38,53 @@ export async function getEventForMobile(url: string): Promise<Project> {
     };
   });
   
-  const project: Project = {
+  const teams: Team[] = (event.teams || []).map((t: any) => {
+
+    return {
+      id: t.id,
+      name: t.name,
+      eventId: event.id,
+      createdAt: new Date(t.createdAt),
+      updatedAt: new Date(t.updatedAt),
+      plannings: mapPlannings(t) || []
+    }
+  });
+  
+  const mapPlannings = (team: any): Planning[] => {
+
+    return  (team.plannings || []).map((p: any) => ({
+      id: p.id,
+      teamId: p.teamId,
+      route: p.route,
+      actions: mapActions(p)
+    }))
+  }
+
+
+  const mapActions = (planning: any): Action[] => {
+    return (planning.actions || []).map((a: any) => ({
+      id: a.id,
+      planningId: a.planningId,
+      equipmentId: a.equipmentId,
+      type: a.type, 
+      at: new Date(a.at),
+      equipment: a.equipment ? {
+        ...a.equipment,
+        installAt: a.equipment.installAt ? new Date(a.equipment.installAt) : null,
+        removeAt: a.equipment.removeAt ? new Date(a.equipment.removeAt) : null,
+        type: a.equipment.type,
+      } : null,
+      
+    }))
+  }
+  
+  return {
     id: event.id,
-    name: event.title,
-    date: new Date(event.startDate),
-    startDate: event.startDate ? new Date(event.startDate) : null,
-    endDate: event.endDate ? new Date(event.endDate) : null,
+    title: event.title,
+    startDate: new Date(event.startDate || Date.now()),
+    endDate: new Date(event.endDate || Date.now()),
     description: event.description || null,
     geometries,
+    teams: teams || [],
   };
-  
-  return project;
 }
