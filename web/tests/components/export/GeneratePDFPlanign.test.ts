@@ -74,19 +74,13 @@ describe("GeneratePDFPlanign", () => {
       at: Date | string;
       equipment: {
         id: number;
-        poiId: number;
+        lat: number;
+        lon: number;
         elements: number;
         elementLength?: number | null;
         type: {
           id: number;
           name: string;
-        };
-        poi: {
-          id: number;
-          name: string;
-          address?: string;
-          lat: number;
-          lon: number;
         };
       };
     }>;
@@ -142,19 +136,13 @@ describe("GeneratePDFPlanign", () => {
           at: "2026-05-14T06:00:00.000Z",
           equipment: {
             id: 1,
-            poiId: 1,
+            lat: 48.5734,
+            lon: 7.7521,
             elements: 10,
             elementLength: 2,
             type: {
               id: 1,
               name: "Barrière",
-            },
-            poi: {
-              id: 1,
-              name: "Place Kléber",
-              address: "1 Place Kléber, Strasbourg",
-              lat: 48.5734,
-              lon: 7.7521,
             },
           },
         },
@@ -164,19 +152,13 @@ describe("GeneratePDFPlanign", () => {
           at: "2026-05-14T07:00:00.000Z",
           equipment: {
             id: 2,
-            poiId: 2,
+            lat: 48.5833,
+            lon: 7.7422,
             elements: 20,
             elementLength: null,
             type: {
               id: 2,
               name: "Cone",
-            },
-            poi: {
-              id: 2,
-              name: "Place de la République",
-              address: "Place de la République, Strasbourg",
-              lat: 48.5833,
-              lon: 7.7422,
             },
           },
         },
@@ -267,8 +249,8 @@ describe("GeneratePDFPlanign", () => {
       // Vérifier que captureTeamMap a été appelée
       expect(mockCaptureTeamMap).toHaveBeenCalled();
       
-      // Vérifier que le texte "Plan des points à sécuriser" est présent
-      expect(mockText).toHaveBeenCalledWith("Plan des points à sécuriser", expect.any(Number), expect.any(Number));
+      // Vérifier que le texte "Plan des interventions" est présent
+      expect(mockText).toHaveBeenCalledWith("Plan des interventions", expect.any(Number), expect.any(Number));
     });
 
     it("should draw chronological list section", async () => {
@@ -279,8 +261,8 @@ describe("GeneratePDFPlanign", () => {
         teamPlanning: mockTeamPlanning,
       });
 
-      // Vérifier que le texte "Liste chronologique des interventions" est présent
-      expect(mockText).toHaveBeenCalledWith("Liste chronologique des interventions", expect.any(Number), expect.any(Number));
+      // Vérifier que le texte "Équipements à traiter (dans l'ordre)" est présent
+      expect(mockText).toHaveBeenCalledWith("Équipements à traiter (dans l'ordre)", expect.any(Number), expect.any(Number));
     });
 
     it("should group actions by POI", async () => {
@@ -349,36 +331,19 @@ describe("GeneratePDFPlanign", () => {
       expect(hasFormattedDate).toBe(true);
     });
 
-    it("should handle POI without address", async () => {
+    it("should handle equipment with coordinates", async () => {
       const { generatePlanningPDF } = await import("~/components/export/GeneratePDFPlanign");
 
       await generatePlanningPDF({
         event: mockEvent,
-        teamPlanning: {
-          ...mockTeamPlanning,
-          actions: [
-            {
-              ...mockTeamPlanning.actions[0],
-              equipment: {
-                ...mockTeamPlanning.actions[0].equipment,
-                poi: {
-                  ...mockTeamPlanning.actions[0].equipment.poi,
-                  address: undefined,
-                },
-              },
-            },
-          ],
-        },
+        teamPlanning: mockTeamPlanning,
         mapInstance: mockMapInstance,
       });
 
-      // Vérifier que le nom du POI est présent
-      expect(mockText).toHaveBeenCalledWith(expect.stringContaining("Place Kléber"), expect.any(Number), expect.any(Number));
-      
-      // Vérifier que "Adresse :" n'est PAS présent (car pas d'adresse)
+      // Vérifier que les coordonnées sont présentes
       const textCalls = mockText.mock.calls.map(call => call[0]);
-      const hasAddress = textCalls.some(text => typeof text === "string" && text.includes("Adresse :"));
-      expect(hasAddress).toBe(false);
+      const hasCoordinates = textCalls.some(text => typeof text === "string" && text.includes("Coordonnées :"));
+      expect(hasCoordinates).toBe(true);
     });
   });
 
