@@ -23,24 +23,19 @@ export async function captureTeamMap(
   try {
     const L = await import("leaflet");
     
-    // Centrer la carte sur les POIs
-    const bounds = L.latLngBounds(pois.map((poi) => [poi.lat, poi.lon]));
-    mapInstance.fitBounds(bounds, { padding: [50, 50] });
-    
-    // Créer les lignes reliant les points dans l'ordre
+    // Créer les polylines reliant les équipements dans l'ordre chronologique
+    const polylines: any[] = [];
     if (pois.length > 1) {
-      for (let i = 0; i < pois.length - 1; i++) {
-        const start = [pois[i].lat, pois[i].lon] as [number, number];
-        const end = [pois[i + 1].lat, pois[i + 1].lon] as [number, number];
-        
-        // Ligne entre les deux points
-        L.polyline([start, end], {
-          color: '#8A33A6',
-          weight: 2,
-          opacity: 0.7,
-          dashArray: '5, 5',
-        }).addTo(mapInstance);
-      }
+      const allPoints = pois.map((poi) => [poi.lat, poi.lon] as [number, number]);
+      
+      // Une seule polyline reliant tous les points dans l'ordre
+      const polyline = L.polyline(allPoints, {
+        color: '#8A33A6',
+        weight: 3,
+        opacity: 0.6,
+        smoothFactor: 1,
+      }).addTo(mapInstance);
+      polylines.push(polyline);
     }
     
     // Créer les markers avec numéro sur rond violet
@@ -72,6 +67,19 @@ export async function captureTeamMap(
       markers.push(marker);
     });
     
+    // Calculer les bounds pour inclure tous les équipements avec leurs markers
+    const bounds = L.latLngBounds(pois.map((poi) => [poi.lat, poi.lon]));
+    
+    // Ajuster la vue avec un padding généreux pour éviter que les markers soient coupés
+    mapInstance.fitBounds(bounds, { 
+      padding: [100, 100],
+      maxZoom: 17,
+      animate: false,
+    });
+    
+    // Forcer un invalidateSize pour recalculer les dimensions
+    mapInstance.invalidateSize();
+
     // Attendre que les tuiles de la carte se chargent complètement
     await new Promise<void>((resolve) => {
       let tilesLoaded = false;
@@ -96,11 +104,11 @@ export async function captureTeamMap(
         }
       }
       
-      // Timeout de secours après 3 secondes
-      setTimeout(() => resolve(), 3000);
+      // Timeout de secours après 2 secondes
+      setTimeout(() => resolve(), 2000);
     });
 
-    // Attendre un peu plus pour que les markers se rendent correctement
+    // Attendre que le rendu soit stable
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     // Capture d'écran de la carte cachée
@@ -112,21 +120,24 @@ export async function captureTeamMap(
 
     const dataUrl = await domToPng(mapContainer, {
       backgroundColor: "#ffffff",
-      scale: 2, // Augmenter la qualité de l'image
-      quality: 0.95, // Améliorer la qualité
+      scale: 2,
+      quality: 0.95,
+      width: mapContainer.offsetWidth,
+      height: mapContainer.offsetHeight,
       fetchRequestInit: {
-        mode: 'cors', // Permettre les requêtes cross-origin
+        mode: 'cors',
         credentials: 'omit',
       },
       style: {
-        // S'assurer que les éléments sont visibles
         transform: 'scale(1)',
         transformOrigin: 'top left',
+        overflow: 'visible',
       },
     });
 
-    // Nettoyer les markers créés
+    // Nettoyer les markers et polylines créés
     markers.forEach(marker => mapInstance.removeLayer(marker));
+    polylines.forEach(polyline => mapInstance.removeLayer(polyline));
 
     return dataUrl;
   } catch (error) {
