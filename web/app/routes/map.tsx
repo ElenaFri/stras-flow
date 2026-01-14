@@ -15,6 +15,7 @@ import { ExportModal } from "~/components/export/ExportModal";
 import { SearchBar } from "~/components/map/SearchBar";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
 import { AttentionPointButton } from "~/components/map/AttentionPointButton";
+import { EquipmentCreationButton } from "~/components/map/EquipmentCreationButton";
 import { SideMenu } from "~/components/map/SideMenu";
 import { EquipmentTypeFilter } from "~/components/map/EquipmentTypeFilter";
 import { Filter } from "lucide-react";
@@ -88,17 +89,17 @@ export async function clientLoader({
 
   // Récupérer les données du serveur
   const serverData = await serverLoader();
-  
+
   // Utiliser le cache pour les types d'équipement (données statiques)
   const now = Date.now();
   if (clientTypesCache && (now - clientTypesCacheTime) < CLIENT_CACHE_DURATION) {
     return { ...serverData, equipmentTypes: clientTypesCache };
   }
-  
+
   // Mettre en cache pour la prochaine fois
   clientTypesCache = serverData.equipmentTypes;
   clientTypesCacheTime = now;
-  
+
   return serverData;
 }
 
@@ -152,6 +153,9 @@ export default function MapView() {
   const isAttentionPointMode = searchParams.get("mode") === "attentionPoint";
   const isEquipmentPlacementMode =
     searchParams.get("mode") === "equipmentPlacement";
+  const isDrawingMode = searchParams.get("drawing") === "true";
+  const currentZoneName = searchParams.get("currentZoneName") || "";
+  const currentZoneType = searchParams.get("currentZoneType") || "ZONE";
   const searchTerm = searchParams.get("search") || "";
   const searchTrigger = searchParams.get("searchTrigger");
 
@@ -272,8 +276,8 @@ export default function MapView() {
   // Filtrer les équipements par POIs ET par types sélectionnés
   const filteredEquipments = useMemo(
     () =>
-      filterEquipmentsByPoisAndTypes(filteredPois, equipments, selectedTypeIds),
-    [filteredPois, equipments, selectedTypeIds],
+      filterEquipmentsByPoisAndTypes(filteredPois, equipments, selectedTypeIds, selectedEventId),
+    [filteredPois, equipments, selectedTypeIds, selectedEventId],
   );
 
   // Filtrer par timeline (pose d'équipement)
@@ -342,95 +346,88 @@ export default function MapView() {
     [selectedEventId, events],
   );
 
+  // Ajouter les géométries temporaires des searchParams (pendant la création d'événement)
+  const allGeometriesWithTemp = useMemo(() => {
+    const securityZonesStr = searchParams.get("securityZones");
+    if (!securityZonesStr) return allProjectGeometries;
+
+    try {
+      const tempZones = JSON.parse(securityZonesStr);
+      if (!Array.isArray(tempZones) || tempZones.length === 0) {
+        return allProjectGeometries;
+      }
+
+      // Ajouter les zones temporaires (elles n'ont pas encore d'eventId)
+      const tempGeometries = tempZones.map((zone: any) => ({
+        coordinates: zone.geometry,
+        name: zone.name,
+        color: zone.color || "#8A33A6",
+        type: zone.type || "ZONE",
+        eventId: selectedEventId || 0, // Pas encore d'ID
+      }));
+
+      return [...allProjectGeometries, ...tempGeometries];
+    } catch (e) {
+      console.error("Erreur parsing securityZones:", e);
+      return allProjectGeometries;
+    }
+  }, [allProjectGeometries, searchParams, selectedEventId]);
+
   // Timeline des poses prévues (par équipement, pas par POI)
   const timelineEvents = useMemo(() => {
     if (!selectedEvent) return [];
 
-    const eventStart = new Date(selectedEvent.startDate);
-    const eventEnd = new Date(selectedEvent.endDate);
+    // Construire des événements par équipement - UNIQUEMENT ceux avec des dates réelles
+    const events = filteredEquipments
+      .map((eq: any) => {
+        const visual = equipmentVisualMap.get(eq.typeId);
+        const equipmentType = equipmentTypes.find((t: any) => t.id === eq.typeId);
 
-    // Construire des événements par équipement
-    const events = filteredEquipments.map((eq: any, index: number) => {
-      const poi = filteredPois.find((p: any) => p.id === eq.poiId) || pois.find((p: any) => p.id === eq.poiId);
-      const visual = equipmentVisualMap.get(eq.typeId);
-      const equipmentType = equipmentTypes.find((t: any) => t.id === eq.typeId);
+        const installAt = eq.installAt || null;
+        const removeAt = eq.removeAt || null;
 
-      const installAt = eq.installAt || poi?.expectedInstall || null;
-      const removeAt = eq.removeAt || poi?.expectedRemove || null;
+        const result: any[] = [];
 
-      const result: any[] = [];
+        // Ajouter l'événement de pose UNIQUEMENT s'il a une date
+        if (installAt) {
+          result.push({
+            id: `eq-${eq.id}-install`,
+            title: `Équipement #${eq.id}`,
+            startDate: installAt,
+            type: "install" as const,
+            equipmentColor: visual?.color,
+            equipmentShape: visual?.shape,
+            equipmentTypeName: equipmentType?.name,
+            equipmentTypeId: eq.typeId,
+            poiId: eq.poiId,
+            elements: eq.elements || 1,
+          });
+        }
 
-      if (installAt) {
-        result.push({
-          id: `eq-${eq.id}-install`,
-          title: poi?.name || `POI #${eq.poiId}`,
-          startDate: installAt,
-          type: "install" as const,
-          equipmentColor: visual?.color,
-          equipmentShape: visual?.shape,
-          equipmentTypeName: equipmentType?.name,
-          equipmentTypeId: eq.typeId,
-          poiId: eq.poiId,
-          elements: eq.elements || 1,
-        });
-      } else {
-        // Répartition si aucune date définie
-        const dayRange = Math.max(1, Math.ceil((eventEnd.getTime() - eventStart.getTime()) / (24 * 60 * 60 * 1000)));
-        const eqPosition = (index / Math.max(1, filteredEquipments.length)) * dayRange;
-        const fallbackInstall = new Date(eventStart.getTime() + eqPosition * 24 * 60 * 60 * 1000);
-        result.push({
-          id: `eq-${eq.id}-install`,
-          title: poi?.name || `POI #${eq.poiId}`,
-          startDate: fallbackInstall.toISOString(),
-          type: "install" as const,
-          equipmentColor: visual?.color,
-          equipmentShape: visual?.shape,
-          equipmentTypeName: equipmentType?.name,
-          equipmentTypeId: eq.typeId,
-          poiId: eq.poiId,
-          elements: eq.elements || 1,
-        });
-      }
+        // Ajouter l'événement de dépôt UNIQUEMENT s'il a une date
+        if (removeAt) {
+          result.push({
+            id: `eq-${eq.id}-remove`,
+            title: `Équipement #${eq.id}`,
+            startDate: removeAt,
+            type: "remove" as const,
+            equipmentColor: visual?.color,
+            equipmentShape: visual?.shape,
+            equipmentTypeName: equipmentType?.name,
+            equipmentTypeId: eq.typeId,
+            poiId: eq.poiId,
+            elements: eq.elements || 1,
+          });
+        }
 
-      if (removeAt) {
-        result.push({
-          id: `eq-${eq.id}-remove`,
-          title: poi?.name || `POI #${eq.poiId}`,
-          startDate: removeAt,
-          type: "remove" as const,
-          equipmentColor: visual?.color,
-          equipmentShape: visual?.shape,
-          equipmentTypeName: equipmentType?.name,
-          equipmentTypeId: eq.typeId,
-          poiId: eq.poiId,
-          elements: eq.elements || 1,
-        });
-      } else {
-        // Répartition si aucune date définie
-        const dayRange = Math.max(1, Math.ceil((eventEnd.getTime() - eventStart.getTime()) / (24 * 60 * 60 * 1000)));
-        const eqPosition = (index / Math.max(1, filteredEquipments.length)) * dayRange;
-        const fallbackRemove = new Date(eventStart.getTime() + eqPosition * 24 * 60 * 60 * 1000 + 12 * 60 * 60 * 1000); // +12h
-        result.push({
-          id: `eq-${eq.id}-remove`,
-          title: poi?.name || `POI #${eq.poiId}`,
-          startDate: fallbackRemove.toISOString(),
-          type: "remove" as const,
-          equipmentColor: visual?.color,
-          equipmentShape: visual?.shape,
-          equipmentTypeName: equipmentType?.name,
-          equipmentTypeId: eq.typeId,
-          poiId: eq.poiId,
-          elements: eq.elements || 1,
-        });
-      }
-
-      return result;
-    }).flat();
+        return result;
+      })
+      .flat();
 
     return events.filter(Boolean).sort(
       (a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
     );
-  }, [selectedEvent, filteredEquipments, filteredPois, equipmentVisualMap, equipmentTypes, pois]);
+  }, [selectedEvent, filteredEquipments, equipmentVisualMap, equipmentTypes]);
 
   const timelineRange = useMemo(() => {
     // Toujours utiliser les dates de l'événement sélectionné pour les bornes de la timeline
@@ -495,6 +492,7 @@ export default function MapView() {
             <>
               <PlacementModeButton />
               <AttentionPointButton />
+              <EquipmentCreationButton />
             </>
           )}
 
@@ -541,9 +539,20 @@ export default function MapView() {
       )}
 
       {isAttentionPointMode && (
+        <PlacementIndicator
+          isWaitingForCoordinates={false}
+          message="Cliquez sur la carte pour créer un point d'attention"
+        />
+      )}
+
+      {isDrawingMode && currentZoneName && (
         <PlacementIndicator 
           isWaitingForCoordinates={false} 
-          message="Cliquez sur la carte pour créer un point d'attention"
+          message={
+            currentZoneType === "PARCOURS"
+              ? `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez avec Entrée ou le bouton Valider`
+              : `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez en cliquant sur le 1er point`
+          }
         />
       )}
 
@@ -567,7 +576,7 @@ export default function MapView() {
         searchResults={searchResults}
         onMapReady={setMap}
         onOsmFeaturesLoad={setOsmFeatures}
-        eventPerimeters={allProjectGeometries.map(g => ({
+        eventPerimeters={allGeometriesWithTemp.map(g => ({
           coordinates: g.coordinates,
           name: g.name,
           color: g.color,
@@ -578,6 +587,8 @@ export default function MapView() {
         searchParams={searchParams}
         attentionPoints={filteredAttentionPoints}
         selectedTypeIds={selectedTypeIds}
+        isDrawingMode={isDrawingMode}
+        onZoneComplete={setSearchParams}
       />
 
       {selectedEvent && timelineRange && (

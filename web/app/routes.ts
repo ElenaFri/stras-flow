@@ -18,8 +18,9 @@ export default [
     route("map", "routes/map.tsx", [
       route("events/new", "routes/map.events.new.tsx"),
       route("events/:eventId", "routes/map.events.$eventId.tsx"),
+      route("events/:eventId/edit", "routes/map.events.$eventId.edit.tsx"),
       route("poi/new", "routes/map.poi.new.tsx"),
-      route("poi/:poiId/equipment", "routes/map.poi.$poiId.equipment.tsx"),
+      route("equipment", "routes/map.equipment.tsx"),
       route("attention-point/new", "routes/map.attention-point.new.tsx"),
     ]),
     route("eventsDetails/:eventId", "routes/eventsDetails.$eventId.tsx"),

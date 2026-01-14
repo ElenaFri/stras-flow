@@ -36,14 +36,30 @@ export function HiddenMapForPDF({ onMapReady }: HiddenMapForPDFProps) {
         });
 
         // Ajouter la couche de tuiles OpenStreetMap
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        const tileLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: "© OpenStreetMap",
+          crossOrigin: "anonymous", // Permettre la capture cross-origin
         }).addTo(mapInstance);
 
-        // Attendre que la carte soit complètement chargée
-        await new Promise((resolve) => setTimeout(resolve, 300));
+        // Attendre que les tuiles initiales se chargent
+        await new Promise<void>((resolve) => {
+          let tilesLoaded = false;
+          tileLayer.on('load', () => {
+            tilesLoaded = true;
+            setTimeout(() => resolve(), 200);
+          });
+          
+          // Timeout de secours après 2 secondes
+          setTimeout(() => {
+            if (!tilesLoaded) {
+              console.warn("Les tuiles de la carte cachée n'ont pas été chargées dans le délai imparti");
+            }
+            resolve();
+          }, 2000);
+        });
 
+        console.log("Carte cachée initialisée et prête pour la capture");
         setIsLoaded(true);
         onMapReady(mapInstance);
       } catch (error) {

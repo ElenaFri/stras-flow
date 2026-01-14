@@ -35,11 +35,8 @@ export async function handleDeleteEventAction(
     throw new Error("Erreur lors de la suppression de l'événement");
   }
 
-  const currentEventId = url.searchParams.get("eventId");
-  if (currentEventId === eventId) {
-    return redirect("/map");
-  }
-  return redirect(url.pathname + url.search);
+  // Toujours rediriger vers la page d'accueil après suppression
+  return redirect("/projectSelection");
 }
 
 /**
@@ -131,7 +128,7 @@ export async function handlePlaceEquipmentAction(
   url: URL,
 ): Promise<Response> {
   const typeId = parseInt(formData.get("typeId") as string);
-  const poiId = parseInt(formData.get("poiId") as string);
+  const eventId = formData.get("eventId") ? parseInt(formData.get("eventId") as string) : null;
   const elements = parseInt(formData.get("elements") as string);
   const elementLength = formData.get("elementLength")
     ? parseFloat(formData.get("elementLength") as string)
@@ -139,7 +136,7 @@ export async function handlePlaceEquipmentAction(
   const lat = parseFloat(formData.get("lat") as string);
   const lon = parseFloat(formData.get("lon") as string);
   const geometryStr = formData.get("geometry") as string;
-  
+
   const geometry = geometryStr ? JSON.parse(geometryStr) : null;
 
   if (isNaN(elements) || elements < 1) {
@@ -150,19 +147,16 @@ export async function handlePlaceEquipmentAction(
     throw new Error("Le nombre d'éléments ne peut pas dépasser 10000");
   }
 
-  if (isNaN(typeId) || isNaN(poiId) || isNaN(lat) || isNaN(lon)) {
+  if (isNaN(typeId) || isNaN(lat) || isNaN(lon)) {
     throw new Error("Paramètres invalides");
   }
-
-  const poiResponse = await fetch(`${API_BASE_URL}/points/${poiId}`);
-  const poi = poiResponse.ok ? await poiResponse.json() : null;
 
   const equipmentResponse = await fetch(`${API_BASE_URL}/equipments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       typeId,
-      poiId,
+      eventId,
       elements,
       elementLength,
       lat,
@@ -180,7 +174,6 @@ export async function handlePlaceEquipmentAction(
   }
 
   const params = new URLSearchParams(url.searchParams);
-  params.delete("poiId");
   params.delete("eqType");
   params.delete("eqElements");
   params.delete("eqLength");
@@ -188,13 +181,8 @@ export async function handlePlaceEquipmentAction(
   params.delete("eqAutoCalc");
   params.delete("eqSize");
   params.delete("eqWidth");
-  // Préserver lat/lon/zoom pour éviter de recenter/dézoomer la carte
-  
-  // Ajouter les coordonnées du POI pour recentrer la carte
-  if (poi) {
-    params.set("poiLat", String(poi.lat));
-    params.set("poiLon", String(poi.lon));
-  }
+  params.delete("modal");
+  // Préserver lat/lon/zoom et eventId pour maintenir le contexte
 
   return redirect(`/map?${params}`);
 }

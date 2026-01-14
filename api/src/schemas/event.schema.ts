@@ -7,10 +7,16 @@ const eventBaseSchema = z.object({
   description: z.string().optional(),
 });
 
-const geometrySchema = z.object({
-  type: z.literal("Polygon"),
-  coordinates: z.array(z.array(z.tuple([z.number(), z.number()]))),
-});
+const geometrySchema = z.union([
+  z.object({
+    type: z.literal("Polygon"),
+    coordinates: z.array(z.array(z.tuple([z.number(), z.number()]))),
+  }),
+  z.object({
+    type: z.literal("LineString"),
+    coordinates: z.array(z.tuple([z.number(), z.number()])),
+  }),
+]);
 
 const securityZoneSchema = z.object({
   name: z.string().min(1),
@@ -29,5 +35,7 @@ export const eventCreateSchema = eventBaseSchema.extend({
   { message: "endDate must be after startDate" }
 );
 
-export const eventUpdateSchema = eventBaseSchema.partial();
+export const eventUpdateSchema = eventBaseSchema.partial().extend({
+  securityZones: z.array(securityZoneSchema).optional(),
+});
 

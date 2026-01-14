@@ -103,6 +103,74 @@ describe("equipmentPlacement", () => {
       expect(mockMap.removeLayer).not.toHaveBeenCalled();
     });
 
+    it("ne fait rien si map est null", () => {
+      clearTemporaryMarkers(null);
+      expect(mockMap.removeLayer).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("calculatePolylineLength", () => {
+    it("retourne 0 pour moins de 2 points", async () => {
+      const { calculatePolylineLength } = await import("~/components/map/utils/equipmentPlacement");
+      
+      expect(calculatePolylineLength([])).toBe(0);
+      expect(calculatePolylineLength([[7.7333, 48.5833]])).toBe(0);
+    });
+
+    it("calcule la longueur pour 2 points", async () => {
+      const { calculatePolylineLength } = await import("~/components/map/utils/equipmentPlacement");
+      
+      const coords: [number, number][] = [
+        [7.7333, 48.5833],
+        [7.7343, 48.5843],
+      ];
+
+      const length = calculatePolylineLength(coords);
+      expect(length).toBeGreaterThan(0);
+    });
+
+    it("calcule la longueur pour plusieurs segments", async () => {
+      const { calculatePolylineLength } = await import("~/components/map/utils/equipmentPlacement");
+      
+      const coords: [number, number][] = [
+        [7.7333, 48.5833],
+        [7.7343, 48.5843],
+        [7.7353, 48.5853],
+      ];
+
+      const length = calculatePolylineLength(coords);
+      expect(length).toBeGreaterThan(0);
+    });
+  });
+
+  describe("formatLength", () => {
+    it("formate en centimètres pour moins de 1m", async () => {
+      const { formatLength } = await import("~/components/map/utils/equipmentPlacement");
+      
+      expect(formatLength(0.5)).toBe("50 cm");
+      expect(formatLength(0.95)).toBe("95 cm");
+    });
+
+    it("formate en mètres pour 1-999m", async () => {
+      const { formatLength } = await import("~/components/map/utils/equipmentPlacement");
+      
+      expect(formatLength(5)).toBe("5 m");
+      expect(formatLength(42.567)).toBe("42.6 m");
+      expect(formatLength(999)).toBe("999 m");
+    });
+
+    it("formate en kilomètres pour 1000m+", async () => {
+      const { formatLength } = await import("~/components/map/utils/equipmentPlacement");
+      
+      expect(formatLength(1000)).toBe("1 km");
+      expect(formatLength(2500)).toBe("2.5 km");
+      expect(formatLength(12345)).toBe("12.3 km");
+
+      clearTemporaryMarkers(mockMap);
+
+      expect(mockMap.removeLayer).not.toHaveBeenCalled();
+    });
+
     it("ne fait rien si la carte est null", () => {
       expect(() => clearTemporaryMarkers(null)).not.toThrow();
     });
