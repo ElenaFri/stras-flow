@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import type { Route } from "./+types/staffAddMemberToTeam.$teamId";
 import { API_BASE_URL } from "~/components/map/constants";
 import { DraggableModal } from "~/components/common/DraggableModal";
+import { toast } from "~/utils/toast";
 
 interface User {
   id: number;
@@ -30,7 +31,7 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   const [teamResponse, usersResponse] = await Promise.all([
     fetch(`${API_BASE_URL}/teams/${teamId}`),
-    fetch(`${API_BASE_URL}/users`),
+    fetch(`${API_BASE_URL}/teams/${teamId}/available-users`),
   ]);
 
   if (!teamResponse.ok || !usersResponse.ok) {
@@ -38,11 +39,7 @@ export async function loader({ params }: Route.LoaderArgs) {
   }
 
   const team: Team = await teamResponse.json();
-  const allUsers: User[] = await usersResponse.json();
-
-  // Filtrer les utilisateurs qui ne sont pas déjà dans l'équipe
-  const teamUserIds = team.users.map((u) => u.id);
-  const availableUsers = allUsers.filter((u) => !teamUserIds.includes(u.id));
+  const availableUsers: User[] = await usersResponse.json();
 
   return { team, availableUsers };
 }
@@ -66,14 +63,21 @@ export async function action({ request, params }: Route.ActionArgs) {
       });
 
       if (!response.ok) {
-        throw new Error("Erreur lors de l'ajout d'un agent");
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Erreur lors de l'ajout d'un agent");
       }
     }
 
     return { success: true };
   } catch (error) {
-    return { error: "Erreur lors de l'ajout des agents" };
+    const message = error instanceof Error ? error.message : "Erreur inconnue";
+    return { error: message };
   }
+}
+
+export async function clientAction({ request, params, serverAction }: Route.ClientActionArgs) {
+  // Exécuter l'action côté client pour éviter les problèmes de réseau serveur
+  return serverAction();
 }
 
 export default function AddMemberModal({
@@ -88,10 +92,15 @@ export default function AddMemberModal({
   );
 
   // Rediriger si l'ajout a réussi en préservant l'équipe dépliée
-  if (actionData?.success) {
-    navigate(`/staff?expanded=${params.teamId}`);
-    return null;
-  }
+  React.useEffect(() => {
+    if (actionData?.success) {
+      const count = selectedUserIds.size;
+      toast.success(`${count} agent${count > 1 ? 's' : ''} ajouté${count > 1 ? 's' : ''} avec succès`);
+      navigate(`/staff?expanded=${params.teamId}`);
+    } else if (actionData?.error) {
+      toast.error(actionData.error);
+    }
+  }, [actionData?.success, actionData?.error, navigate, params.teamId, selectedUserIds.size]);
 
   const toggleUser = (userId: number) => {
     setSelectedUserIds((prev) => {
@@ -113,20 +122,6 @@ export default function AddMemberModal({
       width="500px"
       maxHeight="80vh"
     >
-      {actionData?.error && (
-        <div
-          style={{
-            padding: "0.75rem",
-            marginBottom: "1rem",
-            backgroundColor: "#fee",
-            color: "#c00",
-            borderRadius: "4px",
-          }}
-        >
-          {actionData.error}
-        </div>
-      )}
-
       {availableUsers.length === 0 ? (
         <p style={{ color: "#666" }}>Aucun agent disponible</p>
       ) : (

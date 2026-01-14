@@ -125,3 +125,32 @@ export const removeMemberFromTeam = async (teamId: number, userId: number) => {
     include: { users: true },
   });
 };
+
+export const getAvailableUsersForTeam = async (teamId: number) => {
+  const team = await prisma.team.findUnique({
+    where: { id: teamId },
+    include: { users: true },
+  });
+
+  if (!team) throw new Error("Team not found");
+
+  const allUsers = await prisma.user.findMany();
+  const teamUserIds = team.users.map((u) => u.id);
+
+  // Filtrer les utilisateurs disponibles
+  const availableUsers = [];
+  for (const user of allUsers) {
+    // Ignorer si déjà dans l'équipe
+    if (teamUserIds.includes(user.id)) continue;
+
+    // Vérifier la disponibilité
+    try {
+      await assertNoUserBookingConflict(teamId, user.id);
+      availableUsers.push(user);
+    } catch (error) {
+      // Utilisateur non disponible, on l'ignore
+    }
+  }
+
+  return availableUsers;
+};
