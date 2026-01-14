@@ -105,6 +105,22 @@ export async function clientLoader({
 
 export { action } from "./map.actions";
 
+// Forcer la revalidation après les actions pour rafraîchir les équipements
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate
+}: any) {
+  // Toujours revalider après une action POST (création/modification/suppression)
+  if (formMethod === "POST" || formMethod === "DELETE" || formMethod === "PATCH") {
+    return true;
+  }
+
+  // Comportement par défaut pour les autres cas
+  return defaultShouldRevalidate;
+}
+
 export const ssr = false;
 
 export default function MapView() {
@@ -488,7 +504,7 @@ export default function MapView() {
       {!isMenuExpanded && (
         <>
           <SearchBar isMenuExpanded={isMenuExpanded} />
-          {!isPlacementMode && !isAttentionPointMode && (
+          {!isPlacementMode && !isAttentionPointMode && !isEquipmentPlacementMode && (
             <>
               <PlacementModeButton />
               <AttentionPointButton />
