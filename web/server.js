@@ -13,8 +13,17 @@ app.use('/api', createProxyMiddleware({
 // Servir les fichiers statiques
 app.use(express.static("build/client", { maxAge: "1h" }));
 
-// Servir les tiles et map.osm
-app.use("/tiles", express.static("public/tiles"));
+// Servir les tiles (silencieux pour les 404)
+app.use("/tiles", express.static("public/tiles", { 
+  maxAge: "1h",
+  fallthrough: true 
+}));
+
+// Gérer les tiles manquantes sans logger d'erreur
+app.use("/tiles/*", (req, res) => {
+  res.status(204).end(); // No Content au lieu de 404
+});
+
 app.use("/map.osm", express.static("public/map.osm"));
 
 // Handler React Router pour toutes les autres routes
