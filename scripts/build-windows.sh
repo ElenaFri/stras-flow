@@ -131,6 +131,9 @@ cp web/server.js "$BUILD_DIR/web/"
 cp web/package.json "$BUILD_DIR/web/"
 cp -r web/node_modules "$BUILD_DIR/web/"
 
+# Supprimer les tuiles du build car elles seront dans tiles.tar.gz
+rm -rf "$BUILD_DIR/web/build/client/tiles" 2>/dev/null || true
+
 # Compresser les tuiles et carte OSM
 if [ -f "web/public/map.osm" ]; then
     cp web/public/map.osm "$BUILD_DIR/web/"
@@ -253,10 +256,10 @@ EOF
 echo -e "${BLUE}  Création de l'archive ZIP...${NC}"
 cd artifacts/windows
 if command -v zip &> /dev/null; then
-    zip -r "StrasFlow-${VERSION}-Windows.zip" StrasFlow/
+    zip -q -r "StrasFlow-${VERSION}-Windows.zip" StrasFlow/
     echo -e "${GREEN}✓ Archive créée: StrasFlow-${VERSION}-Windows.zip${NC}"
 elif command -v 7z &> /dev/null; then
-    7z a -tzip "StrasFlow-${VERSION}-Windows.zip" StrasFlow/
+    7z a -tzip -bso0 -bsp0 "StrasFlow-${VERSION}-Windows.zip" StrasFlow/
     echo -e "${GREEN}✓ Archive créée: StrasFlow-${VERSION}-Windows.zip${NC}"
 else
     echo -e "${YELLOW}⚠ zip/7z non disponible, package créé dans: artifacts/windows/StrasFlow${NC}"
