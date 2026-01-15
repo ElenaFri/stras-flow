@@ -38,6 +38,12 @@ WEB_INSTALL_PID=$!
 wait $API_INSTALL_PID
 wait $WEB_INSTALL_PID
 
+# Générer le Prisma Client avec tous les binaryTargets
+echo -e "${BLUE}🔧 Génération du Prisma Client avec binaryTargets...${NC}"
+cd api
+npx prisma generate
+cd ..
+
 echo -e "${BLUE}🔨 Build API et Web en parallèle...${NC}"
 
 # Build API en arrière-plan
@@ -97,6 +103,8 @@ cd api
 # Réinstaller uniquement les dépendances de production (sans devDependencies)
 rm -rf node_modules
 npm ci --omit=dev --prefer-offline --no-audit
+# Régénérer Prisma Client avec les binaryTargets (nécessaire après réinstallation)
+npx prisma generate
 # Nettoyer les fichiers inutiles pour réduire la taille
 find node_modules -type d -name '.cache' -o -name 'test' -o -name 'tests' -o -name '.github' -o -name '.git' | xargs rm -rf 2>/dev/null || true
 find node_modules -type f \( -name '*.md' -o -name 'LICENSE*' -o -name '*.txt' -o -name 'CHANGELOG*' \) -delete 2>/dev/null || true
@@ -159,6 +167,12 @@ cp web/package.json "$BUILD_DIR/opt/strasflow/web/"
 echo -e "${BLUE}  Copie des node_modules web...${NC}"
 cp -r web/node_modules "$BUILD_DIR/opt/strasflow/web/"
 
+# Supprimer les tuiles du build car elles seront dans tiles.tar.gz
+if [ -d "$BUILD_DIR/opt/strasflow/web/build/client/tiles" ]; then
+    chmod -R u+w "$BUILD_DIR/opt/strasflow/web/build/client/tiles" 2>/dev/null || true
+    rm -rf "$BUILD_DIR/opt/strasflow/web/build/client/tiles" 2>/dev/null || true
+fi
+
 # Compresser les tuiles et carte OSM
 if [ -f "web/public/map.osm" ]; then
     cp web/public/map.osm "$BUILD_DIR/opt/strasflow/web/"
@@ -181,33 +195,43 @@ cd "$(dirname "$0")"
 # Fonction pour nettoyer les ports
 cleanup_ports() {
     echo "🧹 Vérification des ports..."
-    # Tuer les processus sur les ports 4000 et 3000 (sans sudo pour éviter le mot de passe)
-    lsof -ti:4000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-    # Si ça ne marche pas, essayer avec pkill
-    pkill -9 -f "node.*4000" 2>/dev/null || true
-    pkill -9 -f "node.*3000" 2>/dev/null || true
-    # Attendre que les ports se libèrent
-    sleep 2
     
-    # Vérifier si les ports sont libres
-    if lsof -ti:4000 >/dev/null 2>&1; then
-        echo "⚠️  ATTENTION: Le port 4000 est toujours occupé"
-        echo "   Si le problème persiste, exécutez: sudo lsof -ti:4000 | xargs sudo kill -9"
-        echo ""
+    # Méthode 1: lsof (si disponible)
+    if command -v lsof >/dev/null 2>&1; then
+        lsof -ti:4000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+        lsof -ti:3000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+    fi
+    
+    # Méthode 2: fuser (alternative à lsof)
+    if command -v fuser >/dev/null 2>&1; then
+        fuser -k 4000/tcp 2>/dev/null || true
+        fuser -k 3000/tcp 2>/dev/null || true
+    fi
+    
+    # Méthode 3: pkill sur les processus node
+    pkill -9 -f "node.*dist/src/server.js" 2>/dev/null || true
+    pkill -9 -f "node.*react-router-serve" 2>/dev/null || true
+    
+    # Attendre que les ports se libèrent
+    sleep 3
+    
+    # Vérifier si les ports sont vraiment libres
+    if command -v lsof >/dev/null 2>&1; then
+        if lsof -ti:4000 >/dev/null 2>&1 || lsof -ti:3000 >/dev/null 2>&1; then
+            echo "⚠️  ATTENTION: Les ports sont toujours occupés"
+            echo "   Exécutez: sudo lsof -ti:4000 | xargs sudo kill -9"
+            echo "             sudo lsof -ti:3000 | xargs sudo kill -9"
+            echo ""
+            read -p "Appuyez sur Entrée pour continuer quand même ou Ctrl+C pour annuler..."
+        fi
     fi
 }
 
 # Nettoyer les ports au démarrage
 cleanup_ports
 
-# Décompresser les tuiles au premier lancement si nécessaire
-if [ -f "web/tiles.tar.gz" ] && [ ! -d "web/tiles" ]; then
-    echo "🗺️  Première exécution : extraction des tuiles cartographiques..."
-    tar -xzf web/tiles.tar.gz -C web/
-    rm -f web/tiles.tar.gz
-    echo "✅ Tuiles extraites"
-fi
+# Les tuiles sont en lecture seule dans l'AppImage, c'est normal
+# Aucune extraction nécessaire
 
 # Démarrer l'API en arrière-plan
 echo "🚀 Démarrage de l'API..."
@@ -359,8 +383,11 @@ mkdir -p /opt/strasflow/api/data
 if [ ! -f /opt/strasflow/api/data/stras-flow.db ] && [ -f /opt/strasflow/api/stras-flow.db.default ]; then
     echo "Installation de la base de données..."
     cp /opt/strasflow/api/stras-flow.db.default /opt/strasflow/api/data/stras-flow.db
-    chmod 644 /opt/strasflow/api/data/stras-flow.db
 fi
+
+# Donner les permissions d'écriture à tous les utilisateurs
+chmod 777 /opt/strasflow/api/data
+chmod 666 /opt/strasflow/api/data/stras-flow.db 2>/dev/null || true
 
 # Si les tuiles existent déjà (mise à jour), supprimer l'archive inutile
 if [ -d /opt/strasflow/web/tiles ] && [ -f /opt/strasflow/web/tiles.tar.gz ]; then
@@ -514,7 +541,20 @@ sleep 2
 xdg-open "http://localhost:3000" 2>/dev/null || sensible-browser "http://localhost:3000" 2>/dev/null
 
 echo "Stras' Flow démarre..."
-trap "kill $API_PID $WEB_PID 2>/dev/null" EXIT INT TERM
+
+# Fonction de nettoyage à la fermeture
+cleanup_on_exit() {
+    echo ""
+    echo "🛑 Arrêt de Stras' Flow..."
+    kill $API_PID $WEB_PID 2>/dev/null || true
+    sleep 1
+    # Libérer les ports au cas où
+    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    echo "✅ Ports libérés"
+}
+
+trap cleanup_on_exit EXIT INT TERM
 wait
 EOF
 

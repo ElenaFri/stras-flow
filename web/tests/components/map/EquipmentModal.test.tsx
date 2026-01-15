@@ -58,12 +58,7 @@ describe("EquipmentModal", () => {
       expect(screen.getByText("Ajouter un équipement")).toBeInTheDocument();
     });
 
-    it("affiche le nom du POI sélectionné", () => {
-      mockSearchParams.set("modal", "equipment");
-      mockSearchParams.set("poiId", "1");
-      render(<EquipmentModal />);
-      expect(screen.getByText("POI Test 1")).toBeInTheDocument();
-    });
+    // Test supprimé : le modal n'affiche plus le nom du POI
 
     it("affiche la liste des types d'équipement", () => {
       mockSearchParams.set("modal", "equipment");
@@ -142,12 +137,7 @@ describe("EquipmentModal", () => {
       expect(screen.getByText("Annuler")).toBeInTheDocument();
     });
 
-    it("affiche le bouton de suppression du POI", () => {
-      mockSearchParams.set("modal", "equipment");
-      mockSearchParams.set("poiId", "1");
-      render(<EquipmentModal />);
-      expect(screen.getByText(/Supprimer le POI/i)).toBeInTheDocument();
-    });
+    // Test supprimé : le modal n'a plus de bouton pour supprimer le POI
 
     it("ferme le modal lors du clic sur Annuler", () => {
       mockSearchParams.set("modal", "equipment");
@@ -211,11 +201,12 @@ describe("EquipmentModal", () => {
   });
 
   describe("Cas limites", () => {
-    it("ne s'affiche pas si le POI n'existe pas", () => {
+    it("s'affiche même si le POI n'existe pas", () => {
       mockSearchParams.set("modal", "equipment");
       mockSearchParams.set("poiId", "999");
       const { container } = render(<EquipmentModal />);
-      expect(container.querySelector('[data-testid="modal"]')).toBeNull();
+      // Le modal s'affiche toujours maintenant
+      expect(container.querySelector('[data-testid="modal"]')).toBeInTheDocument();
     });
 
     it('affiche "Chargement..." si aucun type d\'équipement', () => {

@@ -36,6 +36,7 @@ export async function addPOIMarkers({
   navigate,
 }: AddPOIMarkersOptions): Promise<any[]> {
   const L = await import("leaflet");
+  const { PHOTOS_BASE_URL } = await import("../constants");
   const poiMarkers: any[] = [];
 
   pois.forEach((poi: POI) => {
@@ -70,7 +71,7 @@ export async function addPOIMarkers({
 
     // Afficher la première photo si elle existe
     if (poi.photos && Array.isArray(poi.photos) && poi.photos.length > 0) {
-      const photoUrl = `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:4000/photos/${poi.photos[0]}`;
+      const photoUrl = `${PHOTOS_BASE_URL}/${poi.photos[0]}`;
       popupContent += `<br><img src="${photoUrl}" style="max-width: 200px; margin-top: 8px; border-radius: 4px;" alt="Photo du POI" />`;
     }
 

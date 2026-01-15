@@ -1,4 +1,5 @@
-import { Form, redirect, useNavigation } from "react-router";
+import { Form, useNavigation, useActionData } from "react-router";
+import { useEffect } from "react";
 import type { BackendEquipment, FrontendEquipmentType } from "./types";
 import { DraggableModal } from "../common/DraggableModal";
 import type { Route } from "+types/EquipmentDeleteModal";
@@ -29,8 +30,8 @@ export async function action({ request }: Route.ActionArgs) {
         };
       }
 
-      // Rediriger vers /map pour rafraîchir les données
-      return redirect("/map");
+      // Retourner succès pour fermer le modal et recharger
+      return { success: true };
     } catch (error) {
       console.error("Erreur lors de la suppression:", error);
       return {
@@ -47,8 +48,17 @@ export function EquipmentDeleteModal({
   onClose,
 }: EquipmentDeleteModalProps) {
   const navigation = useNavigation();
+  const actionData = useActionData<typeof action>();
   const isDeleting = navigation.state === "submitting";
   const typeLabel = equipmentType?.label || "Équipement";
+
+  // Fermer le modal et recharger après suppression réussie
+  useEffect(() => {
+    if (actionData?.success) {
+      onClose();
+      setTimeout(() => window.location.reload(), 100);
+    }
+  }, [actionData, onClose]);
 
   return (
     <DraggableModal

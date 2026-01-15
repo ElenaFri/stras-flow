@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import type { POI } from "./types";
 import { DraggableModal } from "~/components/common/DraggableModal";
+import { PHOTOS_BASE_URL } from "~/components/map/constants";
 import { useState } from "react";
 
 interface POIInfoModalProps {
@@ -88,7 +89,7 @@ export function POIInfoModal({ pois }: POIInfoModalProps) {
                 {poi?.photos && Array.isArray(poi.photos) && poi.photos.length > 0 && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                         {poi.photos.map((photoName, index) => {
-                            const photoUrl = `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:4000/photos/${photoName}`;
+                            const photoUrl = `${PHOTOS_BASE_URL}/${photoName}`;
                             return (
                                 <img
                                     key={index}
