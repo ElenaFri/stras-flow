@@ -1,7 +1,6 @@
 import { useSearchParams } from "react-router";
 import type { POI } from "./types";
 import { DraggableModal } from "~/components/common/DraggableModal";
-import { PHOTOS_BASE_URL } from "~/components/map/constants";
 import { useState } from "react";
 
 interface POIInfoModalProps {
@@ -89,7 +88,7 @@ export function POIInfoModal({ pois }: POIInfoModalProps) {
                 {poi?.photos && Array.isArray(poi.photos) && poi.photos.length > 0 && (
                     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                         {poi.photos.map((photoName, index) => {
-                            const photoUrl = `${PHOTOS_BASE_URL}/${photoName}`;
+                            const photoUrl = `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:4000/photos/${photoName}`;
                             return (
                                 <img
                                     key={index}
@@ -113,25 +112,23 @@ export function POIInfoModal({ pois }: POIInfoModalProps) {
                 )}
 
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                    {poi && !poi.treated && (
-                        <button
-                            type="button"
-                            onClick={handleMarkAsCompleted}
-                            disabled={isSubmitting}
-                            style={{
-                                padding: "10px 16px",
-                                borderRadius: "6px",
-                                border: "none",
-                                background: "#8A33A6",
-                                color: "white",
-                                fontWeight: 700,
-                                cursor: isSubmitting ? "not-allowed" : "pointer",
-                                opacity: isSubmitting ? 0.6 : 1,
-                            }}
-                        >
-                            {isSubmitting ? "..." : "Terminé"}
-                        </button>
-                    )}
+                    <button
+                        type="button"
+                        onClick={handleMarkAsCompleted}
+                        disabled={isSubmitting || !poi}
+                        style={{
+                            padding: "10px 16px",
+                            borderRadius: "6px",
+                            border: "none",
+                            background: "#8A33A6",
+                            color: "white",
+                            fontWeight: 700,
+                            cursor: isSubmitting || !poi ? "not-allowed" : "pointer",
+                            opacity: isSubmitting || !poi ? 0.6 : 1,
+                        }}
+                    >
+                        {isSubmitting ? "..." : "Terminé"}
+                    </button>
                     <button
                         type="button"
                         onClick={handleClose}
