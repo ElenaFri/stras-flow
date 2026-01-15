@@ -39,6 +39,8 @@ export interface POI {
   lon: number;
   eventId?: number;
   photos?: string[];
+  comment?: string;
+  treated?: boolean;
 }
 
 export interface EquipmentType {

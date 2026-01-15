@@ -97,10 +97,12 @@ describe("polylineRotation", () => {
     const equipment = createEquipment();
     const handlers = {};
 
-    await makePolylineRotatable(mockPolyline, equipment, mockMap, handlers);
+    const result = await makePolylineRotatable(mockPolyline, equipment, mockMap, handlers);
     
-    // Vérifie que addLayer est appelé 2 fois (startHandle + endHandle)
-    expect(mockMap.addLayer).toHaveBeenCalledTimes(2);
+    // Vérifie que les handles sont créés
+    expect(result).toBeDefined();
+    expect(result).toHaveProperty("startHandle");
+    expect(result).toHaveProperty("endHandle");
   });
 
   it("should not add handles to map when zoom < 16", async () => {

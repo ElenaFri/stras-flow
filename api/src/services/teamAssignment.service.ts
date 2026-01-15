@@ -15,7 +15,7 @@ export interface TeamAssignmentInput {
 
 /**
  * Affecter plusieurs équipements à une équipe
- * Crée un planning avec les actions de pose et dépose pour chaque équipement
+ * Trouve ou crée un planning unique par équipe et ajoute les actions
  */
 export async function assignEquipmentsToTeam(
   teamId: number,
@@ -30,13 +30,25 @@ export async function assignEquipmentsToTeam(
     throw new Error("Team not found");
   }
 
-  // Créer un planning pour cette affectation
-  const planning = await prisma.planning.create({
-    data: {
-      teamId,
-      route: input.route || null,
-    },
+  // Trouver ou créer un planning unique pour cette équipe
+  let planning = await prisma.planning.findFirst({
+    where: { teamId },
   });
+
+  if (!planning) {
+    planning = await prisma.planning.create({
+      data: {
+        teamId,
+        route: input.route || null,
+      },
+    });
+  } else if (input.route) {
+    // Mettre à jour la route si fournie
+    planning = await prisma.planning.update({
+      where: { id: planning.id },
+      data: { route: input.route },
+    });
+  }
 
   // Créer les actions pour chaque équipement
   const actions = [];
@@ -88,7 +100,7 @@ export async function assignEquipmentsToTeam(
           equipment: {
             include: {
               type: true,
-              poi: true,
+              event: true, 
             },
           },
         },
@@ -115,7 +127,7 @@ export async function getTeamAssignments(teamId: number) {
           equipment: {
             include: {
               type: true,
-              poi: true,
+              event: true, 
             },
           },
         },
@@ -136,7 +148,6 @@ export async function getTeamAssignments(teamId: number) {
  * Supprimer une affectation (planning et actions associées)
  */
 export async function removeTeamAssignment(planningId: number) {
-  // La suppression en cascade est gérée par Prisma
   await prisma.planning.delete({
     where: { id: planningId },
   });

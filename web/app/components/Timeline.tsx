@@ -148,15 +148,14 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
   // Trouver toutes les prochaines actions à venir
   const nextActions = useMemo(() => calculateNextActions(events), [events]);
-  
   // Limiter l'index au nombre d'actions disponibles
   const validActionIndex = Math.min(actionIndex, Math.max(0, nextActions.length - 1));
   const currentAction = nextActions.length > 0 ? nextActions[validActionIndex] : null;
-  
+
   // Déterminer le label du titre
-  const actionLabel = validActionIndex === 0 ? "Prochaine action :" : 
-                      validActionIndex === nextActions.length - 1 ? "Fin :" : 
-                      "";
+  const actionLabel = validActionIndex === 0 ? "Prochaine action :" :
+    validActionIndex === nextActions.length - 1 ? "Fin :" :
+      "";
 
   return (
     <>
@@ -186,7 +185,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                   backgroundColor: "#C997EA",
                   color: "white",
                   borderRadius: "6px",
-                  fontSize: "14px",
+                  fontSize: "12px",
                   fontWeight: "600",
                 }}
               >
@@ -201,7 +200,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 backgroundColor: "#8A33A6",
                 color: "white",
                 borderRadius: "6px",
-                fontSize: "14px",
+                fontSize: "12px",
                 fontWeight: "600",
               }}
             >
@@ -213,7 +212,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 backgroundColor: "#8A33A6",
                 color: "white",
                 borderRadius: "6px",
-                fontSize: "14px",
+                fontSize: "12px",
                 fontWeight: "600",
               }}
             >
@@ -226,7 +225,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 color: "#58A84C",
                 border: "2px solid #58A84C",
                 borderRadius: "6px",
-                fontSize: "14px",
+                fontSize: "12px",
                 fontWeight: "600",
               }}
             >
@@ -278,7 +277,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
           alignItems: "center",
           gap: "8px",
           overflow: "visible",
-          paddingTop: "30px",
+          paddingTop: "10px",
         }}
       >
         {/* Bouton navigation gauche */}
@@ -361,8 +360,8 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
             {/* Événements sur la frise */}
             {(() => {
-              // Grouper les événements par timestamp et dédupliquer par type d'équipement
-              const groupedByTime = events.reduce((acc: Record<number, typeof events>, event) => {
+              // Grouper les événements par JOUR (pas par timestamp exact)
+              const groupedByDay = events.reduce((acc: Record<string, typeof events>, event) => {
                 const eventDate = new Date(event.startDate);
                 if (eventDate.getTime() < visibleStart.getTime()) return acc;
 
@@ -370,26 +369,15 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 const position = (eventOffset / visibleRange) * 100;
                 if (position > 100) return acc;
 
-                const timestamp = eventDate.getTime();
-                if (!acc[timestamp]) acc[timestamp] = [];
-
-                // Vérifier si un événement du même type existe déjà à ce timestamp
-                const isDuplicate = acc[timestamp].some(
-                  (existing: Event) =>
-                    existing.equipmentColor === event.equipmentColor &&
-                    existing.equipmentShape === event.equipmentShape &&
-                    existing.type === event.type
-                );
-
-                // N'ajouter que si ce n'est pas un doublon
-                if (!isDuplicate) {
-                  acc[timestamp].push(event);
-                }
+                // Créer une clé pour le jour (sans l'heure)
+                const dayKey = eventDate.toISOString().split('T')[0];
+                if (!acc[dayKey]) acc[dayKey] = [];
+                acc[dayKey].push(event);
 
                 return acc;
               }, {});
 
-              return Object.entries(groupedByTime).map(([timestamp, groupEvents]: [string, any]) => {
+              return Object.entries(groupedByDay).map(([dayKey, groupEvents]: [string, any]) => {
                 const firstEvent = groupEvents[0];
                 const eventDate = new Date(firstEvent.startDate);
                 const eventOffset = eventDate.getTime() - visibleStart.getTime();
@@ -397,7 +385,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
                 return (
                   <div
-                    key={timestamp}
+                    key={dayKey}
                     style={{
                       position: "absolute",
                       left: `${position}%`,
@@ -405,12 +393,15 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                       transform: "translate(-50%, -50%)",
                       zIndex: 200,
                       display: "flex",
-                      flexDirection: "column",
+                      flexDirection: "row",
                       alignItems: "center",
-                      gap: "2px",
+                      gap: "4px",
+                      flexWrap: "wrap",
+                      justifyContent: "center",
+                      maxWidth: "80px",
                     }}
                   >
-                    {groupEvents.map((event: Event) => {
+                    {groupEvents.map((event: Event, eventIndex: number) => {
                       const color = event.equipmentColor || (event.type === "remove" ? "#FF6B6B" : "#4CAF50");
                       const shapeStyle = getShapeStyle(event.equipmentShape, color);
                       const baseStyle: React.CSSProperties = {
@@ -427,21 +418,12 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                         justifyContent: "center",
                       };
 
-                      // Compter le nombre d'équipements du même type à ce timestamp
-                      const equipmentCount = events.filter(
-                        (ev) =>
-                          new Date(ev.startDate).getTime() === eventDate.getTime() &&
-                          ev.equipmentColor === event.equipmentColor &&
-                          ev.equipmentShape === event.equipmentShape &&
-                          ev.type === event.type
-                      ).length;
-
                       // Séparer le style de transformation
                       const { transform, ...shapeStyleWithoutTransform } = shapeStyle;
 
                       return (
                         <div
-                          key={event.id}
+                          key={`${event.id}-${eventIndex}`}
                           className="event-marker-wrapper"
                           style={{
                             position: "relative",
@@ -453,6 +435,8 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                               poiId: event.poiId ?? null,
                               date: event.startDate,
                               type: event.type,
+                              lat: (event as any).lat,
+                              lon: (event as any).lon,
                             });
                           }}
                         >
@@ -504,7 +488,8 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
             }}
           >
             {(() => {
-              const groupedByTime = events.reduce((acc: Record<number, typeof events>, event) => {
+              // Grouper les événements par JOUR (pas par timestamp exact)
+              const groupedByDay = events.reduce((acc: Record<string, typeof events>, event) => {
                 const eventDate = new Date(event.startDate);
                 if (eventDate.getTime() < visibleStart.getTime()) return acc;
 
@@ -512,24 +497,15 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                 const position = (eventOffset / visibleRange) * 100;
                 if (position > 100) return acc;
 
-                const timestamp = eventDate.getTime();
-                if (!acc[timestamp]) acc[timestamp] = [];
-
-                const isDuplicate = acc[timestamp].some(
-                  (existing: Event) =>
-                    existing.equipmentColor === event.equipmentColor &&
-                    existing.equipmentShape === event.equipmentShape &&
-                    existing.type === event.type
-                );
-
-                if (!isDuplicate) {
-                  acc[timestamp].push(event);
-                }
+                // Créer une clé pour le jour (sans l'heure)
+                const dayKey = eventDate.toISOString().split('T')[0];
+                if (!acc[dayKey]) acc[dayKey] = [];
+                acc[dayKey].push(event);
 
                 return acc;
               }, {});
 
-              return Object.entries(groupedByTime).map(([timestamp, groupEvents]: [string, any]) => {
+              return Object.entries(groupedByDay).map(([dayKey, groupEvents]: [string, any]) => {
                 const firstEvent = groupEvents[0];
                 const eventDate = new Date(firstEvent.startDate);
                 const eventOffset = eventDate.getTime() - visibleStart.getTime();
@@ -537,7 +513,7 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
 
                 return (
                   <div
-                    key={`tooltip-${timestamp}`}
+                    key={`tooltip-${dayKey}`}
                     style={{
                       position: "absolute",
                       left: `${position}%`,
@@ -545,21 +521,16 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                       transform: "translate(-50%, -50%)",
                       zIndex: 1000,
                       display: "flex",
-                      flexDirection: "column",
+                      flexDirection: "row",
                       alignItems: "center",
-                      gap: "2px",
+                      gap: "4px",
+                      flexWrap: "wrap",
+                      justifyContent: "center",
+                      maxWidth: "80px",
                       pointerEvents: "auto",
                     }}
                   >
                     {groupEvents.map((event: Event) => {
-                      const eventCount = events.filter(
-                        (ev) =>
-                          new Date(ev.startDate).getTime() === eventDate.getTime() &&
-                          ev.equipmentColor === event.equipmentColor &&
-                          ev.equipmentShape === event.equipmentShape &&
-                          ev.type === event.type
-                      ).length;
-
                       return (
                         <div
                           key={`tooltip-marker-${event.id}`}
@@ -576,6 +547,8 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                               poiId: event.poiId ?? null,
                               date: event.startDate,
                               type: event.type,
+                              lat: (event as any).lat,
+                              lon: (event as any).lon,
                             });
                           }}
                         >
@@ -608,6 +581,9 @@ export function Timeline({ events, rangeStart, rangeEnd, eventName, onEventFilte
                             )}
                             <div style={{ fontSize: "0.75rem", fontWeight: 600, color: event.type === "remove" ? "#FFB3B3" : "#A5D6A7" }}>
                               {event.type === "remove" ? "Dépose" : "Installation"}
+                            </div>
+                            <div style={{ fontSize: "0.7rem", marginTop: "4px", color: "#E0E0E0" }}>
+                              {new Date(event.startDate).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                             </div>
                           </div>
                         </div>

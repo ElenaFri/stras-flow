@@ -39,7 +39,7 @@ export function getProjectGeometries(
   if (!selectedEventId) {
     return events.flatMap((event: any) => {
       if (!event || !event.geometries) return [];
-      
+
       return event.geometries.map((geom: any) => ({
         coordinates: geom.coordinates,
         name: geom.name,
@@ -78,17 +78,28 @@ export function filterPoisByEvent(
 }
 
 /**
- * Filtre les équipements par POI et types sélectionnés
+ * Filtre les équipements par événement et types sélectionnés (indépendant des POI)
  */
 export function filterEquipmentsByPoisAndTypes(
   filteredPois: any[],
   equipments: any[],
   selectedTypeIds: number[],
+  selectedEventId?: number | null,
 ): any[] {
-  const filteredPoiIds = new Set(filteredPois.map((poi: any) => poi.id));
   return equipments.filter(
-    (eq: any) =>
-      filteredPoiIds.has(eq.poiId) && selectedTypeIds.includes(eq.typeId),
+    (eq: any) => {
+      // Vérifier que le type est sélectionné
+      if (!selectedTypeIds.includes(eq.typeId)) {
+        return false;
+      }
+
+      // Accepter l'équipement s'il est lié à l'événement sélectionné
+      if (eq.eventId && eq.eventId === selectedEventId) {
+        return true;
+      }
+
+      return false;
+    }
   );
 }
 

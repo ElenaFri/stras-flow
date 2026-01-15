@@ -16,7 +16,10 @@ const poiBaseSchema = z.object({
 
   expectedInstall: z.coerce.date().optional(),
   expectedRemove: z.coerce.date().optional(),
+
+  treated: z.coerce.boolean().optional(), 
 });
+
 
 export const poiCreateSchema = poiBaseSchema.refine(
   (d) => !d.expectedInstall || !d.expectedRemove || d.expectedRemove > d.expectedInstall,
@@ -27,8 +30,9 @@ export const poiUpdateSchema = poiBaseSchema
   .omit({ eventId: true })
   .partial()
   .extend({
-    status: z.enum(["PENDING", "DONE"]).optional(),
+    treated: z.coerce.boolean().optional(),
   });
+  
 
 export type POICreateInput = z.infer<typeof poiCreateSchema>;
 export type POIUpdateInput = z.infer<typeof poiUpdateSchema>;

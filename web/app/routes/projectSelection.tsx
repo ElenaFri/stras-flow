@@ -183,14 +183,6 @@ export default function ProjectSelection({ loaderData }: any) {
     navigate("/projectSelection/events/new?step=1");
   };
 
-  const handleEditEvent = () => {
-    if (!selectedEvent) {
-      toast.warning("Veuillez d'abord sélectionner un événement à modifier");
-      return;
-    }
-    navigate(`/events/${selectedEvent.id}/edit`);
-  };
-
   const handleDeleteEvent = async () => {
     if (!selectedEvent) {
       toast.warning("Veuillez d'abord sélectionner un événement à supprimer");
@@ -256,7 +248,6 @@ export default function ProjectSelection({ loaderData }: any) {
         onEventChange={handleEventChange}
         onSelectEvent={handleSelectEvent}
         onAddEvent={handleAddEvent}
-        onEditEvent={handleEditEvent}
         onDeleteEvent={handleDeleteEvent}
       />
 

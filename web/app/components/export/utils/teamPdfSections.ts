@@ -6,30 +6,25 @@ interface TeamAction {
   at: Date | string;
   equipment: {
     id: number;
-    poiId: number;
+    lat: number;
+    lon: number;
     elements: number;
     elementLength?: number | null;
     installAt?: Date | string | null;
     removeAt?: Date | string | null;
-    type: {
+    typeId: number;
+    type?: {
       id: number;
       name: string;
-    };
-    poi: {
-      id: number;
-      name: string;
-      address?: string;
-      lat: number;
-      lon: number;
-      status?: "PENDING" | "DONE";
-      expectedInstall?: Date | string | null;
-      expectedRemove?: Date | string | null;
     };
   };
 }
 
 interface GroupedPoint {
-  poi: TeamAction["equipment"]["poi"];
+  equipmentId: number;
+  lat: number;
+  lon: number;
+  name: string;
   actions: TeamAction[];
 }
 
@@ -40,13 +35,15 @@ const formatDate = (value?: string | Date) => {
   if (!value) return "Non planifié";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Non planifié";
-  return date.toLocaleString("fr-FR", {
+  const formatted = date.toLocaleString("fr-FR", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
   });
+  // Ajouter 'à' entre la date et l'heure (ex: 02/10/2026 à 18:00)
+  return formatted.replace(/ /, " à ");
 };
 
 function ensureSpace(
@@ -78,7 +75,7 @@ export function addTeamMapImage(
 
   pdf.setFontSize(12);
   pdf.setFont("helvetica", "bold");
-  pdf.text("Plan des points à sécuriser", PAGE_MARGIN, y);
+  pdf.text("Plan des interventions", PAGE_MARGIN, y);
   y += 8;
 
   // Dimensions de l'image
@@ -92,7 +89,7 @@ export function addTeamMapImage(
 }
 
 /**
- * Dessine la liste chronologique des interventions
+ * Dessine la liste chronologique des équipements à placer
  */
 export function drawChronologicalList(
   pdf: jsPDF,
@@ -104,68 +101,75 @@ export function drawChronologicalList(
   ({ y } = ensureSpace(pdf, y, 16));
   pdf.setFontSize(12);
   pdf.setFont("helvetica", "bold");
-  pdf.text("Liste chronologique des interventions", PAGE_MARGIN, y);
+  pdf.text("Équipements à traiter (dans l'ordre)", PAGE_MARGIN, y);
   y += 10;
 
-  groupedPoints.forEach((point, index) => {
-    const pointNumber = index + 1;
+  // Créer une liste plate de toutes les actions triées chronologiquement
+  const allActions: Array<{
+    action: TeamAction;
+    equipmentNumber: number;
+  }> = [];
 
-    ({ y } = ensureSpace(pdf, y, 25));
+  groupedPoints.forEach((point) => {
+    point.actions.forEach((action) => {
+      allActions.push({
+        action,
+        equipmentNumber: 0, // sera défini après le tri
+      });
+    });
+  });
 
-    // En-tête du point
-    pdf.setFontSize(11);
+  // Trier toutes les actions par date
+  allActions.sort((a, b) => {
+    const dateA = new Date(a.action.at).getTime();
+    const dateB = new Date(b.action.at).getTime();
+    return dateA - dateB;
+  });
+
+  // Assigner les numéros d'équipement
+  allActions.forEach((item, index) => {
+    item.equipmentNumber = index + 1;
+  });
+
+  // Afficher chaque équipement dans l'ordre chronologique
+  allActions.forEach((item) => {
+    ({ y } = ensureSpace(pdf, y, 20));
+
+    const { action, equipmentNumber } = item;
+    const actionLabel = action.type === "INSTALL" ? "Mise en place" : "Retrait";
+    const datePrefix = action.type === "INSTALL" ? "prévue le" : "prévu le";
+    const equipmentName = action.equipment?.type?.name || "Équipement inconnu";
+    const quantity = action.equipment?.elements || 0;
+    const size = action.equipment?.elementLength
+      ? ` (${action.equipment.elementLength}m)`
+      : "";
+    const dateStr = formatDate(action.at);
+    const equipmentLocation = `${action.equipment.lat.toFixed(6)}, ${action.equipment.lon.toFixed(6)}`;
+
+    // Numéro et équipement
+    pdf.setFontSize(10);
     pdf.setFont("helvetica", "bold");
     pdf.setTextColor(0, 0, 0);
-    pdf.setFillColor(230, 230, 230);
-    pdf.rect(PAGE_MARGIN, y, PAGE_WIDTH - 2 * PAGE_MARGIN, 8, "F");
     pdf.text(
-      `${pointNumber}. ${point.poi.name}`,
-      PAGE_MARGIN + 2,
-      y + 5,
+      `${equipmentNumber}. ${actionLabel} : ${equipmentName}${size} x${quantity}`,
+      PAGE_MARGIN,
+      y,
     );
-    y += 10;
+    y += 5;
 
-    // Adresse
-    if (point.poi.address) {
-      pdf.setFontSize(9);
-      pdf.setFont("helvetica", "normal");
-      pdf.setTextColor(80, 80, 80);
-      pdf.text(`Adresse : ${point.poi.address}`, PAGE_MARGIN + 4, y);
-      y += 5;
-    }
-
-    pdf.setTextColor(0, 0, 0);
-
-    // Liste des actions
-    point.actions.forEach((action, actionIndex) => {
-      ({ y } = ensureSpace(pdf, y, 15));
-
-      const actionLabel = action.type === "INSTALL" ? "Mise en place" : "Retrait";
-      const datePrefix = action.type === "INSTALL" ? "prévue le" : "prévu le";
-      const equipmentName = action.equipment.type.name;
-      const quantity = action.equipment.elements;
-      const size = action.equipment.elementLength
-        ? ` (${action.equipment.elementLength}m)`
-        : "";
-      const dateStr = formatDate(action.at);
-
-      const bullet = actionIndex + 1;
-      pdf.setFontSize(10);
-      pdf.setFont("helvetica", "normal");
-      pdf.text(
-        `   ${bullet}. ${actionLabel} : ${equipmentName}${size} x${quantity}`,
-        PAGE_MARGIN + 4,
-        y + 3,
-      );
-      y += 6;
-      pdf.setFontSize(8);
-      pdf.setTextColor(100, 100, 100);
-      pdf.text(`      ${datePrefix} ${dateStr}`, PAGE_MARGIN + 4, y);
-      y += 7;
-      pdf.setTextColor(0, 0, 0);
-    });
-
+    // Coordonnées et date
+    pdf.setFontSize(9);
+    pdf.setFont("helvetica", "normal");
+    pdf.setTextColor(60, 60, 60);
+    pdf.text(`Coordonnées : ${equipmentLocation}`, PAGE_MARGIN + 4, y);
     y += 4;
+
+    pdf.setFontSize(8);
+    pdf.setTextColor(100, 100, 100);
+    pdf.text(`${datePrefix} ${dateStr}`, PAGE_MARGIN + 4, y);
+    y += 8;
+    
+    pdf.setTextColor(0, 0, 0);
   });
 
   return y;
@@ -176,49 +180,39 @@ export function drawChronologicalList(
  * Filtre les actions déjà réalisées (cochées = date 1982 ou POI avec status DONE)
  */
 export function groupActionsByPOI(actions: TeamAction[]): GroupedPoint[] {
-  const COMPLETED_DATE = new Date("1982-03-20T00:00:00.000Z");
-  
-  // Filtrer uniquement les actions non réalisées
+  // Filtrer uniquement les actions valides (avec équipement)
   const pendingActions = actions.filter((action) => {
-    // Si le POI a le status DONE, exclure toutes ses actions
-    if (action.equipment.poi.status === "DONE") return false;
-    
-    // Vérifier si l'action est cochée (date mise à 1982)
-    const poi = action.equipment.poi;
-    if (action.type === "INSTALL") {
-      // Si expectedInstall est 1982, l'action est cochée/réalisée
-      if (poi.expectedInstall) {
-        const installDate = new Date(poi.expectedInstall);
-        if (installDate.getTime() === COMPLETED_DATE.getTime()) return false;
-      }
-    } else if (action.type === "REMOVE") {
-      // Si expectedRemove est 1982, l'action est cochée/réalisée
-      if (poi.expectedRemove) {
-        const removeDate = new Date(poi.expectedRemove);
-        if (removeDate.getTime() === COMPLETED_DATE.getTime()) return false;
-      }
-    }
-    
-    return true;
+    if (!action || !action.equipment) return false;
+    const eq = action.equipment;
+    return eq.id && typeof eq.lat === 'number' && typeof eq.lon === 'number';
   });
 
   const pointsMap = new Map<
     number,
     {
-      poi: TeamAction["equipment"]["poi"];
+      equipmentId: number;
+      lat: number;
+      lon: number;
+      name: string;
       actions: TeamAction[];
     }
   >();
 
   pendingActions.forEach((action) => {
-    const poiId = action.equipment.poiId;
-    if (!pointsMap.has(poiId)) {
-      pointsMap.set(poiId, {
-        poi: action.equipment.poi,
+    const equipmentId = action.equipment.id;
+    if (!pointsMap.has(equipmentId)) {
+      const typeName = action.equipment.type?.name || action.equipment.typeId 
+        ? `Type #${action.equipment.typeId}` 
+        : 'Équipement';
+      pointsMap.set(equipmentId, {
+        equipmentId,
+        lat: action.equipment.lat,
+        lon: action.equipment.lon,
+        name: typeName,
         actions: [],
       });
     }
-    pointsMap.get(poiId)!.actions.push(action);
+    pointsMap.get(equipmentId)!.actions.push(action);
   });
 
   // Trier les actions de chaque point chronologiquement

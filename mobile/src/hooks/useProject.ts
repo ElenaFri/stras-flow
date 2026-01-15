@@ -16,7 +16,7 @@ export type UseProjectReturn = {
   setSelectedGeometry: React.Dispatch<React.SetStateAction<Geometry | null>>;
   equipments: PlacedEquipment[];
   setEquipments: React.Dispatch<React.SetStateAction<PlacedEquipment[]>>;
-  updateEquipmentAction: (equipmentId: number, actionType: "INSTALL" | "REMOVE") => void;
+  updateEquipmentAction: (equipmentId: number, actionType: "INSTALL" | "REMOVE") => void; // ← Ajout actionId
 };
 
 export function useProject(): UseProjectReturn {
