@@ -59,7 +59,11 @@ export default function CreateEvent() {
   const isDrawing = searchParams.get("drawing") === "true";
 
   const handleClose = () => {
-    navigate("/map");
+    // Nettoyer l'eventId quand on quitte le formulaire de création
+    // pour éviter que le formulaire ne se réaffiche pas après annulation
+    const params = new URLSearchParams(searchParams);
+    params.delete("eventId");
+    navigate(`/map?${params}`);
   };
 
   const goToPreviousStep = () => {
