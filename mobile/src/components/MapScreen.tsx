@@ -23,6 +23,7 @@ export default function MapScreen({ route, navigation }: any) {
   const projectHook = useProject();
   const markers = useMarkers();
   const mapRef = useRef<any>(null);
+  
 
   const params = route.params;
   
@@ -41,7 +42,9 @@ export default function MapScreen({ route, navigation }: any) {
 
   const [syncUrl, setSyncUrl] = useState<string | null>(null);
   const [tempCoordinate, setTempCoordinate] = useState<LatLng | null>(null);
-  
+  const [equipments, setEquipments] = useState<any[]>([]);
+
+
   useEffect(() => {
     if (targetLat !== undefined && targetLon !== undefined && currentLocation && mapRef.current) {
       // petit délai pour être sûr que la map est prête
@@ -70,6 +73,25 @@ export default function MapScreen({ route, navigation }: any) {
       markers.setMarkers(markersProject);
     } catch (error) {
       console.error("Error loading project markers:", error);
+    }
+  }, [projectHook.project]);
+
+  useEffect(() => {
+    if (!projectHook.project) return;
+
+    try {
+      const extractedEquipments =
+        projectHook.project.teams?.flatMap((team: any) =>
+          team.plannings?.flatMap((planning: any) =>
+            planning.actions
+              ?.map((action: any) => action.equipment)
+              .filter(Boolean)
+          )
+        ) || [];
+
+      setEquipments(extractedEquipments);
+    } catch (e) {
+      console.error("Erreur extraction équipements :", e);
     }
   }, [projectHook.project]);
 
@@ -187,6 +209,7 @@ export default function MapScreen({ route, navigation }: any) {
       mapRef.current.focusOnPoint({ lat: point.lat, lon: point.lon });
     }
   };
+  
 
   if (!location) {
     return (
@@ -209,6 +232,7 @@ export default function MapScreen({ route, navigation }: any) {
           editions={editions}
           location={location}
           geometries={projectHook.geometries}
+          equipments={equipments}
         />
       </MapErrorBoundary>
 

@@ -82,6 +82,7 @@ export const ScannQrCode = ({ project, setSyncUrl, modals, onClose, autoOpen }: 
                         ].filter(line => line !== "").join("\n");
                     alert(`Événement "${event.title}" chargé avec succès !\n${event.geometries.length} géométrie(s)`);
                     alert(debugMsg);
+
                     return;
                   }
                   if (data.includes("/project/")) {

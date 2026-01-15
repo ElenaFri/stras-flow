@@ -57,7 +57,7 @@ export interface MapProps {
   onToggleAddPoint?(): void;
   onEditMarker?(markerId: number): void;
   onDeleteMarker?(markerId: number): void;
-
+  equipments?: PlacedEquipment[];
   geometries?: Geometry[];
 }
 
