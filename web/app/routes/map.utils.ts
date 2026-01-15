@@ -98,6 +98,11 @@ export function filterEquipmentsByPoisAndTypes(
         return true;
       }
 
+      // Accepter aussi les équipements sans événement (permanents ou non planifiés)
+      if (!eq.eventId) {
+        return true;
+      }
+
       return false;
     }
   );

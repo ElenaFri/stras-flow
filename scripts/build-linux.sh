@@ -359,8 +359,11 @@ mkdir -p /opt/strasflow/api/data
 if [ ! -f /opt/strasflow/api/data/stras-flow.db ] && [ -f /opt/strasflow/api/stras-flow.db.default ]; then
     echo "Installation de la base de données..."
     cp /opt/strasflow/api/stras-flow.db.default /opt/strasflow/api/data/stras-flow.db
-    chmod 644 /opt/strasflow/api/data/stras-flow.db
 fi
+
+# Donner les permissions d'écriture à tous les utilisateurs
+chmod 777 /opt/strasflow/api/data
+chmod 666 /opt/strasflow/api/data/stras-flow.db 2>/dev/null || true
 
 # Si les tuiles existent déjà (mise à jour), supprimer l'archive inutile
 if [ -d /opt/strasflow/web/tiles ] && [ -f /opt/strasflow/web/tiles.tar.gz ]; then
