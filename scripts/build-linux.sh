@@ -38,6 +38,12 @@ WEB_INSTALL_PID=$!
 wait $API_INSTALL_PID
 wait $WEB_INSTALL_PID
 
+# Générer le Prisma Client avec tous les binaryTargets
+echo -e "${BLUE}🔧 Génération du Prisma Client avec binaryTargets...${NC}"
+cd api
+npx prisma generate
+cd ..
+
 echo -e "${BLUE}🔨 Build API et Web en parallèle...${NC}"
 
 # Build API en arrière-plan
@@ -97,6 +103,8 @@ cd api
 # Réinstaller uniquement les dépendances de production (sans devDependencies)
 rm -rf node_modules
 npm ci --omit=dev --prefer-offline --no-audit
+# Régénérer Prisma Client avec les binaryTargets (nécessaire après réinstallation)
+npx prisma generate
 # Nettoyer les fichiers inutiles pour réduire la taille
 find node_modules -type d -name '.cache' -o -name 'test' -o -name 'tests' -o -name '.github' -o -name '.git' | xargs rm -rf 2>/dev/null || true
 find node_modules -type f \( -name '*.md' -o -name 'LICENSE*' -o -name '*.txt' -o -name 'CHANGELOG*' \) -delete 2>/dev/null || true
@@ -222,13 +230,8 @@ cleanup_ports() {
 # Nettoyer les ports au démarrage
 cleanup_ports
 
-# Décompresser les tuiles au premier lancement si nécessaire
-if [ -f "web/tiles.tar.gz" ] && [ ! -d "web/tiles" ]; then
-    echo "🗺️  Première exécution : extraction des tuiles cartographiques..."
-    tar -xzf web/tiles.tar.gz -C web/
-    rm -f web/tiles.tar.gz
-    echo "✅ Tuiles extraites"
-fi
+# Les tuiles sont en lecture seule dans l'AppImage, c'est normal
+# Aucune extraction nécessaire
 
 # Démarrer l'API en arrière-plan
 echo "🚀 Démarrage de l'API..."
@@ -538,7 +541,20 @@ sleep 2
 xdg-open "http://localhost:3000" 2>/dev/null || sensible-browser "http://localhost:3000" 2>/dev/null
 
 echo "Stras' Flow démarre..."
-trap "kill $API_PID $WEB_PID 2>/dev/null" EXIT INT TERM
+
+# Fonction de nettoyage à la fermeture
+cleanup_on_exit() {
+    echo ""
+    echo "🛑 Arrêt de Stras' Flow..."
+    kill $API_PID $WEB_PID 2>/dev/null || true
+    sleep 1
+    # Libérer les ports au cas où
+    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    echo "✅ Ports libérés"
+}
+
+trap cleanup_on_exit EXIT INT TERM
 wait
 EOF
 

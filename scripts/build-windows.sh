@@ -33,6 +33,12 @@ WEB_INSTALL_PID=$!
 wait $API_INSTALL_PID
 wait $WEB_INSTALL_PID
 
+# Générer le Prisma Client avec tous les binaryTargets
+echo -e "${BLUE}🔧 Génération du Prisma Client avec binaryTargets...${NC}"
+cd api
+npx prisma generate
+cd ..
+
 echo -e "${BLUE}🔨 Build API et Web en parallèle...${NC}"
 
 # Build API en arrière-plan
@@ -89,6 +95,8 @@ echo -e "${BLUE}  Optimisation des dépendances API...${NC}"
 cd api
 rm -rf node_modules
 npm ci --omit=dev --prefer-offline --no-audit
+# Régénérer Prisma Client avec les binaryTargets (nécessaire après réinstallation)
+npx prisma generate
 find node_modules -type d -name '.cache' -o -name 'test' -o -name 'tests' -o -name '.github' -o -name '.git' | xargs rm -rf 2>/dev/null || true
 find node_modules -type f \( -name '*.md' -o -name 'LICENSE*' -o -name '*.txt' -o -name 'CHANGELOG*' \) -delete 2>/dev/null || true
 cd ..
@@ -266,7 +274,15 @@ echo.
 REM Ouvrir dans le navigateur
 start http://localhost:3000
 
+REM Attendre la fermeture
 pause
+
+REM Cleanup: Tuer les processus Node sur les ports 3000 et 4000
+echo Arret de Stras Flow...
+taskkill /F /IM node.exe /FI "WINDOWTITLE eq StrasFlow*" 2>nul
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr :4000') do taskkill /F /PID %%a 2>nul
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr :3000') do taskkill /F /PID %%a 2>nul
+echo Ports liberes
 EOF
 
 # Créer un README

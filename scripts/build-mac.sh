@@ -34,6 +34,12 @@ WEB_INSTALL_PID=$!
 wait $API_INSTALL_PID
 wait $WEB_INSTALL_PID
 
+# Générer le Prisma Client avec tous les binaryTargets
+echo -e "${BLUE}🔧 Génération du Prisma Client avec binaryTargets...${NC}"
+cd api
+npx prisma generate
+cd ..
+
 echo -e "${BLUE}🔨 Build API et Web en parallèle...${NC}"
 
 # Build API en arrière-plan
@@ -90,6 +96,8 @@ echo -e "${BLUE}  Optimisation des dépendances API...${NC}"
 cd api
 rm -rf node_modules
 npm ci --omit=dev --prefer-offline --no-audit
+# Régénérer Prisma Client avec les binaryTargets (nécessaire après réinstallation)
+npx prisma generate
 find node_modules -type d -name '.cache' -o -name 'test' -o -name 'tests' -o -name '.github' -o -name '.git' | xargs rm -rf 2>/dev/null || true
 find node_modules -type f \( -name '*.md' -o -name 'LICENSE*' -o -name '*.txt' -o -name 'CHANGELOG*' \) -delete 2>/dev/null || true
 cd ..
