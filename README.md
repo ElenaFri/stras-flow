@@ -16,7 +16,7 @@
 
 ## Installation
 
-Les installeurs pour Linux, Windows et Android sont disponibles [ici](https://git.unistra.fr/fenrir/stras-flow/-/packages).
+Les installeurs pour Linux, Windows, Mac OS et Android sont disponibles [ici](https://git.unistra.fr/fenrir/stras-flow/-/packages).
 
 ### Linux
 
@@ -36,6 +36,22 @@ Une réinstallation ne prendra qu'une ou deux minutes.
 chmod +x /path/to/StrasFlow-2.0.0-x86_64.AppImage
 /path/to/StrasFlow-2.0.0-x86_64.AppImages
 ``` 
+
+### Windows
+
+**.zip**
+
+1. Décompresser l'archive `StrasFlow-2.0.0-Windows.zip` ;
+2. Double-clic sur `start.bat`.
+
+### Mac OS
+
+**.zip**
+
+1. Décompresser l'archive `StrasFlow-2.0.0-macOS.zip` ;
+2. Glisser `StrasFlow.app` dans Applications ;
+3. Double-clic.
+
 ### Android
 
 **.apk**
