@@ -269,3 +269,38 @@ build-linux-installer:
     - if: $CI_COMMIT_BRANCH == "main"
     - when: manual
       allow_failure: true
+
+# Build Windows package (ZIP portable)
+build-windows-package:
+  extends: .base-job
+  stage: build
+  tags:
+    - windows  # Utiliser un runner Windows
+  before_script:
+    - git --version
+    - node --version
+    - npm --version
+  script:
+    - bash ./scripts/build-windows.sh
+  after_script:
+    - |
+      if [ -f "artifacts/windows/StrasFlow-2.0.0-Windows.zip" ]; then
+        echo "📦 Upload ZIP vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/windows/StrasFlow-2.0.0-Windows.zip \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-windows/2.0.0/StrasFlow-2.0.0-Windows.zip"
+        echo "✅ Package disponible sur ${CI_PROJECT_URL}/-/packages"
+      fi
+  needs:
+    - job: tests
+      optional: true
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-windows
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
