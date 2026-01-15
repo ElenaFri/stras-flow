@@ -31,6 +31,13 @@ export function POIInfoModal({ pois }: POIInfoModalProps) {
                 <div style={{ fontSize: "16px", fontWeight: 700, color: "#2E2E2E" }}>
                     {poi?.name || "Point d'intérêt"}
                 </div>
+                {poi?.comment && (
+                    <div
+                        style={{ fontSize: "14px", color: "#4A5568" }}
+                    >
+                        {poi.comment}
+                    </div>
+                )}
 
                 {poi?.address && (
                     <div
