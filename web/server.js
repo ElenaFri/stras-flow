@@ -4,9 +4,10 @@ import { createProxyMiddleware } from "http-proxy-middleware";
 
 const app = express();
 
-// Proxy /api vers l'API backend
+// Proxy /api vers l'API backend (utilise la variable d'environnement ou fallback sur 4000)
+const apiPort = process.env.API_PORT || 3001;
 app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:4000',
+  target: `http://localhost:${apiPort}`,
   changeOrigin: true
 }));
 
@@ -14,6 +15,11 @@ app.use('/api', createProxyMiddleware({
 app.use(express.static("build/client", { maxAge: "1h" }));
 
 // Servir les tiles (silencieux pour les 404)
+// Chercher d'abord dans tiles/ (en production), puis public/tiles (en dev)
+app.use("/tiles", express.static("tiles", { 
+  maxAge: "30d",
+  fallthrough: true 
+}));
 app.use("/tiles", express.static("public/tiles", { 
   maxAge: "30d",
   fallthrough: true 
@@ -24,6 +30,8 @@ app.use("/tiles/*", (req, res) => {
   res.status(204).end(); // No Content au lieu de 404
 });
 
+// Servir map.osm (production ou dev)
+app.use("/map.osm", express.static("map.osm"));
 app.use("/map.osm", express.static("public/map.osm"));
 
 // Handler React Router pour toutes les autres routes
