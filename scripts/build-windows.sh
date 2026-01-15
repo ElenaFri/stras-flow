@@ -143,62 +143,74 @@ if [ -f "web/public/map.osm" ]; then
 fi
 if [ -d "web/public/tiles" ]; then
     echo -e "${BLUE}  Compression des tuiles...${NC}"
-    tar -czf "$BUILD_DIR/web/tiles.tar.gz" -C web/public tiles/
-    TILES_SIZE=$(du -sh web/public/tiles | cut -f1)
-    COMPRESSED_SIZE=$(du -sh "$BUILD_DIR/web/tiles.tar.gz" | cut -f1)
-    echo -e "${GREEN}  Tuiles compressées: $TILES_SIZE → $COMPRESSED_SIZE${NC}"
+    # Créer un ZIP pour Windows (compatible PowerShell natif)
+    if command -v zip &> /dev/null; then
+        cd web/public
+        zip -q -r "../../$BUILD_DIR/web/tiles.zip" tiles/
+        cd ../..
+        TILES_SIZE=$(du -sh web/public/tiles | cut -f1)
+        COMPRESSED_SIZE=$(du -sh "$BUILD_DIR/web/tiles.zip" | cut -f1)
+        echo -e "${GREEN}  Tuiles compressées: $TILES_SIZE → $COMPRESSED_SIZE${NC}"
+    else
+        echo -e "${YELLOW}  zip non disponible, tuiles non compressées${NC}"
+    fi
 fi
 
 # Créer le script de démarrage Windows
 cat > "$BUILD_DIR/start.bat" << 'EOF'
 @echo off
 chcp 65001 > nul
-title Stras' Flow
+title Stras Flow
 
 cd /d "%~dp0"
 
 echo.
-echo ┌──────────────────────────────────────┐
-echo │     Stras' Flow - Démarrage         │
-echo └──────────────────────────────────────┘
+echo ========================================
+echo      Stras Flow - Demarrage
+echo ========================================
 echo.
 
-REM Nettoyer les ports avant de démarrer
-echo 🧹 Nettoyage des ports...
+REM Nettoyer les ports avant de demarrer
+echo Nettoyage des ports...
 for /f "tokens=5" %%a in ('netstat -aon ^| find ":4000" ^| find "LISTENING"') do taskkill /F /PID %%a 2>nul
 for /f "tokens=5" %%a in ('netstat -aon ^| find ":3000" ^| find "LISTENING"') do taskkill /F /PID %%a 2>nul
 timeout /t 2 /nobreak > nul
 
-REM Vérifier Node.js
+REM Verifier Node.js
 where node >nul 2>nul
 if %ERRORLEVEL% NEQ 0 (
-    echo ❌ Node.js n'est pas installé
-    echo    Téléchargez-le sur https://nodejs.org
+    echo [ERREUR] Node.js n'est pas installe
+    echo    Telechargez-le sur https://nodejs.org
     pause
     exit /b 1
 )
 
-REM Créer le dossier data s'il n'existe pas
+REM Creer le dossier data s'il n'existe pas
 if not exist "api\data" mkdir api\data
 
-REM Copier la DB par défaut si elle n'existe pas
+REM Copier la DB par defaut si elle n'existe pas
 if not exist "api\data\stras-flow.db" (
     if exist "api\stras-flow.db.default" (
-        echo 📦 Installation de la base de données...
+        echo Installation de la base de donnees...
         copy /Y api\stras-flow.db.default api\data\stras-flow.db > nul
     )
 )
 
-REM Décompresser les tuiles au premier lancement
-if exist "web\tiles.tar.gz" (
+REM Decompresser les tuiles au premier lancement
+if exist "web\tiles.zip" (
     if not exist "web\tiles" (
-        echo 🗺️  Extraction des tuiles cartographiques...
-        tar -xzf web\tiles.tar.gz -C web\
-        del web\tiles.tar.gz
+        echo Extraction des tuiles cartographiques...
+        powershell -NoProfile -Command "Expand-Archive -Path 'web\tiles.zip' -DestinationPath 'web\' -Force"
+        if %ERRORLEVEL% EQU 0 (
+            del web\tiles.zip
+            echo Tuiles extraites avec succes
+        ) else (
+            echo [AVERTISSEMENT] Extraction echouee, tuiles non extraites
+        )
     )
 )
 
-echo 🚀 Démarrage de l'API...
+echo Demarrage de l'API...
 cd api
 set NODE_ENV=production
 set API_HOST=0.0.0.0
@@ -206,6 +218,31 @@ set PORT=4000
 set DATABASE_URL=file:./data/stras-flow.db
 start "StrasFlow API" cmd /c "node dist\src\server.js"
 cd ..
+
+timeout /t 3 /nobreak > nul
+
+echo Demarrage du serveur web...
+cd web
+set PORT=3000
+set API_URL=http://127.0.0.1:4000/api
+start "StrasFlow Web" cmd /c "npx react-router-serve .\build\server\index.js"
+cd ..
+
+timeout /t 3 /nobreak > nul
+
+echo.
+echo [OK] Stras Flow est demarre !
+echo Application: http://localhost:3000
+echo API: http://localhost:4000
+echo.
+echo Fermez cette fenetre pour arreter l'application
+echo.
+
+REM Ouvrir dans le navigateur
+start http://localhost:3000
+
+pause
+EOF
 
 timeout /t 3 /nobreak > nul
 
