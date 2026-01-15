@@ -11,6 +11,7 @@ import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
 import { MapControls } from "~/components/map/MapControls";
+import { POIInfoModal } from "~/components/map/POIInfoModal";
 import { ExportModal } from "~/components/export/ExportModal";
 import { SearchBar } from "~/components/map/SearchBar";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
@@ -105,6 +106,22 @@ export async function clientLoader({
 
 export { action } from "./map.actions";
 
+// Forcer la revalidation après les actions pour rafraîchir les équipements
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate
+}: any) {
+  // Toujours revalider après une action POST (création/modification/suppression)
+  if (formMethod === "POST" || formMethod === "DELETE" || formMethod === "PATCH") {
+    return true;
+  }
+
+  // Comportement par défaut pour les autres cas
+  return defaultShouldRevalidate;
+}
+
 export const ssr = false;
 
 export default function MapView() {
@@ -127,6 +144,9 @@ export default function MapView() {
   const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>(
     equipmentTypes.map((t: EquipmentType) => t.id), // Tous sélectionnés par défaut
   );
+
+  // État du filtre POI terminés
+  const [showCompletedPois, setShowCompletedPois] = useState(false);
 
   // État du filtre timeline
   const [timelineFilter, setTimelineFilter] = useState<{ typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null>(null);
@@ -255,10 +275,16 @@ export default function MapView() {
     return visual;
   }, [equipmentTypes]);
 
-  // Filtrer les POI par événement sélectionné
+  // Filtrer les POI par événement sélectionné et par statut treated
   const filteredPois = useMemo(
-    () => filterPoisByEvent(selectedEventId, pois),
-    [selectedEventId, pois],
+    () => {
+      const eventPois = filterPoisByEvent(selectedEventId, pois);
+      // Filtrer selon le statut treated
+      return eventPois.filter((poi: any) =>
+        showCompletedPois ? poi.treated === true : poi.treated !== true
+      );
+    },
+    [selectedEventId, pois, showCompletedPois],
   );
 
   // Récupérer l'événement sélectionné complet
@@ -401,6 +427,8 @@ export default function MapView() {
             equipmentTypeId: eq.typeId,
             poiId: eq.poiId,
             elements: eq.elements || 1,
+            lat: eq.lat,
+            lon: eq.lon,
           });
         }
 
@@ -417,6 +445,8 @@ export default function MapView() {
             equipmentTypeId: eq.typeId,
             poiId: eq.poiId,
             elements: eq.elements || 1,
+            lat: eq.lat,
+            lon: eq.lon,
           });
         }
 
@@ -446,11 +476,18 @@ export default function MapView() {
   }, [selectedEventId]);
 
   const handleTimelineFilterChange = useCallback(
-    (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null) => {
+    (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove"; lat?: number; lon?: number } | null) => {
       console.log("Timeline filter clicked:", filter);
 
-      // Recentrer la carte sur le POI lié pour un retour visuel immédiat
-      if (filter?.poiId) {
+      // Zoomer sur l'équipement si les coordonnées sont disponibles
+      if (filter?.lat !== undefined && filter?.lon !== undefined) {
+        const params = new URLSearchParams(searchParams);
+        params.set("lat", String(filter.lat));
+        params.set("lon", String(filter.lon));
+        params.set("zoom", "19"); // Zoom plus proche pour voir l'équipement
+        setSearchParams(params, { replace: true });
+      } else if (filter?.poiId) {
+        // Fallback: recentrer sur le POI si pas de coordonnées directes
         const poi = pois.find((p: any) => p.id === filter.poiId);
         if (poi && typeof poi.lat === "number" && typeof poi.lon === "number") {
           const params = new URLSearchParams(searchParams);
@@ -488,7 +525,7 @@ export default function MapView() {
       {!isMenuExpanded && (
         <>
           <SearchBar isMenuExpanded={isMenuExpanded} />
-          {!isPlacementMode && !isAttentionPointMode && (
+          {!isPlacementMode && !isAttentionPointMode && !isEquipmentPlacementMode && (
             <>
               <PlacementModeButton />
               <AttentionPointButton />
@@ -522,6 +559,31 @@ export default function MapView() {
             <Filter size={24} />
           </button>
 
+          {/* Bouton afficher POI terminés */}
+          <button
+            onClick={() => setShowCompletedPois(!showCompletedPois)}
+            style={{
+              position: "absolute",
+              top: "20px",
+              right: "80px",
+              padding: "10px 16px",
+              borderRadius: "24px",
+              border: "none",
+              backgroundColor: showCompletedPois ? "#4CAF50" : "white",
+              color: showCompletedPois ? "white" : "#4A5568",
+              cursor: "pointer",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+              fontSize: "14px",
+              fontWeight: 600,
+              zIndex: 1000,
+              transition: "all 0.2s",
+              whiteSpace: "nowrap",
+            }}
+            title={showCompletedPois ? "Voir les POI en cours" : "Voir les POI terminés"}
+          >
+            {showCompletedPois ? "✓ POI terminés" : "POI en cours"}
+          </button>
+
           {/* Panel de filtre des équipements */}
           {showTypeFilter && (
             <EquipmentTypeFilter
@@ -546,8 +608,8 @@ export default function MapView() {
       )}
 
       {isDrawingMode && currentZoneName && (
-        <PlacementIndicator 
-          isWaitingForCoordinates={false} 
+        <PlacementIndicator
+          isWaitingForCoordinates={false}
           message={
             currentZoneType === "PARCOURS"
               ? `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez avec Entrée ou le bouton Valider`
@@ -591,13 +653,15 @@ export default function MapView() {
         onZoneComplete={setSearchParams}
       />
 
+      <POIInfoModal pois={timelineFilteredPois} />
+
       {selectedEvent && timelineRange && (
         <div
           style={{
             position: "absolute",
             bottom: "18px",
             left: "60px",
-            width: "calc(100vw - 300px)",
+            width: "35%",
             maxWidth: "750px",
             zIndex: 650,
             overflow: "visible",

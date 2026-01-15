@@ -17,16 +17,16 @@ import { addProjectPerimeters } from "./utils/perimeterManager";
 import { isPointInGeometries } from "./utils/geometry";
 import { checkBuildingCollision } from "./utils/buildingCollision";
 import { generateHorizontalPolyline } from "./utils/geometryRotation";
-import { 
-  addEquipmentPoint, 
-  clearTemporaryMarkers, 
+import {
+  addEquipmentPoint,
+  clearTemporaryMarkers,
   finalizeEquipmentPlacement,
-  getPlacementMessage 
+  getPlacementMessage
 } from "./utils/equipmentPlacement";
-import { 
-  startZoneDrawing, 
-  addDrawingPoint, 
-  clearZoneDrawing, 
+import {
+  startZoneDrawing,
+  addDrawingPoint,
+  clearZoneDrawing,
   finalizeZoneDrawing,
   finishLineString
 } from "./utils/zoneDrawing";
@@ -41,12 +41,12 @@ export interface MapClientProps {
   searchResults?: SearchResult[];
   onMapReady: (map: any) => void;
   onOsmFeaturesLoad: (features: any) => void;
-  eventPerimeters?: Array<{ 
-    coordinates?: any; 
-    name?: string; 
+  eventPerimeters?: Array<{
+    coordinates?: any;
+    name?: string;
     color?: string;
     type?: string;
-    eventId: number 
+    eventId: number
   }>;
   selectedEventId?: number | null;
   searchParams?: URLSearchParams;
@@ -73,21 +73,16 @@ export function MapClient({
   onZoneComplete,
 }: MapClientProps) {
   const [map, setMap] = useState<any>(null);
-  const [equipmentPoints, setEquipmentPoints] = useState<{lat: number, lon: number}[]>([]);
+  const [equipmentPoints, setEquipmentPoints] = useState<{ lat: number, lon: number }[]>([]);
   const [equipmentToDelete, setEquipmentToDelete] = useState<BackendEquipment | null>(null);
   const LRef = useRef<any>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const revalidator = useRevalidator();
   const submit = useSubmit();
-  
+
   // Utiliser searchParams des props ou créer un objet vide
   const searchParams = searchParamsFromParent || new URLSearchParams();
-  
-  // Extraire les valeurs pour les dépendances
-  const urlLat = searchParams.get("lat");
-  const urlLon = searchParams.get("lon");
-  const urlZoom = searchParams.get("zoom");
 
   useEffect(() => {
     let mounted = true;
@@ -97,11 +92,11 @@ export function MapClient({
       if (!mounted) return;
 
       mapInstance = await initializeMap();
-      
+
       // Stocker la référence Leaflet
       const L = (await import("leaflet")).default;
       LRef.current = L;
-      
+
       setMap(mapInstance);
       onMapReady(mapInstance);
 
@@ -128,7 +123,13 @@ export function MapClient({
   // useEffect pour centrer la carte selon les paramètres lat/lon/zoom de l'URL
   // UNIQUEMENT si ces paramètres sont explicitement fournis
   useEffect(() => {
-    if (!map || !urlLat || !urlLon) return;
+    if (!map) return;
+
+    const urlLat = searchParams.get("lat");
+    const urlLon = searchParams.get("lon");
+    const urlZoom = searchParams.get("zoom");
+
+    if (!urlLat || !urlLon) return;
 
     const latNum = parseFloat(urlLat);
     const lonNum = parseFloat(urlLon);
@@ -139,17 +140,17 @@ export function MapClient({
       const currentCenter = map.getCenter();
       const currentZoom = map.getZoom();
       const distanceThreshold = 0.0001; // ~10m
-      
-      const needsUpdate = 
+
+      const needsUpdate =
         Math.abs(currentCenter.lat - latNum) > distanceThreshold ||
         Math.abs(currentCenter.lng - lonNum) > distanceThreshold ||
         currentZoom !== zoomNum;
-      
+
       if (needsUpdate) {
         map.setView([latNum, lonNum], zoomNum);
       }
     }
-  }, [map, urlLat, urlLon, urlZoom]);
+  }, [map, searchParams]);
 
   // useEffect pour gérer l'initialisation/nettoyage du mode dessin
   useEffect(() => {
@@ -161,7 +162,7 @@ export function MapClient({
     if (isDrawingMode) {
       // Initialiser le mode dessin
       startZoneDrawing(map, LRef.current, isLineString);
-      
+
       // Ajouter un gestionnaire pour la touche Entrée (terminer un parcours)
       const handleKeyPress = (e: KeyboardEvent) => {
         if (e.key === "Enter" && isLineString) {
@@ -172,9 +173,9 @@ export function MapClient({
           }
         }
       };
-      
+
       window.addEventListener("keydown", handleKeyPress);
-      
+
       return () => {
         window.removeEventListener("keydown", handleKeyPress);
         if (!isDrawingMode) {
@@ -186,19 +187,19 @@ export function MapClient({
       clearZoneDrawing(map);
     }
   }, [map, isDrawingMode, searchParams.get("currentZoneType")]);
-  
+
   const handleZoneComplete = () => {
     if (!map) return;
-    
+
     const coordinates = finalizeZoneDrawing();
     clearZoneDrawing(map);
-    
+
     const currentZoneName = searchParams.get("currentZoneName") || "";
     const currentZoneColor = searchParams.get("currentZoneColor") || "#8A33A6";
     const currentZoneType = searchParams.get("currentZoneType") || "ZONE";
     const securityZonesStr = searchParams.get("securityZones") || "[]";
     const securityZones = JSON.parse(securityZonesStr);
-    
+
     const newZone: any = {
       name: currentZoneName,
       type: currentZoneType,
@@ -208,7 +209,7 @@ export function MapClient({
       },
       color: currentZoneColor,
     };
-    
+
     if (currentZoneType === "PARCOURS") {
       newZone.startTime = searchParams.get("currentStartTime") || undefined;
       const speedMin = searchParams.get("currentSpeedMin");
@@ -216,7 +217,7 @@ export function MapClient({
       if (speedMin) newZone.speedMin = parseFloat(speedMin);
       if (speedMax) newZone.speedMax = parseFloat(speedMax);
     }
-    
+
     const updatedZones = [...securityZones, newZone];
     const params = new URLSearchParams(searchParams);
     params.set("securityZones", JSON.stringify(updatedZones));
@@ -227,9 +228,9 @@ export function MapClient({
     params.delete("currentStartTime");
     params.delete("currentSpeedMin");
     params.delete("currentSpeedMax");
-    
+
     toast.success(`${currentZoneType === "PARCOURS" ? "Parcours" : "Zone"} "${currentZoneName}" ajouté${currentZoneType === "PARCOURS" ? "" : "e"} avec succès !`);
-    
+
     if (onZoneComplete) {
       onZoneComplete(params);
     } else {
@@ -240,7 +241,7 @@ export function MapClient({
   // useEffect pour nettoyer les marqueurs temporaires quand on quitte le mode placement
   useEffect(() => {
     if (!map) return;
-    
+
     const mode = searchParams.get("mode");
     if (mode !== "equipmentPlacement") {
       // Nettoyer les états et les marqueurs temporaires
@@ -257,10 +258,10 @@ export function MapClient({
 
     const handleMapClick = async (e: any) => {
       // Ignorer les clics sur les polylignes et autres éléments interactifs
-      if (e.originalEvent && e.originalEvent.target && 
-          e.originalEvent.target.classList && 
-          (e.originalEvent.target.classList.contains('leaflet-interactive') ||
-           e.originalEvent.target.tagName === 'path')) {
+      if (e.originalEvent && e.originalEvent.target &&
+        e.originalEvent.target.classList &&
+        (e.originalEvent.target.classList.contains('leaflet-interactive') ||
+          e.originalEvent.target.tagName === 'path')) {
         return;
       }
 
@@ -270,7 +271,7 @@ export function MapClient({
       if (isDrawingMode && LRef.current) {
         const clickedPoint: [number, number] = [e.latlng.lng, e.latlng.lat];
         const isComplete = addDrawingPoint(clickedPoint, map, LRef.current);
-        
+
         if (isComplete) {
           handleZoneComplete();
           return;
@@ -341,7 +342,7 @@ export function MapClient({
       map.off("click", handleMapClick);
     };
   }, [map, searchParams, navigate, selectedEventId, eventPerimeters, _osmFeatures, equipmentPoints, submit]);
-  
+
   // Fonction pour finaliser le placement d'équipement
   const handleFinalizeEquipment = async () => {
     await finalizeEquipmentPlacement(
@@ -557,7 +558,7 @@ export function MapClient({
     const formData = new FormData();
     formData.append("intent", "update-equipment");
     formData.append("equipmentId", equipmentId.toString());
-    
+
     if (data.lat !== undefined) formData.append("lat", data.lat.toString());
     if (data.lon !== undefined) formData.append("lon", data.lon.toString());
     if (data.geometry !== undefined) formData.append("geometry", JSON.stringify(data.geometry));

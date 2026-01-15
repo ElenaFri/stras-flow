@@ -2,6 +2,7 @@ export type { Equipment, BackendEquipment, EquipmentType } from "./types";
 export { API_BASE_URL } from "./constants";
 export { SearchBar } from "./SearchBar";
 export { POIModal } from "./POIModal";
+export { POIInfoModal } from "./POIInfoModal";
 export { EquipmentModal } from "./EquipmentModal";
 export { ExportButton } from "../export/ExportButton";
 export { PlacementModeButton } from "./PlacementModeButton";
