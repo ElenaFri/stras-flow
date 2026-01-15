@@ -132,7 +132,10 @@ cp web/package.json "$BUILD_DIR/web/"
 cp -r web/node_modules "$BUILD_DIR/web/"
 
 # Supprimer les tuiles du build car elles seront dans tiles.tar.gz
-rm -rf "$BUILD_DIR/web/build/client/tiles" 2>/dev/null || true
+if [ -d "$BUILD_DIR/web/build/client/tiles" ]; then
+    chmod -R u+w "$BUILD_DIR/web/build/client/tiles" 2>/dev/null || true
+    rm -rf "$BUILD_DIR/web/build/client/tiles" 2>/dev/null || true
+fi
 
 # Compresser les tuiles et carte OSM
 if [ -f "web/public/map.osm" ]; then

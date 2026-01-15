@@ -159,6 +159,12 @@ cp web/package.json "$BUILD_DIR/opt/strasflow/web/"
 echo -e "${BLUE}  Copie des node_modules web...${NC}"
 cp -r web/node_modules "$BUILD_DIR/opt/strasflow/web/"
 
+# Supprimer les tuiles du build car elles seront dans tiles.tar.gz
+if [ -d "$BUILD_DIR/opt/strasflow/web/build/client/tiles" ]; then
+    chmod -R u+w "$BUILD_DIR/opt/strasflow/web/build/client/tiles" 2>/dev/null || true
+    rm -rf "$BUILD_DIR/opt/strasflow/web/build/client/tiles" 2>/dev/null || true
+fi
+
 # Compresser les tuiles et carte OSM
 if [ -f "web/public/map.osm" ]; then
     cp web/public/map.osm "$BUILD_DIR/opt/strasflow/web/"
