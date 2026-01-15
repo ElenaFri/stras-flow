@@ -137,6 +137,14 @@ cp -r api/public "$BUILD_DIR/opt/strasflow/api/"
 # Copier la base de données par défaut pré-initialisée
 cp api/stras-flow.db.default "$BUILD_DIR/opt/strasflow/api/"
 
+# Créer un fichier .env de production
+cat > "$BUILD_DIR/opt/strasflow/api/.env" << 'ENVEOF'
+NODE_ENV=production
+DATABASE_URL=file:./data/stras-flow.db
+JWT_SECRET=change-this-secret-in-production
+API_PORT=4000
+ENVEOF
+
 # Copier le frontend
 mkdir -p "$BUILD_DIR/opt/strasflow/web/build/client"
 mkdir -p "$BUILD_DIR/opt/strasflow/web/build/server"
@@ -169,6 +177,29 @@ cat > "$BUILD_DIR/opt/strasflow/start.sh" << 'EOF'
 set -e
 
 cd "$(dirname "$0")"
+
+# Fonction pour nettoyer les ports
+cleanup_ports() {
+    echo "🧹 Vérification des ports..."
+    # Tuer les processus sur les ports 4000 et 3000 (sans sudo pour éviter le mot de passe)
+    lsof -ti:4000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+    # Si ça ne marche pas, essayer avec pkill
+    pkill -9 -f "node.*4000" 2>/dev/null || true
+    pkill -9 -f "node.*3000" 2>/dev/null || true
+    # Attendre que les ports se libèrent
+    sleep 2
+    
+    # Vérifier si les ports sont libres
+    if lsof -ti:4000 >/dev/null 2>&1; then
+        echo "⚠️  ATTENTION: Le port 4000 est toujours occupé"
+        echo "   Si le problème persiste, exécutez: sudo lsof -ti:4000 | xargs sudo kill -9"
+        echo ""
+    fi
+}
+
+# Nettoyer les ports au démarrage
+cleanup_ports
 
 # Décompresser les tuiles au premier lancement si nécessaire
 if [ -f "web/tiles.tar.gz" ] && [ ! -d "web/tiles" ]; then
@@ -213,9 +244,9 @@ fi
 echo "🌐 Démarrage du serveur web..."
 cd ../web
 export PORT=3000
-export API_URL=http://localhost:4000/api
+export API_URL=http://127.0.0.1:4000/api
 
-node server.js 2>&1 | tee /tmp/strasflow-web.log &
+npx react-router-serve ./build/server/index.js 2>&1 | tee /tmp/strasflow-web.log &
 WEB_PID=$!
 
 # Attendre que le serveur web démarre
@@ -370,6 +401,15 @@ cp -r api/node_modules "$BUILD_DIR/usr/share/strasflow/api/"
 cp api/package.json "$BUILD_DIR/usr/share/strasflow/api/"
 cp -r api/prisma "$BUILD_DIR/usr/share/strasflow/api/"
 cp -r api/public "$BUILD_DIR/usr/share/strasflow/api/"
+cp api/stras-flow.db.default "$BUILD_DIR/usr/share/strasflow/api/"
+
+# Créer un fichier .env de production pour l'AppImage
+cat > "$BUILD_DIR/usr/share/strasflow/api/.env" << 'ENVEOF'
+NODE_ENV=production
+DATABASE_URL=file:./data/stras-flow.db
+JWT_SECRET=change-this-secret-in-production
+API_PORT=4000
+ENVEOF
 
 # Copier le frontend
 mkdir -p "$BUILD_DIR/usr/share/strasflow/web/build/client"
@@ -400,9 +440,28 @@ cat > "$BUILD_DIR/AppRun" << 'EOF'
 SELF=$(readlink -f "$0")
 HERE=${SELF%/*}
 
+# Fonction pour nettoyer les ports
+cleanup_ports() {
+    echo "🧹 Vérification des ports..."
+    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    sleep 2
+}
+
+# Nettoyer les ports au démarrage
+cleanup_ports
+
 # Répertoire de données utilisateur (accessible en écriture)
 DATA_DIR="$HOME/.local/share/strasflow"
 mkdir -p "$DATA_DIR/web"
+mkdir -p "$DATA_DIR/api"
+
+# Copier la DB par défaut si elle n'existe pas
+if [ ! -f "$DATA_DIR/api/stras-flow.db" ] && [ -f "$HERE/usr/share/strasflow/api/stras-flow.db.default" ]; then
+    echo "📦 Initialisation de la base de données..."
+    cp "$HERE/usr/share/strasflow/api/stras-flow.db.default" "$DATA_DIR/api/stras-flow.db"
+    chmod 644 "$DATA_DIR/api/stras-flow.db"
+fi
 
 # Décompresser les tuiles au premier lancement si nécessaire
 if [ -f "$HERE/usr/share/strasflow/web/tiles.tar.gz" ] && [ ! -d "$DATA_DIR/web/tiles" ]; then
@@ -414,6 +473,7 @@ fi
 cd "$HERE/usr/share/strasflow/api"
 export NODE_ENV=production
 export API_HOST=0.0.0.0
+export DATABASE_URL="file:$DATA_DIR/api/stras-flow.db"
 export PORT=4000
 node dist/src/server.js &
 API_PID=$!
@@ -422,12 +482,12 @@ sleep 2
 
 cd "$HERE/usr/share/strasflow/web"
 export PORT=3000
-export API_URL=http://localhost:4000/api
+export API_URL=http://127.0.0.1:4000/api
 # Créer un lien symbolique vers les tuiles dans le répertoire utilisateur
 if [ ! -L "tiles" ] && [ -d "$DATA_DIR/web/tiles" ]; then
     ln -sf "$DATA_DIR/web/tiles" tiles
 fi
-node server.js &
+npx react-router-serve ./build/server/index.js &
 WEB_PID=$!
 
 sleep 2
