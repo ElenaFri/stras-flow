@@ -235,10 +235,9 @@ build-android-apk:
 build-linux-installer:
   extends: .base-job
   stage: build
-  image: node:20-bullseye
+  image: node:20-alpine
   before_script:
-    - apt-get update
-    - apt-get install -y git bash wget python3 file
+    - apk add --no-cache git bash wget python3 file curl
   script:
     - ./scripts/build-linux.sh
   after_script:
@@ -260,11 +259,12 @@ build-linux-installer:
   needs:
     - job: tests
       optional: true
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-linux
-    paths:
-      - api/node_modules/
-      - web/node_modules/
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-linux
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - when: manual
