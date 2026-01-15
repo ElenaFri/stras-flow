@@ -163,6 +163,12 @@ echo │     Stras' Flow - Démarrage         │
 echo └──────────────────────────────────────┘
 echo.
 
+REM Nettoyer les ports avant de démarrer
+echo 🧹 Nettoyage des ports...
+for /f "tokens=5" %%a in ('netstat -aon ^| find ":4000" ^| find "LISTENING"') do taskkill /F /PID %%a 2>nul
+for /f "tokens=5" %%a in ('netstat -aon ^| find ":3000" ^| find "LISTENING"') do taskkill /F /PID %%a 2>nul
+timeout /t 2 /nobreak > nul
+
 REM Vérifier Node.js
 where node >nul 2>nul
 if %ERRORLEVEL% NEQ 0 (

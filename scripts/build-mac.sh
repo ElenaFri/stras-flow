@@ -161,9 +161,30 @@ cd "$(dirname "$0")/../Resources"
 # Fonction pour nettoyer les ports
 cleanup_ports() {
     echo "🧹 Vérification des ports..."
-    lsof -ti:4000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-    sleep 2
+    
+    # Méthode 1: lsof (si disponible)
+    if command -v lsof >/dev/null 2>&1; then
+        lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+        lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    fi
+    
+    # Méthode 2: pkill sur les processus node
+    pkill -9 -f "node.*dist/src/server.js" 2>/dev/null || true
+    pkill -9 -f "node.*react-router-serve" 2>/dev/null || true
+    
+    # Attendre que les ports se libèrent
+    sleep 3
+    
+    # Vérifier si les ports sont vraiment libres
+    if command -v lsof >/dev/null 2>&1; then
+        if lsof -ti:4000 >/dev/null 2>&1 || lsof -ti:3000 >/dev/null 2>&1; then
+            echo "⚠️  ATTENTION: Les ports sont toujours occupés"
+            echo "   Exécutez: sudo lsof -ti:4000 | xargs sudo kill -9"
+            echo "             sudo lsof -ti:3000 | xargs sudo kill -9"
+            echo ""
+            read -p "Appuyez sur Entrée pour continuer quand même ou Ctrl+C pour annuler..."
+        fi
+    fi
 }
 
 # Nettoyer les ports au démarrage
