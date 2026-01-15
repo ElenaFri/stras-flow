@@ -25,33 +25,99 @@ APP_NAME="StrasFlow"
 # ÉTAPE 1 : BUILD DE L'APPLICATION (une seule fois)
 # ═══════════════════════════════════════════════════════
 
-echo -e "${BLUE}🔨 Étape 1/5: Build API...${NC}"
+echo -e "${BLUE}🔨 Étape 1/3: Installation des dépendances...${NC}"
+
+# Installer les dépendances en parallèle
+(cd api && npm ci --prefer-offline --no-audit) &
+API_INSTALL_PID=$!
+
+(cd web && npm ci --prefer-offline --no-audit) &
+WEB_INSTALL_PID=$!
+
+# Attendre la fin des installations
+wait $API_INSTALL_PID
+wait $WEB_INSTALL_PID
+
+echo -e "${BLUE}🔨 Build API et Web en parallèle...${NC}"
+
+# Build API en arrière-plan
+(cd api && npm run build) &
+API_BUILD_PID=$!
+
+# Build Web en parallèle
+(cd web && npm run build) &
+WEB_BUILD_PID=$!
+
+# Attendre la fin des deux builds
+wait $API_BUILD_PID
+wait $WEB_BUILD_PID
+
+echo -e "${GREEN}✅ Builds terminés${NC}"
+
+echo -e "${BLUE}📦 Étape 2/3: Optimisation et préparation...${NC}"
+
+# Créer une base de données par défaut pré-initialisée
+echo -e "${BLUE}  Création de la base de données par défaut...${NC}"
 cd api
-npm ci
-npm run build
+
+# Créer un fichier .env temporaire pour forcer le chemin de la DB
+cat > .env.build << EOF
+DATABASE_URL=file:./data/stras-flow.db
+JWT_SECRET=build-secret
+API_PORT=4000
+EOF
+
+mkdir -p data
+
+# Exécuter migrations et seed avec le .env temporaire
+DATABASE_URL="file:./data/stras-flow.db" npx prisma migrate deploy --schema=./prisma/schema.prisma
+DATABASE_URL="file:./data/stras-flow.db" npx prisma db seed
+
+# Restaurer le .env original (supprimer le temporaire)
+rm -f .env.build
+
+# Vérifier que la DB existe et la copier comme template
+if [ -f "prisma/data/stras-flow.db" ]; then
+    cp prisma/data/stras-flow.db stras-flow.db.default
+    echo -e "${GREEN}  ✅ Base de données par défaut créée ($(du -h prisma/data/stras-flow.db | cut -f1))${NC}"
+elif [ -f "data/stras-flow.db" ]; then
+    cp data/stras-flow.db stras-flow.db.default
+    echo -e "${GREEN}  ✅ Base de données par défaut créée ($(du -h data/stras-flow.db | cut -f1))${NC}"
+else
+    echo -e "${RED}  ❌ ERREUR: Base de données non trouvée${NC}"
+    echo "Fichiers .db trouvés :"
+    find . -name "*.db" -type f
+    exit 1
+fi
 cd ..
 
-echo -e "${BLUE}📦 Étape 2/5: Package API...${NC}"
+# Optimiser les node_modules de l'API
+echo -e "${BLUE}  Optimisation des dépendances API...${NC}"
 cd api
-npm ci --production
+# Réinstaller uniquement les dépendances de production (sans devDependencies)
+rm -rf node_modules
+npm ci --omit=dev --prefer-offline --no-audit
 # Nettoyer les fichiers inutiles pour réduire la taille
-npm prune --production
-rm -rf node_modules/**/.cache node_modules/**/test node_modules/**/tests
-rm -rf node_modules/**/*.md node_modules/**/LICENSE* node_modules/**/*.txt
-rm -rf node_modules/**/.github node_modules/**/.git
+find node_modules -type d -name '.cache' -o -name 'test' -o -name 'tests' -o -name '.github' -o -name '.git' | xargs rm -rf 2>/dev/null || true
+find node_modules -type f \( -name '*.md' -o -name 'LICENSE*' -o -name '*.txt' -o -name 'CHANGELOG*' \) -delete 2>/dev/null || true
 cd ..
 
-echo -e "${BLUE}🔨 Étape 3/5: Build frontend...${NC}"
+# Optimiser les node_modules du web
+echo -e "${BLUE}  Optimisation des dépendances Web...${NC}"
 cd web
-npm ci
-npm run build
+rm -rf node_modules
+npm ci --omit=dev --prefer-offline --no-audit
+# Nettoyer les fichiers inutiles
+find node_modules -type d -name '.cache' -o -name 'test' -o -name 'tests' -o -name '.github' -o -name '.git' | xargs rm -rf 2>/dev/null || true
+find node_modules -type f \( -name '*.md' -o -name 'LICENSE*' -o -name '*.txt' -o -name 'CHANGELOG*' \) -delete 2>/dev/null || true
 cd ..
 
 # ═══════════════════════════════════════════════════════
 # ÉTAPE 2 : CRÉATION DU PACKAGE .DEB
 # ═══════════════════════════════════════════════════════
 
-echo -e "${YELLOW}📦 Étape 4a/5: Création du package .deb...${NC}"
+echo -e "${YELLOW}📦 Étape 3/3: Création des packages...${NC}"
+echo -e "${BLUE}  → Package .deb${NC}"
 
 BUILD_DIR="/tmp/${PKG_NAME}_${VERSION}_${ARCH}"
 rm -rf "$BUILD_DIR"
@@ -68,12 +134,18 @@ cp -r api/node_modules "$BUILD_DIR/opt/strasflow/api/"
 cp api/package.json "$BUILD_DIR/opt/strasflow/api/"
 cp -r api/prisma "$BUILD_DIR/opt/strasflow/api/"
 cp -r api/public "$BUILD_DIR/opt/strasflow/api/"
+# Copier la base de données par défaut pré-initialisée
+cp api/stras-flow.db.default "$BUILD_DIR/opt/strasflow/api/"
 
 # Copier le frontend
 mkdir -p "$BUILD_DIR/opt/strasflow/web/build/client"
 mkdir -p "$BUILD_DIR/opt/strasflow/web/build/server"
 cp -r web/build/client/* "$BUILD_DIR/opt/strasflow/web/build/client/"
 cp -r web/build/server/* "$BUILD_DIR/opt/strasflow/web/build/server/"
+
+# Copier server.js et package.json
+cp web/server.js "$BUILD_DIR/opt/strasflow/web/"
+cp web/package.json "$BUILD_DIR/opt/strasflow/web/"
 
 # Copier les node_modules du web (nécessaire pour react-router-serve)
 echo -e "${BLUE}  Copie des node_modules web...${NC}"
@@ -94,42 +166,78 @@ fi
 # Créer le script de lancement
 cat > "$BUILD_DIR/opt/strasflow/start.sh" << 'EOF'
 #!/bin/bash
+set -e
+
 cd "$(dirname "$0")"
 
 # Décompresser les tuiles au premier lancement si nécessaire
 if [ -f "web/tiles.tar.gz" ] && [ ! -d "web/tiles" ]; then
     echo "🗺️  Première exécution : extraction des tuiles cartographiques..."
     tar -xzf web/tiles.tar.gz -C web/
-    # Supprimer l'archive pour économiser l'espace disque
     rm -f web/tiles.tar.gz
     echo "✅ Tuiles extraites"
 fi
 
 # Démarrer l'API en arrière-plan
+echo "🚀 Démarrage de l'API..."
 cd api
 export NODE_ENV=production
 export API_HOST=0.0.0.0
-export PORT=3001
-node dist/server.js &
+export PORT=4000
+export DATABASE_URL="file:./data/stras-flow.db"
+
+# Vérifier que le fichier existe
+if [ ! -f "dist/src/server.js" ]; then
+    echo "❌ ERREUR: dist/src/server.js introuvable"
+    echo "Appuyez sur Entrée pour fermer..."
+    read
+    exit 1
+fi
+
+node dist/src/server.js 2>&1 | tee /tmp/strasflow-api.log &
 API_PID=$!
 
 # Attendre que l'API démarre
-sleep 2
+sleep 3
 
-# Démarrer le serveur web Node.js (React Router SSR)
+# Vérifier que l'API tourne
+if ! kill -0 $API_PID 2>/dev/null; then
+    echo "❌ ERREUR: L'API n'a pas démarré. Voir /tmp/strasflow-api.log"
+    cat /tmp/strasflow-api.log
+    echo "Appuyez sur Entrée pour fermer..."
+    read
+    exit 1
+fi
+
+# Démarrer le serveur web Node.js
+echo "🌐 Démarrage du serveur web..."
 cd ../web
-export PORT=3456
-export API_URL=http://localhost:3001/api
-node node_modules/.bin/react-router-serve build/server/index.js &
+export PORT=3000
+export API_URL=http://localhost:4000/api
+
+node server.js 2>&1 | tee /tmp/strasflow-web.log &
 WEB_PID=$!
 
 # Attendre que le serveur web démarre
-sleep 2
+sleep 3
+
+# Vérifier que le web tourne
+if ! kill -0 $WEB_PID 2>/dev/null; then
+    echo "❌ ERREUR: Le serveur web n'a pas démarré. Voir /tmp/strasflow-web.log"
+    cat /tmp/strasflow-web.log
+    kill $API_PID 2>/dev/null
+    echo "Appuyez sur Entrée pour fermer..."
+    read
+    exit 1
+fi
 
 # Ouvrir dans le navigateur par défaut
-xdg-open "http://localhost:3456" 2>/dev/null || sensible-browser "http://localhost:3456" 2>/dev/null
+xdg-open "http://localhost:3000" 2>/dev/null || sensible-browser "http://localhost:3000" 2>/dev/null
 
-echo "Stras' Flow démarre..."
+echo "✅ Stras' Flow est démarré !"
+echo "📱 Application: http://localhost:3000"
+echo "🔧 API: http://localhost:4000"
+echo ""
 echo "Fermez cette fenêtre pour arrêter l'application"
 
 # Cleanup à la fin
@@ -178,12 +286,65 @@ Description: Stras' Flow Desktop Application
  Application de gestion de flux pour Strasbourg
 EOF
 
+# Créer le script postinst pour gérer les mises à jour
+cat > "$BUILD_DIR/DEBIAN/postinst" << 'EOF'
+#!/bin/bash
+set -e
+
+# Augmenter la limite de watchers pour éviter les erreurs ENOSPC
+if ! grep -q "fs.inotify.max_user_watches" /etc/sysctl.conf 2>/dev/null; then
+    echo "fs.inotify.max_user_watches=524288" >> /etc/sysctl.conf
+    sysctl -p >/dev/null 2>&1 || true
+fi
+
+# Si c'est une mise à jour et qu'il y a un backup de la DB
+if [ -f /opt/strasflow/api/data/stras-flow.db.backup ]; then
+    mv /opt/strasflow/api/data/stras-flow.db.backup /opt/strasflow/api/data/stras-flow.db
+fi
+
+# Créer le dossier data s'il n'existe pas
+mkdir -p /opt/strasflow/api/data
+
+# Si pas de base de données, copier celle par défaut (pré-initialisée)
+if [ ! -f /opt/strasflow/api/data/stras-flow.db ] && [ -f /opt/strasflow/api/stras-flow.db.default ]; then
+    echo "Installation de la base de données..."
+    cp /opt/strasflow/api/stras-flow.db.default /opt/strasflow/api/data/stras-flow.db
+    chmod 644 /opt/strasflow/api/data/stras-flow.db
+fi
+
+# Si les tuiles existent déjà (mise à jour), supprimer l'archive inutile
+if [ -d /opt/strasflow/web/tiles ] && [ -f /opt/strasflow/web/tiles.tar.gz ]; then
+    echo "Tuiles déjà présentes, suppression de l'archive..."
+    rm -f /opt/strasflow/web/tiles.tar.gz
+fi
+
+echo "Installation de Stras' Flow terminée."
+exit 0
+EOF
+chmod +x "$BUILD_DIR/DEBIAN/postinst"
+
+# Créer le script prerm pour sauvegarder la DB avant désinstallation/mise à jour
+cat > "$BUILD_DIR/DEBIAN/prerm" << 'EOF'
+#!/bin/bash
+set -e
+
+# Sauvegarder la base de données avant mise à jour
+if [ "$1" = "upgrade" ] && [ -f /opt/strasflow/api/data/stras-flow.db ]; then
+    echo "Sauvegarde de la base de données..."
+    cp /opt/strasflow/api/data/stras-flow.db /opt/strasflow/api/data/stras-flow.db.backup
+fi
+
+exit 0
+EOF
+chmod +x "$BUILD_DIR/DEBIAN/prerm"
+
 # Construire le .deb
 echo -e "${BLUE}  Taille du package:${NC}"
 du -sh "$BUILD_DIR"
-dpkg-deb --build "$BUILD_DIR"
+# Utiliser gzip au lieu de xz pour accélérer l'installation (au prix d'un fichier plus gros)
+dpkg-deb --build -Zgzip "$BUILD_DIR"
 
-# Déplacer le .deb
+# Déplacer le .deb et nettoyer immédiatement
 mkdir -p artifacts/linux
 mv "${BUILD_DIR}.deb" "artifacts/linux/${PKG_NAME}_${VERSION}_${ARCH}.deb"
 rm -rf "$BUILD_DIR"
@@ -194,7 +355,7 @@ echo -e "${GREEN}✅ Package .deb créé${NC}"
 # ÉTAPE 3 : CRÉATION DE L'APPIMAGE
 # ═══════════════════════════════════════════════════════
 
-echo -e "${YELLOW}📦 Étape 4b/5: Création de l'AppImage...${NC}"
+echo -e "${BLUE}  → AppImage${NC}"
 
 BUILD_DIR="/tmp/${APP_NAME}.AppDir"
 rm -rf "$BUILD_DIR"
@@ -216,6 +377,10 @@ mkdir -p "$BUILD_DIR/usr/share/strasflow/web/build/server"
 cp -r web/build/client/* "$BUILD_DIR/usr/share/strasflow/web/build/client/"
 cp -r web/build/server/* "$BUILD_DIR/usr/share/strasflow/web/build/server/"
 
+# Copier server.js et package.json
+cp web/server.js "$BUILD_DIR/usr/share/strasflow/web/"
+cp web/package.json "$BUILD_DIR/usr/share/strasflow/web/"
+
 # Copier les node_modules du web
 echo -e "${BLUE}  Copie des node_modules web...${NC}"
 cp -r web/node_modules "$BUILD_DIR/usr/share/strasflow/web/"
@@ -235,33 +400,39 @@ cat > "$BUILD_DIR/AppRun" << 'EOF'
 SELF=$(readlink -f "$0")
 HERE=${SELF%/*}
 
+# Répertoire de données utilisateur (accessible en écriture)
+DATA_DIR="$HOME/.local/share/strasflow"
+mkdir -p "$DATA_DIR/web"
+
 # Décompresser les tuiles au premier lancement si nécessaire
-if [ -f "$HERE/usr/share/strasflow/web/tiles.tar.gz" ] && [ ! -d "$HERE/usr/share/strasflow/web/tiles" ]; then
+if [ -f "$HERE/usr/share/strasflow/web/tiles.tar.gz" ] && [ ! -d "$DATA_DIR/web/tiles" ]; then
     echo "🗺️  Première exécution : extraction des tuiles cartographiques..."
-    tar -xzf "$HERE/usr/share/strasflow/web/tiles.tar.gz" -C "$HERE/usr/share/strasflow/web/"
-    # Supprimer l'archive pour économiser l'espace disque
-    rm -f "$HERE/usr/share/strasflow/web/tiles.tar.gz"
-    echo "✅ Tuiles extraites"
+    tar -xzf "$HERE/usr/share/strasflow/web/tiles.tar.gz" -C "$DATA_DIR/web/"
+    echo "✅ Tuiles extraites dans $DATA_DIR/web/tiles"
 fi
 
 cd "$HERE/usr/share/strasflow/api"
 export NODE_ENV=production
 export API_HOST=0.0.0.0
-export PORT=3001
-node dist/server.js &
+export PORT=4000
+node dist/src/server.js &
 API_PID=$!
 
 sleep 2
 
 cd "$HERE/usr/share/strasflow/web"
-export PORT=3456
-export API_URL=http://localhost:3001/api
-node node_modules/.bin/react-router-serve build/server/index.js &
+export PORT=3000
+export API_URL=http://localhost:4000/api
+# Créer un lien symbolique vers les tuiles dans le répertoire utilisateur
+if [ ! -L "tiles" ] && [ -d "$DATA_DIR/web/tiles" ]; then
+    ln -sf "$DATA_DIR/web/tiles" tiles
+fi
+node server.js &
 WEB_PID=$!
 
 sleep 2
 
-xdg-open "http://localhost:3456" 2>/dev/null || sensible-browser "http://localhost:3456" 2>/dev/null
+xdg-open "http://localhost:3000" 2>/dev/null || sensible-browser "http://localhost:3000" 2>/dev/null
 
 echo "Stras' Flow démarre..."
 trap "kill $API_PID $WEB_PID 2>/dev/null" EXIT INT TERM
