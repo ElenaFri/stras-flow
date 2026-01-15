@@ -1,5 +1,5 @@
 // components/Planning.tsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { View, Text, TouchableOpacity, FlatList, StyleSheet, Alert } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { ScannQrCode } from "./ScannerQrCode";
@@ -8,10 +8,15 @@ import { useModals } from "../hooks/useModals";
 import { PlacedEquipment } from "../types";
 import { getEquipmentTimings, formatEquipmentTimings, getEquipmentStatus, getNextRelevantAction, formatActionDateTime, getActionsFromEquipments, ActionDisplayItem } from "../utils/equipmentHelpers";
 import { FontAwesome, FontAwesome6 } from "@expo/vector-icons";
+import { useNavigation } from '@react-navigation/native';
+
+
 
 export default function Planning() {
   const modals = useModals();
   const projectHook = useProject();
+  const mapRef = useRef<any>(null);
+  const navigation = useNavigation<any>();
 
   const [activeTab, setActiveTab] = useState<"A faire" | "Historique" >("A faire");
   const [showScanner, setShowScanner] = useState(false);
@@ -110,12 +115,19 @@ export default function Planning() {
           </TouchableOpacity>
         )}
         <TouchableOpacity 
-          style={styles.goButton} 
+          style={styles.goButton}
           onPress={() => {
-            console.log("🔍 Clic sur Détail pour action:", item);
-          }}
-        >
-          <Text style={styles.goButtonText}>Détail</Text>
+            if (!projectHook.location) {
+              Alert.alert("Erreur", "Position actuelle introuvable !");
+              return;
+            }
+            navigation.navigate("Carte", {
+              targetLat: item.equipment.lat,
+              targetLon: item.equipment.lon,
+              currentLocation: projectHook.location,
+            });
+          }}>
+          <Text style={styles.goButtonText}>Y aller</Text>
         </TouchableOpacity>
       </View>
     );

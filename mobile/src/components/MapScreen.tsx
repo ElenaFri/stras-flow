@@ -18,11 +18,17 @@ import { ScannQrCode } from "../components/ScannerQrCode";
 import { NavigationContainer } from '@react-navigation/native';
 import BottomTabs from '../navigation/BottomTabs';
 
-export default function MapScreen() {
+export default function MapScreen({ route, navigation }: any) {
   const modals = useModals();
   const projectHook = useProject();
   const markers = useMarkers();
   const mapRef = useRef<any>(null);
+
+  const params = route.params;
+  
+  const targetLat = params?.targetLat;
+  const targetLon = params?.targetLon;
+  const currentLocation = params?.currentLocation;
 
   const editions = useEdition({
     markers: markers.markers,
@@ -36,6 +42,17 @@ export default function MapScreen() {
   const [syncUrl, setSyncUrl] = useState<string | null>(null);
   const [tempCoordinate, setTempCoordinate] = useState<LatLng | null>(null);
   
+  useEffect(() => {
+    if (targetLat !== undefined && targetLon !== undefined && currentLocation && mapRef.current) {
+      // petit délai pour être sûr que la map est prête
+      const timer = setTimeout(() => {
+        mapRef.current.goToEquipment(targetLat, targetLon, currentLocation);
+      }, 100);
+
+      return () => clearTimeout(timer);
+    }
+  }, [targetLat, targetLon, currentLocation]);
+
   // Charger les markers depuis les POIs du projet
   useEffect(() => {
     if (!projectHook.project) return;
@@ -50,7 +67,6 @@ export default function MapScreen() {
         imageUri: point.photos?.[0] ?? null,
       }));
 
-      // Remplacer complètement les markers avec ceux du projet
       markers.setMarkers(markersProject);
     } catch (error) {
       console.error("Error loading project markers:", error);
@@ -205,7 +221,7 @@ export default function MapScreen() {
       <ScannQrCode project={projectHook} setSyncUrl={setSyncUrl}  modals={modals} autoOpen={false} />
       <ConnectionModal modals={modals} markers={markers.markers} handleSendData={handleSendData}/>
       <ListModal modals={modals} markers={markers} slideAnim={slideAnim} onPointPress={handlePointPress}/>
-      <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} project={projectHook.project} setProject={projectHook.setProject} />
+      <MarkerInputModal location={location} modals={modals} markers={markers} editions={editions} image={image} tempCoordinate={tempCoordinate} />
       <Toast />
     </View>
     
