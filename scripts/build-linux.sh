@@ -547,7 +547,14 @@ fi
 # Construire l'AppImage
 echo -e "${BLUE}🔨 Étape 5/5: Construction de l'AppImage...${NC}"
 cd /tmp
-ARCH=x86_64 /tmp/appimagetool --no-appstream "${APP_NAME}.AppDir" "$OLDPWD/artifacts/linux/${APP_NAME}-${VERSION}-x86_64.AppImage" 2>&1 | grep -v "WARNING" || true
+
+# Utiliser --appimage-extract-and-run pour GitLab CI (pas de FUSE)
+if [ -n "$CI" ]; then
+    ARCH=x86_64 /tmp/appimagetool --appimage-extract-and-run --no-appstream "${APP_NAME}.AppDir" "$OLDPWD/artifacts/linux/${APP_NAME}-${VERSION}-x86_64.AppImage" 2>&1 | grep -v "WARNING" || true
+else
+    ARCH=x86_64 /tmp/appimagetool --no-appstream "${APP_NAME}.AppDir" "$OLDPWD/artifacts/linux/${APP_NAME}-${VERSION}-x86_64.AppImage" 2>&1 | grep -v "WARNING" || true
+fi
+
 cd "$OLDPWD"
 
 rm -rf "$BUILD_DIR"
