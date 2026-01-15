@@ -35,8 +35,8 @@ export const getEquipmentTimings = (equipment: PlacedEquipment): EquipmentTiming
 
   // Si les dates ne sont pas sur l'équipement, on les cherche dans les actions
   if ((!installAt || !removeAt) && equipment.actions?.length > 0) {
-    installAction = equipment.actions.find(action => action.type === ActionType.INSTALL || action.type === 0);
-    removeAction = equipment.actions.find(action => action.type === ActionType.REMOVE || action.type === 1);
+    installAction = equipment.actions.find(action => action.type === ActionType.INSTALL);
+    removeAction = equipment.actions.find(action => action.type === ActionType.REMOVE);
 
     if (installAction && !installAt) {
       installAt = installAction.at;
@@ -128,51 +128,60 @@ export const formatActionDateTime = (date: Date | null): string => {
 /**
  * Convertit une liste d'équipements en actions séparées (pose et dépose) triées chronologiquement
  */
-export const getActionsFromEquipments = (equipments: PlacedEquipment[], tabFilter: "A faire" | "Historique"): ActionDisplayItem[] => {
+export const getActionsFromEquipments = (
+  equipments: PlacedEquipment[],
+  tabFilter: "A faire" | "Historique"
+): ActionDisplayItem[] => {
   const now = new Date();
   const actions: ActionDisplayItem[] = [];
 
-  equipments.forEach(equipment => {
+  equipments.forEach((equipment) => {
     const timings = getEquipmentTimings(equipment);
 
-    // Ajouter l'action de pose
+    // Gérer l'action de POSE
     if (timings.installAt) {
       const installDate = new Date(timings.installAt);
       const isUpcoming = installDate > now;
-      
-      // Filtrer selon l'onglet
-      if (tabFilter === "A faire" && !isUpcoming) return;
-      if (tabFilter === "Historique" && isUpcoming) return;
 
-      actions.push({
-        id: `${equipment.id}-install`,
-        actionType: "INSTALL",
-        date: installDate,
-        equipmentName: equipment.type.name,
-        equipmentElements: equipment.elements,
-        equipment,
-        isUpcoming,
-      });
+      // Condition pour afficher : (à faire et futur) OU (historique et passé)
+      const shouldDisplay =
+        (tabFilter === "A faire" && isUpcoming) ||
+        (tabFilter === "Historique" && !isUpcoming);
+
+      if (shouldDisplay) {
+        actions.push({
+          id: `${equipment.id}-install`,
+          actionType: "INSTALL",
+          date: installDate,
+          equipmentName: equipment.type.name,
+          equipmentElements: equipment.elements,
+          equipment,
+          isUpcoming,
+        });
+      }
     }
 
-    // Ajouter l'action de dépose
+    // Gérer l'action de DÉPOSE (indépendamment)
     if (timings.removeAt) {
       const removeDate = new Date(timings.removeAt);
       const isUpcoming = removeDate > now;
-      
-      // Filtrer selon l'onglet
-      if (tabFilter === "A faire" && !isUpcoming) return;
-      if (tabFilter === "Historique" && isUpcoming) return;
 
-      actions.push({
-        id: `${equipment.id}-remove`,
-        actionType: "REMOVE",
-        date: removeDate,
-        equipmentName: equipment.type.name,
-        equipmentElements: equipment.elements,
-        equipment,
-        isUpcoming,
-      });
+      // MÊME condition pour afficher
+      const shouldDisplay =
+        (tabFilter === "A faire" && isUpcoming) ||
+        (tabFilter === "Historique" && !isUpcoming);
+
+      if (shouldDisplay) {
+        actions.push({
+          id: `${equipment.id}-remove`,
+          actionType: "REMOVE",
+          date: removeDate,
+          equipmentName: equipment.type.name,
+          equipmentElements: equipment.elements,
+          equipment,
+          isUpcoming,
+        });
+      }
     }
   });
 

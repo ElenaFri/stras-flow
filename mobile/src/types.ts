@@ -136,7 +136,7 @@ export type Planning = {
   actions: Action[];
 }
 
-enum ActionType {
+export enum ActionType {
   INSTALL,
   REMOVE,
 }
