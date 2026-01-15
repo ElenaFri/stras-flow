@@ -40,6 +40,7 @@ export interface POI {
   eventId?: number;
   photos?: string[];
   comment?: string;
+  treated?: boolean;
 }
 
 export interface EquipmentType {

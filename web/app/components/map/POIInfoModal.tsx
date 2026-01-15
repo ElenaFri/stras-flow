@@ -1,6 +1,7 @@
 import { useSearchParams } from "react-router";
 import type { POI } from "./types";
 import { DraggableModal } from "~/components/common/DraggableModal";
+import { useState } from "react";
 
 interface POIInfoModalProps {
     pois: POI[];
@@ -11,6 +12,7 @@ export function POIInfoModal({ pois }: POIInfoModalProps) {
     const poiIdParam = searchParams.get("poiInfoId");
     const poiId = poiIdParam ? Number(poiIdParam) : null;
     const poi = poiId ? pois.find((p) => p.id === poiId) : undefined;
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     if (!poiIdParam) return null;
 
@@ -18,6 +20,35 @@ export function POIInfoModal({ pois }: POIInfoModalProps) {
         const params = new URLSearchParams(searchParams);
         params.delete("poiInfoId");
         setSearchParams(params, { replace: true });
+    };
+
+    const handleMarkAsCompleted = async () => {
+        if (!poi || isSubmitting) return;
+
+        setIsSubmitting(true);
+        try {
+            const response = await fetch(`http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:4000/api/points/${poi.id}`, {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ treated: true }),
+            });
+
+            if (response.ok) {
+                // Fermer le modal et recharger la page pour mettre à jour la carte
+                handleClose();
+                window.location.reload();
+            } else {
+                console.error("Erreur lors de la mise à jour du POI");
+                alert("Erreur lors de la mise à jour du POI");
+            }
+        } catch (error) {
+            console.error("Erreur réseau:", error);
+            alert("Erreur réseau lors de la mise à jour du POI");
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -80,7 +111,26 @@ export function POIInfoModal({ pois }: POIInfoModalProps) {
                     </div>
                 )}
 
-                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                    {poi && !poi.treated && (
+                        <button
+                            type="button"
+                            onClick={handleMarkAsCompleted}
+                            disabled={isSubmitting}
+                            style={{
+                                padding: "10px 16px",
+                                borderRadius: "6px",
+                                border: "none",
+                                background: "#8A33A6",
+                                color: "white",
+                                fontWeight: 700,
+                                cursor: isSubmitting ? "not-allowed" : "pointer",
+                                opacity: isSubmitting ? 0.6 : 1,
+                            }}
+                        >
+                            {isSubmitting ? "..." : "Terminé"}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={handleClose}

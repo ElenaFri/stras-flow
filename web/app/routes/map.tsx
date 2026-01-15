@@ -145,6 +145,9 @@ export default function MapView() {
     equipmentTypes.map((t: EquipmentType) => t.id), // Tous sélectionnés par défaut
   );
 
+  // État du filtre POI terminés
+  const [showCompletedPois, setShowCompletedPois] = useState(false);
+
   // État du filtre timeline
   const [timelineFilter, setTimelineFilter] = useState<{ typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null>(null);
 
@@ -272,10 +275,16 @@ export default function MapView() {
     return visual;
   }, [equipmentTypes]);
 
-  // Filtrer les POI par événement sélectionné
+  // Filtrer les POI par événement sélectionné et par statut treated
   const filteredPois = useMemo(
-    () => filterPoisByEvent(selectedEventId, pois),
-    [selectedEventId, pois],
+    () => {
+      const eventPois = filterPoisByEvent(selectedEventId, pois);
+      // Filtrer selon le statut treated
+      return eventPois.filter((poi: any) =>
+        showCompletedPois ? poi.treated === true : poi.treated !== true
+      );
+    },
+    [selectedEventId, pois, showCompletedPois],
   );
 
   // Récupérer l'événement sélectionné complet
@@ -548,6 +557,31 @@ export default function MapView() {
             title="Filtrer les équipements par type"
           >
             <Filter size={24} />
+          </button>
+
+          {/* Bouton afficher POI terminés */}
+          <button
+            onClick={() => setShowCompletedPois(!showCompletedPois)}
+            style={{
+              position: "absolute",
+              top: "20px",
+              right: "80px",
+              padding: "10px 16px",
+              borderRadius: "24px",
+              border: "none",
+              backgroundColor: showCompletedPois ? "#4CAF50" : "white",
+              color: showCompletedPois ? "white" : "#4A5568",
+              cursor: "pointer",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+              fontSize: "14px",
+              fontWeight: 600,
+              zIndex: 1000,
+              transition: "all 0.2s",
+              whiteSpace: "nowrap",
+            }}
+            title={showCompletedPois ? "Voir les POI en cours" : "Voir les POI terminés"}
+          >
+            {showCompletedPois ? "✓ POI terminés" : "POI en cours"}
           </button>
 
           {/* Panel de filtre des équipements */}
