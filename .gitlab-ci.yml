@@ -274,14 +274,11 @@ build-linux-installer:
 build-windows-package:
   extends: .base-job
   stage: build
-  tags:
-    - windows  # Utiliser un runner Windows
+  image: node:20-alpine
   before_script:
-    - git --version
-    - node --version
-    - npm --version
+    - apk add --no-cache git bash wget python3 file curl zip
   script:
-    - bash ./scripts/build-windows.sh
+    - ./scripts/build-windows.sh
   after_script:
     - |
       if [ -f "artifacts/windows/StrasFlow-2.0.0-Windows.zip" ]; then
