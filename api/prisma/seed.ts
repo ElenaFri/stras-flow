@@ -78,6 +78,18 @@ async function main() {
     data: { name: "Sécurité Départ/Arrivée", event: { connect: { id: event.id } } },
   });
 
+  const teamVehicules = await prisma.team.create({
+    data: { name: "Équipe Véhicules", event: { connect: { id: event.id } } },
+  });
+
+  const teamBarrieres = await prisma.team.create({
+    data: { name: "Équipe Barrières", event: { connect: { id: event.id } } },
+  });
+
+  const teamLogistique = await prisma.team.create({
+    data: { name: "Logistique", event: { connect: { id: event.id } } },
+  });
+
   await prisma.user.create({
     data: {
       firstName: "Cédric",
@@ -416,39 +428,35 @@ async function main() {
   // POINTS À SÉCURISER (27 points du KML - sans Point 7 qui est manquant)
   await prisma.pointOfInterest.createMany({
     data: [
-      { name: "Point 1", lat: 48.5083158, lon: 7.6107901, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z"), comment: "Point à sécuriser sur le parcours" },
-      { name: "Point 2", lat: 48.5089733, lon: 7.6118576, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z"), comment: "Point à sécuriser sur le parcours" },
-      { name: "Point 3", lat: 48.513906, lon: 7.6153156, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 4", lat: 48.5147284, lon: 7.6147145, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 5", lat: 48.5100681, lon: 7.6045397, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 6", lat: 48.5067272, lon: 7.6060329, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 8", lat: 48.5043296, lon: 7.6006224, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 9", lat: 48.5047938, lon: 7.6086594, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 10", lat: 48.505457, lon: 7.6086511, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 11", lat: 48.5059902, lon: 7.6096733, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 12", lat: 48.5054452, lon: 7.6113215, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 13", lat: 48.5042795, lon: 7.6104582, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 14", lat: 48.5041035, lon: 7.6098547, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 15", lat: 48.5033554, lon: 7.6126747, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 16", lat: 48.5041664, lon: 7.6145113, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 17", lat: 48.5074575, lon: 7.611657, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 18", lat: 48.5065246, lon: 7.6124891, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 19", lat: 48.5096893, lon: 7.6116696, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 20", lat: 48.5104463, lon: 7.6118332, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 21", lat: 48.5112198, lon: 7.6122592, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 22", lat: 48.5030014, lon: 7.6029821, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 23", lat: 48.503093, lon: 7.6036247, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 24", lat: 48.502796, lon: 7.6049844, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 25", lat: 48.5027877, lon: 7.6068141, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 26", lat: 48.5034166, lon: 7.6070669, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 27", lat: 48.503951, lon: 7.6077706, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
-      { name: "Point 28", lat: 48.5042902, lon: 7.6079673, eventId: event.id, status: "PENDING", expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 1", lat: 48.5083158, lon: 7.6107901, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z"), comment: "Point à sécuriser sur le parcours" },
+      { name: "Point 2", lat: 48.5089733, lon: 7.6118576, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z"), comment: "Point à sécuriser sur le parcours" },
+      { name: "Point 3", lat: 48.513906, lon: 7.6153156, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 4", lat: 48.5147284, lon: 7.6147145, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 5", lat: 48.5100681, lon: 7.6045397, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 6", lat: 48.5067272, lon: 7.6060329, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 8", lat: 48.5043296, lon: 7.6006224, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 9", lat: 48.5047938, lon: 7.6086594, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 10", lat: 48.505457, lon: 7.6086511, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 11", lat: 48.5059902, lon: 7.6096733, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 12", lat: 48.5054452, lon: 7.6113215, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 13", lat: 48.5042795, lon: 7.6104582, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 14", lat: 48.5041035, lon: 7.6098547, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 15", lat: 48.5033554, lon: 7.6126747, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 16", lat: 48.5041664, lon: 7.6145113, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 17", lat: 48.5074575, lon: 7.611657, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 18", lat: 48.5065246, lon: 7.6124891, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 19", lat: 48.5096893, lon: 7.6116696, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 20", lat: 48.5104463, lon: 7.6118332, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 21", lat: 48.5112198, lon: 7.6122592, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 22", lat: 48.5030014, lon: 7.6029821, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 23", lat: 48.503093, lon: 7.6036247, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 24", lat: 48.502796, lon: 7.6049844, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 25", lat: 48.5027877, lon: 7.6068141, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 26", lat: 48.5034166, lon: 7.6070669, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 27", lat: 48.503951, lon: 7.6077706, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
+      { name: "Point 28", lat: 48.5042902, lon: 7.6079673, eventId: event.id, treated: false, expectedInstall: new Date("2026-10-03T14:00:00Z"), expectedRemove: new Date("2026-10-03T23:30:00Z") },
     ],
   });
-
-  // Récupérer les POIs créés pour associer les équipements
-  const allPois = await prisma.pointOfInterest.findMany({ where: { eventId: event.id } });
-  const getPoi = (name: string) => allPois.find(p => p.name === name)!;
 
   // ÉQUIPEMENTS DE SÉCURITÉ
 
@@ -457,7 +465,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Véhicules") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 11").id } },
       elements: 1,
       comment: "Camionnette communale - accès bloqué dès le 03/10/2026 à 14h jusqu'à 23h30",
       lat: 48.5060261,
@@ -471,7 +478,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Véhicules") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 2").id } },
       elements: 1,
       comment: "Tracteur de Robert - accès ouvert pendant mini-course, libérer après dernier coureur 5km",
       lat: 48.5091439,
@@ -485,7 +491,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Véhicules") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 3").id } },
       elements: 1,
       comment: "Voiture du maire",
       lat: 48.5139166,
@@ -500,7 +505,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Blocs de béton") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 8").id } },
       elements: 1,
       elementLength: 1.0,
       comment: "Libérer l'accès au village après le passage du dernier coureur",
@@ -515,7 +519,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Blocs de béton") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 25").id } },
       elements: 1,
       elementLength: 2.0,
       comment: "Largeur 2m - libérer l'accès au village après passage du dernier coureur",
@@ -616,7 +619,6 @@ async function main() {
       data: {
         type: { connect: { id: typeId("Barrières Vauban") } },
         event: { connect: { id: event.id } },
-        poi: { connect: { id: getPoi(b.poi).id } },
         elements: b.elements,
         elementLength: 2.0,
         comment: b.comment,
@@ -634,7 +636,6 @@ async function main() {
     data: {
       type: { connect: { id: typeId("Barrières Héras") } },
       event: { connect: { id: event.id } },
-      poi: { connect: { id: getPoi("Point 11").id } },
       elements: 4,
       elementLength: 3.5,
       comment: "Zone de stockage - à mettre en place dès le 02/10/2026 à 15h, à démonter le 04/10/2026 à 8h",
@@ -661,8 +662,8 @@ async function main() {
 
   console.log("✅ Seed COMPLET de La Blaesheimoise 2026");
   console.log(`   - Event: ${event.title}`);
-  console.log(`   - 2 Teams créées`);
-  console.log(`   - 3 Utilisateurs créés`);
+  console.log(`   - 5 Teams créées`);
+  console.log(`   - 7 Utilisateurs créés`);
   console.log(`   - 5 Geometries: 2 parcours (5km, mini-course) + 3 zones`);
   console.log(`   - 27 Points à sécuriser + 7 Points d'attention`);
   console.log(`   - ${3 + 2 + 24 + 1} Équipements: 3 véhicules, 2 blocs béton, 24 barrières Vauban, 1 barrières Héras`);

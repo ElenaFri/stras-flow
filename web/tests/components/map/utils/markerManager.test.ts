@@ -266,7 +266,7 @@ describe("markerManager", () => {
       });
 
       expect(mockMarker.bindPopup).toHaveBeenCalledWith(
-        "<strong>No Address POI</strong><br>",
+        "<strong>No Address POI</strong>",
       );
     });
 

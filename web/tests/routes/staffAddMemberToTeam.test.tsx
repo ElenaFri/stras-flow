@@ -40,8 +40,8 @@ describe("staffAddMemberToTeam.$teamId.tsx", () => {
         name: "Team 1",
         users: [{ id: 1, firstName: "John", lastName: "Doe" }],
       };
-      const mockUsers = [
-        { id: 1, firstName: "John", lastName: "Doe" },
+      // The available-users endpoint already returns filtered users
+      const mockAvailableUsers = [
         { id: 2, firstName: "Jane", lastName: "Smith" },
       ];
 
@@ -52,7 +52,7 @@ describe("staffAddMemberToTeam.$teamId.tsx", () => {
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => mockUsers,
+          json: async () => mockAvailableUsers,
         });
 
       const params = { teamId: "1" };
@@ -79,7 +79,8 @@ describe("staffAddMemberToTeam.$teamId.tsx", () => {
         id: 1,
         users: [{ id: 1 }, { id: 2 }],
       };
-      const mockUsers = [{ id: 1 }, { id: 2 }, { id: 3 }];
+      // The available-users endpoint already filters, so mock the filtered response
+      const mockAvailableUsers = [{ id: 3 }];
 
       (global.fetch as any)
         .mockResolvedValueOnce({
@@ -88,7 +89,7 @@ describe("staffAddMemberToTeam.$teamId.tsx", () => {
         })
         .mockResolvedValueOnce({
           ok: true,
-          json: async () => mockUsers,
+          json: async () => mockAvailableUsers,
         });
 
       const params = { teamId: "1" };
@@ -137,6 +138,7 @@ describe("staffAddMemberToTeam.$teamId.tsx", () => {
 
       (global.fetch as any).mockResolvedValueOnce({
         ok: false,
+        json: async () => ({ error: "Erreur lors de l'ajout d'un agent" }),
       });
 
       const result = await action({
@@ -144,7 +146,7 @@ describe("staffAddMemberToTeam.$teamId.tsx", () => {
         params: { teamId: "1" },
       } as any);
 
-      expect(result.error).toBe("Erreur lors de l'ajout des agents");
+      expect(result.error).toBe("Erreur lors de l'ajout d'un agent");
     });
 
     it("should add multiple users sequentially", async () => {

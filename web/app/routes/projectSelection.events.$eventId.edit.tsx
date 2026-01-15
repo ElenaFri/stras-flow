@@ -138,6 +138,7 @@ export default function EditEventFromSelection() {
             borderRadius: 10,
             border: "1px solid #ccc",
             fontSize: "15px",
+            color: "#2E2E2E",
           }}
         />
 

@@ -11,7 +11,13 @@ export const getPlanningsByTeam = (teamId: number) =>
     where: { teamId },
     include: {
       actions: {
-        include: { equipment: true },
+        include: { 
+          equipment: {
+            include: {
+              type: true,
+            },
+          },
+        },
         orderBy: { at: "asc" },
       },
     },
@@ -23,7 +29,13 @@ export const getPlanningById = (id: number) =>
     include: {
       team: true,
       actions: {
-        include: { equipment: true },
+        include: { 
+          equipment: {
+            include: {
+              type: true,
+            },
+          },
+        },
         orderBy: { at: "asc" },
       },
     },

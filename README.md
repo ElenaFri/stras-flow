@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
 ![Tests Web](https://img.shields.io/badge/tests%20web-2259%20passed-success)
-[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/feature/amelioration-des-planign/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/feature/41-menu-plannings/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Tests Mobile](https://img.shields.io/badge/tests%20mobile-50%20passed-success)
 [![Coverage Mobile](https://git.unistra.fr/fenrir/stras-flow/badges/refactor/38-demo/coverage.svg?job=tests-mobile)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
@@ -13,6 +13,36 @@
 - **_Frontend web :_** [Anatole VOLTZ](https://git.unistra.fr/anatole.voltz) + [Yuri SMOLIAK](https://git.unistra.fr/ysmoliak)
 - **_Frontend mobile :_** [Amine BENOMAR](https://git.unistra.fr/abenomar) + [Matthias SAMI](https://git.unistra.fr/msami)
 - **_Cheffe de projet :_** Elena FRISON
+
+## Installation
+
+Les installeurs pour Linux, Windows et Android sont disponibles [ici](https://git.unistra.fr/fenrir/stras-flow/-/packages).
+
+### Linux
+
+**.deb**
+
+Temps de première installation indicatif : 10 min (c'est l'extraction de la carte qui prend du temps, merci de votre compréhension).
+
+Une réinstallation ne prendra qu'une ou deux minutes.
+
+- Installation : `sudo dpkg -i /path/to/strasflow_2.0.0_amd64.deb`
+- Lancement : `strasflow` (ou depuis le menu Applications --> Bureautique)
+
+**AppImage**
+
+- Lancement : 
+```
+chmod +x /path/to/StrasFlow-2.0.0-x86_64.AppImage
+/path/to/StrasFlow-2.0.0-x86_64.AppImages
+``` 
+### Android
+
+**.apk**
+
+Ouvrir le fichier sur smartphone et attendre la fin de l'installation.
+
+Au premier lancement, accepter la géolocalisation.
 
 ## Screenshots
 
@@ -109,7 +139,7 @@ Cette évolution de l'application concerne principalement la manière d'afficher
 - [x] Possibilité d'ajouter des points d'attention sur la carte (symbole ! avec une description associée, pas de notion de temps pour ces éléments)
 - [x] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
 - [x] Génération d'un planning par équipe (PDF)
-- [ ] Récupération d'un planning sur l'application mobile
+- [x] Récupération d'un planning sur l'application mobile
 
 ---
 
@@ -228,6 +258,7 @@ cp api/.env.example api/.env
 ./docker.sh logs
 ./docker.sh stop
 ./docker.sh clean
+./docker.sh prune
 ```
 
 ### Image Docker
@@ -238,27 +269,3 @@ Description de l'image Docker obtenue :
 - Taille (API + client lourd) : 808Mo
 - Tuiles + données OSM (fonctionnement offline), montées en _bind mount_
 - `tini` pour gérer les signaux
-
-### Fonctionnalités d'export
-
-#### Export Excel
-
-Bouton en bas à droite de la carte. Exporte, au format `.xlsx`, tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant :
-
-- Tableau formaté avec filtres automatiques
-- En-tête aux couleurs de la charte graphique
-- Ligne de total avec formule `SUBTOTAL()` dynamique
-- Bordures et mise en page
-- **Bibliothèque utilisée :** `xlsx-js-style` (support complet des styles Excel)
-
-#### Export PDF
-
-Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
-
-- Page 1 : Capture d'écran de la carte
-- Page 2+ : Tableau de tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant, avec commentaires et nombre de photos
-- En-tête avec titre, dates de l'événement et date de génération
-- Numérotation des pages et total général des équipements
-- Bibliothèques utilisées :
-  - `jspdf` : Génération du PDF
-  - `modern-screenshot` : Capture de la carte (support natif des couleurs `oklch()` de Tailwind CSS v4)

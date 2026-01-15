@@ -10,9 +10,9 @@ export interface User {
   email?: string;
   phone?: string;
   address?: string;
-  teams?: Array<{ 
-    id: number; 
-    number: number; 
+  teams?: Array<{
+    id: number;
+    number: number;
     name: string;
     event: {
       id: number;
@@ -122,11 +122,6 @@ export function UserListItem({
           >
             <div style={{ fontWeight: 500, color: "#000" }}>
               {user.lastName.toUpperCase()} {user.firstName}
-            </div>
-            <div style={{ fontSize: "0.85rem", color: "#666" }}>
-              {user.teams && user.teams.length > 0
-                ? [...new Set(user.teams.map((t) => t.event.title))].join(", ")
-                : "Non assigné"}
             </div>
           </div>
         ) : (
@@ -293,18 +288,6 @@ export function UserListItem({
                 editValue={editValue}
                 onEditValueChange={setEditValue}
               />
-
-              {user.teams && user.teams.length > 0 && (
-                <div
-                  style={{
-                    marginTop: "0.5rem",
-                    color: "#666",
-                    fontStyle: "italic",
-                  }}
-                >
-                  Membre de : {user.teams.map((t) => t.name).join(", ")}
-                </div>
-              )}
             </div>
           </div>
         )}

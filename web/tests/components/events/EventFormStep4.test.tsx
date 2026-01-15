@@ -17,9 +17,14 @@ vi.mock("react-router", async () => {
 });
 
 vi.mock("~/components/map/ZoneDrawingMap", () => ({
-  ZoneDrawingMap: ({ onZoneDrawn, initialZone }: any) => (
-    <div data-testid="zone-drawing-map">
-      <button onClick={() => onZoneDrawn([[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]])}>
+  ZoneDrawingMap: ({ onZoneDrawn, initialZone, geometryType }: any) => (
+    <div data-testid="zone-drawing-map" data-geometry-type={geometryType}>
+      <button onClick={() => {
+        const coords = geometryType === "LineString"
+          ? [[7.75, 48.58], [7.76, 48.58], [7.76, 48.59]]
+          : [[7.75, 48.58], [7.76, 48.58], [7.76, 48.59], [7.75, 48.59], [7.75, 48.58]];
+        onZoneDrawn(coords);
+      }}>
         Draw Zone
       </button>
       {initialZone && <span>Has initial zone</span>}
@@ -200,6 +205,75 @@ describe("EventFormStep4", () => {
       renderWithRouter(<EventFormStep4 {...props} />);
       
       expect(screen.queryByTestId("zone-drawing-map")).not.toBeInTheDocument();
+    });
+
+    it("passe geometryType='Polygon' pour les zones de sécurité", () => {
+      const searchParams = new URLSearchParams();
+      searchParams.set("drawing", "true");
+      searchParams.set("currentZoneType", "ZONE");
+      const props = {
+        ...defaultProps,
+        currentZoneName: "Ma Zone",
+        searchParams,
+        onZonesUpdate: vi.fn(),
+      };
+      
+      renderWithRouter(<EventFormStep4 {...props} />);
+      
+      const map = screen.getByTestId("zone-drawing-map");
+      expect(map).toHaveAttribute("data-geometry-type", "Polygon");
+    });
+
+    it("passe geometryType='LineString' pour les parcours", () => {
+      const searchParams = new URLSearchParams();
+      searchParams.set("drawing", "true");
+      searchParams.set("currentZoneType", "PARCOURS");
+      const props = {
+        ...defaultProps,
+        currentZoneName: "Mon Parcours",
+        searchParams,
+        onZonesUpdate: vi.fn(),
+      };
+      
+      renderWithRouter(<EventFormStep4 {...props} />);
+      
+      const map = screen.getByTestId("zone-drawing-map");
+      expect(map).toHaveAttribute("data-geometry-type", "LineString");
+    });
+
+    it("crée une géométrie LineString pour les parcours", () => {
+      const onZonesUpdate = vi.fn();
+      const searchParams = new URLSearchParams();
+      searchParams.set("drawing", "true");
+      searchParams.set("currentZoneType", "PARCOURS");
+      searchParams.set("currentStartTime", "2025-01-15T10:00");
+      searchParams.set("currentSpeedMin", "5");
+      searchParams.set("currentSpeedMax", "15");
+      const props = {
+        ...defaultProps,
+        currentZoneName: "Parcours 5km",
+        searchParams,
+        onZonesUpdate,
+      };
+      
+      renderWithRouter(<EventFormStep4 {...props} />);
+      
+      fireEvent.click(screen.getByText("Draw Zone"));
+      
+      expect(onZonesUpdate).toHaveBeenCalled();
+      const params = onZonesUpdate.mock.calls[0][0] as URLSearchParams;
+      const zonesStr = params.get("securityZones");
+      expect(zonesStr).toBeTruthy();
+      
+      const zones = JSON.parse(zonesStr!);
+      expect(zones).toHaveLength(1);
+      expect(zones[0].name).toBe("Parcours 5km");
+      expect(zones[0].type).toBe("PARCOURS");
+      expect(zones[0].geometry.type).toBe("LineString");
+      expect(zones[0].geometry.coordinates).toEqual([[7.75, 48.58], [7.76, 48.58], [7.76, 48.59]]);
+      expect(zones[0].startTime).toBe("2025-01-15T10:00");
+      expect(zones[0].speedMin).toBe(5);
+      expect(zones[0].speedMax).toBe(15);
     });
   });
 

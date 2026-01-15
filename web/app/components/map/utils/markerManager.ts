@@ -67,13 +67,13 @@ export async function addPOIMarkers({
     if (poi.address) {
       popupContent += `<br>${poi.address}`;
     }
-    
+
     // Afficher la première photo si elle existe
     if (poi.photos && Array.isArray(poi.photos) && poi.photos.length > 0) {
       const photoUrl = `http://${typeof window !== "undefined" ? window.location.hostname : "localhost"}:4000/photos/${poi.photos[0]}`;
       popupContent += `<br><img src="${photoUrl}" style="max-width: 200px; margin-top: 8px; border-radius: 4px;" alt="Photo du POI" />`;
     }
-    
+
     marker.bindPopup(popupContent);
 
     // Gérer les clics sur POI
@@ -83,15 +83,14 @@ export async function addPOIMarkers({
       if (mode === "equipmentPlacement") {
         return;
       }
-
-      // Naviguer vers la route d'équipement du POI
       const params = new URLSearchParams(searchParams);
-      navigate(`/map/poi/${poi.id}/equipment?${params.toString()}`);
+      params.set("poiInfoId", poi.id.toString());
+      navigate(`/map?${params.toString()}`);
     });
-    
+
     poiMarkers.push(marker);
   });
-  
+
   return poiMarkers;
 }
 
@@ -103,7 +102,6 @@ export async function addEquipmentMarkers({
   map,
   equipments,
   frontendTypes,
-  pois,
   onEquipmentSelect,
   onEquipmentUpdate,
   onRotationEnd,
@@ -122,21 +120,17 @@ export async function addEquipmentMarkers({
     );
     const typeLabel = type?.label || "Équipement";
 
-    // Trouver le POI associé
-    const associatedPoi = pois.find((p: POI) => p.id === eq.poiId);
-    const poiName = associatedPoi?.name || "POI inconnu";
-
     // Si l'équipement a une géométrie polyligne explicite
     if (eq.geometry?.type === "LineString" && eq.geometry.coordinates.length >= 2) {
       // Convertir les coordonnées [lon, lat] en [lat, lon] pour Leaflet
       const latLngs = eq.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
-      
+
       // Calculer la longueur totale : si elementLength défini, utiliser elements × elementLength
-      const totalLength = eq.elementLength 
-        ? eq.elements * eq.elementLength 
+      const totalLength = eq.elementLength
+        ? eq.elements * eq.elementLength
         : calculatePolylineLength(eq.geometry.coordinates);
       const lengthText = formatLength(totalLength);
-      
+
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
         color: "#8A33A6",
@@ -149,7 +143,7 @@ export async function addEquipmentMarkers({
       } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Longueur totale : ${lengthText}<br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Longueur totale : ${lengthText}<br>Éléments : ${eq.elements}${eq.elementLength ? `<br>Longueur/élément : ${eq.elementLength}m` : ""}`,
           { sticky: true, permanent: false }
         );
       (polyline as any)._isManaged = true;
@@ -162,13 +156,13 @@ export async function addEquipmentMarkers({
           }
           onEquipmentSelect(eq);
         });
-        
+
         polyline.on("mouseover", () => {
           if ((polyline as any)._path) {
             (polyline as any)._path.style.cursor = "pointer";
           }
         });
-        
+
         polyline.on("mouseout", () => {
           if ((polyline as any)._path) {
             (polyline as any)._path.style.cursor = "";
@@ -206,22 +200,22 @@ export async function addEquipmentMarkers({
       }
 
       equipmentMarkers.push(polyline);
-    } 
+    }
     // Si on a une elementLength définie, générer automatiquement une polyligne (même pour 1 élément)
     else if (eq.elementLength) {
       // Calculer la longueur totale en mètres
       const totalLengthMeters = eq.elements * eq.elementLength;
-      
+
       // Générer une polyligne horizontale avec des distances géographiques réelles
       const coords = generateHorizontalPolyline(
         [eq.lon, eq.lat],
         totalLengthMeters,
         eq.elements
       );
-      
+
       // Convertir en [lat, lon] pour Leaflet
       const latLngs = coords.map(([lon, lat]) => [lat, lon] as [number, number]);
-      
+
       // Créer la polyligne violette épaisse
       const polyline = L.polyline(latLngs, {
         color: "#8A33A6",
@@ -234,7 +228,7 @@ export async function addEquipmentMarkers({
       } as any)
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Longueur/élément : ${eq.elementLength}m<br>Total : ${totalLengthMeters}m`,
           { sticky: true, permanent: false }
         );
       (polyline as any)._isManaged = true;
@@ -247,13 +241,13 @@ export async function addEquipmentMarkers({
           }
           onEquipmentSelect(eq);
         });
-        
+
         polyline.on("mouseover", () => {
           if ((polyline as any)._path) {
             (polyline as any)._path.style.cursor = "pointer";
           }
         });
-        
+
         polyline.on("mouseout", () => {
           if ((polyline as any)._path) {
             (polyline as any)._path.style.cursor = "";
@@ -288,7 +282,7 @@ export async function addEquipmentMarkers({
             coordinates: coords,
           },
         };
-        
+
         makePolylineEditable(polyline, equipmentWithGeometry, map, {
           onVertexDragEnd: (equipmentId, geometry) => {
             onEquipmentUpdate(equipmentId, { geometry });
@@ -300,7 +294,7 @@ export async function addEquipmentMarkers({
       }
 
       equipmentMarkers.push(polyline);
-    } 
+    }
     else {
       // Sinon, afficher un simple carré violet
       const marker = L.marker([eq.lat, eq.lon], {
@@ -313,7 +307,7 @@ export async function addEquipmentMarkers({
       })
         .addTo(map)
         .bindTooltip(
-          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>Pour : ${poiName}`,
+          `<strong>${typeLabel}</strong><br>Éléments : ${eq.elements}<br>`,
           { sticky: true, permanent: false, direction: "top" }
         );
       (marker as any)._isManaged = true;
@@ -391,22 +385,22 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
         }
       }
     });
-    
+
     // Ajuster les POI selon le zoom
     if (poiMarkers) {
       poiMarkers.forEach((poi) => {
         if (poi._icon) {
           // Semi-transparent quand les équipements sont visibles
           poi._icon.style.opacity = zoom >= 16 ? "0.5" : "1";
-          
+
           // Ajuster la taille aux zooms 14 et 15
           const size = (zoom === 14 || zoom === 15) ? 16 : 24;
           const anchor = size / 2;
-          
+
           // Récupérer l'ID du POI depuis le data attribute
           const poiDiv = poi._icon.querySelector('div[data-poi-id]');
           const poiId = poiDiv ? poiDiv.getAttribute('data-poi-id') : '';
-          
+
           // Recréer l'icône avec la nouvelle taille
           const newIcon = (window as any).L.divIcon({
             className: "poi-marker",
@@ -414,7 +408,7 @@ export function setupEquipmentVisibility(map: any, markers: any[], poiMarkers?: 
             iconSize: [size, size],
             iconAnchor: [anchor, anchor],
           });
-          
+
           poi.setIcon(newIcon);
         }
       });
@@ -525,19 +519,19 @@ export async function addAttentionPointMarkers(
     // Clic droit pour supprimer
     marker.on("contextmenu", async (e: any) => {
       L.DomEvent.stopPropagation(e);
-      
+
       const { toast } = await import("~/utils/toast");
       const confirmed = await toast.confirm(
         `Voulez-vous supprimer le point d'attention "${point.name}" ?`
       );
-      
+
       if (confirmed) {
         try {
           const url = `${API_BASE_URL}/attention-points/${point.id}`;
           const response = await fetch(url, {
             method: "DELETE",
           });
-          
+
           if (response.ok) {
             toast.success("Point d'attention supprimé");
             // Recharger la page pour mettre à jour la carte

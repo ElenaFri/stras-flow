@@ -1,4 +1,4 @@
-import { Plus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
 
 interface Event {
@@ -17,7 +17,6 @@ export interface EventsPanelProps {
   onEventChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   onSelectEvent: () => void;
   onAddEvent: () => void;
-  onEditEvent: () => void;
   onDeleteEvent: () => void;
 }
 
@@ -32,7 +31,6 @@ export function EventsPanel({
   onEventChange,
   onSelectEvent,
   onAddEvent,
-  onEditEvent,
   onDeleteEvent,
 }: EventsPanelProps) {
   return (
@@ -73,26 +71,6 @@ export function EventsPanel({
           Événements
         </h2>
         <div style={{ display: "flex", gap: "8px" }}>
-          <button
-            onClick={onEditEvent}
-            disabled={!selectedEvent}
-            style={{
-              width: "32px",
-              height: "32px",
-              borderRadius: "50%",
-              border: "none",
-              backgroundColor: selectedEvent ? "#58A84C" : "#ccc",
-              cursor: selectedEvent ? "pointer" : "not-allowed",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              color: "#000",
-              opacity: selectedEvent ? 1 : 0.6,
-            }}
-            title="Modifier l'événement sélectionné"
-          >
-            <Pencil size={18} />
-          </button>
           <button
             onClick={onDeleteEvent}
             disabled={!selectedEvent}

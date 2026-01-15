@@ -6,7 +6,8 @@ import {
   updateTeam,
   deleteTeam,
   addMemberToTeam,
-  removeMemberFromTeam
+  removeMemberFromTeam,
+  getAvailableUsersForTeam,
 } from "../services/team.service";
 
 export const listTeams = async (req: Request, res: Response) => {
@@ -92,6 +93,21 @@ export const removeTeamMember = async (req: Request, res: Response) => {
 
     const result = await removeMemberFromTeam(teamId, userId);
     return res.json(result);
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+};
+
+export const getAvailableUsers = async (req: Request, res: Response) => {
+  try {
+    const teamId = Number(req.params.teamId);
+
+    if (isNaN(teamId)) {
+      return res.status(400).json({ error: "Invalid teamId" });
+    }
+
+    const users = await getAvailableUsersForTeam(teamId);
+    return res.json(users);
   } catch (err: any) {
     return res.status(400).json({ error: err.message });
   }

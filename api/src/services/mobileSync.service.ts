@@ -219,7 +219,6 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           data: {
             typeId,
             eventId,
-            poiId: createdPoi.id,
             elements: 1,
             lat: poi.lat,
             lon: poi.lon,
