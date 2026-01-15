@@ -2,10 +2,12 @@
 import { useState, useEffect } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Geometry, Event, PlacedEquipment } from "../types";
+import * as Location from "expo-location";
 
 const PROJECT_STORAGE_KEY = "@stras_flow_project";
 
 export type UseProjectReturn = {
+  location: any;
   project: Event | null;
   setProject: React.Dispatch<React.SetStateAction<Event | null>>;
   geometries: Geometry[];
@@ -22,11 +24,29 @@ export function useProject(): UseProjectReturn {
   const [geometries, setGeometries] = useState<Geometry[]>([]);
   const [selectedGeometry, setSelectedGeometry] = useState<Geometry | null>(null);
   const [equipments, setEquipments] = useState<PlacedEquipment[]>([]);
+  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
 
   // Charger le projet sauvegardé au démarrage
   useEffect(() => {
     loadProject();
   }, []);
+
+    useEffect(() => {
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        console.warn("Permission localisation refusée !");
+        return;
+      }
+
+      const loc = await Location.getCurrentPositionAsync({});
+      setLocation({
+        latitude: loc.coords.latitude,
+        longitude: loc.coords.longitude,
+      });
+    })();
+  }, []);
+
 
   // Synchroniser les géométries et équipements avec le projet
   useEffect(() => {
@@ -111,6 +131,7 @@ export function useProject(): UseProjectReturn {
   };
 
   return {
+    location,
     project,
     setProject,
     geometries,

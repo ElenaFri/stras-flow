@@ -12,12 +12,14 @@ import MapView, {
 import { View, StyleSheet, Alert} from "react-native";
 import Toast from "react-native-toast-message";
 import type { MapProps, MarkerType } from "../types";
-import { fetchRout2 } from "../services/osrm";
+import { fetchRout2, fetchRoute } from "../services/osrm";
 import { MarkerModal } from "./MarkerModal";
 import { RouteButton } from "./RouteButton";
 //import { ConnectionButton } from "./ConnectionButton";
 import PlusButton from "./PlusButton";
 import { RecenterButton } from "./RecentrerButton";
+
+
 
 // -------------------------------------------------------------
 // Distance utilitaire
@@ -73,6 +75,7 @@ function convertGeometryCoordinates(geometry: any): LatLng[] {
   return [];
 }
 
+
 // -------------------------------------------------------------
 // MAP COMPONENT
 // -------------------------------------------------------------
@@ -91,29 +94,54 @@ export const Map = forwardRef<any, MapProps>(({
 
   // Expose focus methods to parent components
   useImperativeHandle(ref, () => ({
-    focusOnPoint: (point: {lat: number, lon: number}) => {
-      if (mapRef.current) {
-        mapRef.current.animateToRegion(
-          {
-            latitude: point.lat,
-            longitude: point.lon,
-            latitudeDelta: 0.01,
-            longitudeDelta: 0.01,
-          },
-          300
-        );
-      }
-    },
-    focusOnGeometry: (geometry: any) => {
-      const coords = convertGeometryCoordinates(geometry);
-      if (coords.length > 0 && mapRef.current) {
-        mapRef.current.fitToCoordinates(coords, {
-          edgePadding: { top: 100, right: 100, bottom: 100, left: 100 },
-          animated: true,
-        });
-      }
-    },
-  }));
+  focusOnPoint: (point: { lat: number; lon: number }) => {
+    if (mapRef.current) {
+      mapRef.current.animateToRegion(
+        {
+          latitude: point.lat,
+          longitude: point.lon,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        },
+        300
+      );
+    }
+  },
+
+  focusOnGeometry: (geometry: any) => {
+    const coords = convertGeometryCoordinates(geometry);
+    if (coords.length > 0 && mapRef.current) {
+      mapRef.current.fitToCoordinates(coords, {
+        edgePadding: { top: 100, right: 100, bottom: 100, left: 100 },
+        animated: true,
+      });
+    }
+  },
+
+  // 🚀 Nouvelle méthode pour aller à un équipement
+  goToEquipment: async (lat: number, lon: number, currentLocation: LatLng) => {
+    if (!mapRef.current) return;
+
+    // Calculer la route depuis la position actuelle
+    const route = await fetchRoute([currentLocation, { latitude: lat, longitude: lon }]);
+    
+    if (route.length > 0) {
+      setRemainingRoute(route); // Afficher la route
+      mapRef.current.animateToRegion(
+        {
+          latitude: lat,
+          longitude: lon,
+          latitudeDelta: 0.01,
+          longitudeDelta: 0.01,
+        },
+        500
+      );
+    } else {
+      Alert.alert("Erreur", "Impossible de calculer l'itinéraire vers cet équipement.");
+    }
+  }
+}));
+
 
   // -------------------------------------------------------------
   // Recentrer la carte sur les géométries chargées
