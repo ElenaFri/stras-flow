@@ -237,7 +237,7 @@ build-linux-installer:
   stage: build
   image: node:20-alpine
   before_script:
-    - apk add --no-cache git bash wget python3 file curl
+    - apk add --no-cache git bash wget python3 file curl dpkg
   script:
     - ./scripts/build-linux.sh
   after_script:
