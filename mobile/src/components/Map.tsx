@@ -68,7 +68,6 @@ function convertGeometryCoordinates(geometry: any): LatLng[] {
   return [];
 }
 
-<<<<<<< HEAD
 function convertEquipmentGeometry(geometry: any): LatLng[] {
   if (!geometry) return [];
 
@@ -84,8 +83,6 @@ function convertEquipmentGeometry(geometry: any): LatLng[] {
 
 
 
-=======
->>>>>>> feature/42-ajustement-mobile
 
 // -------------------------------------------------------------
 // MAP COMPONENT
@@ -122,11 +119,7 @@ export const Map = forwardRef<any, MapProps>(({
   },
 
   focusOnGeometry: (geometry: any) => {
-<<<<<<< HEAD
     const coords = convertGeometryCoordinates(geometry.data ?? geometry);
-=======
-    const coords = convertGeometryCoordinates(geometry);
->>>>>>> feature/42-ajustement-mobile
     if (coords.length > 0 && mapRef.current) {
       mapRef.current.fitToCoordinates(coords, {
         edgePadding: { top: 100, right: 100, bottom: 100, left: 100 },
