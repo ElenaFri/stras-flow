@@ -16,14 +16,15 @@
 
 ## Installation
 
-### Linux 
+Les installeurs pour Linux, Windows et Android sont disponibles [ici](https://git.unistra.fr/fenrir/stras-flow/-/packages).
 
-Sur la [page des artéfacts](https://git.unistra.fr/fenrir/stras-flow/-/artifacts), vous pouvez télécharger le fichier .deb (pour les OS dérivés de Debian) ou AppImage.
+### Linux
 
 **.deb**
 
-Temps de première installation indicatif : 10 min (c'est l'extraction de la carte qui prend du temps).
-Une réinstallation
+Temps de première installation indicatif : 10 min (c'est l'extraction de la carte qui prend du temps, merci de votre compréhension).
+
+Une réinstallation ne prendra qu'une ou deux minutes.
 
 - Installation : `sudo dpkg -i /path/to/strasflow_2.0.0_amd64.deb`
 - Lancement : `strasflow` (ou depuis le menu Applications --> Bureautique)
@@ -35,6 +36,13 @@ Une réinstallation
 chmod +x /path/to/StrasFlow-2.0.0-x86_64.AppImage
 /path/to/StrasFlow-2.0.0-x86_64.AppImages
 ``` 
+### Android
+
+**.apk**
+
+Ouvrir le fichier sur smartphone et attendre la fin de l'installation.
+
+Au premier lancement, accepter la géolocalisation.
 
 ## Screenshots
 

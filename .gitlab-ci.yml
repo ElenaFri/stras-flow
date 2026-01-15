@@ -218,7 +218,7 @@ build-android-apk:
         apk add --no-cache curl 2>/dev/null || apt-get update && apt-get install -y curl
         curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
              --upload-file mobile/stras-flow.apk \
-             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-mobile/2.0.0/stras-flow.apk"
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-android/2.0.0/stras-flow.apk"
         echo "✅ APK disponible sur ${CI_PROJECT_URL}/-/packages"
       fi
   rules:
@@ -246,14 +246,14 @@ build-linux-installer:
         echo "📦 Upload .deb vers Package Registry..."
         curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
              --upload-file artifacts/linux/strasflow_2.0.0_amd64.deb \
-             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow/2.0.0/strasflow_2.0.0_amd64.deb"
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-linux/2.0.0/strasflow_2.0.0_amd64.deb"
       fi
     - |
       if [ -f "artifacts/linux/StrasFlow-2.0.0-x86_64.AppImage" ]; then
         echo "📦 Upload AppImage vers Package Registry..."
         curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
              --upload-file artifacts/linux/StrasFlow-2.0.0-x86_64.AppImage \
-             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow/2.0.0/StrasFlow-2.0.0-x86_64.AppImage"
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-linux/2.0.0/StrasFlow-2.0.0-x86_64.AppImage"
       fi
     - echo "✅ Packages disponibles sur ${CI_PROJECT_URL}/-/packages"
   needs:
