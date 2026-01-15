@@ -382,15 +382,8 @@ export const Map = forwardRef<any, MapProps>(({
                 key={`equipment-marker-${eq.id}-${index}`}
                 coordinate={{ latitude: eq.lat, longitude: eq.lon }}
                 onPress={() => setSelectedEquipment(eq)}
-              >
-                <View style={{ width: 40, height: 40 }}>
-                  <Image
-                    source={require("../../assets/un-camion.png")}
-                    style={{ width: 40, height: 40 }}
-                  />
-                </View>
-              </Marker>
-
+                image={require("../../assets/un-camion.png")}
+              />
             );
           }
 
