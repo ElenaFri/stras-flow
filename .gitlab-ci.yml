@@ -251,7 +251,7 @@ build-linux-installer:
   image: node:20-bullseye
   before_script:
     - apt-get update
-    - apt-get install -y git bash wget python3 dpkg-deb file
+    - apt-get install -y git bash wget python3 file
   script:
     - ./scripts/build-linux.sh
   artifacts:
