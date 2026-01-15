@@ -262,6 +262,21 @@ if ! kill -0 $WEB_PID 2>/dev/null; then
     exit 1
 fi
 
+# Fonction pour arrêter proprement l'application
+cleanup_and_exit() {
+    echo ""
+    echo "🛑 Arrêt de Stras' Flow..."
+    kill $API_PID $WEB_PID 2>/dev/null || true
+    # Nettoyer les ports une dernière fois
+    lsof -ti:4000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+    echo "✅ Ports libérés"
+    exit 0
+}
+
+# Cleanup à la fin
+trap cleanup_and_exit EXIT INT TERM
+
 # Ouvrir dans le navigateur par défaut
 xdg-open "http://localhost:3000" 2>/dev/null || sensible-browser "http://localhost:3000" 2>/dev/null
 
@@ -269,13 +284,17 @@ echo "✅ Stras' Flow est démarré !"
 echo "📱 Application: http://localhost:3000"
 echo "🔧 API: http://localhost:4000"
 echo ""
-echo "Fermez cette fenêtre pour arrêter l'application"
+echo "💡 Appuyez sur Ctrl+C ou fermez cette fenêtre pour arrêter l'application"
+echo "   (Les ports 3000 et 4000 seront automatiquement libérés)"
+echo ""
 
-# Cleanup à la fin
-trap "kill $API_PID $WEB_PID 2>/dev/null" EXIT INT TERM
+# Surveiller les processus et arrêter si l'un plante
+while kill -0 $API_PID 2>/dev/null && kill -0 $WEB_PID 2>/dev/null; do
+    sleep 2
+done
 
-# Garder le processus vivant
-wait
+echo "⚠️  Un des services s'est arrêté"
+cleanup_and_exit
 EOF
 
 chmod +x "$BUILD_DIR/opt/strasflow/start.sh"

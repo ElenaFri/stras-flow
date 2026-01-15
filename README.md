@@ -20,8 +20,21 @@
 
 Sur la [page des artéfacts](https://git.unistra.fr/fenrir/stras-flow/-/artifacts), vous pouvez télécharger le fichier .deb (pour les OS dérivés de Debian) ou AppImage.
 
-- Installation: `sudo dpkg -i artifacts/linux/strasflow_2.0.0_amd64.deb`
-- Lancement: `strasflow` (ou depuis le menu Applications)
+**.deb**
+
+Temps de première installation indicatif : 10 min (c'est l'extraction de la carte qui prend du temps).
+Une réinstallation
+
+- Installation : `sudo dpkg -i /path/to/strasflow_2.0.0_amd64.deb`
+- Lancement : `strasflow` (ou depuis le menu Applications --> Bureautique)
+
+**AppImage**
+
+- Lancement : 
+```
+chmod +x /path/to/StrasFlow-2.0.0-x86_64.AppImage
+/path/to/StrasFlow-2.0.0-x86_64.AppImages
+``` 
 
 ## Screenshots
 
@@ -237,6 +250,7 @@ cp api/.env.example api/.env
 ./docker.sh logs
 ./docker.sh stop
 ./docker.sh clean
+./docker.sh prune
 ```
 
 ### Image Docker
@@ -247,27 +261,3 @@ Description de l'image Docker obtenue :
 - Taille (API + client lourd) : 808Mo
 - Tuiles + données OSM (fonctionnement offline), montées en _bind mount_
 - `tini` pour gérer les signaux
-
-### Fonctionnalités d'export
-
-#### Export Excel
-
-Bouton en bas à droite de la carte. Exporte, au format `.xlsx`, tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant :
-
-- Tableau formaté avec filtres automatiques
-- En-tête aux couleurs de la charte graphique
-- Ligne de total avec formule `SUBTOTAL()` dynamique
-- Bordures et mise en page
-- **Bibliothèque utilisée :** `xlsx-js-style` (support complet des styles Excel)
-
-#### Export PDF
-
-Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
-
-- Page 1 : Capture d'écran de la carte
-- Page 2+ : Tableau de tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant, avec commentaires et nombre de photos
-- En-tête avec titre, dates de l'événement et date de génération
-- Numérotation des pages et total général des équipements
-- Bibliothèques utilisées :
-  - `jspdf` : Génération du PDF
-  - `modern-screenshot` : Capture de la carte (support natif des couleurs `oklch()` de Tailwind CSS v4)
