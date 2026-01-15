@@ -62,40 +62,8 @@ echo -e "${GREEN}✅ Builds terminés${NC}"
 
 echo -e "${BLUE}📦 Étape 2/3: Optimisation et préparation...${NC}"
 
-# Créer une base de données par défaut pré-initialisée
-echo -e "${BLUE}  Création de la base de données par défaut...${NC}"
-cd api
-
-# Créer un fichier .env temporaire pour forcer le chemin de la DB
-cat > .env.build << EOF
-DATABASE_URL=file:./data/stras-flow.db
-JWT_SECRET=build-secret
-API_PORT=4000
-EOF
-
-mkdir -p data
-
-# Exécuter migrations et seed avec le .env temporaire
-DATABASE_URL="file:./data/stras-flow.db" npx prisma migrate deploy --schema=./prisma/schema.prisma
-DATABASE_URL="file:./data/stras-flow.db" npx prisma db seed
-
-# Restaurer le .env original (supprimer le temporaire)
-rm -f .env.build
-
-# Vérifier que la DB existe et la copier comme template
-if [ -f "prisma/data/stras-flow.db" ]; then
-    cp prisma/data/stras-flow.db stras-flow.db.default
-    echo -e "${GREEN}  ✅ Base de données par défaut créée ($(du -h prisma/data/stras-flow.db | cut -f1))${NC}"
-elif [ -f "data/stras-flow.db" ]; then
-    cp data/stras-flow.db stras-flow.db.default
-    echo -e "${GREEN}  ✅ Base de données par défaut créée ($(du -h data/stras-flow.db | cut -f1))${NC}"
-else
-    echo -e "${RED}  ❌ ERREUR: Base de données non trouvée${NC}"
-    echo "Fichiers .db trouvés :"
-    find . -name "*.db" -type f
-    exit 1
-fi
-cd ..
+# On ne crée plus de base de données par défaut - elle sera créée vide au premier lancement
+# via Prisma migrate deploy, sans seed automatique
 
 # Optimiser les node_modules de l'API
 echo -e "${BLUE}  Optimisation des dépendances API...${NC}"
@@ -142,8 +110,6 @@ cp -r api/node_modules "$BUILD_DIR/opt/strasflow/api/"
 cp api/package.json "$BUILD_DIR/opt/strasflow/api/"
 cp -r api/prisma "$BUILD_DIR/opt/strasflow/api/"
 cp -r api/public "$BUILD_DIR/opt/strasflow/api/"
-# Copier la base de données par défaut pré-initialisée
-cp api/stras-flow.db.default "$BUILD_DIR/opt/strasflow/api/"
 
 # Créer un fichier .env de production
 cat > "$BUILD_DIR/opt/strasflow/api/.env" << 'ENVEOF'
@@ -232,6 +198,17 @@ cleanup_ports
 
 # Les tuiles sont en lecture seule dans l'AppImage, c'est normal
 # Aucune extraction nécessaire
+
+# Créer la base de données si elle n'existe pas (vide, avec juste le schéma)
+if [ ! -f "api/data/stras-flow.db" ]; then
+    echo "📦 Première exécution : création de la base de données..."
+    cd api
+    DATABASE_URL="file:./data/stras-flow.db" npx prisma migrate deploy
+    echo "🌱 Initialisation des données par défaut..."
+    DATABASE_URL="file:./data/stras-flow.db" npx prisma db seed
+    cd ..
+    echo "✅ Base de données créée avec données initiales"
+fi
 
 # Démarrer l'API en arrière-plan
 echo "🚀 Démarrage de l'API..."
@@ -379,15 +356,11 @@ fi
 # Créer le dossier data s'il n'existe pas
 mkdir -p /opt/strasflow/api/data
 
-# Si pas de base de données, copier celle par défaut (pré-initialisée)
-if [ ! -f /opt/strasflow/api/data/stras-flow.db ] && [ -f /opt/strasflow/api/stras-flow.db.default ]; then
-    echo "Installation de la base de données..."
-    cp /opt/strasflow/api/stras-flow.db.default /opt/strasflow/api/data/stras-flow.db
-fi
+# La base de données sera créée automatiquement au premier lancement par Prisma migrate deploy
+# (sans données de seed, juste le schéma)
 
 # Donner les permissions d'écriture à tous les utilisateurs
 chmod 777 /opt/strasflow/api/data
-chmod 666 /opt/strasflow/api/data/stras-flow.db 2>/dev/null || true
 
 # Si les tuiles existent déjà (mise à jour), supprimer l'archive inutile
 if [ -d /opt/strasflow/web/tiles ] && [ -f /opt/strasflow/web/tiles.tar.gz ]; then
@@ -447,7 +420,6 @@ cp -r api/node_modules "$BUILD_DIR/usr/share/strasflow/api/"
 cp api/package.json "$BUILD_DIR/usr/share/strasflow/api/"
 cp -r api/prisma "$BUILD_DIR/usr/share/strasflow/api/"
 cp -r api/public "$BUILD_DIR/usr/share/strasflow/api/"
-cp api/stras-flow.db.default "$BUILD_DIR/usr/share/strasflow/api/"
 
 # Créer un fichier .env de production pour l'AppImage
 cat > "$BUILD_DIR/usr/share/strasflow/api/.env" << 'ENVEOF'
@@ -502,11 +474,14 @@ DATA_DIR="$HOME/.local/share/strasflow"
 mkdir -p "$DATA_DIR/web"
 mkdir -p "$DATA_DIR/api"
 
-# Copier la DB par défaut si elle n'existe pas
-if [ ! -f "$DATA_DIR/api/stras-flow.db" ] && [ -f "$HERE/usr/share/strasflow/api/stras-flow.db.default" ]; then
-    echo "📦 Initialisation de la base de données..."
-    cp "$HERE/usr/share/strasflow/api/stras-flow.db.default" "$DATA_DIR/api/stras-flow.db"
-    chmod 644 "$DATA_DIR/api/stras-flow.db"
+# Créer la base de données si elle n'existe pas (vide, avec juste le schéma)
+if [ ! -f "$DATA_DIR/api/stras-flow.db" ]; then
+    echo "📦 Première exécution : création de la base de données..."
+    cd "$HERE/usr/share/strasflow/api"
+    DATABASE_URL="file:$DATA_DIR/api/stras-flow.db" npx prisma migrate deploy
+    echo "🌱 Initialisation des données par défaut..."
+    DATABASE_URL="file:$DATA_DIR/api/stras-flow.db" npx prisma db seed
+    echo "✅ Base de données créée avec données initiales"
 fi
 
 # Décompresser les tuiles au premier lancement si nécessaire
@@ -529,10 +504,8 @@ sleep 2
 cd "$HERE/usr/share/strasflow/web"
 export PORT=3000
 export API_URL=http://127.0.0.1:4000/api
-# Créer un lien symbolique vers les tuiles dans le répertoire utilisateur
-if [ ! -L "tiles" ] && [ -d "$DATA_DIR/web/tiles" ]; then
-    ln -sf "$DATA_DIR/web/tiles" tiles
-fi
+# Pointer vers les tuiles dans le répertoire utilisateur
+export TILES_PATH="$DATA_DIR/web/tiles"
 npx react-router-serve ./build/server/index.js &
 WEB_PID=$!
 
