@@ -460,10 +460,10 @@ HERE=${SELF%/*}
 
 # Fonction pour nettoyer les ports
 cleanup_ports() {
-    echo "🧹 Vérification des ports..."
-    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    sleep 2
+    echo "🧹 Nettoyage des ports 3000 et 4000..."
+    fuser -k 4000/tcp 2>/dev/null || true
+    fuser -k 3000/tcp 2>/dev/null || true
+    sleep 1
 }
 
 # Nettoyer les ports au démarrage
