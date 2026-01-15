@@ -11,6 +11,7 @@ import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
 import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
 import { MapControls } from "~/components/map/MapControls";
+import { POIInfoModal } from "~/components/map/POIInfoModal";
 import { ExportModal } from "~/components/export/ExportModal";
 import { SearchBar } from "~/components/map/SearchBar";
 import { PlacementModeButton } from "~/components/map/PlacementModeButton";
@@ -417,6 +418,8 @@ export default function MapView() {
             equipmentTypeId: eq.typeId,
             poiId: eq.poiId,
             elements: eq.elements || 1,
+            lat: eq.lat,
+            lon: eq.lon,
           });
         }
 
@@ -433,6 +436,8 @@ export default function MapView() {
             equipmentTypeId: eq.typeId,
             poiId: eq.poiId,
             elements: eq.elements || 1,
+            lat: eq.lat,
+            lon: eq.lon,
           });
         }
 
@@ -462,11 +467,18 @@ export default function MapView() {
   }, [selectedEventId]);
 
   const handleTimelineFilterChange = useCallback(
-    (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null) => {
+    (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove"; lat?: number; lon?: number } | null) => {
       console.log("Timeline filter clicked:", filter);
 
-      // Recentrer la carte sur le POI lié pour un retour visuel immédiat
-      if (filter?.poiId) {
+      // Zoomer sur l'équipement si les coordonnées sont disponibles
+      if (filter?.lat !== undefined && filter?.lon !== undefined) {
+        const params = new URLSearchParams(searchParams);
+        params.set("lat", String(filter.lat));
+        params.set("lon", String(filter.lon));
+        params.set("zoom", "19"); // Zoom plus proche pour voir l'équipement
+        setSearchParams(params, { replace: true });
+      } else if (filter?.poiId) {
+        // Fallback: recentrer sur le POI si pas de coordonnées directes
         const poi = pois.find((p: any) => p.id === filter.poiId);
         if (poi && typeof poi.lat === "number" && typeof poi.lon === "number") {
           const params = new URLSearchParams(searchParams);
@@ -606,6 +618,8 @@ export default function MapView() {
         isDrawingMode={isDrawingMode}
         onZoneComplete={setSearchParams}
       />
+
+      <POIInfoModal pois={timelineFilteredPois} />
 
       {selectedEvent && timelineRange && (
         <div
