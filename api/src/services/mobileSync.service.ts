@@ -61,7 +61,6 @@ export const getEventDataForMobile = async (eventId: number) => {
                       id: true,
                       typeId: true,
                       eventId: true,
-                      poiId: true,
                       elements: true,
                       elementLength: true,
                       lat: true,
