@@ -262,7 +262,8 @@ build-linux-installer:
     expire_in: 4 weeks
     when: on_success
   needs:
-    - tests
+    - job: tests
+      optional: true
   cache:
     key: ${CI_COMMIT_REF_SLUG}-linux
     paths:
