@@ -293,7 +293,7 @@ describe("markerManager", () => {
       clickHandler({});
 
       expect(mockNavigate).toHaveBeenCalledWith(
-        "/map/poi/5/equipment?eventId=10",
+        "/map?eventId=10&poiInfoId=5",
       );
     });
 
@@ -445,7 +445,7 @@ describe("markerManager", () => {
       expect(divIconCall.html).not.toContain("m)");
     });
 
-    it("includes POI name in popup", async () => {
+    it("displays equipment tooltip without POI name", async () => {
       const equipments: BackendEquipment[] = [
         { id: 1, typeId: 1, poiId: 5, elements: 10, lat: 48.5734, lon: 7.7521 },
       ];
@@ -465,14 +465,14 @@ describe("markerManager", () => {
         pois,
       });
 
-      // Les équipements isolés utilisent bindTooltip, pas bindPopup
+      // Les équipements affichent uniquement le type et les éléments dans le tooltip
       expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
-        expect.stringContaining("Pour : Main Entrance"),
+        expect.stringContaining("Barrière"),
         expect.any(Object),
       );
     });
 
-    it("shows 'POI inconnu' when POI not found", async () => {
+    it("displays equipment tooltip without POI when POI not found", async () => {
       const equipments: BackendEquipment[] = [
         {
           id: 1,
@@ -495,9 +495,9 @@ describe("markerManager", () => {
         pois: [],
       });
 
-      // Les équipements isolés utilisent bindTooltip, pas bindPopup
+      // Les tooltips affichent uniquement le type et les éléments
       expect(mockMarker.bindTooltip).toHaveBeenCalledWith(
-        expect.stringContaining("Pour : POI inconnu"),
+        expect.stringContaining("Barrière"),
         expect.any(Object),
       );
     });

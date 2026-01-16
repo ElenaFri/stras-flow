@@ -144,45 +144,50 @@ describe("map.utils", () => {
   });
 
   describe("filterEquipmentsByPoisAndTypes", () => {
-    it("should filter equipments by POI and type IDs", () => {
+    it("should filter equipments by event and type IDs", () => {
       const pois = [{ id: 1 }, { id: 2 }];
       const equipments = [
-        { id: 101, poiId: 1, typeId: 5 },
-        { id: 102, poiId: 2, typeId: 6 },
-        { id: 103, poiId: 3, typeId: 5 },
-        { id: 104, poiId: 1, typeId: 7 },
+        { id: 101, eventId: 10, typeId: 5 },
+        { id: 102, eventId: 10, typeId: 6 },
+        { id: 103, eventId: 20, typeId: 5 },
+        { id: 104, eventId: null, typeId: 5 }, // Sans événement, doit être inclus
       ];
       const selectedTypeIds = [5, 6];
+      const selectedEventId = 10;
 
       const result = filterEquipmentsByPoisAndTypes(
         pois,
         equipments,
-        selectedTypeIds
+        selectedTypeIds,
+        selectedEventId
       );
 
-      expect(result).toHaveLength(2);
+      expect(result).toHaveLength(3);
       expect(result).toEqual([
-        { id: 101, poiId: 1, typeId: 5 },
-        { id: 102, poiId: 2, typeId: 6 },
+        { id: 101, eventId: 10, typeId: 5 },
+        { id: 102, eventId: 10, typeId: 6 },
+        { id: 104, eventId: null, typeId: 5 },
       ]);
     });
 
-    it("should return empty array when no equipments match", () => {
+    it("should include equipments without eventId", () => {
       const pois = [{ id: 1 }];
-      const equipments = [{ id: 101, poiId: 99, typeId: 5 }];
+      const equipments = [{ id: 101, eventId: null, typeId: 5 }];
       const selectedTypeIds = [5];
+      const selectedEventId = 10;
 
       const result = filterEquipmentsByPoisAndTypes(
         pois,
         equipments,
-        selectedTypeIds
+        selectedTypeIds,
+        selectedEventId
       );
 
-      expect(result).toEqual([]);
+      expect(result).toEqual([{ id: 101, eventId: null, typeId: 5 }]);
     });
 
-    it("should handle empty POIs list", () => {
-      const equipments = [{ id: 101, poiId: 1, typeId: 5 }];
+    it("should include all equipments with matching type and no eventId", () => {
+      const equipments = [{ id: 101, eventId: null, typeId: 5 }];
       const selectedTypeIds = [5];
 
       const result = filterEquipmentsByPoisAndTypes(
@@ -191,7 +196,7 @@ describe("map.utils", () => {
         selectedTypeIds
       );
 
-      expect(result).toEqual([]);
+      expect(result).toEqual([{ id: 101, eventId: null, typeId: 5 }]);
     });
 
     it("should handle empty selectedTypeIds", () => {
