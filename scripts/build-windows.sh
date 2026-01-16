@@ -164,6 +164,7 @@ if %ERRORLEVEL% NEQ 0 (
 
 REM Creer le dossier data s'il n'existe pas
 if not exist "api\data" mkdir api\data
+if not exist "api\data\photos" mkdir api\data\photos
 
 REM Creer la base de donnees si elle n'existe pas (vide, avec juste le schema)
 if not exist "api\data\stras-flow.db" (
@@ -198,6 +199,7 @@ set NODE_ENV=production
 set API_HOST=0.0.0.0
 set PORT=4000
 set DATABASE_URL=file:./data/stras-flow.db
+set PHOTOS_PATH=%cd%\data\photos
 start "StrasFlow API" cmd /c "node dist\src\server.js"
 cd ..
 
@@ -252,12 +254,26 @@ start http://localhost:3000
 REM Attendre la fermeture
 pause
 
-REM Cleanup: Tuer les processus Node sur les ports 3000 et 4000
-echo Arret de Stras Flow...
-taskkill /F /IM node.exe /FI "WINDOWTITLE eq StrasFlow*" 2>nul
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr :4000') do taskkill /F /PID %%a 2>nul
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr :3000') do taskkill /F /PID %%a 2>nul
-echo Ports liberes
+REM Cleanup: Tuer brutalement tous les processus Node sur les ports 3000 et 4000
+echo.
+echo 🛑 Arret de Stras Flow...
+
+REM Méthode 1: Tuer tous les node.exe
+taskkill /F /IM node.exe 2>nul
+
+REM Méthode 2: Tuer par port avec netstat
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr :4000 ^| findstr LISTENING') do (
+    echo Liberation du port 4000 (PID %%a)...
+    taskkill /F /PID %%a 2>nul
+)
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr :3000 ^| findstr LISTENING') do (
+    echo Liberation du port 3000 (PID %%a)...
+    taskkill /F /PID %%a 2>nul
+)
+
+REM Attendre la liberation
+timeout /t 2 /nobreak >nul
+echo ✅ Ports liberes
 EOF
 
 # Créer un README

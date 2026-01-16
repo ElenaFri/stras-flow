@@ -137,20 +137,25 @@ cd "$(dirname "$0")/../Resources"
 
 # Fonction pour nettoyer les ports
 cleanup_ports() {
-    echo "🧹 Vérification des ports..."
+    echo "🧹 Nettoyage des ports 3000 et 4000..."
     
-    # Méthode 1: lsof (si disponible)
-    if command -v lsof >/dev/null 2>&1; then
-        lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
-        lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    fi
+    # Méthode 1: lsof avec SIGKILL (macOS a lsof par défaut)
+    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
     
-    # Méthode 2: pkill sur les processus node
-    pkill -9 -f "node.*dist/src/server.js" 2>/dev/null || true
-    pkill -9 -f "node.*react-router-serve" 2>/dev/null || true
+    # Méthode 2: tuer tous les processus node et StrasFlow
+    pkill -9 -f "strasflow|node.*server.js|react-router-serve" 2>/dev/null || true
     
     # Attendre que les ports se libèrent
-    sleep 3
+    for i in {1..5}; do
+        if ! lsof -ti:4000 >/dev/null 2>&1 && ! lsof -ti:3000 >/dev/null 2>&1; then
+            echo "✅ Ports libérés"
+            return 0
+        fi
+        sleep 1
+    done
+    
+    echo "⚠️  Attention: certains ports peuvent encore être occupés"
     
     # Vérifier si les ports sont vraiment libres
     if command -v lsof >/dev/null 2>&1; then
@@ -196,6 +201,7 @@ export NODE_ENV=production
 export API_HOST=0.0.0.0
 export PORT=4000
 export DATABASE_URL="file:./data/stras-flow.db"
+export PHOTOS_PATH="$PWD/data/photos"
 
 node dist/src/server.js 2>&1 | tee /tmp/strasflow-api.log &
 API_PID=$!
@@ -236,8 +242,11 @@ cleanup_and_exit() {
     echo ""
     echo "🛑 Arrêt de Stras' Flow..."
     kill $API_PID $WEB_PID 2>/dev/null || true
-    lsof -ti:4000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+    sleep 1
+    # Libérer les ports brutalement
+    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    pkill -9 -f "node.*server.js|react-router-serve" 2>/dev/null || true
     echo "✅ Ports libérés"
     exit 0
 }
