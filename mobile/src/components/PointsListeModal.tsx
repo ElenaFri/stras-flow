@@ -9,12 +9,23 @@ interface MarkerInputModalProps {
   modals: ModalType;
   markers: MarkersType;  
   slideAnim: Animated.Value;
+  onPointPress?: (point: any) => void;
 }
 
 
-export const ListModal = ({modals, markers, slideAnim}: MarkerInputModalProps) => 
+export const ListModal = ({modals, markers, slideAnim, onPointPress}: MarkerInputModalProps) => 
 {
   if (!modals.modalListPointsVisible) return null;
+
+  const handleItemPress = (item: any) => {
+    if (onPointPress) {
+      onPointPress({
+        lat: item.coordinate.latitude,
+        lon: item.coordinate.longitude,
+      });
+    }
+    modals.setModalListPointsVisible(false);
+  };
 
   return(
     <>
@@ -35,11 +46,20 @@ export const ListModal = ({modals, markers, slideAnim}: MarkerInputModalProps) =
           <Entypo name="cross" size={24} color="black" />
         </TouchableOpacity>
 
+        <Text style={{ fontWeight: "bold", fontSize: 18, marginBottom: 15, alignSelf: "center" }}>Liste des points</Text>
         <FlatList
           data={[...markers.markers]}
           keyExtractor={(m) => m.id.toString()}
           renderItem={({ item }) => (
-            <Text style={{ marginBottom: 10 }}>{item.title}</Text>
+            <TouchableOpacity
+              style={styles.pointItem}
+              onPress={() => handleItemPress(item)}
+            >
+              <Text style={styles.pointTitle}>{item.title}</Text>
+              {item.description && (
+                <Text style={styles.pointDescription}>{item.description}</Text>
+              )}
+            </TouchableOpacity>
           )}
         />
       </Animated.View>
@@ -102,6 +122,30 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingHorizontal: 20,
     height: "90%",
+  },
+  pointItem: {
+    padding: 12,
+    marginBottom: 10,
+    backgroundColor: "#f3f3f3",
+    borderRadius: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: "#8A33A6",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  pointTitle: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#333",
+    marginBottom: 4,
+  },
+  pointDescription: {
+    fontSize: 12,
+    color: "#666",
+    marginTop: 4,
   },
 
 })

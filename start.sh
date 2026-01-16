@@ -5,14 +5,24 @@
 # Préparer la base de données
 cd /app/api
 
-# Exécuter les migrations
+# Créer le dossier data s'il n'existe pas
+mkdir -p /app/api/data
+
+# Vérifier si c'est le premier déploiement (DB n'existe pas)
+DB_FILE="/app/api/data/stras-flow.db"
+FIRST_DEPLOY=false
+
+if [ ! -f "$DB_FILE" ]; then
+    echo "Premier déploiement - la base de données sera initialisée avec des données de seed"
+    FIRST_DEPLOY=true
+fi
+
+# Générer le client Prisma et exécuter les migrations
+npx prisma generate
 npx prisma migrate deploy
 
-# Créer le dossier data s'il n'existe pas
-mkdir -p data
-
-# Seed seulement si la DB n'existe pas ou est vide
-if [ ! -f "data/stras-flow.db" ] || [ ! -s "data/stras-flow.db" ]; then
+# Seed uniquement au premier déploiement
+if [ "$FIRST_DEPLOY" = true ]; then
     echo "Seed de la base de données..."
     npx prisma db seed
 else

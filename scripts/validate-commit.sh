@@ -7,6 +7,9 @@ set -e  # Arrêt en cas d'erreur
 
 echo "Validation du message de commit selon Conventional Commits..."
 
+# Configurer safe.directory pour GitLab CI
+git config --global --add safe.directory '*' 2>/dev/null || true
+
 # Récupérer le message du dernier commit
 COMMIT_MESSAGE=$(git log -1 --pretty=%B | head -n1)
 echo "Message de commit: $COMMIT_MESSAGE"

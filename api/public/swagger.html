@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>API Test Console</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --card:#0f1730;
+      --muted:#a8b3cf;
+      --text:#e8eeff;
+      --line:#223055;
+      --ok:#37d67a;
+      --warn:#ffcc66;
+      --bad:#ff5c7a;
+      --btn:#223055;
+      --btn2:#2a3b6a;
+      --input:#0b132a;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:var(--sans); background:linear-gradient(180deg,#070a14 0%, var(--bg) 70%); color:var(--text);}
+    header{padding:20px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:rgba(11,16,32,.92); backdrop-filter: blur(8px); z-index:10;}
+    h1{margin:0 0 10px 0; font-size:18px}
+    .topbar{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    label{font-size:12px; color:var(--muted)}
+    input[type="text"]{
+      background:var(--input); border:1px solid var(--line); color:var(--text);
+      padding:10px 12px; border-radius:10px; min-width:280px; outline:none;
+    }
+    button{
+      border:1px solid var(--line); background:var(--btn); color:var(--text);
+      padding:10px 12px; border-radius:10px; cursor:pointer;
+    }
+    button:hover{background:var(--btn2)}
+    main{padding:16px; max-width:1200px; margin:0 auto;}
+    .grid{display:grid; grid-template-columns: 1fr; gap:12px;}
+    @media(min-width: 980px){ .grid{grid-template-columns: 1fr 1fr;} }
+    .section{
+      border:1px solid var(--line); background:rgba(15,23,48,.78); border-radius:16px; overflow:hidden;
+    }
+    .section > summary{
+      list-style:none; cursor:pointer; padding:14px 14px; font-weight:700; display:flex; align-items:center; justify-content:space-between;
+      border-bottom:1px solid var(--line);
+    }
+    .section > summary::-webkit-details-marker{display:none}
+    .section .content{padding:14px}
+    .endpoint{border:1px solid var(--line); border-radius:14px; padding:12px; background:rgba(11,19,42,.65); margin-bottom:10px;}
+    .endpoint:last-child{margin-bottom:0}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+    .method{
+      font-family:var(--mono); font-size:12px; padding:6px 8px; border-radius:10px; border:1px solid var(--line);
+      background:#0b132a;
+    }
+    .mGET{color:var(--ok)}
+    .mPOST{color:var(--warn)}
+    .mPUT{color:#79b8ff}
+    .mDELETE{color:var(--bad)}
+    .path{font-family:var(--mono); font-size:12px; color:var(--text); opacity:.95}
+    .hint{font-size:12px; color:var(--muted); margin-top:8px}
+    textarea{
+      width:100%; min-height:110px; resize:vertical; background:var(--input); border:1px solid var(--line);
+      color:var(--text); padding:10px 12px; border-radius:12px; font-family:var(--mono); font-size:12px; outline:none;
+    }
+    .mini{min-width:140px}
+    .pill{font-size:11px; color:var(--muted)}
+    .resp{
+      margin-top:14px; border:1px solid var(--line); background:rgba(11,19,42,.65);
+      border-radius:16px; overflow:hidden;
+    }
+    .resp .head{padding:10px 12px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center;}
+    .resp pre{
+      margin:0; padding:12px; overflow:auto; max-height:340px; font-family:var(--mono); font-size:12px;
+      white-space:pre-wrap; word-break:break-word;
+    }
+    .statusOK{color:var(--ok); font-weight:700}
+    .statusBAD{color:var(--bad); font-weight:700}
+    .statusWARN{color:var(--warn); font-weight:700}
+    .k{font-family:var(--mono); font-size:12px; color:var(--muted)}
+    .right{display:flex; gap:8px; align-items:center;}
+  </style>
+</head>
+<body>
+<header>
+  <h1>API Test Console (routes exactes)</h1>
+  <div class="topbar">
+    <div>
+      <label>Base URL (par défaut = origin + /api)</label><br/>
+      <input id="baseUrl" type="text" />
+    </div>
+    <button id="pingBtn">Ping doc (GET /)</button>
+    <span class="pill">Astuce: si ta doc est servie via /api → mets <span class="k">http://localhost:4001/api</span></span>
+  </div>
+</header>
+
+<main>
+  <div class="grid" id="app"></div>
+
+  <div class="resp" id="globalResp">
+    <div class="head">
+      <div><strong>Réponse</strong> — <span id="statusLabel" class="statusWARN">Aucune requête</span></div>
+      <div class="right">
+        <button id="copyCurlBtn">Copier curl</button>
+        <button id="clearRespBtn">Clear</button>
+      </div>
+    </div>
+    <pre id="respOut">{}</pre>
+  </div>
+</main>
+
+<script>
+  const $ = (sel) => document.querySelector(sel);
+
+  const defaultBase = `${window.location.origin}/api`;
+  $("#baseUrl").value = defaultBase;
+
+  let lastCurl = "";
+
+  function pretty(obj){
+    try { return JSON.stringify(obj, null, 2); } catch { return String(obj); }
+  }
+
+  function setResp({status, ok, data, curl, errorText}) {
+    lastCurl = curl || "";
+    const label = $("#statusLabel");
+    if (ok) { label.className = "statusOK"; label.textContent = `OK ${status}`; }
+    else if (status >= 400) { label.className = "statusBAD"; label.textContent = `ERROR ${status}`; }
+    else { label.className = "statusWARN"; label.textContent = `STATUS ${status}`; }
+
+    $("#respOut").textContent = errorText ? errorText : pretty(data ?? {});
+  }
+
+  async function send({method, path, params, bodyText}) {
+    const base = $("#baseUrl").value.replace(/\/+$/,"");
+    let finalPath = path;
+
+    // replace :params in path
+    if (params) {
+      for (const [k,v] of Object.entries(params)) {
+        finalPath = finalPath.replace(`:${k}`, encodeURIComponent(String(v)));
+      }
+    }
+
+    const url = base + finalPath;
+    const headers = { "Content-Type": "application/json" };
+
+    let body = undefined;
+    if (method !== "GET" && method !== "DELETE") {
+      if (bodyText && bodyText.trim().length) {
+        try { body = JSON.stringify(JSON.parse(bodyText)); }
+        catch (e) {
+          setResp({status: 0, ok:false, errorText: "JSON invalide : " + e.message, curl: ""});
+          return;
+        }
+      } else {
+        body = JSON.stringify({});
+      }
+    }
+
+    const curlParts = [`curl -i -X ${method} "${url}"`];
+    if (method !== "GET" && method !== "DELETE") {
+      curlParts.push(`-H "Content-Type: application/json"`);
+      curlParts.push(`--data '${body || "{}"}'`);
+    }
+    const curl = curlParts.join(" \\\n  ");
+
+    try {
+      const res = await fetch(url, { method, headers, body });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+
+      setResp({status: res.status, ok: res.ok, data, curl});
+    } catch (e) {
+      setResp({status: 0, ok:false, errorText: String(e), curl});
+    }
+  }
+
+  function endpointCard(ep){
+    const methodClass =
+      ep.method === "GET" ? "mGET" :
+      ep.method === "POST" ? "mPOST" :
+      ep.method === "PUT" ? "mPUT" : "mDELETE";
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "endpoint";
+
+    const row = document.createElement("div");
+    row.className = "row";
+    row.innerHTML = `
+      <span class="method ${methodClass}">${ep.method}</span>
+      <span class="path">${ep.path}</span>
+    `;
+    wrapper.appendChild(row);
+
+    const paramsRow = document.createElement("div");
+    paramsRow.className = "row";
+    paramsRow.style.marginTop = "10px";
+
+    const inputs = {};
+    (ep.params || []).forEach(p => {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.placeholder = p.example ?? p.name;
+      inp.className = "mini";
+      inp.style.background = "var(--input)";
+      inp.style.border = "1px solid var(--line)";
+      inp.style.color = "var(--text)";
+      inp.style.padding = "10px 12px";
+      inp.style.borderRadius = "10px";
+      inputs[p.name] = inp;
+      paramsRow.appendChild(inp);
+    });
+
+    const btn = document.createElement("button");
+    btn.textContent = ep.btn ?? "Envoyer";
+    paramsRow.appendChild(btn);
+
+    wrapper.appendChild(paramsRow);
+
+    let ta = null;
+    if (ep.body !== undefined) {
+      ta = document.createElement("textarea");
+      ta.value = ep.body;
+      ta.placeholder = "{ }";
+      ta.style.marginTop = "10px";
+      wrapper.appendChild(ta);
+    }
+
+    if (ep.hint) {
+      const hint = document.createElement("div");
+      hint.className = "hint";
+      hint.textContent = ep.hint;
+      wrapper.appendChild(hint);
+    }
+
+    btn.addEventListener("click", () => {
+      const params = {};
+      for (const [k,inp] of Object.entries(inputs)) params[k] = inp.value;
+      send({
+        method: ep.method,
+        path: ep.path,
+        params,
+        bodyText: ta ? ta.value : ""
+      });
+    });
+
+    return wrapper;
+  }
+
+  function section(title, endpoints){
+    const det = document.createElement("details");
+    det.className = "section";
+    det.open = false;
+
+    const sum = document.createElement("summary");
+    sum.innerHTML = `<span>${title}</span><span class="pill">${endpoints.length} endpoints</span>`;
+    det.appendChild(sum);
+
+    const content = document.createElement("div");
+    content.className = "content";
+
+    endpoints.forEach(ep => content.appendChild(endpointCard(ep)));
+    det.appendChild(content);
+
+    return det;
+  }
+
+  // === ENDPOINTS EXACTS (selon tes routes) ===
+  const API = [
+    {
+      title: "Equipment Types (/types)",
+      endpoints: [
+        { method:"GET", path:"/types", btn:"Lister" },
+        { method:"GET", path:"/types/name/:name", params:[{name:"name", example:"Barrières Vauban"}], btn:"Get by Name" },
+        { method:"GET", path:"/types/:id", params:[{name:"id", example:"1"}], btn:"Get by ID" },
+        {
+          method:"POST", path:"/types", btn:"Créer",
+          body: JSON.stringify({ name:"Barrières Vauban", description:"2 mètres", sizes:["2m"] }, null, 2)
+        },
+        {
+          method:"PUT", path:"/types/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({ name:"Barrières Héras", description:"3.5 mètres", sizes:["3.5m"] }, null, 2)
+        },
+        { method:"DELETE", path:"/types/:id", params:[{name:"id", example:"1"}], btn:"Supprimer", hint:"Suppression refusée si le type est utilisé (service deleteType)." }
+      ]
+    },
+
+    {
+      title: "Events (/events)",
+      endpoints: [
+        { method:"GET", path:"/events", btn:"Lister" },
+        { method:"GET", path:"/events/:id", params:[{name:"id", example:"1"}], btn:"Get by ID" },
+        {
+          method:"POST", path:"/events", btn:"Créer",
+          body: JSON.stringify({
+            title:"Courses de Strasbourg",
+            startDate:"2025-09-01T08:00:00.000Z",
+            endDate:"2025-09-01T18:00:00.000Z",
+            description:"Optionnel"
+          }, null, 2)
+        },
+        {
+          method:"PUT", path:"/events/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({
+            title:"Courses de Strasbourg (MAJ)",
+            startDate:"2025-09-01T09:00:00.000Z",
+            endDate:"2025-09-01T19:00:00.000Z",
+            description:"MAJ"
+          }, null, 2)
+        },
+        { method:"DELETE", path:"/events/:id", params:[{name:"id", example:"1"}], btn:"Supprimer" }
+      ]
+    },
+
+    {
+      title: "Geometries (/geometries)",
+      endpoints: [
+        { method:"GET", path:"/geometries/event/:eventId", params:[{name:"eventId", example:"1"}], btn:"Lister par Event" },
+        {
+          method:"POST", path:"/geometries", btn:"Créer",
+          body: JSON.stringify({
+            eventId: 1,
+            name: "Zone Sponsors",
+            color: "#ff0000",
+            type: "ZONE",
+            coordinates: { type:"Polygon", coordinates: [[[7.78,48.60],[7.79,48.60],[7.79,48.61],[7.78,48.61],[7.78,48.60]]] }
+          }, null, 2),
+          hint:"ZONE → coords GeoJSON Polygon. PARCOURS → LineString + (startTime/speedMin/speedMax) autorisés."
+        },
+        {
+          method:"PUT", path:"/geometries/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({
+            name:"Course 5km",
+            color:"#00ff00",
+            startTime:"2025-09-01T08:30:00.000Z",
+            speedMin: 2.5,
+            speedMax: 5.0
+          }, null, 2),
+          hint:"Ton update schema actuel: champs parcours contrôlés côté service selon le type existant."
+        },
+        { method:"DELETE", path:"/geometries/:id", params:[{name:"id", example:"1"}], btn:"Supprimer", hint:"Le service détache les POI (geometryId=null) puis supprime la géométrie." }
+      ]
+    },
+
+    {
+      title: "Points of Interest (/points)",
+      endpoints: [
+        { method:"GET", path:"/points/event/:eventId", params:[{name:"eventId", example:"1"}], btn:"Lister POI par Event" },
+        { method:"GET", path:"/points/event/:eventId/install-order", params:[{name:"eventId", example:"1"}], btn:"Install order" },
+        { method:"GET", path:"/points/event/:eventId/remove-order", params:[{name:"eventId", example:"1"}], btn:"Remove order" },
+        {
+          method:"POST", path:"/points", btn:"Créer",
+          body: JSON.stringify({
+            eventId: 1,
+            name: "Entrée Nord",
+            address: "Route ... (optionnel)",
+            lat: 48.604,
+            lon: 7.790,
+            comment: "optionnel",
+            photos: ["url1","url2"],
+            orderIndex: 1,
+            geometryId: 1,
+            expectedInstall: "2025-08-28T08:00:00.000Z",
+            expectedRemove: "2025-09-16T14:00:00.000Z"
+          }, null, 2)
+        },
+        {
+          method:"PUT", path:"/points/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({
+            name: "Entrée Nord (MAJ)",
+            comment: "MAJ",
+            status: "DONE"
+          }, null, 2),
+          hint:"status modifiable uniquement via desktop (ta règle métier). Ici c’est juste l’API."
+        },
+        { method:"DELETE", path:"/points/:id", params:[{name:"id", example:"1"}], btn:"Supprimer" }
+      ]
+    },
+
+    {
+      title: "Equipments Placed (/equipments)",
+      endpoints: [
+        { method:"GET", path:"/equipments", btn:"Lister" },
+        {
+          method:"POST", path:"/equipments", btn:"Créer",
+          body: JSON.stringify({
+            typeId: 1,
+            poiId: 1,
+            elements: 4,
+            elementLength: 2,
+            lat: 48.604,
+            lon: 7.790,
+            installAt: "2025-08-28T08:00:00.000Z",
+            removeAt: "2025-09-16T14:00:00.000Z"
+          }, null, 2),
+          hint:"Si tu rends lat/lon optionnels (souhaité), le service peut prendre ceux du POI par défaut."
+        },
+        {
+          method:"PUT", path:"/equipments/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({
+            elements: 6,
+            removeAt: "2025-09-16T15:00:00.000Z"
+          }, null, 2)
+        },
+        { method:"DELETE", path:"/equipments/:id", params:[{name:"id", example:"1"}], btn:"Supprimer" }
+      ]
+    },
+
+    {
+      title: "Teams (/teams)",
+      endpoints: [
+        { method:"GET", path:"/teams", btn:"Lister" },
+        { method:"GET", path:"/teams/:id", params:[{name:"id", example:"1"}], btn:"Get by ID" },
+        {
+          method:"POST", path:"/teams", btn:"Créer",
+          body: JSON.stringify({ eventId: 1, name:"Sécurité Nord" }, null, 2)
+        },
+        {
+          method:"PUT", path:"/teams/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({ name:"Sécurité Nord (MAJ)" }, null, 2)
+        },
+        { method:"DELETE", path:"/teams/:id", params:[{name:"id", example:"1"}], btn:"Supprimer", hint:"Refus si la team a déjà un planning (deleteTeam)." },
+        {
+          method:"POST", path:"/teams/:teamId/members", params:[{name:"teamId", example:"1"}], btn:"Ajouter membre",
+          body: JSON.stringify({ userId: 1 }, null, 2),
+          hint:"Ton service check les conflits de booking ±1h si tu l’as gardé."
+        },
+        { method:"DELETE", path:"/teams/:teamId/members/:userId", params:[{name:"teamId", example:"1"},{name:"userId", example:"1"}], btn:"Retirer membre" }
+      ]
+    },
+
+    {
+      title: "Users (/users)",
+      endpoints: [
+        { method:"GET", path:"/users", btn:"Lister" },
+        {
+          method:"POST", path:"/users", btn:"Créer",
+          body: JSON.stringify({ firstName:"Alice", lastName:"Leroy", email:"alice@test.com", phone:"0600000000", address:"optionnel" }, null, 2)
+        },
+        {
+          method:"PUT", path:"/users/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({ phone:"0611111111" }, null, 2)
+        },
+        { method:"DELETE", path:"/users/:id", params:[{name:"id", example:"1"}], btn:"Supprimer" }
+      ]
+    },
+
+    {
+      title: "Plannings (/plannings)",
+      endpoints: [
+        { method:"GET", path:"/plannings/team/:teamId", params:[{name:"teamId", example:"1"}], btn:"Lister par Team" },
+        { method:"GET", path:"/plannings/:id", params:[{name:"id", example:"1"}], btn:"Get by ID" },
+        {
+          method:"POST", path:"/plannings", btn:"Créer",
+          body: JSON.stringify({
+            teamId: 1,
+            route: { type:"LineString", coordinates:[[7.789,48.603],[7.791,48.604]] }
+          }, null, 2)
+        },
+        {
+          method:"PUT", path:"/plannings/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour (route)",
+          body: JSON.stringify({ route: { type:"LineString", coordinates:[[7.1,48.1],[7.2,48.2]] } }, null, 2)
+        },
+        { method:"DELETE", path:"/plannings/:id", params:[{name:"id", example:"1"}], btn:"Supprimer" }
+      ]
+    },
+
+    {
+      title: "Actions (/actions)",
+      endpoints: [
+        { method:"GET", path:"/actions/planning/:planningId", params:[{name:"planningId", example:"1"}], btn:"Lister par Planning" },
+        { method:"GET", path:"/actions/:id", params:[{name:"id", example:"1"}], btn:"Get by ID" },
+        {
+          method:"POST", path:"/actions", btn:"Créer",
+          body: JSON.stringify({ planningId:1, equipmentId:1, type:"INSTALL", at:"2025-08-28T08:00:00.000Z" }, null, 2),
+          hint:"Ton createAction vérifie (équipement.eventId == team.eventId) + éventuellement conflits ±1h."
+        },
+        {
+          method:"PUT", path:"/actions/:id", params:[{name:"id", example:"1"}], btn:"Mettre à jour",
+          body: JSON.stringify({ at:"2025-08-28T09:00:00.000Z" }, null, 2)
+        },
+        { method:"DELETE", path:"/actions/:id", params:[{name:"id", example:"1"}], btn:"Supprimer" }
+      ]
+    },
+
+    {
+      title: "Mobile Sync (/mobile-sync)",
+      endpoints: [
+        { method:"GET", path:"/mobile-sync/ip", btn:"Get local IP" },
+        { method:"GET", path:"/mobile-sync/event/:eventId", params:[{name:"eventId", example:"1"}], btn:"Event for Mobile" },
+        {
+          method:"POST", path:"/mobile-sync/sync", btn:"Sync mobile → PC",
+          body: JSON.stringify({
+            operation:"create_poi",
+            eventId: 1,
+            geometryId: null,
+            equipmentTypes: [1,2],
+            poi: {
+              name:"POI mobile",
+              lat: 48.60,
+              lon: 7.78,
+              comment:"optionnel",
+              photos:["p1","p2"]
+            }
+          }, null, 2)
+        }
+      ]
+    }
+  ];
+
+  const app = $("#app");
+  API.forEach(s => app.appendChild(section(s.title, s.endpoints)));
+
+  $("#copyCurlBtn").addEventListener("click", async () => {
+    if (!lastCurl) return;
+    await navigator.clipboard.writeText(lastCurl);
+    alert("curl copié ✅");
+  });
+
+  $("#clearRespBtn").addEventListener("click", () => {
+    lastCurl = "";
+    $("#statusLabel").className = "statusWARN";
+    $("#statusLabel").textContent = "Aucune requête";
+    $("#respOut").textContent = "{}";
+  });
+
+  $("#pingBtn").addEventListener("click", () => {
+    // ping la doc route GET "/" de ton router principal si tu l'as
+    // Sinon ça renverra juste le HTML lui-même selon config serveur.
+    send({ method:"GET", path:"/", params:{}, bodyText:"" });
+  });
+</script>
+</body>
+</html>

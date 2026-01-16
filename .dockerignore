@@ -1,28 +1,37 @@
-# Node modules
-node_modules
-**/node_modules
+# Node modules (seront installés dans le build)
+node_modules/
+**/node_modules/
 npm-debug.log
+yarn-error.log
+pnpm-debug.log
+.npm/
+.yarn/
+.pnpm-store/
 
-# Build outputs
-build
-dist
-.react-router
-**/build
-**/.react-router
+# Build outputs (seront recréés)
+build/
+dist/
+.react-router/
 
-# Tests
-coverage
-**/coverage
+# Tests et coverage (inutiles en production)
+coverage/
 **/*.test.*
 **/*.spec.*
-tests
+**/tests/
+**/__tests__/
+**/__mocks__/
+*.config.test.*
+vitest.config.ts
+vitest.setup.ts
+jest.config.js
+jest.setup.js
 
 # Development files
-README.md
 *.md
-.git
-.gitignore
-**/.git
+README.md
+LICENSE
+CONTRIBUTING.md
+CHANGELOG.md
 
 # IDE
 .vscode
@@ -42,21 +51,30 @@ Thumbs.db
 
 # Visuals et documentation
 visuals/
-*.png
-*.jpg
-*.jpeg
-*.gif
 screenshots/
 maquette/
+
+# Photos et tuiles (montés comme volumes, pas copiés)
+api/public/photos/
+web/public/
 
 # Scripts de développement et déploiement
 scripts/
 docker.sh
-# *.sh (commenté pour permettre start.sh)
 !start.sh
 
 # Mobile (non utilisé en prod web)
 mobile/
+
+# Tauri (non utilisé dans Docker)
+src-tauri/
+target/
+Cargo.lock
+Cargo.toml
+
+# Fichiers projet spécifiques
+*.kml
+blaesheimoise.kml
 
 # Outputs et exports
 outputs/
@@ -64,20 +82,6 @@ exports/
 *.pdf
 *.xlsx
 *.xls
-
-# Tests et couverture
-**/*.test.ts
-**/*.test.tsx
-**/*.spec.ts
-**/*.spec.tsx
-**/tests/
-**/test/
-**/__tests__/
-**/coverage/
-*.config.test.*
-vitest.config.ts
-vitest.setup.ts
-web/tests/
 
 # Fichiers Git
 .git/
@@ -90,18 +94,14 @@ Dockerfile
 **/Dockerfile
 **/.dockerignore
 
-# Documentation
-README.md
-LICENSE
-CONTRIBUTING.md
-CHANGELOG.md
-**/*.md
-
-# Fichiers temporaires
+# Fichiers temporaires et cache
 *.tmp
 *.temp
+tmp/
+temp/
 .cache/
-**/.cache/
+**/.eslintcache
+**/.stylelintcache
 
 # Fichiers de config dev
 .eslintrc*
@@ -133,7 +133,23 @@ azure-pipelines.yml
 *.bak
 *.backup
 *.old
+*.orig
 *~
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# Python (scripts de développement)
+__pycache__/
+*.py[cod]
+.Python
+*.so
+.venv/
+venv/
 
 # Base de données de dev (sera créée dans le build)
 api/prisma/dev.db

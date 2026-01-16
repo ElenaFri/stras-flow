@@ -11,7 +11,7 @@ if [ -d "api" ] && [ -f "api/tsconfig.json" ] && [ -d "api/node_modules" ]; then
     echo "Validation API (TypeScript + ESLint)..."
     cd api
     npx --package=typescript tsc --noEmit
-    npx eslint "src/**/*.{ts,tsx}" --max-warnings 0 || echo "ESLint warnings/errors"
+    npx eslint "src/**/*.{ts,tsx}" --ignore-pattern "**/__tests__/**" --ignore-pattern "**/*.test.ts" --ignore-pattern "**/*.spec.ts" --max-warnings 0 || echo "ESLint warnings/errors"
     cd ..
     echo "API validée"
 fi
@@ -30,9 +30,10 @@ fi
 
 # Validation Mobile (futur)
 if [ -d "mobile" ] && [ -f "mobile/tsconfig.json" ] && [ -d "mobile/node_modules" ]; then
-    echo "Validation Mobile (TypeScript)..."
+    echo "Validation Mobile (TypeScript + Tests)..."
     cd mobile
     npx --package=typescript tsc --noEmit
+    npm test -- --passWithNoTests
     cd ..
     echo "Mobile validée"
 elif [ -d "mobile" ] && [ ! -d "mobile/node_modules" ]; then

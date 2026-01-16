@@ -28,6 +28,18 @@ dist/
 public/build/
 server/build/
 
+# Desktop (Tauri)
+desktop/
+src-tauri/target/
+src-tauri/api-bundle/
+*.exe
+*.msi
+
+# Artifacts de build Linux
+artifacts/
+*.deb
+*.AppImage
+
 # Variables d'environnement
 .env
 .env.local

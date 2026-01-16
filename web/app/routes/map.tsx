@@ -1,495 +1,699 @@
-import { useState, useEffect, useMemo } from "react";
-import { useLoaderData, useSearchParams, useNavigate, redirect, Outlet } from "react-router";
-import type { ActionFunctionArgs } from "react-router";
-import type { EquipmentType, POI, BackendEquipment } from "~/components/map/types";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  useLoaderData,
+  useSearchParams,
+  redirect,
+  Outlet,
+} from "react-router";
+import type { EquipmentType } from "~/components/map/types";
 import { API_BASE_URL } from "~/components/map/constants";
-import { SearchBar } from "~/components/map/SearchBar";
 import { ConfirmationPopup } from "~/components/map/ConfirmationPopup";
-import { searchOSMFeatures, formatSearchResults, extractCoordinates } from "~/components/map/utils/searchHelpers";
-import { PlacementModeButton } from "~/components/map/PlacementModeButton";
 import { PlacementIndicator } from "~/components/map/PlacementIndicator";
 import { MapClient } from "~/components/map/MapClient";
 import { MapControls } from "~/components/map/MapControls";
+import { POIInfoModal } from "~/components/map/POIInfoModal";
 import { ExportModal } from "~/components/export/ExportModal";
-import { DeadlinesPanel } from "~/components/map/DeadlinesPanel";
+import { SearchBar } from "~/components/map/SearchBar";
+import { PlacementModeButton } from "~/components/map/PlacementModeButton";
+import { AttentionPointButton } from "~/components/map/AttentionPointButton";
+import { EquipmentCreationButton } from "~/components/map/EquipmentCreationButton";
 import { SideMenu } from "~/components/map/SideMenu";
 import { EquipmentTypeFilter } from "~/components/map/EquipmentTypeFilter";
 import { Filter } from "lucide-react";
 import { EventHeader } from "~/components/shared/EventHeader";
+import { Timeline } from "~/components/Timeline";
+import {
+  searchOSMFeatures,
+  formatSearchResults,
+} from "~/components/map/utils/searchHelpers";
+import {
+  useSelectedEventId,
+  getProjectGeometries,
+  filterPoisByEvent,
+  filterEquipmentsByPoisAndTypes,
+  mapEquipmentTypesToFrontend,
+} from "./map.utils";
+
+type EquipmentShape = "circle" | "square" | "diamond" | "triangle";
 
 export function meta() {
-    return [
-        { title: "Stras' Flow" },
-        { name: "description", content: "Planification d'événements à Strasbourg" },
-    ];
+  return [
+    { title: "Stras' Flow" },
+    { name: "description", content: "Planification d'événements à Strasbourg" },
+  ];
 }
 
 // Loader
 export async function loader() {
-    const [typesRes, poisRes, equipmentsRes, projectsRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/types`),
-        fetch(`${API_BASE_URL}/points`),
-        fetch(`${API_BASE_URL}/equipments`),
-        fetch(`${API_BASE_URL}/projects`)
-    ]);
+  const [typesRes, poisRes, equipmentsRes, eventsRes, attentionPointsRes] = await Promise.all([
+    fetch(`${API_BASE_URL}/types`),
+    fetch(`${API_BASE_URL}/points`),
+    fetch(`${API_BASE_URL}/equipments`),
+    fetch(`${API_BASE_URL}/events`),
+    fetch(`${API_BASE_URL}/attention-points`),
+  ]);
 
-    return {
-        equipmentTypes: typesRes.ok ? await typesRes.json() : [],
-        pois: poisRes.ok ? await poisRes.json() : [],
-        equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
-        projects: projectsRes.ok ? await projectsRes.json() : [],
-        osmFeatures: null // Sera chargé côté client
-    };
+  return {
+    equipmentTypes: typesRes.ok ? await typesRes.json() : [],
+    pois: poisRes.ok ? await poisRes.json() : [],
+    equipments: equipmentsRes.ok ? await equipmentsRes.json() : [],
+    events: eventsRes.ok ? await eventsRes.json() : [],
+    attentionPoints: attentionPointsRes.ok ? await attentionPointsRes.json() : [],
+    osmFeatures: null,
+  };
 }
 
-// ClientLoader pour l'auth check (s'exécute après le loader serveur)
-export async function clientLoader({ serverLoader }: { serverLoader: () => Promise<any> }) {
-    // Vérifier l'authentification côté client
-    if (typeof window !== 'undefined' && sessionStorage.getItem('authenticated') !== 'true') {
-        throw redirect("/");
-    }
-    
-    // Retourner les données du loader serveur
-    return serverLoader();
+// Cache côté client pour les données statiques
+let clientTypesCache: any[] | null = null;
+let clientTypesCacheTime = 0;
+const CLIENT_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+// Fonction pour réinitialiser le cache (utile pour les tests)
+export function clearClientCache() {
+  clientTypesCache = null;
+  clientTypesCacheTime = 0;
 }
 
-// Action
-export async function action({ request }: ActionFunctionArgs) {
-    const formData = await request.formData();
-    const intent = formData.get("intent");
-    const url = new URL(request.url);
+// ClientLoader pour l'auth check et le cache côté client
+export async function clientLoader({
+  serverLoader,
+}: {
+  serverLoader: () => Promise<any>;
+}) {
+  // Vérifier l'authentification côté client
+  if (
+    typeof window !== "undefined" &&
+    sessionStorage.getItem("authenticated") !== "true"
+  ) {
+    throw redirect("/");
+  }
 
-    if (intent === "search") {
-        const searchTerm = formData.get("search") as string;
-        url.searchParams.set("search", searchTerm);
-        url.searchParams.set("searchTrigger", Date.now().toString());
-        return redirect(url.pathname + url.search);
-    }
+  // Récupérer les données du serveur
+  const serverData = await serverLoader();
 
-    if (intent === "edit-project") {
-        const projectId = formData.get("projectId");
-        return redirect(`/map/events/${projectId}/edit`);
-    }
+  // Utiliser le cache pour les types d'équipement (données statiques)
+  const now = Date.now();
+  if (clientTypesCache && (now - clientTypesCacheTime) < CLIENT_CACHE_DURATION) {
+    return { ...serverData, equipmentTypes: clientTypesCache };
+  }
 
-    if (intent === "delete-project") {
-        const projectId = formData.get("projectId");
-        if (!projectId) {
-            throw new Error("ID de projet manquant");
-        }
+  // Mettre en cache pour la prochaine fois
+  clientTypesCache = serverData.equipmentTypes;
+  clientTypesCacheTime = now;
 
-        const response = await fetch(`${API_BASE_URL}/projects/${projectId}`, {
-            method: 'DELETE'
-        });
+  return serverData;
+}
 
-        if (!response.ok) {
-            throw new Error("Erreur lors de la suppression du projet");
-        }
+export { action } from "./map.actions";
 
-        // Rediriger vers /map en nettoyant l'eventId si nécessaire
-        // React Router revalidera automatiquement le loader
-        const currentEventId = url.searchParams.get("eventId");
-        if (currentEventId === projectId) {
-            // Le projet supprimé était sélectionné, on désélectionne
-            return redirect("/map");
-        }
-        // Sinon, garder les autres paramètres
-        return redirect(url.pathname + url.search);
-    }
+// Forcer la revalidation après les actions pour rafraîchir les équipements
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate
+}: any) {
+  // Toujours revalider après une action POST (création/modification/suppression)
+  if (formMethod === "POST" || formMethod === "DELETE" || formMethod === "PATCH") {
+    return true;
+  }
 
-    if (intent === "expand-geometry") {
-        const projectId = formData.get("projectId");
-        const pointLng = parseFloat(formData.get("pointLng") as string);
-        const pointLat = parseFloat(formData.get("pointLat") as string);
-
-        if (!projectId || isNaN(pointLng) || isNaN(pointLat)) {
-            throw new Error("Données invalides pour l'extension de géométrie");
-        }
-
-        // Récupérer le projet et ses géométries
-        const projectResponse = await fetch(`${API_BASE_URL}/projects/${projectId}`);
-        if (!projectResponse.ok) {
-            throw new Error("Projet non trouvé");
-        }
-        const project = await projectResponse.json();
-
-        if (!project.geometries || project.geometries.length === 0) {
-            throw new Error("Le projet n'a pas de géométrie à étendre");
-        }
-
-        // Étendre la première géométrie en ajoutant le point
-        const geometry = project.geometries[0];
-        if (geometry.data.type === 'Polygon' && geometry.data.coordinates[0]) {
-            // Créer une copie des coordonnées et enlever le point de fermeture
-            const coords = [...geometry.data.coordinates[0]];
-            coords.pop(); // Enlever le dernier point (fermeture)
-            
-            // Calculer le centroïde du polygone existant
-            const centroidLng = coords.reduce((sum, c) => sum + c[0], 0) / coords.length;
-            const centroidLat = coords.reduce((sum, c) => sum + c[1], 0) / coords.length;
-            
-            // Calculer l'angle de chaque point par rapport au centroïde
-            const pointsWithAngles = coords.map(([lng, lat]) => ({
-                lng,
-                lat,
-                angle: Math.atan2(lat - centroidLat, lng - centroidLng)
-            }));
-            
-            // Ajouter le nouveau point avec son angle
-            const newAngle = Math.atan2(pointLat - centroidLat, pointLng - centroidLng);
-            pointsWithAngles.push({ lng: pointLng, lat: pointLat, angle: newAngle });
-            
-            // Trier les points par angle pour maintenir l'ordre du polygone
-            pointsWithAngles.sort((a, b) => a.angle - b.angle);
-            
-            // Reconstruire les coordonnées triées
-            const sortedCoords = pointsWithAngles.map(p => [p.lng, p.lat]);
-            
-            // Ajouter le point de fermeture (identique au premier)
-            sortedCoords.push(sortedCoords[0]);
-            
-            // Mettre à jour la géométrie avec les nouvelles coordonnées
-            const updatedData = {
-                ...geometry.data,
-                coordinates: [sortedCoords]
-            };
-            
-            const updateResponse = await fetch(`${API_BASE_URL}/geometries/${geometry.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    data: updatedData
-                })
-            });
-
-            if (!updateResponse.ok) {
-                throw new Error("Erreur lors de la mise à jour de la géométrie");
-            }
-        }
-
-        // Rediriger vers la création du POI avec les coordonnées
-        // Le loader sera automatiquement revalidé après cette action
-        const params = new URLSearchParams(url.searchParams);
-        params.set('mode', 'placement');
-        params.set('eventId', String(projectId));
-        params.set('lat', String(pointLat));
-        params.set('lon', String(pointLng));
-        return redirect(`/map/poi/new?${params}`);
-    }
-
-    if (intent === "create-equipment") {
-        // Validation: quantité doit être >= 1
-        const quantity = parseInt(formData.get("quantity") as string);
-        const typeId = parseInt(formData.get("typeId") as string);
-        const poiId = parseInt(formData.get("poiId") as string);
-        const lat = parseFloat(formData.get("lat") as string);
-        const lon = parseFloat(formData.get("lon") as string);
-        
-        if (isNaN(quantity) || quantity < 1) {
-            throw new Error("La quantité doit être au moins 1");
-        }
-        
-        if (quantity > 10000) {
-            throw new Error("La quantité ne peut pas dépasser 10000");
-        }
-        
-        if (isNaN(typeId) || isNaN(poiId)) {
-            throw new Error("Paramètres invalides");
-        }
-        
-        if (isNaN(lat) || isNaN(lon)) {
-            throw new Error("Coordonnées invalides");
-        }
-        
-        // Récupérer les infos du POI pour centrer la carte
-        const poiResponse = await fetch(`${API_BASE_URL}/points/${poiId}`);
-        const poi = poiResponse.ok ? await poiResponse.json() : null;
-
-        const equipmentResponse = await fetch(`${API_BASE_URL}/equipments`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                typeId: typeId,
-                poiId: poiId,
-                quantity: quantity,
-                lat: lat,
-                lon: lon
-            })
-        });
-
-        if (!equipmentResponse.ok) {
-            const errorText = await equipmentResponse.text();
-            console.error("Erreur API equipments:", errorText);
-            throw new Error(`Erreur lors de la création de l'équipement: ${equipmentResponse.status}`);
-        }
-
-        const params = new URLSearchParams(url.searchParams);
-        params.set("modal", "confirm");
-        // Préserver les coordonnées du POI pour ne pas recentrer la carte
-        if (poi) {
-            params.set("poiLat", poi.lat.toString());
-            params.set("poiLon", poi.lon.toString());
-        }
-        params.delete("poiId");
-        params.delete("eqType");
-        params.delete("eqQty");
-        params.delete("mode");
-
-        return redirect(`/map?${params}`);
-    }
-
-    if (intent === "map-click") {
-        const lat = parseFloat(formData.get("lat") as string);
-        const lon = parseFloat(formData.get("lon") as string);
-
-        const params = new URLSearchParams(url.searchParams);
-        params.set("lat", lat.toString());
-        params.set("lon", lon.toString());
-
-        return redirect(`/map/poi/new?${params}`);
-    }
-
-    if (intent === "generate-pdf") {
-        // La génération PDF se fait côté client
-        // On ajoute juste un flag dans l'URL pour indiquer la génération
-        const params = new URLSearchParams(url.searchParams);
-        params.set("pdfGenerating", "true");
-        return redirect(`/map?${params}`);
-    }
-
-    return null;
+  // Comportement par défaut pour les autres cas
+  return defaultShouldRevalidate;
 }
 
 export const ssr = false;
 
 export default function MapView() {
-    const { equipmentTypes, pois, equipments, projects } = useLoaderData<typeof clientLoader>();
-    const [searchParams, setSearchParams] = useSearchParams();
+  const { equipmentTypes, pois, equipments, events, attentionPoints } =
+    useLoaderData<typeof clientLoader>();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-    // État Leaflet (nécessaire pour DOM)
-    const [map, setMap] = useState<any>(null);
-    const [osmFeatures, setOsmFeatures] = useState<any>(null);
-    
-    // État du menu déployé
-    const [isMenuExpanded, setIsMenuExpanded] = useState(false);
+  // État Leaflet (nécessaire pour DOM)
+  const [map, setMap] = useState<any>(null);
+  const [osmFeatures, setOsmFeatures] = useState<any>(null);
 
-    // État de l'indicateur de placement
-    const [showSuccessIndicator, setShowSuccessIndicator] = useState(false);
+  // État du menu déployé
+  const [isMenuExpanded, setIsMenuExpanded] = useState(false);
 
-    // État du filtre de types d'équipements
-    const [showTypeFilter, setShowTypeFilter] = useState(false);
-    const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>(
-        equipmentTypes.map((t: EquipmentType) => t.id) // Tous sélectionnés par défaut
-    );
+  // État de l'indicateur de placement
+  const [showSuccessIndicator, setShowSuccessIndicator] = useState(false);
 
-    // État de l'événement sélectionné - persister dans sessionStorage
-    const selectedEventId = useMemo(() => {
-        if (typeof window === 'undefined') return null; // SSR safe
-        
-        const urlEventId = searchParams.get("eventId");
-        if (urlEventId) {
-            const eventId = Number(urlEventId);
-            sessionStorage.setItem('selectedEventId', eventId.toString());
-            return eventId;
-        }
-        // Restaurer depuis sessionStorage si pas dans l'URL
-        const stored = sessionStorage.getItem('selectedEventId');
-        return stored ? Number(stored) : null;
-    }, [searchParams.get("eventId")]);
+  // État du filtre de types d'équipements
+  const [showTypeFilter, setShowTypeFilter] = useState(false);
+  const [selectedTypeIds, setSelectedTypeIds] = useState<number[]>(
+    equipmentTypes.map((t: EquipmentType) => t.id), // Tous sélectionnés par défaut
+  );
 
-    // État depuis URL
-    const isPlacementMode = searchParams.get("mode") === "placement";
-    const isEquipmentPlacementMode = searchParams.get("mode") === "equipmentPlacement";
-    const searchTerm = searchParams.get("search") || "";
-    const searchTrigger = searchParams.get("searchTrigger");
+  // État du filtre POI terminés
+  const [showCompletedPois, setShowCompletedPois] = useState(false);
 
-    // Restaurer l'événement sélectionné dans l'URL si absent
-    useEffect(() => {
-        if (!searchParams.get("eventId") && selectedEventId) {
-            const params = new URLSearchParams(searchParams);
-            params.set("eventId", selectedEventId.toString());
-            setSearchParams(params, { replace: true });
-        }
-    }, []);
+  // État du filtre timeline
+  const [timelineFilter, setTimelineFilter] = useState<{ typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove" } | null>(null);
 
-    // Gérer l'affichage de l'indicateur de succès après ajout
-    useEffect(() => {
-        if (searchParams.get("poiCreated") === "true") {
-            setShowSuccessIndicator(true);
-            
-            // Nettoyer le flag et masquer l'indicateur après 3 secondes
-            const params = new URLSearchParams(searchParams);
-            params.delete("poiCreated");
-            setSearchParams(params, { replace: true });
-            
-            setTimeout(() => {
-                setShowSuccessIndicator(false);
-            }, 3000);
-        }
-    }, [searchParams.get("poiCreated")]);
+  // État de l'événement sélectionné - persister dans sessionStorage
+  const selectedEventId = useMemo(
+    () => useSelectedEventId(searchParams),
+    [searchParams.get("eventId")],
+  );
 
-    // Gérer la touche Échap pour annuler le mode placement
-    useEffect(() => {
-        const handleEscape = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                const params = new URLSearchParams(searchParams);
-                
-                if (isPlacementMode) {
-                    // Annuler le mode placement de POI
-                    params.delete("mode");
-                    setSearchParams(params);
-                } else if (isEquipmentPlacementMode) {
-                    // Annuler le mode placement d'équipement et revenir à la modal
-                    params.delete("mode");
-                    setSearchParams(params);
-                }
-            }
-        };
+  // Restaurer l'événement sélectionné dans l'URL si absent
+  useEffect(() => {
+    if (!searchParams.get("eventId") && selectedEventId) {
+      setSearchParams((prev) => {
+        const params = new URLSearchParams(prev);
+        params.set("eventId", selectedEventId.toString());
+        return params;
+      }, { replace: true });
+    }
+  }, [selectedEventId, searchParams, setSearchParams]);
 
-        window.addEventListener("keydown", handleEscape);
-        return () => window.removeEventListener("keydown", handleEscape);
-    }, [isPlacementMode, isEquipmentPlacementMode, searchParams, setSearchParams]);
+  // État depuis URL
+  const isPlacementMode = searchParams.get("mode") === "placement";
+  const isAttentionPointMode = searchParams.get("mode") === "attentionPoint";
+  const isEquipmentPlacementMode =
+    searchParams.get("mode") === "equipmentPlacement";
+  const isDrawingMode = searchParams.get("drawing") === "true";
+  const currentZoneName = searchParams.get("currentZoneName") || "";
+  const currentZoneType = searchParams.get("currentZoneType") || "ZONE";
+  const searchTerm = searchParams.get("search") || "";
+  const searchTrigger = searchParams.get("searchTrigger");
 
-    // Calculer les résultats de recherche de manière dérivée (pas de useState)
-    const searchResults = useMemo(() => {
-        if (!searchTrigger || !searchTerm || !osmFeatures) {
-            return [];
-        }
-        return formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
-    }, [searchTrigger, searchTerm, osmFeatures]);
+  // Gérer l'affichage de l'indicateur de succès après ajout
+  useEffect(() => {
+    if (searchParams.get("poiCreated") === "true" || searchParams.get("attentionPointCreated") === "true") {
+      setShowSuccessIndicator(true);
 
-    // Recentrage supprimé : la carte reste à sa position actuelle
+      // Nettoyer le flag et masquer l'indicateur après 3 secondes
+      const params = new URLSearchParams(searchParams);
+      params.delete("poiCreated");
+      params.delete("attentionPointCreated");
+      setSearchParams(params, { replace: true });
 
-    // Types frontend
-    const frontendTypes = equipmentTypes.map((t: EquipmentType) => ({
-        value: t.name.toLowerCase().replace(/\s+/g, '_').replace(/['éèê]/g, 'e'),
-        label: t.name,
-        backendId: t.id,
-        backendName: t.name
-    }));
+      setTimeout(() => {
+        setShowSuccessIndicator(false);
+      }, 3000);
+    }
+  }, [searchParams.get("poiCreated"), searchParams.get("attentionPointCreated")]);
 
-    // Gérer le changement d'événement
-    const handleEventChange = (eventId: number | null) => {
+  // Gérer la touche Échap pour annuler le mode placement
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
         const params = new URLSearchParams(searchParams);
-        if (eventId) {
-            params.set("eventId", eventId.toString());
-        } else {
-            params.delete("eventId");
+
+        if (isPlacementMode || isAttentionPointMode) {
+          // Annuler le mode placement de POI
+          params.delete("mode");
+          setSearchParams(params);
+        } else if (isEquipmentPlacementMode) {
+          // Annuler le mode placement d'équipement et revenir à la modal
+          params.delete("mode");
+          setSearchParams(params);
         }
-        setSearchParams(params);
+      }
     };
 
-    // Filtrer les POI par événement sélectionné (avec useMemo pour optimisation)
-    const selectedEvent = selectedEventId ? projects.find((p: any) => p.id === selectedEventId) : null;
-    
-    const filteredPois = useMemo(() => {
-        if (!selectedEventId) return pois;
-        return pois.filter((poi: any) => {
-            // Filtrer les POI qui appartiennent à ce projet via leur geometryId
-            return poi.geometry?.project?.id === selectedEventId;
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [
+    isPlacementMode,
+    isAttentionPointMode,
+    isEquipmentPlacementMode,
+    searchParams,
+    setSearchParams,
+  ]);
+
+  // Calculer les résultats de recherche de manière dérivée (pas de useState)
+  const searchResults = useMemo(() => {
+    if (!searchTrigger || !searchTerm || !osmFeatures) {
+      return [];
+    }
+    return formatSearchResults(searchOSMFeatures(searchTerm, osmFeatures));
+  }, [searchTrigger, searchTerm, osmFeatures]);
+
+  // Recentrage supprimé : la carte reste à sa position actuelle
+
+  // Types frontend
+  const frontendTypes = useMemo(
+    () => mapEquipmentTypesToFrontend(equipmentTypes),
+    [equipmentTypes],
+  );
+
+  // Mapping visuel pour la timeline
+  const equipmentVisualMap = useMemo(() => {
+    const visual = new Map<number, { color: string; shape: EquipmentShape }>();
+
+    // Mapping spécifique par nom de type
+    const specificMapping: Record<string, { color: string; shape: EquipmentShape }> = {
+      "Véhicules": { color: "#9C27B0", shape: "square" }, // Carré violet
+      "Glissières béton armé": { color: "#757575", shape: "square" }, // Carré gris
+      "Blocs de béton": { color: "#616161", shape: "square" }, // Carré gris foncé
+      "Barrières Vauban": { color: "#FF9800", shape: "diamond" }, // Losange orange
+      "Barrières Héras": { color: "#FF5722", shape: "diamond" }, // Losange rouge-orange
+      "Obstacles": { color: "#F44336", shape: "triangle" }, // Triangle rouge
+      "Engins de blocage": { color: "#2196F3", shape: "circle" }, // Cercle bleu
+    };
+
+    // Couleurs et formes par défaut pour types non spécifiés
+    const defaultColors = ["#4CAF50", "#00BCD4", "#CDDC39", "#E91E63", "#009688"];
+    const defaultShapes: EquipmentShape[] = ["circle", "square", "diamond", "triangle"];
+
+    equipmentTypes.forEach((type, idx) => {
+      const mapping = specificMapping[type.name];
+      if (mapping) {
+        visual.set(type.id, mapping);
+      } else {
+        // Utiliser les valeurs par défaut pour les types non spécifiés
+        visual.set(type.id, {
+          color: defaultColors[idx % defaultColors.length],
+          shape: defaultShapes[idx % defaultShapes.length],
         });
-    }, [selectedEventId, pois]);
+      }
+    });
 
-    // Filtrer les équipements par POIs ET par types sélectionnés
-    const filteredEquipments = useMemo(() => {
-        const filteredPoiIds = new Set(filteredPois.map((poi: POI) => poi.id));
-        return equipments.filter((eq: BackendEquipment) => 
-            filteredPoiIds.has(eq.poiId) && selectedTypeIds.includes(eq.typeId)
-        );
-    }, [filteredPois, equipments, selectedTypeIds]);
+    return visual;
+  }, [equipmentTypes]);
 
-    // Extraire les géométries du projet sélectionné uniquement
-    const allProjectGeometries = useMemo(() => {
-        if (!selectedEventId) return [];
-        return (selectedEvent?.geometries || []).map((geom: any) => ({
-            data: geom.data,
-            projectId: selectedEventId
-        }));
-    }, [selectedEventId, selectedEvent]);
+  // Filtrer les POI par événement sélectionné et par statut treated
+  const filteredPois = useMemo(
+    () => {
+      const eventPois = filterPoisByEvent(selectedEventId, pois);
+      // Filtrer selon le statut treated
+      return eventPois.filter((poi: any) =>
+        showCompletedPois ? poi.treated === true : poi.treated !== true
+      );
+    },
+    [selectedEventId, pois, showCompletedPois],
+  );
 
-    return (
-        <div style={{
-            height: "100vh",
-            width: "100%",
-            position: "relative",
-            backgroundColor: "#58A84C",
-            overflow: "hidden"
-        }}>
-            <EventHeader isMenuExpanded={isMenuExpanded} />
-            <SideMenu onExpandedChange={setIsMenuExpanded} />
-            {!isMenuExpanded && (
-                <>
-                    <SearchBar isMenuExpanded={isMenuExpanded} />
-                    {!isPlacementMode && !showSuccessIndicator && <PlacementModeButton />}
-                    
-                    {/* Bouton filtre équipements */}
-                    <button
-                        onClick={() => setShowTypeFilter(!showTypeFilter)}
-                        style={{
-                            position: 'absolute',
-                            top: '20px',
-                            right: '20px',
-                            width: '48px',
-                            height: '48px',
-                            borderRadius: '50%',
-                            border: 'none',
-                            backgroundColor: showTypeFilter ? 'white' : '#8A33A6',
-                            color: showTypeFilter ? '#8A33A6' : 'white',
-                            cursor: 'pointer',
-                            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            zIndex: 1000,
-                            transition: 'all 0.2s'
-                        }}
-                        title="Filtrer les équipements par type"
-                    >
-                        <Filter size={24} />
-                    </button>
+  // Récupérer l'événement sélectionné complet
+  const selectedEvent = useMemo(
+    () => events.find((e: any) => e.id === selectedEventId),
+    [selectedEventId, events],
+  );
 
-                    {/* Panneau de filtre */}
-                    {showTypeFilter && (
-                        <EquipmentTypeFilter
-                            equipmentTypes={equipmentTypes}
-                            selectedTypeIds={selectedTypeIds}
-                            onSelectionChange={setSelectedTypeIds}
-                        />
-                    )}
-                </>
-            )}
+  // Filtrer les points d'attention par événement sélectionné
+  const filteredAttentionPoints = useMemo(
+    () => attentionPoints.filter((ap: any) => ap.eventId === selectedEventId),
+    [selectedEventId, attentionPoints],
+  );
 
-            {isPlacementMode && (
-                <PlacementIndicator isWaitingForCoordinates={false} />
-            )}
+  // Filtrer les équipements par POIs ET par types sélectionnés
+  const filteredEquipments = useMemo(
+    () =>
+      filterEquipmentsByPoisAndTypes(filteredPois, equipments, selectedTypeIds, selectedEventId),
+    [filteredPois, equipments, selectedTypeIds, selectedEventId],
+  );
 
-            {showSuccessIndicator && (
-                <PlacementIndicator 
-                    isWaitingForCoordinates={false} 
-                    message="Point d'intérêt ajouté avec succès !"
-                    type="success"
-                />
-            )}
+  // Filtrer par timeline (pose d'équipement)
+  const timelineFilteredEquipments = useMemo(() => {
+    if (!timelineFilter) return filteredEquipments;
 
-            <MapClient
-                pois={filteredPois}
-                equipments={filteredEquipments}
-                frontendTypes={frontendTypes}
-                osmFeatures={osmFeatures}
-                searchResults={searchResults}
-                onMapReady={setMap}
-                onOsmFeaturesLoad={setOsmFeatures}
-                eventPerimeters={allProjectGeometries}
-                selectedEventId={selectedEventId}
-                searchParams={searchParams}
-            />
+    const sameOrBeforeDay = (a?: string | null, b?: string | null) => {
+      if (!a || !b) return false;
+      const da = new Date(a);
+      const db = new Date(b);
+      if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return false;
+      // Comparer à la précision du jour
+      const d1 = new Date(da.getFullYear(), da.getMonth(), da.getDate());
+      const d2 = new Date(db.getFullYear(), db.getMonth(), db.getDate());
+      return d1.getTime() <= d2.getTime();
+    };
 
-            <ConfirmationPopup />
-            {!isMenuExpanded && <ExportModal mapInstance={map} />}
+    const isSameDay = (a?: string | null, b?: string | null) => {
+      if (!a || !b) return false;
+      const da = new Date(a);
+      const db = new Date(b);
+      if (Number.isNaN(da.getTime()) || Number.isNaN(db.getTime())) return false;
+      return (
+        da.getFullYear() === db.getFullYear() &&
+        da.getMonth() === db.getMonth() &&
+        da.getDate() === db.getDate()
+      );
+    };
 
-            {!isMenuExpanded && <MapControls mapInstance={map} />}
+    return filteredEquipments.filter((eq: any) => {
+      const poi = filteredPois.find((p: any) => p.id === eq.poiId);
+      const installAt = eq.installAt || poi?.expectedInstall || null;
+      const removeAt = eq.removeAt || poi?.expectedRemove || null;
 
-            {/* Routes enfants pour les modals - passer osmFeatures via context */}
-            <Outlet context={{ osmFeatures, equipmentTypes, pois, equipments, projects }} />
-        </div>
+      const filterDate = timelineFilter.date;
+      const filterType = timelineFilter.type;
+      const filterPoiId = timelineFilter.poiId;
+
+      // Filtrage POI si spécifié
+      if (filterPoiId !== undefined && filterPoiId !== null && eq.poiId !== filterPoiId) {
+        return false;
+      }
+
+      if (filterType === "install") {
+        return isSameDay(installAt, filterDate);
+      } else if (filterType === "remove") {
+        return isSameDay(removeAt, filterDate);
+      } else {
+        // Pas de type spécifique : on affiche si déjà installé (installAt <= filterDate)
+        return sameOrBeforeDay(installAt, filterDate);
+      }
+    });
+  }, [filteredEquipments, filteredPois, timelineFilter]);
+
+  const timelineFilteredPois = useMemo(() => {
+    if (!timelineFilter) return filteredPois;
+    // Afficher les POI qui ont au moins un équipement visible après le filtre (ne pas restreindre au POI cliqué)
+    const visiblePoiIds = new Set<number>();
+    timelineFilteredEquipments.forEach((eq: any) => visiblePoiIds.add(eq.poiId));
+    return filteredPois.filter((p: any) => visiblePoiIds.has(p.id));
+  }, [filteredPois, timelineFilter, timelineFilteredEquipments]);
+
+  // Extraire les géométries de l'événement sélectionné
+  const allProjectGeometries = useMemo(
+    () => getProjectGeometries(selectedEventId, events),
+    [selectedEventId, events],
+  );
+
+  // Ajouter les géométries temporaires des searchParams (pendant la création d'événement)
+  const allGeometriesWithTemp = useMemo(() => {
+    const securityZonesStr = searchParams.get("securityZones");
+    if (!securityZonesStr) return allProjectGeometries;
+
+    try {
+      const tempZones = JSON.parse(securityZonesStr);
+      if (!Array.isArray(tempZones) || tempZones.length === 0) {
+        return allProjectGeometries;
+      }
+
+      // Ajouter les zones temporaires (elles n'ont pas encore d'eventId)
+      const tempGeometries = tempZones.map((zone: any) => ({
+        coordinates: zone.geometry,
+        name: zone.name,
+        color: zone.color || "#8A33A6",
+        type: zone.type || "ZONE",
+        eventId: selectedEventId || 0, // Pas encore d'ID
+      }));
+
+      return [...allProjectGeometries, ...tempGeometries];
+    } catch (e) {
+      console.error("Erreur parsing securityZones:", e);
+      return allProjectGeometries;
+    }
+  }, [allProjectGeometries, searchParams, selectedEventId]);
+
+  // Timeline des poses prévues (par équipement, pas par POI)
+  const timelineEvents = useMemo(() => {
+    if (!selectedEvent) return [];
+
+    // Construire des événements par équipement - UNIQUEMENT ceux avec des dates réelles
+    const events = filteredEquipments
+      .map((eq: any) => {
+        const visual = equipmentVisualMap.get(eq.typeId);
+        const equipmentType = equipmentTypes.find((t: any) => t.id === eq.typeId);
+
+        const installAt = eq.installAt || null;
+        const removeAt = eq.removeAt || null;
+
+        const result: any[] = [];
+
+        // Ajouter l'événement de pose UNIQUEMENT s'il a une date
+        if (installAt) {
+          result.push({
+            id: `eq-${eq.id}-install`,
+            title: `Équipement #${eq.id}`,
+            startDate: installAt,
+            type: "install" as const,
+            equipmentColor: visual?.color,
+            equipmentShape: visual?.shape,
+            equipmentTypeName: equipmentType?.name,
+            equipmentTypeId: eq.typeId,
+            poiId: eq.poiId,
+            elements: eq.elements || 1,
+            lat: eq.lat,
+            lon: eq.lon,
+          });
+        }
+
+        // Ajouter l'événement de dépôt UNIQUEMENT s'il a une date
+        if (removeAt) {
+          result.push({
+            id: `eq-${eq.id}-remove`,
+            title: `Équipement #${eq.id}`,
+            startDate: removeAt,
+            type: "remove" as const,
+            equipmentColor: visual?.color,
+            equipmentShape: visual?.shape,
+            equipmentTypeName: equipmentType?.name,
+            equipmentTypeId: eq.typeId,
+            poiId: eq.poiId,
+            elements: eq.elements || 1,
+            lat: eq.lat,
+            lon: eq.lon,
+          });
+        }
+
+        return result;
+      })
+      .flat();
+
+    return events.filter(Boolean).sort(
+      (a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
     );
+  }, [selectedEvent, filteredEquipments, equipmentVisualMap, equipmentTypes]);
+
+  const timelineRange = useMemo(() => {
+    // Toujours utiliser les dates de l'événement sélectionné pour les bornes de la timeline
+    if (selectedEvent?.startDate && selectedEvent?.endDate) {
+      return {
+        start: selectedEvent.startDate,
+        end: selectedEvent.endDate
+      };
+    }
+    return null;
+  }, [selectedEvent]);
+
+  // Réinitialiser le filtre timeline quand l'événement change
+  useEffect(() => {
+    setTimelineFilter(null);
+  }, [selectedEventId]);
+
+  const handleTimelineFilterChange = useCallback(
+    (filter: { typeId?: number | null; poiId?: number | null; date?: string; type?: "install" | "remove"; lat?: number; lon?: number } | null) => {
+      console.log("Timeline filter clicked:", filter);
+
+      // Zoomer sur l'équipement si les coordonnées sont disponibles
+      if (filter?.lat !== undefined && filter?.lon !== undefined) {
+        const params = new URLSearchParams(searchParams);
+        params.set("lat", String(filter.lat));
+        params.set("lon", String(filter.lon));
+        params.set("zoom", "19"); // Zoom plus proche pour voir l'équipement
+        setSearchParams(params, { replace: true });
+      } else if (filter?.poiId) {
+        // Fallback: recentrer sur le POI si pas de coordonnées directes
+        const poi = pois.find((p: any) => p.id === filter.poiId);
+        if (poi && typeof poi.lat === "number" && typeof poi.lon === "number") {
+          const params = new URLSearchParams(searchParams);
+          params.set("lat", String(poi.lat));
+          params.set("lon", String(poi.lon));
+          if (!params.get("zoom")) params.set("zoom", "18");
+          setSearchParams(params, { replace: true });
+        }
+      }
+
+      setTimelineFilter((prev) => {
+        const same =
+          prev?.typeId === filter?.typeId &&
+          prev?.poiId === filter?.poiId &&
+          prev?.date === filter?.date &&
+          prev?.type === filter?.type;
+        return same ? null : filter;
+      });
+    },
+    [pois, searchParams, setSearchParams],
+  );
+
+  return (
+    <div
+      style={{
+        height: "100vh",
+        width: "100%",
+        position: "relative",
+        backgroundColor: "#58A84C",
+        overflow: "hidden",
+      }}
+    >
+      <EventHeader isMenuExpanded={isMenuExpanded} eventId={selectedEventId} />
+      <SideMenu onExpandedChange={setIsMenuExpanded} />
+      {!isMenuExpanded && (
+        <>
+          <SearchBar isMenuExpanded={isMenuExpanded} />
+          {!isPlacementMode && !isAttentionPointMode && !isEquipmentPlacementMode && (
+            <>
+              <PlacementModeButton />
+              <AttentionPointButton />
+              <EquipmentCreationButton />
+            </>
+          )}
+
+          {/* Bouton filtre équipements */}
+          <button
+            onClick={() => setShowTypeFilter(!showTypeFilter)}
+            style={{
+              position: "absolute",
+              top: "20px",
+              right: "20px",
+              width: "48px",
+              height: "48px",
+              borderRadius: "50%",
+              border: "none",
+              backgroundColor: showTypeFilter ? "white" : "#8A33A6",
+              color: showTypeFilter ? "#8A33A6" : "white",
+              cursor: "pointer",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 1000,
+              transition: "all 0.2s",
+            }}
+            title="Filtrer les équipements par type"
+          >
+            <Filter size={24} />
+          </button>
+
+          {/* Bouton afficher POI terminés */}
+          <button
+            onClick={() => setShowCompletedPois(!showCompletedPois)}
+            style={{
+              position: "absolute",
+              top: "20px",
+              right: "80px",
+              padding: "10px 16px",
+              borderRadius: "24px",
+              border: "none",
+              backgroundColor: showCompletedPois ? "#4CAF50" : "white",
+              color: showCompletedPois ? "white" : "#4A5568",
+              cursor: "pointer",
+              boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+              fontSize: "14px",
+              fontWeight: 600,
+              zIndex: 1000,
+              transition: "all 0.2s",
+              whiteSpace: "nowrap",
+            }}
+            title={showCompletedPois ? "Voir les POI en cours" : "Voir les POI terminés"}
+          >
+            {showCompletedPois ? "✓ POI terminés" : "POI en cours"}
+          </button>
+
+          {/* Panel de filtre des équipements */}
+          {showTypeFilter && (
+            <EquipmentTypeFilter
+              equipmentTypes={equipmentTypes}
+              selectedTypeIds={selectedTypeIds}
+              onSelectionChange={setSelectedTypeIds}
+              onClose={() => setShowTypeFilter(false)}
+            />
+          )}
+        </>
+      )}
+
+      {isPlacementMode && (
+        <PlacementIndicator isWaitingForCoordinates={false} />
+      )}
+
+      {isAttentionPointMode && (
+        <PlacementIndicator
+          isWaitingForCoordinates={false}
+          message="Cliquez sur la carte pour créer un point d'attention"
+        />
+      )}
+
+      {isDrawingMode && currentZoneName && (
+        <PlacementIndicator
+          isWaitingForCoordinates={false}
+          message={
+            currentZoneType === "PARCOURS"
+              ? `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez avec Entrée ou le bouton Valider`
+              : `Dessinez "${currentZoneName}" : cliquez pour ajouter des points, terminez en cliquant sur le 1er point`
+          }
+        />
+      )}
+
+      {showSuccessIndicator && (
+        <PlacementIndicator
+          isWaitingForCoordinates={false}
+          message={
+            searchParams.get("attentionPointCreated") === "true"
+              ? "Point d'attention ajouté avec succès !"
+              : "Point à sécuriser ajouté avec succès !"
+          }
+          type="success"
+        />
+      )}
+
+      <MapClient
+        pois={timelineFilteredPois}
+        equipments={timelineFilteredEquipments}
+        frontendTypes={frontendTypes}
+        osmFeatures={osmFeatures}
+        searchResults={searchResults}
+        onMapReady={setMap}
+        onOsmFeaturesLoad={setOsmFeatures}
+        eventPerimeters={allGeometriesWithTemp.map(g => ({
+          coordinates: g.coordinates,
+          name: g.name,
+          color: g.color,
+          type: g.type,
+          eventId: g.eventId
+        }))}
+        selectedEventId={selectedEventId}
+        searchParams={searchParams}
+        attentionPoints={filteredAttentionPoints}
+        selectedTypeIds={selectedTypeIds}
+        isDrawingMode={isDrawingMode}
+        onZoneComplete={setSearchParams}
+      />
+
+      <POIInfoModal pois={timelineFilteredPois} />
+
+      {selectedEvent && timelineRange && (
+        <div
+          style={{
+            position: "absolute",
+            bottom: "18px",
+            left: "60px",
+            width: "35%",
+            maxWidth: "750px",
+            zIndex: 650,
+            overflow: "visible",
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "rgba(255, 255, 255, 0.95)",
+              borderRadius: "10px",
+              padding: "10px",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+            }}
+          >
+            <Timeline
+              events={timelineEvents}
+              rangeStart={timelineRange?.start}
+              rangeEnd={timelineRange?.end}
+              eventName={selectedEvent?.title}
+              onEventFilterChange={handleTimelineFilterChange}
+            />
+          </div>
+        </div>
+      )}
+
+      <ConfirmationPopup />
+      {!isMenuExpanded && <ExportModal mapInstance={map} />}
+
+      {!isMenuExpanded && <MapControls mapInstance={map} />}
+
+      <Outlet
+        context={{ osmFeatures, equipmentTypes, pois, equipments, events }}
+      />
+    </div>
+  );
 }

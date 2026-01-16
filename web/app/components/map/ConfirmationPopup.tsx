@@ -1,105 +1,115 @@
 import { useSearchParams } from "react-router";
 
 export function ConfirmationPopup() {
-    const [searchParams, setSearchParams] = useSearchParams();
-    const isOpen = searchParams.get("modal") === "confirm";
-    
-    if (!isOpen) return null;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isOpen = searchParams.get("modal") === "confirm";
 
-    const handleAddAnother = () => {
-        const params = new URLSearchParams(searchParams);
-        params.set("modal", "equipment");
-        setSearchParams(params);
-    };
+  if (!isOpen) return null;
 
-    const handleFinish = () => {
-        const params = new URLSearchParams(searchParams);
-        params.delete("modal");
-        params.delete("poiId");
-        params.delete("poiLat");
-        params.delete("poiLon");
-        params.delete("eqType");
-        params.delete("eqQty");
-        setSearchParams(params);
-    };
+  const handleAddAnother = () => {
+    const params = new URLSearchParams(searchParams);
+    params.set("modal", "equipment");
+    setSearchParams(params);
+  };
 
-    return (
-        <div style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            width: "100%",
-            height: "100%",
-            background: "rgba(0, 0, 0, 0.5)",
+  const handleFinish = () => {
+    const params = new URLSearchParams(searchParams);
+    params.delete("modal");
+    params.delete("poiId");
+    params.delete("poiLat");
+    params.delete("poiLon");
+    params.delete("eqType");
+    params.delete("eqQty");
+    setSearchParams(params);
+  };
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        width: "100%",
+        height: "100%",
+        background: "rgba(0, 0, 0, 0.5)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        zIndex: 3500,
+      }}
+    >
+      <div
+        style={{
+          background: "white",
+          borderRadius: "8px",
+          padding: "20px",
+          minWidth: "320px",
+          maxWidth: "90%",
+          boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)",
+          textAlign: "center",
+        }}
+      >
+        <h2
+          style={{
+            margin: "0 0 8px 0",
+            color: "#2E2E2E",
+            fontSize: "18px",
+            fontWeight: "600",
+          }}
+        >
+          Équipement enregistré
+        </h2>
+        <p
+          style={{
+            margin: "0 0 20px 0",
+            color: "#666",
+            fontSize: "13px",
+          }}
+        >
+          Que souhaitez-vous faire ?
+        </p>
+
+        <div
+          style={{
             display: "flex",
-            alignItems: "center",
+            gap: "12px",
             justifyContent: "center",
-            zIndex: 3500
-        }}>
-            <div style={{
-                background: "white",
-                borderRadius: "8px",
-                padding: "20px",
-                minWidth: "320px",
-                maxWidth: "90%",
-                boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)",
-                textAlign: "center"
-            }}>
-                <h2 style={{
-                    margin: "0 0 8px 0",
-                    color: "#2E2E2E",
-                    fontSize: "18px",
-                    fontWeight: "600"
-                }}>
-                    Équipement enregistré
-                </h2>
-                <p style={{
-                    margin: "0 0 20px 0",
-                    color: "#666",
-                    fontSize: "13px"
-                }}>
-                    Que souhaitez-vous faire ?
-                </p>
-
-                <div style={{
-                    display: "flex",
-                    gap: "12px",
-                    justifyContent: "center"
-                }}>
-                    <button
-                        onClick={handleAddAnother}
-                        style={{
-                            padding: "12px 24px",
-                            border: "1px solid #8A33A6",
-                            background: "white",
-                            color: "#8A33A6",
-                            borderRadius: "4px",
-                            cursor: "pointer",
-                            fontSize: "14px",
-                            fontWeight: "bold",
-                            flex: 1
-                        }}
-                    >
-                        Ajouter un autre
-                    </button>
-                    <button
-                        onClick={handleFinish}
-                        style={{
-                            padding: "12px 24px",
-                            border: "none",
-                            background: "#8A33A6",
-                            color: "white",
-                            borderRadius: "4px",
-                            cursor: "pointer",
-                            fontSize: "14px",
-                            fontWeight: "bold",
-                            flex: 1
-                        }}
-                    >
-                        Terminer
-                    </button>
-                </div>
-            </div>
+          }}
+        >
+          <button
+            onClick={handleAddAnother}
+            style={{
+              padding: "12px 24px",
+              border: "1px solid #8A33A6",
+              background: "white",
+              color: "#8A33A6",
+              borderRadius: "4px",
+              cursor: "pointer",
+              fontSize: "14px",
+              fontWeight: "bold",
+              flex: 1,
+            }}
+          >
+            Ajouter un autre
+          </button>
+          <button
+            onClick={handleFinish}
+            style={{
+              padding: "12px 24px",
+              border: "none",
+              background: "#8A33A6",
+              color: "white",
+              borderRadius: "4px",
+              cursor: "pointer",
+              fontSize: "14px",
+              fontWeight: "bold",
+              flex: 1,
+            }}
+          >
+            Terminer
+          </button>
         </div>
-    );
+      </div>
+    </div>
+  );
 }
