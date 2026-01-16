@@ -6,6 +6,7 @@ import { SideMenu } from "~/components/map/SideMenu";
 const mockNavigate = vi.fn();
 const mockLocation = { pathname: "/map" };
 const mockSearchParams = new URLSearchParams();
+const mockSubmit = vi.fn();
 
 vi.mock("react-router", () => ({
   Link: ({ children, to, style, onMouseEnter, onMouseLeave }: any) => (
@@ -21,6 +22,7 @@ vi.mock("react-router", () => ({
   useLocation: () => mockLocation,
   useNavigate: () => mockNavigate,
   useSearchParams: () => [mockSearchParams, vi.fn()],
+  useSubmit: () => mockSubmit,
 }));
 
 // Mock lucide-react icons
@@ -54,6 +56,12 @@ vi.mock("lucide-react", () => ({
   ),
   ArrowDownLeft: ({ size, color }: any) => (
     <svg data-testid="arrow-down-left" width={size} fill={color} />
+  ),
+  Pencil: ({ size, color }: any) => (
+    <svg data-testid="pencil-icon" width={size} fill={color} />
+  ),
+  Trash2: ({ size, color }: any) => (
+    <svg data-testid="trash-icon" width={size} fill={color} />
   ),
 }));
 

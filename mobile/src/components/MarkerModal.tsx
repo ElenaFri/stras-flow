@@ -58,6 +58,7 @@ export const MarkerModal = ({ markers, editions }: MarkerModalProps) => {
                         )}
 
                         <View style={{ flexDirection: "row", marginTop: 20, justifyContent: "space-around" }}>
+                            {/*
                             <TouchableOpacity
                                 style={{
                                     backgroundColor: "#8A33A6",
@@ -72,6 +73,7 @@ export const MarkerModal = ({ markers, editions }: MarkerModalProps) => {
                             >
                                 <Text style={{ color: "white", fontWeight: "bold" }}>Modifier</Text>
                             </TouchableOpacity>
+                            */}
 
                             <TouchableOpacity
                                 style={{

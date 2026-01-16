@@ -48,7 +48,6 @@ describe("EventsPanel", () => {
     onEventChange: vi.fn(),
     onSelectEvent: vi.fn(),
     onAddEvent: vi.fn(),
-    onEditEvent: vi.fn(),
     onDeleteEvent: vi.fn(),
   };
 
@@ -98,21 +97,6 @@ describe("EventsPanel", () => {
       const addButton = screen.getByTitle("Ajouter un événement");
       expect(addButton).toBeInTheDocument();
       expect(screen.getByTestId("plus-icon")).toBeInTheDocument();
-    });
-
-    it("renders edit event button", () => {
-      render(
-        <EventsPanel
-          events={mockEvents}
-          selectedEvent={null}
-          hoveredPanel="events"
-          {...mockHandlers}
-        />
-      );
-
-      const editButton = screen.getByTitle("Modifier l'événement sélectionné");
-      expect(editButton).toBeInTheDocument();
-      expect(screen.getByTestId("pencil-icon")).toBeInTheDocument();
     });
 
     it("renders delete event button", () => {
@@ -283,20 +267,6 @@ describe("EventsPanel", () => {
   });
 
   describe("Button States - No Selection", () => {
-    it("disables edit button when no event selected", () => {
-      render(
-        <EventsPanel
-          events={mockEvents}
-          selectedEvent={null}
-          hoveredPanel="events"
-          {...mockHandlers}
-        />
-      );
-
-      const editButton = screen.getByTitle("Modifier l'événement sélectionné");
-      expect(editButton).toBeDisabled();
-    });
-
     it("disables delete button when no event selected", () => {
       render(
         <EventsPanel
@@ -341,20 +311,6 @@ describe("EventsPanel", () => {
   });
 
   describe("Button States - With Selection", () => {
-    it("enables edit button when event selected", () => {
-      render(
-        <EventsPanel
-          events={mockEvents}
-          selectedEvent={mockEvents[0]}
-          hoveredPanel="events"
-          {...mockHandlers}
-        />
-      );
-
-      const editButton = screen.getByTitle("Modifier l'événement sélectionné");
-      expect(editButton).not.toBeDisabled();
-    });
-
     it("enables delete button when event selected", () => {
       render(
         <EventsPanel
@@ -399,22 +355,6 @@ describe("EventsPanel", () => {
       fireEvent.click(addButton);
 
       expect(mockHandlers.onAddEvent).toHaveBeenCalledTimes(1);
-    });
-
-    it("calls onEditEvent when edit button clicked", () => {
-      render(
-        <EventsPanel
-          events={mockEvents}
-          selectedEvent={mockEvents[0]}
-          hoveredPanel="events"
-          {...mockHandlers}
-        />
-      );
-
-      const editButton = screen.getByTitle("Modifier l'événement sélectionné");
-      fireEvent.click(editButton);
-
-      expect(mockHandlers.onEditEvent).toHaveBeenCalledTimes(1);
     });
 
     it("calls onDeleteEvent when delete button clicked", () => {
@@ -529,36 +469,6 @@ describe("EventsPanel", () => {
   });
 
   describe("Button Styling", () => {
-    it("applies enabled styling to edit button when event selected", () => {
-      render(
-        <EventsPanel
-          events={mockEvents}
-          selectedEvent={mockEvents[0]}
-          hoveredPanel="events"
-          {...mockHandlers}
-        />
-      );
-
-      const editButton = screen.getByTitle("Modifier l'événement sélectionné");
-      expect(editButton).toHaveStyle({ backgroundColor: "#58A84C" });
-      expect(editButton).toHaveStyle({ opacity: 1 });
-    });
-
-    it("applies disabled styling to edit button when no event selected", () => {
-      render(
-        <EventsPanel
-          events={mockEvents}
-          selectedEvent={null}
-          hoveredPanel="events"
-          {...mockHandlers}
-        />
-      );
-
-      const editButton = screen.getByTitle("Modifier l'événement sélectionné");
-      expect(editButton).toHaveStyle({ backgroundColor: "#ccc" });
-      expect(editButton).toHaveStyle({ opacity: 0.6 });
-    });
-
     it("applies enabled styling to delete button when event selected", () => {
       render(
         <EventsPanel

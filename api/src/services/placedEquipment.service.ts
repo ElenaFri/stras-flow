@@ -8,63 +8,60 @@ const prisma = new PrismaClient();
 
 export const getAllEquip = () =>
   prisma.placedEquipment.findMany({
-    include: { type: true, poi: true },
+    include: { type: true, event: true },
   });
 
-export const createEquip = async (data: PlacedEquipmentCreateInput) => {
-  const type = await prisma.equipmentType.findUnique({
-    where: { id: data.typeId },
-  });
-  if (!type) throw new Error("Equipment type not found");
 
-  const poi = await prisma.pointOfInterest.findUnique({
-    where: { id: data.poiId },
-  });
-  if (!poi) throw new Error("POI not found");
-
-  // Si une géométrie polyligne est fournie, utiliser le premier point comme lat/lon
-  let finalLat: number;
-  let finalLon: number;
-  let finalGeometry: any = null;
-
-  if ((data as any).geometry) {
-    finalGeometry = (data as any).geometry;
-    // Utiliser le premier point de la polyligne comme coordonnées de référence
-    const firstPoint = (data as any).geometry.coordinates[0];
-    finalLon = firstPoint[0];
-    finalLat = firstPoint[1];
-  } else {
-    // Sinon, utiliser lat/lon fournis ou ceux du POI
-    finalLat =
-      (data as any).lat !== undefined && (data as any).lat !== null
-        ? (data as any).lat
-        : poi.lat;
-
-    finalLon =
-      (data as any).lon !== undefined && (data as any).lon !== null
-        ? (data as any).lon
-        : poi.lon;
-  }
-
-  return prisma.placedEquipment.create({
-    data: {
-      typeId: data.typeId,
-      poiId: data.poiId,
-      eventId: poi.eventId, 
-
-      elements: data.elements,
-      elementLength: data.elementLength ?? null,
-
-      lat: finalLat,
-      lon: finalLon,
-      geometry: finalGeometry,
-
-      installAt: data.installAt ?? null,
-      removeAt: data.removeAt ?? null,
-    },
-    include: { type: true, poi: true },
-  });
-};
+  export const createEquip = async (data: PlacedEquipmentCreateInput) => {
+    const type = await prisma.equipmentType.findUnique({
+      where: { id: data.typeId },
+    });
+    if (!type) throw new Error("Equipment type not found");
+  
+    const event = await prisma.event.findUnique({
+      where: { id: data.eventId },
+    });
+    if (!event) throw new Error("Event not found");
+  
+    let finalLat: number;
+    let finalLon: number;
+    let finalGeometry: any = null;
+  
+    if ((data as any).geometry) {
+      finalGeometry = (data as any).geometry;
+      const firstPoint = finalGeometry.coordinates[0];
+      finalLon = firstPoint[0];
+      finalLat = firstPoint[1];
+    } else {
+      if (data.lat === undefined || data.lon === undefined) {
+        throw new Error("lat and lon are required if no geometry is provided");
+      }
+      finalLat = data.lat;
+      finalLon = data.lon;
+    }
+  
+    return prisma.placedEquipment.create({
+      data: {
+        typeId: data.typeId,
+        eventId: data.eventId,
+  
+        elements: data.elements,
+        elementLength: data.elementLength ?? null,
+  
+        lat: finalLat,
+        lon: finalLon,
+        geometry: finalGeometry,
+  
+        installAt: data.installAt ?? null,
+        removeAt: data.removeAt ?? null,
+      },
+      include: {
+        type: true,
+        event: true,
+      },
+    });
+  };
+  
 
 export const updateEquip = async (id: number, data: PlacedEquipmentUpdateInput) => {
   const exists = await prisma.placedEquipment.findUnique({ where: { id } });
@@ -101,7 +98,7 @@ export const updateEquip = async (id: number, data: PlacedEquipmentUpdateInput) 
   return prisma.placedEquipment.update({
     where: { id },
     data: updateData,
-    include: { type: true, poi: true },
+    include: { type: true, event: true }
   });
 };
 

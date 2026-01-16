@@ -36,6 +36,10 @@ vi.mock("~/components/map/PlacementModeButton", () => ({
   PlacementModeButton: () => <div data-testid="placement-button">Placement Button</div>,
 }));
 
+vi.mock("~/components/map/EquipmentCreationButton", () => ({
+  EquipmentCreationButton: () => <div data-testid="equipment-creation-button">Equipment Creation Button</div>,
+}));
+
 vi.mock("~/components/map/EquipmentTypeFilter", () => ({
   EquipmentTypeFilter: () => <div data-testid="type-filter">Type Filter</div>,
 }));

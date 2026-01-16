@@ -211,12 +211,16 @@ build-android-apk:
     - cd ..
     - ls -lh stras-flow.apk
     - echo "===== APK Build Complete ====="
-  artifacts:
-    paths:
-      - mobile/stras-flow.apk
-    expire_in: 2 weeks
-    # Supprimer automatiquement quand une nouvelle version est construite
-    when: on_success
+  after_script:
+    - |
+      if [ -f "mobile/stras-flow.apk" ]; then
+        echo "📦 Upload APK vers Package Registry..."
+        apk add --no-cache curl 2>/dev/null || apt-get update && apt-get install -y curl
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file mobile/stras-flow.apk \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-android/2.0.0/stras-flow.apk"
+        echo "✅ APK disponible sur ${CI_PROJECT_URL}/-/packages"
+      fi
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - when: manual
@@ -226,104 +230,108 @@ build-android-apk:
     paths:
       - mobile/node_modules/
 
-# Deploiement de l'APK
-deploy-android-apk:
-  extends: .base-job
-  stage: deploy
-  image: alpine:latest
-  before_script:
-    - apk add --no-cache curl
-  script:
-    - echo "APK disponible dans les artifacts du job build-android-apk"
-    - echo "Telechargement via GitLab UI ou API"
-    - echo "URL artifacts - $CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download"
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  dependencies:
-    - build-android-apk
-  needs:
-    - build-android-apk
 
-# Build Windows .exe avec Tauri (cross-compilation depuis Linux)
-build-windows-exe:
+# Build Linux installer (deb et AppImage)
+build-linux-installer:
   extends: .base-job
   stage: build
-  image: rust:latest
-  # Variables critiques pour éviter les OOM
-  variables:
-    # Limiter drastiquement le nombre de jobs Cargo en parallèle
-    CARGO_BUILD_JOBS: "1"
-    # Utiliser uniquement 1 core pour la compilation (réduit RAM)
-    MAKEFLAGS: "-j1"
-    # Timeout généreux pour build lent mais stable
-    GIT_DEPTH: "1"
-    # Désactiver le cache incrémental Rust (économise RAM)
-    CARGO_INCREMENTAL: "0"
-    # IMPORTANT: Désactiver LTO pour économiser 2-3Go de RAM
-    CARGO_PROFILE_RELEASE_LTO: "false"
-    # Plus d'unités = moins de RAM par unité
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    # Optimisation taille minimale
-    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
-    # Stripe les symboles
-    CARGO_PROFILE_RELEASE_STRIP: "true"
+  image: node:20-bullseye  # Debian 11 au lieu d'Alpine pour appimagetool
   before_script:
-    - apt-get update && apt-get install -y procps
-    - bash ./scripts/setup-tauri-windows.sh
+    - apt-get update
+    - apt-get install -y git bash wget python3 file curl dpkg fuse libfuse2
   script:
-    - bash ./scripts/build-tauri-exe.sh
-  artifacts:
-    name: "strasflow-windows-${CI_COMMIT_SHORT_SHA}"
-    paths:
-      - artifacts/
-      - build.env
-      - src-tauri/build.log
-    expire_in: 4 weeks
-    # Sauvegarder les artifacts même en cas d'échec pour debug
-    when: always
-    reports:
-      dotenv: build.env
-  needs: []
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-tauri-windows
-    paths:
-      - web/node_modules/
-      - src-tauri/target/
+    - ./scripts/build-linux.sh
+  after_script:
+    - |
+      if [ -f "artifacts/linux/strasflow_2.0.0_amd64.deb" ]; then
+        echo "📦 Upload .deb vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/linux/strasflow_2.0.0_amd64.deb \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-linux/2.0.0/strasflow_2.0.0_amd64.deb"
+      fi
+    - |
+      if [ -f "artifacts/linux/StrasFlow-2.0.0-x86_64.AppImage" ]; then
+        echo "📦 Upload AppImage vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/linux/StrasFlow-2.0.0-x86_64.AppImage \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-linux/2.0.0/StrasFlow-2.0.0-x86_64.AppImage"
+      fi
+    - echo "✅ Packages disponibles sur ${CI_PROJECT_URL}/-/packages"
+  needs:
+    - job: tests
+      optional: true
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-linux
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - when: manual
       allow_failure: true
 
-release-desktop:
+# Build Windows package (ZIP portable)
+build-windows-package:
   extends: .base-job
-  stage: release
-  image: rust:latest
-  services:
-    - name: mailhog/mailhog:latest
-      alias: mailhog
-  # Variables pour économiser la RAM
-  variables:
-    CARGO_BUILD_JOBS: "1"
-    MAKEFLAGS: "-j1"
-    CARGO_INCREMENTAL: "0"
-    SMTP_URL: smtp://mailhog:1025
-    CARGO_PROFILE_RELEASE_LTO: "false"
-    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
-    CARGO_PROFILE_RELEASE_OPT_LEVEL: "z"
-    CARGO_PROFILE_RELEASE_STRIP: "true"
+  stage: build
+  image: node:20-alpine
   before_script:
-    - bash ./scripts/setup-tauri-windows.sh
+    - apk add --no-cache git bash wget python3 file curl zip
   script:
-    - bash ./scripts/build-tauri-release.sh
-  artifacts:
-    name: "strasflow-release-${CI_COMMIT_TAG}"
-    paths:
-      - artifacts/
-    expire_in: 1 year
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-tauri-release
-    paths:
-      - web/node_modules/
-      - src-tauri/target/
+    - ./scripts/build-windows.sh
+  after_script:
+    - |
+      if [ -f "artifacts/windows/StrasFlow-2.0.0-Windows.zip" ]; then
+        echo "📦 Upload ZIP vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/windows/StrasFlow-2.0.0-Windows.zip \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-windows/2.0.0/StrasFlow-2.0.0-Windows.zip"
+        echo "✅ Package disponible sur ${CI_PROJECT_URL}/-/packages"
+      fi
+  needs:
+    - job: tests
+      optional: true
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-windows
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
   rules:
-    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
+
+# Build macOS package (.app bundle)
+build-macos-package:
+  extends: .base-job
+  stage: build
+  image: node:20-alpine
+  before_script:
+    - apk add --no-cache git bash wget python3 file curl zip
+  script:
+    - ./scripts/build-mac.sh
+  after_script:
+    - |
+      if [ -f "artifacts/macos/StrasFlow-2.0.0-macOS.zip" ]; then
+        echo "📦 Upload ZIP vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/macos/StrasFlow-2.0.0-macOS.zip \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-macos/2.0.0/StrasFlow-2.0.0-macOS.zip"
+        echo "✅ Package disponible sur ${CI_PROJECT_URL}/-/packages"
+      fi
+  needs:
+    - job: tests
+      optional: true
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-macos
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
+

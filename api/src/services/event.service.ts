@@ -7,40 +7,42 @@ export const listEvents = () =>
       geometries: {
         include: {
           points: {
-            include: { equipments: true },
+            include: { geometry: true }, 
           },
         },
       },
-      points: {
-        include: { equipments: true },
-      },
+      points: true,       
+      equipments: true,   
       teams: true,
     },
   });
 
-  export const createEvent = async (data: any) => {
+export const createEvent = async (data: any) => {
   const { securityZones, ...eventData } = data;
-  
+
   return prisma.event.create({
     data: {
       ...eventData,
-      geometries: securityZones && securityZones.length > 0
-        ? {
-            create: securityZones.map((zone: any) => ({
-              type: zone.type || 'ZONE',
-              name: zone.name,
-              color: zone.color || '#8A33A6',
-              coordinates: zone.geometry,
-              startTime: zone.startTime ? new Date(zone.startTime) : null,
-              speedMin: zone.speedMin || null,
-              speedMax: zone.speedMax || null,
-            })),
-          }
-        : undefined,
+      geometries:
+        securityZones && securityZones.length > 0
+          ? {
+              create: securityZones.map((zone: any) => ({
+                type: zone.type || "ZONE",
+                name: zone.name,
+                color: zone.color || "#8A33A6",
+                coordinates: zone.geometry,
+                startTime: zone.startTime ? new Date(zone.startTime) : null,
+                speedMin: zone.speedMin || null,
+                speedMax: zone.speedMax || null,
+              })),
+            }
+          : undefined,
+    },
+    include: {
+      geometries: true,
     },
   });
 };
-
 
 export const getEventById = (id: number) =>
   prisma.event.findUnique({
@@ -49,12 +51,15 @@ export const getEventById = (id: number) =>
       geometries: {
         include: {
           points: {
-            include: { equipments: true },
+            include: { geometry: true }, 
           },
         },
       },
-      points: {
-        include: { equipments: true },
+      points: true,      
+      equipments: {
+        include: {
+          type: true,    
+        },
       },
       teams: {
         include: { users: true },
@@ -62,34 +67,55 @@ export const getEventById = (id: number) =>
     },
   });
 
-  export const updateEvent = async (id: number, data: any) => {
-    const existing = await prisma.event.findUnique({
-      where: { id },
-    });
+export const updateEvent = async (id: number, data: any) => {
+  const { securityZones, ...eventData } = data;
   
-    if (!existing) {
-      throw new Error("Event not found");
+  const existing = await prisma.event.findUnique({
+    where: { id },
+  });
+
+  if (!existing) {
+    throw new Error("Event not found");
+  }
+
+  // Valider les dates seulement si au moins une est fournie
+  if (eventData.startDate || eventData.endDate) {
+    const newStart = eventData.startDate ?? existing.startDate;
+    const newEnd = eventData.endDate ?? existing.endDate;
+
+    if (newEnd <= newStart) {
+      throw new Error("endDate must be after startDate");
     }
+  }
+
+  // Si securityZones est fourni, ajouter les nouvelles géométries
+  const updateData: any = { ...eventData };
   
-    // Valider les dates seulement si au moins une est fournie
-    if (data.startDate || data.endDate) {
-      const newStart = data.startDate ?? existing.startDate;
-      const newEnd   = data.endDate   ?? existing.endDate;
-    
-      if (newEnd <= newStart) {
-        throw new Error("endDate must be after startDate");
-      }
-    }
-  
-    return prisma.event.update({
-      where: { id },
-      data,
-    });
-  };
-  
+  if (securityZones !== undefined && Array.isArray(securityZones) && securityZones.length > 0) {
+    // Ajouter les nouvelles géométries sans supprimer les anciennes
+    updateData.geometries = {
+      create: securityZones.map((zone: any) => ({
+        type: zone.type || "ZONE",
+        name: zone.name,
+        color: zone.color || "#8A33A6",
+        coordinates: zone.geometry,
+        startTime: zone.startTime ? new Date(zone.startTime) : null,
+        speedMin: zone.speedMin || null,
+        speedMax: zone.speedMax || null,
+      })),
+    };
+  }
+
+  return prisma.event.update({
+    where: { id },
+    data: updateData,
+    include: {
+      geometries: true,
+    },
+  });
+};
 
 export const deleteEvent = async (id: number) => {
-  // suppression volontairement en service
   return prisma.event.delete({
     where: { id },
   });
