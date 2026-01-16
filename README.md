@@ -18,6 +18,10 @@
 
 Les installeurs pour Linux, Windows, Mac OS et Android sont disponibles [ici](https://git.unistra.fr/fenrir/stras-flow/-/packages).
 
+**Important !** Au moment de l'échange avec l'application local, il est impératif que l'utilisateur du smartphone se connecte sur le même réseau local pour que le trasnfert soit possible.
+
+Dans la version actuelle de Stras'Flow, il est vivement conseillé d'être sur le mode clair pour un affichage optimal sur smartphone.
+
 ### Linux
 
 **.deb**
