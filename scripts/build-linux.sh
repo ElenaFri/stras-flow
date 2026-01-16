@@ -380,8 +380,11 @@ mkdir -p /opt/strasflow/api/data
 if [ ! -f /opt/strasflow/api/data/stras-flow.db ] && [ -f /opt/strasflow/api/stras-flow.db.default ]; then
     echo "Installation de la base de données..."
     cp /opt/strasflow/api/stras-flow.db.default /opt/strasflow/api/data/stras-flow.db
-    chmod 644 /opt/strasflow/api/data/stras-flow.db
 fi
+
+# Donner les permissions d'écriture à tous les utilisateurs
+chmod 777 /opt/strasflow/api/data
+chmod 666 /opt/strasflow/api/data/stras-flow.db 2>/dev/null || true
 
 # Si les tuiles existent déjà (mise à jour), supprimer l'archive inutile
 if [ -d /opt/strasflow/web/tiles ] && [ -f /opt/strasflow/web/tiles.tar.gz ]; then
@@ -482,10 +485,25 @@ HERE=${SELF%/*}
 
 # Fonction pour nettoyer les ports
 cleanup_ports() {
-    echo "🧹 Vérification des ports..."
-    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    sleep 2
+    echo "🧹 Nettoyage des ports 3000 et 4000..."
+    
+    # Méthode 1: fuser avec SIGKILL (-9)
+    fuser -k -9 4000/tcp 2>/dev/null || true
+    fuser -k -9 3000/tcp 2>/dev/null || true
+    
+    # Méthode 2: tuer tous les processus node et StrasFlow
+    pkill -9 -f "strasflow|node.*server.js|react-router-serve" 2>/dev/null || true
+    
+    # Attendre que les ports se libèrent
+    for i in {1..5}; do
+        if ! fuser 4000/tcp 2>/dev/null && ! fuser 3000/tcp 2>/dev/null; then
+            echo "✅ Ports libérés"
+            return 0
+        fi
+        sleep 1
+    done
+    
+    echo "⚠️  Attention: certains ports peuvent encore être occupés"
 }
 
 # Nettoyer les ports au démarrage
@@ -495,12 +513,16 @@ cleanup_ports
 DATA_DIR="$HOME/.local/share/strasflow"
 mkdir -p "$DATA_DIR/web"
 mkdir -p "$DATA_DIR/api"
+mkdir -p "$DATA_DIR/api/photos"
 
-# Copier la DB par défaut si elle n'existe pas
-if [ ! -f "$DATA_DIR/api/stras-flow.db" ] && [ -f "$HERE/usr/share/strasflow/api/stras-flow.db.default" ]; then
-    echo "📦 Initialisation de la base de données..."
-    cp "$HERE/usr/share/strasflow/api/stras-flow.db.default" "$DATA_DIR/api/stras-flow.db"
-    chmod 644 "$DATA_DIR/api/stras-flow.db"
+# Créer la base de données si elle n'existe pas (vide, avec juste le schéma)
+if [ ! -f "$DATA_DIR/api/stras-flow.db" ]; then
+    echo "📦 Première exécution : création de la base de données..."
+    cd "$HERE/usr/share/strasflow/api"
+    DATABASE_URL="file:$DATA_DIR/api/stras-flow.db" npx prisma migrate deploy
+    echo "🌱 Initialisation des données par défaut..."
+    DATABASE_URL="file:$DATA_DIR/api/stras-flow.db" npx prisma db seed
+    echo "✅ Base de données créée avec données initiales"
 fi
 
 # Décompresser les tuiles au premier lancement si nécessaire
@@ -514,6 +536,7 @@ cd "$HERE/usr/share/strasflow/api"
 export NODE_ENV=production
 export API_HOST=0.0.0.0
 export DATABASE_URL="file:$DATA_DIR/api/stras-flow.db"
+export PHOTOS_PATH="$DATA_DIR/api/photos"
 export PORT=4000
 node dist/src/server.js &
 API_PID=$!
@@ -535,7 +558,21 @@ sleep 2
 xdg-open "http://localhost:3000" 2>/dev/null || sensible-browser "http://localhost:3000" 2>/dev/null
 
 echo "Stras' Flow démarre..."
-trap "kill $API_PID $WEB_PID 2>/dev/null" EXIT INT TERM
+
+# Fonction de nettoyage à la fermeture
+cleanup_on_exit() {
+    echo ""
+    echo "🛑 Arrêt de Stras' Flow..."
+    kill $API_PID $WEB_PID 2>/dev/null || true
+    sleep 1
+    # Libérer les ports brutalement
+    fuser -k -9 4000/tcp 2>/dev/null || true
+    fuser -k -9 3000/tcp 2>/dev/null || true
+    pkill -9 -f "node.*server.js|react-router-serve" 2>/dev/null || true
+    echo "✅ Ports libérés"
+}
+
+trap cleanup_on_exit EXIT INT TERM
 wait
 EOF
 

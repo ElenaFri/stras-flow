@@ -35,7 +35,9 @@ app.use(express.static("public", {
   etag: true,
 }));
 
-app.use("/photos", express.static(path.join(__dirname, "../public/photos"), {
+// Servir les photos depuis PHOTOS_PATH (AppImage) ou public/photos (dev)
+const photosPath = process.env.PHOTOS_PATH || path.join(__dirname, "../public/photos");
+app.use("/photos", express.static(photosPath, {
   maxAge: '7d', // Cache photos 7 jours
   etag: true,
 }));

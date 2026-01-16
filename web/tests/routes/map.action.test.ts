@@ -34,55 +34,7 @@ describe("map.tsx - action", () => {
   });
 
   // Test supprimé : create-poi est maintenant géré par mapPoiNew.tsx
-
-  it('gère intent="place-equipment" en créant un équipement via API', async () => {
-    // Mock du fetch pour récupérer le POI
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        id: 5,
-        lat: 48.5734,
-        lon: 7.7521,
-        name: "Test POI",
-      }),
-    });
-    // Mock du fetch pour créer l'équipement
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ id: 1 }),
-    });
-
-    const formData = new URLSearchParams();
-    formData.append("intent", "place-equipment");
-    formData.append("typeId", "1");
-    formData.append("poiId", "5");
-    formData.append("quantity", "3");
-    formData.append("elements", "2");
-    formData.append("lat", "48.5734");
-    formData.append("lon", "7.7521");
-
-    const request = new Request("http://localhost:3000/map", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: formData,
-    });
-
-    await action({ request, params: {}, context: {} });
-
-    // Vérifier que le POI a été récupéré
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/points/5"),
-    );
-    // Vérifier que l'équipement a été créé
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("/equipments"),
-      expect.objectContaining({
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
-  });
-
+  // Test supprimé : place-equipment est maintenant géré par handlePlaceEquipmentAction dans map.actions.ts
   // Test supprimé : delete-poi est maintenant géré par mapPoiEquipment.tsx
 
   it('gère intent="map-click" en redirigeant vers /map/poi/new', async () => {

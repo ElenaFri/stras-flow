@@ -155,9 +155,11 @@ describe("SecurityCalendarPage Component", () => {
   it("should render equipment cards", () => {
     render(<SecurityCalendarPage loaderData={mockLoaderData} />);
 
-    // Should show equipment types
-    expect(screen.getByText(/Barrière × 10/i)).toBeInTheDocument();
-    expect(screen.getByText(/Rubalise × 5 \(2m\)/i)).toBeInTheDocument();
+    // Should show equipment types - utiliser getAllByText pour les éléments multiples
+    const barriereElements = screen.getAllByText(/Barrière × 10/i);
+    expect(barriereElements.length).toBeGreaterThan(0);
+    const rubaliseElements = screen.getAllByText(/Rubalise × 5 \(2m\)/i);
+    expect(rubaliseElements.length).toBeGreaterThan(0);
   });
 
   it.skip("should select event from dropdown", () => {

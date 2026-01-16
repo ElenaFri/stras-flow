@@ -36,6 +36,7 @@ export async function addPOIMarkers({
   navigate,
 }: AddPOIMarkersOptions): Promise<any[]> {
   const L = await import("leaflet");
+  const { PHOTOS_BASE_URL } = await import("../constants");
   const poiMarkers: any[] = [];
 
   pois.forEach((poi: POI) => {

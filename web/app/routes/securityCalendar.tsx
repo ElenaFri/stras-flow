@@ -19,6 +19,7 @@ function EquipmentCard({
   plannings,
   onTeamAssign,
   onHover,
+  onDateTimeChange,
 }: {
   equipment: any;
   actionType: "INSTALL" | "REMOVE";
@@ -26,9 +27,11 @@ function EquipmentCard({
   plannings: any[];
   onTeamAssign: (equipmentId: number, teamId: number, actionType: "INSTALL" | "REMOVE", dateTime: string) => Promise<void>;
   onHover: (equipment: any | null) => void;
+  onDateTimeChange: (equipmentId: number, actionType: "INSTALL" | "REMOVE", newDateTime: string) => Promise<void>;
 }) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isEditingDate, setIsEditingDate] = useState(false);
 
   const getAssignedTeam = (): any | null => {
     for (const planning of plannings) {
@@ -91,7 +94,33 @@ function EquipmentCard({
   };
 
   const assignedTeam = getAssignedTeam();
-  const dateTime = actionType === "INSTALL" ? equipment.installAt! : equipment.removeAt!;
+  const dateTime = actionType === "INSTALL" ? equipment.installAt : equipment.removeAt;
+
+  const formatDateTimeForInput = (dateStr: string | null) => {
+    if (!dateStr) {
+      // Date par défaut : maintenant
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      const hours = String(now.getHours()).padStart(2, "0");
+      const minutes = String(now.getMinutes()).padStart(2, "0");
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+    const date = new Date(dateStr);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${year}-${month}-${day}T${hours}:${minutes}`;
+  };
+
+  const handleDateTimeChange = async (newDateTime: string) => {
+    if (!newDateTime) return;
+    await onDateTimeChange(equipment.id, actionType, newDateTime);
+    setIsEditingDate(false);
+  };
 
   return (
     <div
@@ -114,9 +143,44 @@ function EquipmentCard({
           {equipment.type.name} × {equipment.elements}
           {equipment.elementLength ? ` (${equipment.elementLength}m)` : ""}
         </div>
-        <div style={{ fontSize: "0.8rem", color: "#8A33A6", fontWeight: 500, whiteSpace: "nowrap" }}>
-          {formatDateTime(dateTime)}
-        </div>
+        {isEditingDate ? (
+          <input
+            type="datetime-local"
+            defaultValue={formatDateTimeForInput(dateTime)}
+            onChange={(e) => handleDateTimeChange(e.target.value)}
+            onBlur={() => setIsEditingDate(false)}
+            onClick={(e) => e.stopPropagation()}
+            autoFocus
+            style={{
+              fontSize: "0.8rem",
+              padding: "0.25rem 0.5rem",
+              border: "2px solid #8A33A6",
+              borderRadius: "4px",
+              color: "#8A33A6",
+              fontWeight: 500,
+            }}
+          />
+        ) : (
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsEditingDate(true);
+            }}
+            style={{ 
+              fontSize: "0.8rem", 
+              color: dateTime ? "#8A33A6" : "#999", 
+              fontWeight: 500, 
+              whiteSpace: "nowrap",
+              cursor: "pointer",
+              padding: "0.25rem 0.5rem",
+              borderRadius: "4px",
+              backgroundColor: dateTime ? "rgba(138, 51, 166, 0.1)" : "rgba(153, 153, 153, 0.1)",
+            }}
+            title="Cliquer pour modifier"
+          >
+            {dateTime ? formatDateTime(dateTime) : "Pas de date"}
+          </div>
+        )}
         <div style={{ 
           fontSize: "0.8rem", 
           color: "#666", 
@@ -271,9 +335,9 @@ export default function SecurityCalendarPage({
     : equipments;
 
   // Filtrer séparément pour les installations et les retraits
+  // Afficher TOUS les équipements, même sans dates (pour pouvoir les planifier)
   const displayedInstallEquipments = (selectedTeam
     ? filteredEquipments.filter((eq: any) => {
-        if (!eq.installAt) return false;
         // Vérifier si l'équipement a une action INSTALL assignée à cette équipe
         for (const planning of plannings) {
           if (planning.teamId !== selectedTeam.id) continue;
@@ -282,12 +346,17 @@ export default function SecurityCalendarPage({
         }
         return false;
       })
-    : filteredEquipments.filter((eq: any) => eq.installAt))
-    .sort((a: any, b: any) => new Date(a.installAt).getTime() - new Date(b.installAt).getTime());
+    : filteredEquipments) // Tous les équipements, avec ou sans installAt
+    .sort((a: any, b: any) => {
+      // Les équipements SANS date en premier
+      if (!a.installAt && b.installAt) return -1;
+      if (a.installAt && !b.installAt) return 1;
+      if (a.installAt && b.installAt) return new Date(a.installAt).getTime() - new Date(b.installAt).getTime();
+      return 0;
+    });
 
   const displayedRemoveEquipments = (selectedTeam
     ? filteredEquipments.filter((eq: any) => {
-        if (!eq.removeAt) return false;
         // Vérifier si l'équipement a une action REMOVE assignée à cette équipe
         for (const planning of plannings) {
           if (planning.teamId !== selectedTeam.id) continue;
@@ -296,8 +365,14 @@ export default function SecurityCalendarPage({
         }
         return false;
       })
-    : filteredEquipments.filter((eq: any) => eq.removeAt))
-    .sort((a: any, b: any) => new Date(a.removeAt).getTime() - new Date(b.removeAt).getTime());
+    : filteredEquipments) // Tous les équipements, avec ou sans removeAt
+    .sort((a: any, b: any) => {
+      // Les équipements SANS date en premier
+      if (!a.removeAt && b.removeAt) return -1;
+      if (a.removeAt && !b.removeAt) return 1;
+      if (a.removeAt && b.removeAt) return new Date(a.removeAt).getTime() - new Date(b.removeAt).getTime();
+      return 0;
+    });
 
   const handleTeamAssign = async (
     equipmentId: number,
@@ -318,6 +393,31 @@ export default function SecurityCalendarPage({
       revalidator.revalidate();
     } else {
       toast.error(`Erreur: ${result.error}`);
+    }
+  };
+
+  const handleDateTimeChange = async (
+    equipmentId: number,
+    actionType: "INSTALL" | "REMOVE",
+    newDateTime: string
+  ) => {
+    try {
+      const field = actionType === "INSTALL" ? "installAt" : "removeAt";
+      const response = await fetch(`${API_BASE_URL}/equipments/${equipmentId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [field]: newDateTime }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Erreur lors de la mise à jour de la date");
+      }
+
+      toast.success(`Date de ${actionType === "INSTALL" ? "pose" : "dépose"} mise à jour`);
+      revalidator.revalidate();
+    } catch (error) {
+      toast.error("Erreur lors de la mise à jour de la date");
+      console.error(error);
     }
   };
 
@@ -480,6 +580,7 @@ export default function SecurityCalendarPage({
                             plannings={plannings}
                             onTeamAssign={handleTeamAssign}
                             onHover={setHoveredEquipment}
+                            onDateTimeChange={handleDateTimeChange}
                           />
                         ))
                       )}
@@ -518,6 +619,7 @@ export default function SecurityCalendarPage({
                           plannings={plannings}
                           onTeamAssign={handleTeamAssign}
                           onHover={setHoveredEquipment}
+                          onDateTimeChange={handleDateTimeChange}
                         />
                       ))
                     )}

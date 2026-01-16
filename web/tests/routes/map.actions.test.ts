@@ -308,7 +308,7 @@ describe("map.actions", () => {
       const result = await handlePlaceEquipmentAction(formData, url);
 
       expect(result.status).toBe(302);
-      expect(result.headers.get("Location")).toContain("poiLat=48.5");
+      expect(result.headers.get("Location")).toContain("/map");
     });
 
     it("should throw error if equipment creation fails", async () => {
@@ -320,43 +320,34 @@ describe("map.actions", () => {
       formData.set("lon", "7.5");
       const url = new URL("http://localhost/map");
 
-      (global.fetch as any)
-        .mockResolvedValueOnce({
-          ok: true,
-          json: async () => ({ id: 2 }),
-        })
-        .mockResolvedValueOnce({
-          ok: false,
-          status: 500,
-          text: async () => "Internal Server Error",
-        });
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        text: async () => "Internal Server Error",
+      });
 
       await expect(handlePlaceEquipmentAction(formData, url)).rejects.toThrow(
         "Erreur lors de la création de l'équipement"
       );
     });
 
-    it("should handle failed POI fetch", async () => {
+    it("should create equipment successfully without geometry", async () => {
       const formData = new FormData();
       formData.set("typeId", "1");
-      formData.set("poiId", "2");
       formData.set("elements", "5");
       formData.set("lat", "48.5");
       formData.set("lon", "7.5");
       const url = new URL("http://localhost/map");
 
-      (global.fetch as any)
-        .mockResolvedValueOnce({
-          ok: false,
-        })
-        .mockResolvedValueOnce({
-          ok: true,
-        });
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ id: 123 }),
+      });
 
       const result = await handlePlaceEquipmentAction(formData, url);
 
       expect(result.status).toBe(302);
-      expect(result.headers.get("Location")).not.toContain("poiLat");
+      expect(result.headers.get("Location")).toContain("/map");
     });
   });
 
