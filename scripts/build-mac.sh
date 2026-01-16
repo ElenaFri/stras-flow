@@ -58,38 +58,8 @@ echo -e "${GREEN}✅ Builds terminés${NC}"
 
 echo -e "${BLUE}📦 Étape 2/3: Optimisation et préparation...${NC}"
 
-# Créer une base de données par défaut pré-initialisée
-echo -e "${BLUE}  Création de la base de données par défaut...${NC}"
-cd api
-
-# Créer un fichier .env temporaire pour forcer le chemin de la DB
-cat > .env.build << ENVEOF
-DATABASE_URL=file:./data/stras-flow.db
-JWT_SECRET=build-secret
-API_PORT=4000
-ENVEOF
-
-mkdir -p data
-
-# Exécuter migrations et seed avec le .env temporaire
-DATABASE_URL="file:./data/stras-flow.db" npx prisma migrate deploy --schema=./prisma/schema.prisma
-DATABASE_URL="file:./data/stras-flow.db" npx prisma db seed
-
-# Restaurer le .env original (supprimer le temporaire)
-rm -f .env.build
-
-# Vérifier que la DB existe et la copier comme template
-if [ -f "prisma/data/stras-flow.db" ]; then
-    cp prisma/data/stras-flow.db stras-flow.db.default
-    echo -e "${GREEN}  ✅ Base de données par défaut créée ($(du -h prisma/data/stras-flow.db | cut -f1))${NC}"
-elif [ -f "data/stras-flow.db" ]; then
-    cp data/stras-flow.db stras-flow.db.default
-    echo -e "${GREEN}  ✅ Base de données par défaut créée ($(du -h data/stras-flow.db | cut -f1))${NC}"
-else
-    echo -e "${RED}  ❌ ERREUR: Base de données non trouvée${NC}"
-    exit 1
-fi
-cd ..
+# On ne crée plus de base de données par défaut - elle sera créée vide au premier lancement
+# via Prisma migrate deploy, sans seed automatique
 
 # Optimiser les node_modules de l'API
 echo -e "${BLUE}  Optimisation des dépendances API...${NC}"
@@ -120,7 +90,6 @@ cp -r api/node_modules "$BUILD_DIR/Resources/api/"
 cp api/package.json "$BUILD_DIR/Resources/api/"
 cp -r api/prisma "$BUILD_DIR/Resources/api/"
 cp -r api/public "$BUILD_DIR/Resources/api/"
-cp api/stras-flow.db.default "$BUILD_DIR/Resources/api/"
 
 # Créer un fichier .env de production
 cat > "$BUILD_DIR/Resources/api/.env" << 'ENVEOF'
@@ -168,20 +137,25 @@ cd "$(dirname "$0")/../Resources"
 
 # Fonction pour nettoyer les ports
 cleanup_ports() {
-    echo "🧹 Vérification des ports..."
+    echo "🧹 Nettoyage des ports 3000 et 4000..."
     
-    # Méthode 1: lsof (si disponible)
-    if command -v lsof >/dev/null 2>&1; then
-        lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
-        lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    fi
+    # Méthode 1: lsof avec SIGKILL (macOS a lsof par défaut)
+    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
     
-    # Méthode 2: pkill sur les processus node
-    pkill -9 -f "node.*dist/src/server.js" 2>/dev/null || true
-    pkill -9 -f "node.*react-router-serve" 2>/dev/null || true
+    # Méthode 2: tuer tous les processus node et StrasFlow
+    pkill -9 -f "strasflow|node.*server.js|react-router-serve" 2>/dev/null || true
     
     # Attendre que les ports se libèrent
-    sleep 3
+    for i in {1..5}; do
+        if ! lsof -ti:4000 >/dev/null 2>&1 && ! lsof -ti:3000 >/dev/null 2>&1; then
+            echo "✅ Ports libérés"
+            return 0
+        fi
+        sleep 1
+    done
+    
+    echo "⚠️  Attention: certains ports peuvent encore être occupés"
     
     # Vérifier si les ports sont vraiment libres
     if command -v lsof >/dev/null 2>&1; then
@@ -201,17 +175,22 @@ cleanup_ports
 # Créer le dossier data s'il n'existe pas
 mkdir -p api/data
 
-# Copier la DB par défaut si elle n'existe pas
-if [ ! -f "api/data/stras-flow.db" ] && [ -f "api/stras-flow.db.default" ]; then
-    echo "📦 Installation de la base de données..."
-    cp api/stras-flow.db.default api/data/stras-flow.db
+# Créer la base de données si elle n'existe pas
+if [ ! -f "api/data/stras-flow.db" ]; then
+    echo "📦 Première exécution : création de la base de données..."
+    cd api
+    DATABASE_URL="file:./data/stras-flow.db" npx prisma migrate deploy
+    echo "🌱 Initialisation des données par défaut..."
+    DATABASE_URL="file:./data/stras-flow.db" npx prisma db seed
+    cd ..
+    echo "✅ Base de données créée avec données initiales"
 fi
 
-# Décompresser les tuiles au premier lancement
-if [ -f "web/tiles.tar.gz" ] && [ ! -d "web/tiles" ]; then
+# Décompresser les tuiles au premier lancement dans ~/Library/Application Support
+mkdir -p "$HOME/Library/Application Support/StrasFlow/tiles"
+if [ -f "web/tiles.tar.gz" ] && [ ! -d "$HOME/Library/Application Support/StrasFlow/tiles/13" ]; then
     echo "🗺️  Extraction des tuiles cartographiques..."
-    tar -xzf web/tiles.tar.gz -C web/
-    rm -f web/tiles.tar.gz
+    tar -xzf web/tiles.tar.gz -C "$HOME/Library/Application Support/StrasFlow/"
     echo "✅ Tuiles extraites"
 fi
 
@@ -222,6 +201,7 @@ export NODE_ENV=production
 export API_HOST=0.0.0.0
 export PORT=4000
 export DATABASE_URL="file:./data/stras-flow.db"
+export PHOTOS_PATH="$PWD/data/photos"
 
 node dist/src/server.js 2>&1 | tee /tmp/strasflow-api.log &
 API_PID=$!
@@ -241,6 +221,7 @@ echo "🌐 Démarrage du serveur web..."
 cd ../web
 export PORT=3000
 export API_URL=http://127.0.0.1:4000/api
+export TILES_PATH="$HOME/Library/Application Support/StrasFlow/tiles"
 
 npx react-router-serve ./build/server/index.js 2>&1 | tee /tmp/strasflow-web.log &
 WEB_PID=$!
@@ -261,8 +242,11 @@ cleanup_and_exit() {
     echo ""
     echo "🛑 Arrêt de Stras' Flow..."
     kill $API_PID $WEB_PID 2>/dev/null || true
-    lsof -ti:4000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+    sleep 1
+    # Libérer les ports brutalement
+    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    pkill -9 -f "node.*server.js|react-router-serve" 2>/dev/null || true
     echo "✅ Ports libérés"
     exit 0
 }

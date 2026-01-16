@@ -38,12 +38,6 @@ WEB_INSTALL_PID=$!
 wait $API_INSTALL_PID
 wait $WEB_INSTALL_PID
 
-# Générer le Prisma Client avec tous les binaryTargets
-echo -e "${BLUE}🔧 Génération du Prisma Client avec binaryTargets...${NC}"
-cd api
-npx prisma generate
-cd ..
-
 echo -e "${BLUE}🔨 Build API et Web en parallèle...${NC}"
 
 # Build API en arrière-plan
@@ -103,8 +97,6 @@ cd api
 # Réinstaller uniquement les dépendances de production (sans devDependencies)
 rm -rf node_modules
 npm ci --omit=dev --prefer-offline --no-audit
-# Régénérer Prisma Client avec les binaryTargets (nécessaire après réinstallation)
-npx prisma generate
 # Nettoyer les fichiers inutiles pour réduire la taille
 find node_modules -type d -name '.cache' -o -name 'test' -o -name 'tests' -o -name '.github' -o -name '.git' | xargs rm -rf 2>/dev/null || true
 find node_modules -type f \( -name '*.md' -o -name 'LICENSE*' -o -name '*.txt' -o -name 'CHANGELOG*' \) -delete 2>/dev/null || true
@@ -230,8 +222,13 @@ cleanup_ports() {
 # Nettoyer les ports au démarrage
 cleanup_ports
 
-# Les tuiles sont en lecture seule dans l'AppImage, c'est normal
-# Aucune extraction nécessaire
+# Décompresser les tuiles au premier lancement si nécessaire
+if [ -f "web/tiles.tar.gz" ] && [ ! -d "web/tiles" ]; then
+    echo "🗺️  Première exécution : extraction des tuiles cartographiques..."
+    tar -xzf web/tiles.tar.gz -C web/
+    rm -f web/tiles.tar.gz
+    echo "✅ Tuiles extraites"
+fi
 
 # Démarrer l'API en arrière-plan
 echo "🚀 Démarrage de l'API..."
@@ -488,10 +485,25 @@ HERE=${SELF%/*}
 
 # Fonction pour nettoyer les ports
 cleanup_ports() {
-    echo "🧹 Vérification des ports..."
-    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    sleep 2
+    echo "🧹 Nettoyage des ports 3000 et 4000..."
+    
+    # Méthode 1: fuser avec SIGKILL (-9)
+    fuser -k -9 4000/tcp 2>/dev/null || true
+    fuser -k -9 3000/tcp 2>/dev/null || true
+    
+    # Méthode 2: tuer tous les processus node et StrasFlow
+    pkill -9 -f "strasflow|node.*server.js|react-router-serve" 2>/dev/null || true
+    
+    # Attendre que les ports se libèrent
+    for i in {1..5}; do
+        if ! fuser 4000/tcp 2>/dev/null && ! fuser 3000/tcp 2>/dev/null; then
+            echo "✅ Ports libérés"
+            return 0
+        fi
+        sleep 1
+    done
+    
+    echo "⚠️  Attention: certains ports peuvent encore être occupés"
 }
 
 # Nettoyer les ports au démarrage
@@ -501,12 +513,16 @@ cleanup_ports
 DATA_DIR="$HOME/.local/share/strasflow"
 mkdir -p "$DATA_DIR/web"
 mkdir -p "$DATA_DIR/api"
+mkdir -p "$DATA_DIR/api/photos"
 
-# Copier la DB par défaut si elle n'existe pas
-if [ ! -f "$DATA_DIR/api/stras-flow.db" ] && [ -f "$HERE/usr/share/strasflow/api/stras-flow.db.default" ]; then
-    echo "📦 Initialisation de la base de données..."
-    cp "$HERE/usr/share/strasflow/api/stras-flow.db.default" "$DATA_DIR/api/stras-flow.db"
-    chmod 644 "$DATA_DIR/api/stras-flow.db"
+# Créer la base de données si elle n'existe pas (vide, avec juste le schéma)
+if [ ! -f "$DATA_DIR/api/stras-flow.db" ]; then
+    echo "📦 Première exécution : création de la base de données..."
+    cd "$HERE/usr/share/strasflow/api"
+    DATABASE_URL="file:$DATA_DIR/api/stras-flow.db" npx prisma migrate deploy
+    echo "🌱 Initialisation des données par défaut..."
+    DATABASE_URL="file:$DATA_DIR/api/stras-flow.db" npx prisma db seed
+    echo "✅ Base de données créée avec données initiales"
 fi
 
 # Décompresser les tuiles au premier lancement si nécessaire
@@ -520,6 +536,7 @@ cd "$HERE/usr/share/strasflow/api"
 export NODE_ENV=production
 export API_HOST=0.0.0.0
 export DATABASE_URL="file:$DATA_DIR/api/stras-flow.db"
+export PHOTOS_PATH="$DATA_DIR/api/photos"
 export PORT=4000
 node dist/src/server.js &
 API_PID=$!
@@ -548,9 +565,10 @@ cleanup_on_exit() {
     echo "🛑 Arrêt de Stras' Flow..."
     kill $API_PID $WEB_PID 2>/dev/null || true
     sleep 1
-    # Libérer les ports au cas où
-    lsof -ti:4000 2>/dev/null | xargs kill -9 2>/dev/null || true
-    lsof -ti:3000 2>/dev/null | xargs kill -9 2>/dev/null || true
+    # Libérer les ports brutalement
+    fuser -k -9 4000/tcp 2>/dev/null || true
+    fuser -k -9 3000/tcp 2>/dev/null || true
+    pkill -9 -f "node.*server.js|react-router-serve" 2>/dev/null || true
     echo "✅ Ports libérés"
 }
 

@@ -15,7 +15,13 @@ app.use('/api', createProxyMiddleware({
 app.use(express.static("build/client", { maxAge: "1h" }));
 
 // Servir les tiles (silencieux pour les 404)
-// Chercher d'abord dans tiles/ (en production), puis public/tiles (en dev)
+// Chercher d'abord dans TILES_PATH (si défini), puis tiles/ (production), puis public/tiles (dev)
+if (process.env.TILES_PATH) {
+  app.use("/tiles", express.static(process.env.TILES_PATH, { 
+    maxAge: "30d",
+    fallthrough: true 
+  }));
+}
 app.use("/tiles", express.static("tiles", { 
   maxAge: "30d",
   fallthrough: true 
