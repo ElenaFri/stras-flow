@@ -42,6 +42,49 @@ export const getEventDataForMobile = async (eventId: number) => {
           speedMax: true,
         },
       },
+      teams: {
+        select: {
+          plannings: {
+            select: {
+              id: true,
+              teamId: true,
+              route: true,
+              actions: {
+                select: {
+                  id: true,
+                  planningId: true,
+                  equipmentId: true,
+                  type: true,
+                  at: true,
+                  equipment: {
+                    select: {
+                      id: true,
+                      typeId: true,
+                      eventId: true,
+                      elements: true,
+                      elementLength: true,
+                      lat: true,
+                      lon: true,
+                      geometry: true,
+                      installAt: true,
+                      removeAt: true,
+                      comment: true,
+                      type: {
+                        select: {
+                          id: true,
+                          name: true,
+                          description: true,
+                          sizes: true,
+                        }
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     },
   });
 
@@ -175,7 +218,6 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           data: {
             typeId,
             eventId,
-            poiId: createdPoi.id,
             elements: 1,
             lat: poi.lat,
             lon: poi.lon,

@@ -1,23 +1,64 @@
-import { Form } from "react-router";
-import { useState } from "react";
+import { Form, useNavigation, useActionData } from "react-router";
+import { useEffect } from "react";
 import type { BackendEquipment, FrontendEquipmentType } from "./types";
 import { DraggableModal } from "../common/DraggableModal";
+import type { Route } from "+types/EquipmentDeleteModal";
+import { API_BASE_URL } from "~/components/map/constants";
 
 export interface EquipmentDeleteModalProps {
   equipment: BackendEquipment;
   equipmentType: FrontendEquipmentType | undefined;
-  poiName: string;
   onClose: () => void;
 }
 
+export async function action({ request }: Route.ActionArgs) {
+  const formData = await request.formData();
+  const intent = formData.get("intent");
+
+  if (intent === "delete-equipment") {
+    const equipmentId = formData.get("equipmentId");
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/equipments/${equipmentId}`, {
+        method: "DELETE",
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        return {
+          error: errorData.message || `Erreur lors de la suppression: ${response.statusText}`,
+        };
+      }
+
+      // Retourner succès pour fermer le modal et recharger
+      return { success: true };
+    } catch (error) {
+      console.error("Erreur lors de la suppression:", error);
+      return {
+        error: error instanceof Error ? error.message : "Erreur lors de la suppression",
+      };
+    }
+  }
+
+  return null;
+}
 export function EquipmentDeleteModal({
   equipment,
   equipmentType,
-  poiName,
   onClose,
 }: EquipmentDeleteModalProps) {
-  const [isDeleting, setIsDeleting] = useState(false);
+  const navigation = useNavigation();
+  const actionData = useActionData<typeof action>();
+  const isDeleting = navigation.state === "submitting";
   const typeLabel = equipmentType?.label || "Équipement";
+
+  // Fermer le modal et recharger après suppression réussie
+  useEffect(() => {
+    if (actionData?.success) {
+      onClose();
+      setTimeout(() => window.location.reload(), 100);
+    }
+  }, [actionData, onClose]);
 
   return (
     <DraggableModal
@@ -30,9 +71,6 @@ export function EquipmentDeleteModal({
         <div style={{ marginBottom: "12px", fontSize: "14px" }}>
           <p style={{ marginBottom: "6px" }}>
             <strong>Type :</strong> {typeLabel}
-          </p>
-          <p style={{ marginBottom: "6px" }}>
-            <strong>POI :</strong> {poiName}
           </p>
           <p style={{ marginBottom: "6px" }}>
             <strong>Éléments :</strong> {equipment.elements}
@@ -49,7 +87,7 @@ export function EquipmentDeleteModal({
           irréversible.
         </p>
 
-        <Form method="post" action="/map">
+        <Form method="POST" action="/map">
           <input type="hidden" name="intent" value="delete-equipment" />
           <input type="hidden" name="equipmentId" value={equipment.id} />
 
@@ -81,7 +119,6 @@ export function EquipmentDeleteModal({
             <button
               type="submit"
               disabled={isDeleting}
-              onClick={() => setIsDeleting(true)}
               style={{
                 padding: "6px 12px",
                 border: "none",

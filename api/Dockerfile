@@ -135,7 +135,7 @@ RUN find /app -type f \( -name "*.md" -o -name "LICENSE*" -o -name "CHANGELOG*" 
     rm -rf /app/*/node_modules/.cache /app/*/.npm /root/.npm
 
 # Changer propriétaire pour /app/api (nécessaire pour Prisma et la DB)
-RUN mkdir -p /app/api/data && \
+RUN mkdir -p /app/api/data /app/api/public/photos && \
     chown -R node:node /app/api && \
     chmod -R 775 /app/api
 USER node

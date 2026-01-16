@@ -28,6 +28,8 @@ router.post("/", validate(poiCreateSchema), createPoint);
 
 // PUT
 router.put("/:id", validate(poiUpdateSchema), updatePoint);
+router.patch("/:id", validate(poiUpdateSchema), updatePoint);
+
 
 // DELETE
 router.delete("/:id", deletePoint);

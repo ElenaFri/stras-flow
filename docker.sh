@@ -5,6 +5,11 @@
 
 set -e
 
+# Détecter l'IP locale de l'hôte
+HOST_IP=$(ipconfig.exe | sed -n '/Wi-Fi/,/IPv4/p' | grep "IPv4" | awk '{print $NF}')
+export HOST_IP
+echo "IP locale détectée: $HOST_IP"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DOCKER_SCRIPTS_DIR="${SCRIPT_DIR}/scripts/docker"
 

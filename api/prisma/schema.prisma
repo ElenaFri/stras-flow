@@ -6,7 +6,8 @@ datasource db {
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-1.1.x", "debian-openssl-3.0.x", "linux-musl-openssl-3.0.x"]
 }
 
 model Event {
@@ -43,10 +44,6 @@ model Geometry {
   points PointOfInterest[]
 }
 
-enum POIStatus {
-  PENDING
-  DONE
-}
 
 model PointOfInterest {
   id              Int @id @default(autoincrement())
@@ -61,11 +58,10 @@ model PointOfInterest {
   expectedRemove  DateTime?
   comment         String?
   photos          Json?
-  status          POIStatus @default(PENDING)
+  treated Boolean @default(false)
 
   event     Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   geometry  Geometry? @relation(fields: [geometryId], references: [id], onDelete: SetNull)
-  equipments PlacedEquipment[]
 }
 
 model EquipmentType {
@@ -81,7 +77,6 @@ model PlacedEquipment {
   id            Int @id @default(autoincrement())
   typeId        Int
   eventId       Int
-  poiId         Int
   elements      Int
   elementLength Float?
   lat           Float
@@ -92,7 +87,6 @@ model PlacedEquipment {
   comment       String?
 
   type   EquipmentType @relation(fields: [typeId], references: [id])
-  poi    PointOfInterest @relation(fields: [poiId], references: [id], onDelete: Cascade)
   event  Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
   actions Action[]
 }
