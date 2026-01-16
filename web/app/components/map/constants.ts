@@ -1,9 +1,6 @@
 // En développement : proxy Vite vers 127.0.0.1:4000
 // En production Docker : utiliser l'hôte et le port API exposé
-const API_ORIGIN =
+export const API_BASE_URL =
   typeof window !== "undefined"
-    ? `http://${window.location.hostname}:4000`
-    : "http://127.0.0.1:4000";
-
-export const API_BASE_URL = `${API_ORIGIN}/api`;
-export const PHOTOS_BASE_URL = `${API_ORIGIN}/photos`;
+    ? `http://${window.location.hostname}:4000/api`
+    : "http://127.0.0.1:4000/api";
