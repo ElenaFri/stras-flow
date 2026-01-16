@@ -1,29 +1,40 @@
 import { PrismaClient } from "@prisma/client";
-import {
-  POICreateInput,
-  POIUpdateInput
-} from "../schemas/pointOfInterest.schema";
+import { POICreateInput, POIUpdateInput } from "../schemas/pointOfInterest.schema";
 
 const prisma = new PrismaClient();
 
 export const getAllPoints = () => {
   return prisma.pointOfInterest.findMany({
     include: {
-      equipments: { include: { type: true } },
-      geometry: { include: { project: true } },
+      geometry: { include: { event: true } },
+      event: true,
     },
   });
 };
 
-
-export const createPointInteret = async (data: POICreateInput) => {
-  const geometry = await prisma.geometry.findUnique({
-    where: { id: data.geometryId },
-    include: { project: true },
+export const getPointsByEvent = (eventId: number) => {
+  return prisma.pointOfInterest.findMany({
+    where: { eventId },
+    include: {
+      geometry: true,
+    },
   });
+};
 
-  if (!geometry) throw new Error("Geometry does not exist.");
-  if (!geometry.project) throw new Error("Geometry must belong to a project.");
+export const createPoint = async (data: POICreateInput) => {
+  const event = await prisma.event.findUnique({
+    where: { id: data.eventId },
+  });
+  if (!event) throw new Error("Event does not exist");
+
+  if (data.geometryId !== null && data.geometryId !== undefined) {
+    const geo = await prisma.geometry.findUnique({
+      where: { id: data.geometryId },
+    });
+    if (!geo || geo.eventId !== data.eventId) {
+      throw new Error("Geometry does not belong to this event");
+    }
+  }
 
   return prisma.pointOfInterest.create({
     data: {
@@ -34,35 +45,36 @@ export const createPointInteret = async (data: POICreateInput) => {
       comment: data.comment ?? null,
       photos: data.photos ?? [],
       orderIndex: data.orderIndex ?? null,
-      geometryId: data.geometryId,
-      expectedInstall: data.expectedInstall ? new Date(data.expectedInstall) : null,
-      expectedRemove: data.expectedRemove ? new Date(data.expectedRemove) : null,
-    },
-    include: {
-      geometry: { include: { project: true } },
-      equipments: true,
+      geometryId: data.geometryId ?? null,
+      eventId: data.eventId,
+      expectedInstall: data.expectedInstall ?? null,
+      expectedRemove: data.expectedRemove ?? null,
+      treated: data.treated ?? false,
     },
   });
 };
-export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
+
+export const updatePoint = async (id: number, data: POIUpdateInput) => {
   const existing = await prisma.pointOfInterest.findUnique({
     where: { id },
-    include: { geometry: true },
   });
 
-  if (!existing) throw new Error("Point of interest not found.");
+  if (!existing) throw new Error("POI not found");
 
-  // Changement de geometry 
-  if (data.geometryId !== undefined && data.geometryId !== existing.geometryId) {
-    const newGeo = await prisma.geometry.findUnique({
+  if (data.geometryId !== undefined && data.geometryId !== null) {
+    const geo = await prisma.geometry.findUnique({
       where: { id: data.geometryId },
-      include: { project: true },
     });
-
-    if (!newGeo) throw new Error("New geometry does not exist.");
-    if (newGeo.projectId !== existing.geometry.projectId) {
-      throw new Error("Cannot move POI to a geometry from another project.");
+    if (!geo || geo.eventId !== existing.eventId) {
+      throw new Error("Geometry does not belong to this event");
     }
+  }
+
+  const newExpectedInstall = data.expectedInstall ?? existing.expectedInstall;
+  const newExpectedRemove = data.expectedRemove ?? existing.expectedRemove;
+
+  if (newExpectedInstall && newExpectedRemove && newExpectedRemove <= newExpectedInstall) {
+    throw new Error("expectedRemove must be after expectedInstall");
   }
 
   return prisma.pointOfInterest.update({
@@ -76,44 +88,38 @@ export const updatePointInteret = async (id: number, data: POIUpdateInput) => {
       ...(data.photos !== undefined && { photos: data.photos }),
       ...(data.orderIndex !== undefined && { orderIndex: data.orderIndex }),
       ...(data.geometryId !== undefined && { geometryId: data.geometryId }),
-
-      ...(data.expectedInstall !== undefined && {
-        expectedInstall: data.expectedInstall
-          ? new Date(data.expectedInstall)
-          : null,
-      }),
-      ...(data.expectedRemove !== undefined && {
-        expectedRemove: data.expectedRemove
-          ? new Date(data.expectedRemove)
-          : null,
-      }),
-    },
-    include: {
-      equipments: { include: { type: true } },
-      geometry: { include: { project: true } },
+      ...(data.expectedInstall !== undefined && { expectedInstall: data.expectedInstall }),
+      ...(data.expectedRemove !== undefined && { expectedRemove: data.expectedRemove }),
+      ...(data.treated !== undefined && { treated: data.treated }),
     },
   });
 };
 
-export const getInstallOrder = () => {
+export const getInstallOrder = (eventId: number) => {
   return prisma.pointOfInterest.findMany({
-    where: { expectedInstall: { not: null } },
+    where: {
+      eventId,
+      expectedInstall: { not: null },
+    },
     orderBy: { expectedInstall: "asc" },
-    include: { equipments: { include: { type: true } } },
   });
 };
 
-export const getRemoveOrder = () => {
+export const getRemoveOrder = (eventId: number) => {
   return prisma.pointOfInterest.findMany({
-    where: { expectedRemove: { not: null } },
+    where: {
+      eventId,
+      expectedRemove: { not: null },
+    },
     orderBy: { expectedRemove: "asc" },
-    include: { equipments: { include: { type: true } } },
   });
 };
 
-export const removePointInteret = async (id: number) => {
-  const exists = await prisma.pointOfInterest.findUnique({ where: { id } });
-  if (!exists) throw new Error("Point of interest not found.");
+export const deletePoint = async (id: number) => {
+  const exists = await prisma.pointOfInterest.findUnique({
+    where: { id },
+  });
+  if (!exists) throw new Error("POI not found");
 
   return prisma.pointOfInterest.delete({
     where: { id },

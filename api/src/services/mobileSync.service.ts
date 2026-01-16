@@ -1,17 +1,86 @@
 import { PrismaClient } from "@prisma/client";
+import { writeFileSync } from "fs";
+import { join } from "path";
 
 const prisma = new PrismaClient();
 
-export const getProjectDataForMobile = async (projectId: number) => {
-  const project = await prisma.project.findUnique({
-    where: { id: projectId },
-    include: {
-      teams: true,
+// Timestamp de dernière synchronisation
+let lastSyncTimestamp = Date.now();
+
+export function getLastSyncTimestamp() {
+  return lastSyncTimestamp;
+}
+
+export function updateSyncTimestamp() {
+  lastSyncTimestamp = Date.now();
+}
+
+/**
+ * PC → mobile
+ * Le mobile reçoit :
+ * - l’event
+ * - UNIQUEMENT les géométries (dessins)
+ * - AUCUN POI
+ */
+export const getEventDataForMobile = async (eventId: number) => {
+  const event = await prisma.event.findUnique({
+    where: { id: eventId },
+    select: {
+      id: true,
+      title: true,
+      startDate: true,
+      endDate: true,
       geometries: {
-        include: {
-          points: {
-            include: {
-              equipments: { include: { type: true } },
+        select: {
+          id: true,
+          type: true,
+          name: true,
+          color: true,
+          coordinates: true,
+          startTime: true,
+          speedMin: true,
+          speedMax: true,
+        },
+      },
+      teams: {
+        select: {
+          plannings: {
+            select: {
+              id: true,
+              teamId: true,
+              route: true,
+              actions: {
+                select: {
+                  id: true,
+                  planningId: true,
+                  equipmentId: true,
+                  type: true,
+                  at: true,
+                  equipment: {
+                    select: {
+                      id: true,
+                      typeId: true,
+                      eventId: true,
+                      elements: true,
+                      elementLength: true,
+                      lat: true,
+                      lon: true,
+                      geometry: true,
+                      installAt: true,
+                      removeAt: true,
+                      comment: true,
+                      type: {
+                        select: {
+                          id: true,
+                          name: true,
+                          description: true,
+                          sizes: true,
+                        }
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
         },
@@ -19,13 +88,22 @@ export const getProjectDataForMobile = async (projectId: number) => {
     },
   });
 
-  if (!project) throw new Error("Project not found");
-  return project;
+  if (!event) {
+    throw new Error("Event not found");
+  }
+  
+  return event;
 };
 
+/**
+ * Payload mobile → PC
+ * POI toujours dans un EVENT
+ * Geometry OPTIONNELLE
+ */
 type CreatePoiPayload = {
   operation: "create_poi";
-  geometryId: number;
+  eventId: number;
+  geometryId?: number | null;
   equipmentTypes: number[];
   poi: {
     name: string;
@@ -33,7 +111,6 @@ type CreatePoiPayload = {
     lon: number;
     address?: string;
     comment?: string;
-
     photos?: string[];
     orderIndex?: number;
     expectedInstall?: string | Date;
@@ -44,35 +121,71 @@ type CreatePoiPayload = {
 type MobileSyncPayload = CreatePoiPayload;
 
 export const syncFromMobile = async (data: MobileSyncPayload) => {
-  
-  
- 
+  console.log("📱 MOBILE SYNC PAYLOAD");
   console.log(JSON.stringify(data, null, 2));
-
-  // Affiche juste un bout des photos pour éviter 3000 lignes
-  if (data?.poi?.photos?.length) {
-    console.log("📸  Nombre de photos envoyées :", data.poi.photos.length);
-    console.log("📸  Première photo (début) :", data.poi.photos[0].slice(0, 50) + "…");
-  }
   console.log("========================================");
 
   switch (data.operation) {
     case "create_poi": {
-      const { geometryId, equipmentTypes, poi } = data;
+      const { eventId, geometryId, equipmentTypes, poi } = data;
 
-      // vérifier que la géométrie existe
-      const geometry = await prisma.geometry.findUnique({
-        where: { id: geometryId },
+      const event = await prisma.event.findUnique({
+        where: { id: eventId },
       });
-      if (!geometry) throw new Error("Geometry not found");
+      if (!event) throw new Error("Event not found");
 
-      // normalisation des photos
+      let geometry = null;
+      if (geometryId !== undefined && geometryId !== null) {
+        geometry = await prisma.geometry.findUnique({
+          where: { id: geometryId },
+        });
+        if (!geometry) throw new Error("Geometry not found");
+        if (geometry.eventId !== eventId) {
+          throw new Error("Geometry does not belong to this event");
+        }
+      }
+
       const normalizedPhotos =
         poi.photos && Array.isArray(poi.photos)
-          ? poi.photos.map((p) => String(p))
+          ? poi.photos.map(String)
           : [];
 
-      // créer le POI
+      // Sauvegarder les photos base64 en fichiers et obtenir les chemins
+      const photoFilenames: string[] = [];
+      const timestamp = Date.now();
+      
+      for (let i = 0; i < normalizedPhotos.length; i++) {
+        const photoData = normalizedPhotos[i];
+        
+        // Vérifier si c'est une data URI base64
+        if (photoData.startsWith("data:image/")) {
+          try {
+            // Extraire le type et les données base64
+            const matches = photoData.match(/^data:image\/(\w+);base64,(.+)$/);
+            if (matches) {
+              const extension = matches[1]; // jpeg, png, etc.
+              const base64Data = matches[2];
+              
+              // Créer un nom de fichier unique avec timestamp
+              const filename = `poi_${timestamp}_${i}.${extension}`;
+              const filepath = join(process.cwd(), "public", "photos", filename);
+              
+              // Convertir base64 en buffer et sauvegarder
+              const buffer = Buffer.from(base64Data, "base64");
+              writeFileSync(filepath, buffer);
+              
+              // Stocker seulement le nom du fichier (pas le chemin complet)
+              photoFilenames.push(filename);
+            }
+          } catch (error) {
+            console.error("Erreur lors de la sauvegarde de la photo:", error);
+          }
+        } else {
+          // Si ce n'est pas base64, garder tel quel (ancien format)
+          photoFilenames.push(photoData);
+        }
+      }
+
       const createdPoi = await prisma.pointOfInterest.create({
         data: {
           name: poi.name,
@@ -80,7 +193,7 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           lat: poi.lat,
           lon: poi.lon,
           comment: poi.comment ?? null,
-          photos: normalizedPhotos,
+          photos: photoFilenames,
           orderIndex: poi.orderIndex ?? null,
           expectedInstall: poi.expectedInstall
             ? new Date(poi.expectedInstall)
@@ -88,24 +201,24 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
           expectedRemove: poi.expectedRemove
             ? new Date(poi.expectedRemove)
             : null,
-          geometryId,
+          eventId,
+          geometryId: geometry ? geometry.id : null,
         },
       });
 
-      // ajouter les équipements liés
       const createdEquipments = [];
 
       for (const typeId of equipmentTypes) {
-        const equipmentType = await prisma.equipmentType.findUnique({
+        const type = await prisma.equipmentType.findUnique({
           where: { id: typeId },
         });
-        if (!equipmentType) continue;
+        if (!type) continue;
 
         const eq = await prisma.placedEquipment.create({
           data: {
             typeId,
-            poiId: createdPoi.id,
-            quantity: 1,
+            eventId,
+            elements: 1,
             lat: poi.lat,
             lon: poi.lon,
           },
@@ -113,6 +226,9 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
 
         createdEquipments.push(eq);
       }
+
+      // Mettre à jour le timestamp
+      updateSyncTimestamp();
 
       return {
         success: true,
@@ -123,6 +239,6 @@ export const syncFromMobile = async (data: MobileSyncPayload) => {
     }
 
     default:
-      throw new Error("Unsupported operation (only create_poi is allowed)");
+      throw new Error("Unsupported operation");
   }
 };

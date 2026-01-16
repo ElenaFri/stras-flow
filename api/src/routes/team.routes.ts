@@ -6,7 +6,8 @@ import {
   updateOneTeam,
   deleteOneTeam,
   addTeamMember,
-  removeTeamMember
+  removeTeamMember,
+  getAvailableUsers,
 } from "../controllers/team.controller";
 
 import { validate } from "../middleware/validate";
@@ -48,6 +49,11 @@ router.post(
 router.delete(
   "/:teamId/members/:userId",
   removeTeamMember
+);
+
+router.get(
+  "/:teamId/available-users",
+  getAvailableUsers
 );
 
 export default router;

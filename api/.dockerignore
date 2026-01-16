@@ -1,0 +1,26 @@
+# Photos lourdes (ne pas inclure dans l'image Docker)
+public/photos/
+public/**/*.jpg
+public/**/*.jpeg
+public/**/*.png
+public/**/*.gif
+
+# Fichiers de développement
+*.md
+README.md
+node_modules/
+coverage/
+*.test.*
+*.spec.*
+tests/
+__tests__/
+
+# Fichiers temporaires
+*.log
+*.tmp
+.DS_Store
+
+# Base de données de dev
+prisma/dev.db
+prisma/dev.db-journal
+data/

@@ -15,13 +15,23 @@ cd "$(dirname "$0")/../.."
 PROJECT_ROOT=$(pwd)
 echo "Projet racine: $PROJECT_ROOT"
 
-docker build -f web/Dockerfile -t ${IMAGE_NAME}:${TAG} . --no-cache
+docker build -f api/Dockerfile -t ${IMAGE_NAME}:${TAG} . --no-cache
 
 if [ $? -eq 0 ]; then
     echo "Build reussi!"
 
     echo "Test de lancement du conteneur..."
-    docker run -d -p ${PORT}:3000 -p 4001:4000 -v strasflow-db-test:/app/api/prisma --name ${CONTAINER_NAME} ${IMAGE_NAME}:${TAG}
+    docker run -d \
+        -p ${PORT}:3000 \
+        -p 4001:4000 \
+        -v strasflow-db-test:/app/api/data \
+        -e DATABASE_URL="file:/app/api/data/stras-flow.db" \
+        -e NODE_ENV=production \
+        -e PORT=3000 \
+        -e API_PORT=4000 \
+        -e API_URL=http://localhost:4000/api \
+        --name ${CONTAINER_NAME} \
+        ${IMAGE_NAME}:${TAG}
     
     if [ $? -eq 0 ]; then
         echo "Conteneur lancé avec succès !"
@@ -34,8 +44,8 @@ if [ $? -eq 0 ]; then
         echo ""
         echo "Application de test accessible sur : http://localhost:${PORT}"
         echo ""
-        echo "Attendre 10 secondes puis tester l'application..."
-        sleep 10
+        echo "Attendre 15 secondes puis tester l'application..."
+        sleep 15
         
         # Test de santé
         echo "Test de sante de l'application..."
