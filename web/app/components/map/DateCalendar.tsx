@@ -1,19 +1,18 @@
 import { useEffect, useState } from "react";
+import { formatMonthYear } from "~/utils/formatters";
 
 interface DateCalendarProps {
-  selectedDate: string;              
-  onSelect?: (date: string) => void; 
+  selectedDate: string;
+  onSelect?: (date: string) => void;
 }
 
 export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
   const today = new Date();
   const selected = selectedDate ? new Date(selectedDate) : null;
 
-
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
 
-  
   useEffect(() => {
     if (!selected) return;
     setCurrentYear(selected.getFullYear());
@@ -44,7 +43,7 @@ export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
     e.stopPropagation();
     const iso = `${currentYear}-${String(currentMonth + 1).padStart(
       2,
-      "0"
+      "0",
     )}-${String(d).padStart(2, "0")}`;
     onSelect?.(iso);
   };
@@ -61,7 +60,6 @@ export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
         marginTop: "10px",
       }}
     >
-      
       <div
         style={{
           display: "flex",
@@ -86,10 +84,7 @@ export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
         </button>
 
         <h3 style={{ margin: 0, color: "#8A33A6", fontWeight: 700 }}>
-          {new Date(currentYear, currentMonth).toLocaleDateString("fr-FR", {
-            month: "long",
-            year: "numeric",
-          })}
+          {formatMonthYear(currentYear, currentMonth)}
         </h3>
 
         <button
@@ -118,12 +113,11 @@ export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
           fontSize: "11px",
         }}
       >
-        {["L", "M", "M", "J", "V", "S", "D"].map((d) => (
-          <div key={d}>{d}</div>
+        {["L", "M", "M", "J", "V", "S", "D"].map((d, index) => (
+          <div key={`day-${index}`}>{d}</div>
         ))}
       </div>
 
-    
       <div
         style={{
           display: "grid",
@@ -165,16 +159,16 @@ export function DateCalendar({ selectedDate, onSelect }: DateCalendarProps) {
                   borderRadius: 6,
                   fontWeight: isSelected ? "bold" : "normal",
                   background: isSelected
-                    ? "#8A33A6"      
+                    ? "#8A33A6"
                     : isToday
-                    ? "#E9D7F8"      
-                    : "#f3f3f3",
+                      ? "#E9D7F8"
+                      : "#f3f3f3",
                   color: isSelected ? "white" : "#333",
                   cursor: "pointer",
                 }}
               >
                 {d}
-              </div>
+              </div>,
             );
           }
 

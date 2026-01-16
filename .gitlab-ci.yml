@@ -3,10 +3,15 @@
 # Configuration globale du pipeline : il ne peut pas etre interrompu
 default:
   interruptible: false
+  # Politique de retention par defaut des artifacts
+  artifacts:
+    expire_in: 1 week
 
 # Nettoyage immediat des jobs echoues
 variables:
   FF_ENABLE_JOB_CLEANUP: "true"
+  # Supprimer les artifacts apres expiration
+  ARTIFACTS_EXPIRE_IN: "1 week"
 
 # Template pour jobs avec scripts
 .base-job:
@@ -15,11 +20,10 @@ variables:
     - chmod +x ./scripts/*.sh
 
 stages:
-  - build
   - validate
   - test
-  - backup
   - build
+  - backup
   - deploy
   - release
 
@@ -37,9 +41,10 @@ code-lint:
   stage: test
   image: node:24-alpine
   script:
+    - cd api && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..
     - cd web && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..
-    - if [ -d "mobile" ]; then cd mobile && npm ci --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..; fi
-    - ./scripts/validate-code.sh
+    - if [ -d "mobile" ]; then cd mobile && npm install --legacy-peer-deps --ignore-scripts && npm rebuild && cd ..; fi
+    - bash ./scripts/validate-code.sh
   allow_failure: true
   rules:
     # Executer uniquement si des fichiers TS/JS ont ete modifies
@@ -65,8 +70,8 @@ code-lint:
       - web/node_modules/
       - mobile/node_modules/
 
-# Tests unitaires TS/JS
-unit-tests:
+# Tests unitaires et d'intégration TS/JS
+tests:
   extends: .base-job
   stage: test
   image: node:24-alpine
@@ -80,7 +85,6 @@ unit-tests:
     key: ${CI_COMMIT_REF_SLUG}-web-tests
     paths:
       - web/node_modules/
-      - mobile/node_modules/
   artifacts:
     when: on_success
     reports:
@@ -112,6 +116,55 @@ unit-tests:
         - "**/tsconfig*.json"
         - "**/*.test.*"
         - "**/*.spec.*"
+    # Toujours exécuter si dans main ou develop
+    - if: $CI_COMMIT_BRANCH == "main"
+
+# Tests unitaires Mobile
+tests-mobile:
+  extends: .base-job
+  stage: test
+  image: node:24-alpine
+  script:
+    - cd mobile
+    - npm ci --legacy-peer-deps --ignore-scripts
+    - npm rebuild
+    - npm test -- --coverage
+  coverage: '/All files\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*[\d\.]+\s*\|\s*([\d\.]+)/'
+  cache:
+    key: ${CI_COMMIT_REF_SLUG}-mobile-tests
+    paths:
+      - mobile/node_modules/
+  artifacts:
+    when: on_success
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: mobile/coverage/cobertura-coverage.xml
+    paths:
+      - mobile/coverage/
+    expire_in: 1 week
+  allow_failure: true
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      changes:
+        - "mobile/**/*.ts"
+        - "mobile/**/*.tsx"
+        - "mobile/**/*.js"
+        - "mobile/**/*.jsx"
+        - "mobile/package*.json"
+        - "mobile/**/*.test.*"
+        - "mobile/**/*.spec.*"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        - "mobile/**/*.ts"
+        - "mobile/**/*.tsx"
+        - "mobile/**/*.js"
+        - "mobile/**/*.jsx"
+        - "mobile/package*.json"
+        - "mobile/**/*.test.*"
+        - "mobile/**/*.spec.*"
+    - if: $CI_COMMIT_BRANCH == "main"
+
 
 backup:
   extends: .base-job
@@ -130,73 +183,16 @@ backup:
   variables:
     GIT_DEPTH: 0  # Clone complet necessaire pour acceder aux branches
 
-# Build APK
+# Build APK Android
 build-android-apk:
-  stage: build
-  image: node:24
-  before_script:
-    - apt-get update
-    - apt-get install -y openjdk-17-jdk unzip wget
-  script:
-    - cd mobile
-    - npm install --legacy-peer-deps
-    - echo "===== Running Expo Prebuild ====="
-    - npx expo prebuild --platform android --clean
-    - echo "===== Installing Android SDK ====="
-    - wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
-    - mkdir -p $HOME/android-sdk/cmdline-tools
-    - unzip -q /tmp/cmdtools.zip -d $HOME/android-sdk/cmdline-tools
-    - mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
-    - export ANDROID_HOME=$HOME/android-sdk
-    - export PATH=$PATH:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
-    - yes | sdkmanager --licenses || true
-    - sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-    - echo "===== Building APK ====="
-    - cd android
-    - chmod +x gradlew
-    - ./gradlew assembleDebug --warning-mode all --stacktrace
-    - echo "===== Verifying APK ====="
-    - ls -lh app/build/outputs/apk/debug/
-    - file app/build/outputs/apk/debug/app-debug.apk
-    - cp app/build/outputs/apk/debug/app-debug.apk ../mobile-app.apk
-    - cd ..
-    - ls -lh mobile-app.apk
-    - echo "===== APK Build Complete ====="
-  artifacts:
-    paths:
-      - mobile/mobile-app.apk
-    expire_in: 30 days
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  cache:
-    key: ${CI_COMMIT_REF_SLUG}-mobile-android
-    paths:
-      - mobile/node_modules/
-
-# Deploiement de l'APK
-deploy-android-apk:
-  stage: deploy
-  image: alpine:latest
-  before_script:
-    - apk add --no-cache curl
-  script:
-    - echo "APK disponible dans les artifacts du job build-android-apk"
-    - echo "Telechargement via GitLab UI ou API"
-    - echo "URL artifacts - $CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download"
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  dependencies:
-    - build-android-apk
-  needs:
-    - build-android-apk
-
-# Build APK
-build-android-apk:
+  extends: .base-job
   stage: build
   image: reactnativecommunity/react-native-android:latest
   before_script:
     - node --version
     - java -version
+    # Export de la variable d'environnement pour app.config.js
+    - export GOOGLE_MAPS_API_KEY="${GOOGLE_MAPS_API_KEY}"
   script:
     - cd mobile
     - npm install --legacy-peer-deps
@@ -215,90 +211,127 @@ build-android-apk:
     - cd ..
     - ls -lh stras-flow.apk
     - echo "===== APK Build Complete ====="
-  artifacts:
-    paths:
-      - mobile/stras-flow.apk
-    expire_in: 30 days
-  #rules:
-   # - if: $CI_COMMIT_BRANCH == "main" # commenté en dev, à décommenter en prod
+  after_script:
+    - |
+      if [ -f "mobile/stras-flow.apk" ]; then
+        echo "📦 Upload APK vers Package Registry..."
+        apk add --no-cache curl 2>/dev/null || apt-get update && apt-get install -y curl
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file mobile/stras-flow.apk \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-android/2.0.0/stras-flow.apk"
+        echo "✅ APK disponible sur ${CI_PROJECT_URL}/-/packages"
+      fi
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
   cache:
     key: ${CI_COMMIT_REF_SLUG}-mobile-android
     paths:
       - mobile/node_modules/
 
-# Deploiement de l'APK
-deploy-android-apk:
-  stage: deploy
-  image: alpine:latest
-  before_script:
-    - apk add --no-cache curl
-  script:
-    - echo "APK disponible dans les artifacts du job build-android-apk"
-    - echo "Telechargement via GitLab UI ou API"
-    - echo "URL artifacts - $CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/download"
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-  dependencies:
-    - build-android-apk
-  needs:
-    - build-android-apk
 
-release-desktop:
+# Build Linux installer (deb et AppImage)
+build-linux-installer:
   extends: .base-job
-  stage: release
-  image: node:24
-  services:
-    - name: mailhog/mailhog:latest
-      alias: mailhog
+  stage: build
+  image: node:20-bullseye  # Debian 11 au lieu d'Alpine pour appimagetool
   before_script:
     - apt-get update
-    - DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git bash ca-certificates curl
-    - chmod +x ./scripts/*.sh
-  variables:
-    SMTP_URL: smtp://mailhog:1025
+    - apt-get install -y git bash wget python3 file curl dpkg fuse libfuse2
   script:
-    - echo "Building desktop for tag ${CI_COMMIT_TAG}"
-    - chmod +x ./scripts/build.sh
-    - ./scripts/build.sh
+    - ./scripts/build-linux.sh
+  after_script:
     - |
-      if [ -n "$SMTP_URL" ] && [ -n "$SMTP_TO" ]; then
-        echo "📧 Sending email with download link..."
-        SIZE=$(du -sh desktop/dist | cut -f1)
-        cat > /tmp/email.txt <<'EOF'
-      From: ${SMTP_FROM}
-      To: ${SMTP_TO}
-      Subject: StrasFlow Release ${CI_COMMIT_TAG} - Build #${CI_PIPELINE_ID}
-      
-      Build réussi pour la release ${CI_COMMIT_TAG}
-      
-      Télécharger les installeurs (${SIZE}) :
-      ${CI_PROJECT_URL}/-/jobs/${CI_JOB_ID}/artifacts/browse/desktop/dist/
-      
-      Fichiers disponibles :
-      - StrasFlow-*.AppImage (Linux)
-      - strasflow-desktop-*.tar.gz (Linux archive)
-      
-      Tag: ${CI_COMMIT_TAG}
-      Commit: ${CI_COMMIT_SHORT_SHA}
-      Pipeline: ${CI_PIPELINE_URL}
-      EOF
-        
-         # Remplacer les variables dans le fichier
-        sed -i "s|\${SMTP_FROM}|${SMTP_FROM}|g" /tmp/email.txt
-        sed -i "s|\${SMTP_TO}|${SMTP_TO}|g" /tmp/email.txt
-        sed -i "s|\${CI_COMMIT_TAG}|${CI_COMMIT_TAG}|g" /tmp/email.txt
-        sed -i "s|\${CI_PIPELINE_ID}|${CI_PIPELINE_ID}|g" /tmp/email.txt
-        sed -i "s|\${SIZE}|${SIZE}|g" /tmp/email.txt
-        sed -i "s|\${CI_PIPELINE_URL}|${CI_PIPELINE_URL}|g" /tmp/email.txt
-        
-        CURL_CMD="curl --url \"$SMTP_URL\" --mail-from \"$SMTP_FROM\" --mail-rcpt \"$SMTP_TO\" --upload-file /tmp/email.txt"
-        if [ -n "$SMTP_USER" ] && [ -n "$SMTP_PASS" ]; then
-          CURL_CMD="$CURL_CMD --user \"$SMTP_USER:$SMTP_PASS\""
-        fi
-        eval "$CURL_CMD"
-        echo "✅ Email envoyé à ${SMTP_TO}"
-      else
-        echo "⚠️ Variables SMTP non configurées, email non envoyé"
+      if [ -f "artifacts/linux/strasflow_2.0.0_amd64.deb" ]; then
+        echo "📦 Upload .deb vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/linux/strasflow_2.0.0_amd64.deb \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-linux/2.0.0/strasflow_2.0.0_amd64.deb"
       fi
+    - |
+      if [ -f "artifacts/linux/StrasFlow-2.0.0-x86_64.AppImage" ]; then
+        echo "📦 Upload AppImage vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/linux/StrasFlow-2.0.0-x86_64.AppImage \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-linux/2.0.0/StrasFlow-2.0.0-x86_64.AppImage"
+      fi
+    - echo "✅ Packages disponibles sur ${CI_PROJECT_URL}/-/packages"
+  needs:
+    - job: tests
+      optional: true
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-linux
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
   rules:
-    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
+
+# Build Windows package (ZIP portable)
+build-windows-package:
+  extends: .base-job
+  stage: build
+  image: node:20-alpine
+  before_script:
+    - apk add --no-cache git bash wget python3 file curl zip
+  script:
+    - ./scripts/build-windows.sh
+  after_script:
+    - |
+      if [ -f "artifacts/windows/StrasFlow-2.0.0-Windows.zip" ]; then
+        echo "📦 Upload ZIP vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/windows/StrasFlow-2.0.0-Windows.zip \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-windows/2.0.0/StrasFlow-2.0.0-Windows.zip"
+        echo "✅ Package disponible sur ${CI_PROJECT_URL}/-/packages"
+      fi
+  needs:
+    - job: tests
+      optional: true
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-windows
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
+
+# Build macOS package (.app bundle)
+build-macos-package:
+  extends: .base-job
+  stage: build
+  image: node:20-alpine
+  before_script:
+    - apk add --no-cache git bash wget python3 file curl zip
+  script:
+    - ./scripts/build-mac.sh
+  after_script:
+    - |
+      if [ -f "artifacts/macos/StrasFlow-2.0.0-macOS.zip" ]; then
+        echo "📦 Upload ZIP vers Package Registry..."
+        curl --header "JOB-TOKEN: ${CI_JOB_TOKEN}" \
+             --upload-file artifacts/macos/StrasFlow-2.0.0-macOS.zip \
+             "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/strasflow-macos/2.0.0/StrasFlow-2.0.0-macOS.zip"
+        echo "✅ Package disponible sur ${CI_PROJECT_URL}/-/packages"
+      fi
+  needs:
+    - job: tests
+      optional: true
+  # Cache désactivé pour économiser l'espace disque du runner
+  # cache:
+  #   key: ${CI_COMMIT_REF_SLUG}-macos
+  #   paths:
+  #     - api/node_modules/
+  #     - web/node_modules/
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - when: manual
+      allow_failure: true
+

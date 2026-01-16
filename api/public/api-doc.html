@@ -1,216 +1,141 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <title>StrasFlow API Documentation</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 40px; max-width: 1000px; }
-        h1, h2, h3 { color: #2a4d8f; }
-        pre { background: #f7f7f7; padding: 12px; border-radius: 6px; }
-        table { border-collapse: collapse; width: 100%; margin: 20px 0; }
-        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
-        th { background: #eee; }
-        code { background: #f8f8f8; padding: 2px 4px; border-radius: 3px; }
-        .admin { color: #d9534f; font-weight: bold; }
-        .user { color: #0275d8; font-weight: bold; }
-    </style>
+  <meta charset="UTF-8" />
+  <title>StrasFlow API Documentation</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; max-width: 1000px; }
+    h1, h2, h3 { color: #2a4d8f; }
+    pre { background: #f7f7f7; padding: 12px; border-radius: 6px; overflow:auto; }
+    table { border-collapse: collapse; width: 100%; margin: 20px 0; }
+    th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+    th { background: #eee; }
+    code { background: #f8f8f8; padding: 2px 4px; border-radius: 3px; }
+  </style>
 </head>
 <body>
 
-<h1>StrasFlow – Documentation API </h1>
+<h1>StrasFlow – Documentation API</h1>
 <p>Base URL : <code>http://localhost:4000/api</code></p>
 
 <hr>
 
-<h2>1. Authentification – /api/auth</h2>
-
-<h3>POST /api/auth/login</h3>
-<p><b>Public</b></p>
-<p>Retourne un token JWT valide 7 jours.</p>
-
-<pre>{
-  "username": "alice",
-  "password": "user123"
-}</pre>
-
-<h3>Réponse</h3>
-<pre>{
-  "token": "xxx.yyy.zzz",
-  "user": {
-     "id": 2,
-     "username": "alice",
-     "isAdmin": false
-  }
-}</pre>
-
-<p>Utilisation du token :</p>
-<pre>Authorization: Bearer VOTRE_TOKEN</pre>
-
-<hr>
-
-<h2>2. Equipment Types – /api/types</h2>
-
+<h2>Equipment Types</h2>
 <table>
-<tr><th>Méthode</th><th>Route</th><th>Rôle</th><th>Description</th></tr>
-<tr><td>GET</td><td>/api/types</td><td class="user">user+admin</td><td>Liste des types d’équipements</td></tr>
-<tr><td>GET</td><td>/api/types/name/:name</td><td class="user">user+admin</td><td>Obtenir un type par nom</td></tr>
-<tr><td>GET</td><td>/api/types/:id</td><td class="user">user+admin</td><td>Obtenir un type par id</td></tr>
-<tr><td>POST</td><td>/api/types</td><td class="admin">admin</td><td>Créer un type</td></tr>
-<tr><td>PUT</td><td>/api/types/:id</td><td class="admin">admin</td><td>Modifier un type</td></tr>
-<tr><td>DELETE</td><td>/api/types/:id</td><td class="admin">admin</td><td>Supprimer un type</td></tr>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/types</td><td>Liste des types</td></tr>
+  <tr><td>GET</td><td>/api/types/name/:name</td><td>Type par nom</td></tr>
+  <tr><td>GET</td><td>/api/types/:id</td><td>Type par ID</td></tr>
+  <tr><td>POST</td><td>/api/types</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/types/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/types/:id</td><td>Suppression</td></tr>
 </table>
 
 <hr>
 
-<h2>3. Projects – /api/projects</h2>
-
+<h2>Equipments Placed</h2>
 <table>
-<tr><th>Méthode</th><th>Route</th><th>Rôle</th><th>Description</th></tr>
-<tr><td>GET</td><td>/api/projects</td><td class="user">user+admin</td><td>User → projets de ses équipes</td></tr>
-<tr><td>POST</td><td>/api/projects</td><td class="admin">admin</td><td>Créer un projet (avec géométrie initiale)</td></tr>
-<tr><td>GET</td><td>/api/projects/:id</td><td class="user">user+admin</td><td>Détails d’un projet (si membre)</td></tr>
-<tr><td>PUT</td><td>/api/projects/:id</td><td class="admin">admin</td><td>Modifier un projet</td></tr>
-<tr><td>DELETE</td><td>/api/projects/:id</td><td class="admin">admin</td><td>Supprimer un projet</td></tr>
-<tr><td>POST</td><td>/api/projects/:projectId/teams</td><td class="admin">admin</td><td>Assigner des équipes</td></tr>
-<tr><td>DELETE</td><td>/api/projects/:projectId/teams/:teamId</td><td class="admin">admin</td><td>Retirer une équipe</td></tr>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/equipments</td><td>Liste des équipements placés</td></tr>
+  <tr><td>POST</td><td>/api/equipments</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/equipments/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/equipments/:id</td><td>Suppression</td></tr>
 </table>
 
 <hr>
 
-<h2>4. Geometries – /api/geometries</h2>
-
+<h2>Points of Interest</h2>
 <table>
-<tr><th>Méthode</th><th>Route</th><th>Rôle</th><th>Description</th></tr>
-<tr><td>GET</td><td>/api/geometries/:projectId</td><td class="user">user+admin</td><td>Liste des géos d’un projet</td></tr>
-<tr><td>POST</td><td>/api/geometries</td><td class="admin">admin</td><td>Créer une géométrie</td></tr>
-<tr><td>PUT</td><td>/api/geometries/:id</td><td class="admin">admin</td><td>Modifier une géométrie</td></tr>
-<tr><td>DELETE</td><td>/api/geometries/:id</td><td class="admin">admin</td><td>Supprimer une géométrie (sauf la dernière)</td></tr>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/points/event/:eventId</td><td>Liste des POI d’un event</td></tr>
+  <tr><td>GET</td><td>/api/points/event/:eventId/install-order</td><td>Ordre d’installation (expectedInstall asc)</td></tr>
+  <tr><td>GET</td><td>/api/points/event/:eventId/remove-order</td><td>Ordre de retrait (expectedRemove asc)</td></tr>
+  <tr><td>POST</td><td>/api/points</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/points/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/points/:id</td><td>Suppression</td></tr>
 </table>
 
 <hr>
 
-<h2>5. Points of Interest – /api/points</h2>
-
+<h2>Events</h2>
 <table>
-<tr><th>Méthode</th><th>Route</th><th>Rôle</th><th>Description</th></tr>
-<tr><td>GET</td><td>/api/points</td><td class="user">user+admin</td><td>Liste des POI des projets accessibles</td></tr>
-<tr><td>GET</td><td>/api/points/install-order</td><td class="user">user+admin</td><td>Ordre prévu d’installation</td></tr>
-<tr><td>GET</td><td>/api/points/remove-order</td><td class="user">user+admin</td><td>Ordre prévu de retrait</td></tr>
-<tr><td>POST</td><td>/api/points</td><td class="user">user+admin</td><td>Créer un POI (accès géométrie requis)</td></tr>
-<tr><td>PUT</td><td>/api/points/:id</td><td class="user">user+admin</td><td>Modifier un POI (même projet)</td></tr>
-<tr><td>DELETE</td><td>/api/points/:id</td><td class="user">user+admin</td><td>Supprimer un POI</td></tr>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/events</td><td>Liste des events</td></tr>
+  <tr><td>POST</td><td>/api/events</td><td>Création</td></tr>
+  <tr><td>GET</td><td>/api/events/:id</td><td>Event par ID</td></tr>
+  <tr><td>PUT</td><td>/api/events/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/events/:id</td><td>Suppression</td></tr>
 </table>
 
 <hr>
 
-<h2>6. Placed Equipments – /api/equipments</h2>
-
+<h2>Geometries</h2>
 <table>
-<tr><th>Méthode</th><th>Route</th><th>Rôle</th><th>Description</th></tr>
-<tr><td>GET</td><td>/api/equipments</td><td class="user">user+admin</td><td>Équipements visibles dans ses projets</td></tr>
-<tr><td>POST</td><td>/api/equipments</td><td class="user">user+admin</td><td>Créer un équipement (accès POI)</td></tr>
-<tr><td>PUT</td><td>/api/equipments/:id</td><td class="user">user+admin</td><td>Modifier équipement</td></tr>
-<tr><td>DELETE</td><td>/api/equipments/:id</td><td class="user">user+admin</td><td>Supprimer équipement</td></tr>
-</table>
-
-
-<h2>8. Users – /api/users</h2>
-
-<table>
-<tr><th>Méthode</th><th>Route</th><th>Rôle</th><th>Description</th></tr>
-<tr><td>GET</td><td>/api/users</td><td class="user">user+admin</td><td>User → membres de ses équipes / Admin → tous</td></tr>
-<tr><td>POST</td><td>/api/users</td><td class="admin">admin</td><td>Créer un utilisateur</td></tr>
-<tr><td>PUT</td><td>/api/users/:id</td><td class="admin">admin</td><td>Modifier utilisateur</td></tr>
-<tr><td>DELETE</td><td>/api/users/:id</td><td class="admin">admin</td><td>Supprimer (admin impossible)</td></tr>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/geometries/event/:eventId</td><td>Liste des géométries d’un event</td></tr>
+  <tr><td>POST</td><td>/api/geometries</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/geometries/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/geometries/:id</td><td>Suppression</td></tr>
 </table>
 
 <hr>
 
-<h2>9. Teams – /api/teams</h2>
-
+<h2>Plannings</h2>
 <table>
-<tr><th>Méthode</th><th>Route</th><th>Rôle</th><th>Description</th></tr>
-<tr><td>GET</td><td>/api/teams</td><td class="user">user+admin</td><td>User → ses équipes / Admin → toutes</td></tr>
-<tr><td>GET</td><td>/api/teams/:id</td><td class="admin">admin</td><td>Details d’une équipe</td></tr>
-<tr><td>POST</td><td>/api/teams</td><td class="admin">admin</td><td>Créer équipe</td></tr>
-<tr><td>PUT</td><td>/api/teams/:id</td><td class="admin">admin</td><td>Modifier équipe</td></tr>
-<tr><td>DELETE</td><td>/api/teams/:id</td><td class="admin">admin</td><td>Supprimer équipe</td></tr>
-<tr><td>POST</td><td>/api/teams/:teamId/members</td><td class="admin">admin</td><td>Ajouter un membre</td></tr>
-<tr><td>DELETE</td><td>/api/teams/:teamId/members/:userId</td><td class="admin">admin</td><td>Retirer un membre</td></tr>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/plannings/team/:teamId</td><td>Liste des plannings d’une team</td></tr>
+  <tr><td>GET</td><td>/api/plannings/:id</td><td>Planning par ID</td></tr>
+  <tr><td>POST</td><td>/api/plannings</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/plannings/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/plannings/:id</td><td>Suppression</td></tr>
 </table>
 
 <hr>
 
-<h2>10. Tester via Postman</h2>
+<h2>Actions</h2>
+<table>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/actions/planning/:planningId</td><td>Liste des actions d’un planning</td></tr>
+  <tr><td>GET</td><td>/api/actions/:id</td><td>Action par ID</td></tr>
+  <tr><td>POST</td><td>/api/actions</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/actions/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/actions/:id</td><td>Suppression</td></tr>
+</table>
 
-<h3>1. Connexion</h3>
-<pre>POST http://localhost:4000/api/auth/login</pre>
+<hr>
 
-<h3>2. Copier le token</h3>
-<pre>Authorization → Bearer TOKEN</pre>
+<h2>Teams</h2>
+<table>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/teams</td><td>Liste des équipes</td></tr>
+  <tr><td>GET</td><td>/api/teams/:id</td><td>Équipe par ID</td></tr>
+  <tr><td>POST</td><td>/api/teams</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/teams/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/teams/:id</td><td>Suppression</td></tr>
+  <tr><td>POST</td><td>/api/teams/:teamId/members</td><td>Ajouter un membre (body: userId)</td></tr>
+  <tr><td>DELETE</td><td>/api/teams/:teamId/members/:userId</td><td>Retirer un membre</td></tr>
+</table>
 
-<h3>3. Appeler les routes protégées</h3>
+<hr>
 
+<h2>Users</h2>
+<table>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/users</td><td>Liste des users</td></tr>
+  <tr><td>POST</td><td>/api/users</td><td>Création</td></tr>
+  <tr><td>PUT</td><td>/api/users/:id</td><td>Mise à jour</td></tr>
+  <tr><td>DELETE</td><td>/api/users/:id</td><td>Suppression</td></tr>
+</table>
 
-<h2>11. Tester via terminal au début</h2>
+<hr>
 
-<h3>exemple 1</h3>
-<pre>curl -X POST http://localhost:4000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "alice",
-    "password": "user123"
-  }'</pre>
+<h2>Mobile Sync</h2>
+<table>
+  <tr><th>Méthode</th><th>Endpoint</th><th>Description</th></tr>
+  <tr><td>GET</td><td>/api/mobile-sync/ip</td><td>IP/port local pour le front</td></tr>
+  <tr><td>GET</td><td>/api/mobile-sync/event/:eventId</td><td>Récupérer un event “mobile” (géométries uniquement)</td></tr>
+  <tr><td>POST</td><td>/api/mobile-sync/sync</td><td>Sync mobile → PC</td></tr>
+</table>
 
-<h3>exemple 2</h3>
-<pre>curl -X GET http://localhost:4000/api/projects \
-  -H "Authorization: Bearer VOTRE_TOKEN_ICI"</pre>
-<h3>exemple 3</h3> 
-<pre> curl -X POST http://localhost:4000/api/equipments \
-  -H "Authorization: Bearer TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "typeId": 1,
-    "poiId": 5,
-    "quantity": 3,
-    "lat": 48.6001,
-    "lon": 7.8002
-  }'</pre>
-  
-  <h2>12. Tester via front js exemples</h2>
-<pre> async function getProjects() {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch("http://localhost:4000/api/projects", {
-    headers: {
-      "Authorization": "Bearer " + token
-    }
-  });
-
-  return res.json();
-}
- </pre>
-
- <pre> 
-  async function createPOI() {
-    const token = localStorage.getItem("token");
-  
-    const res = await fetch("http://localhost:4000/api/points", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer " + token
-      },
-      body: JSON.stringify({
-        name: "Nouveau POI",
-        lat: 48.6,
-        lon: 7.8,
-        geometryId: 3
-      })
-    });
-  
-    return res.json();
-  } </pre>
 </body>
 </html>
-

@@ -21,6 +21,15 @@ export default defineConfig({
         '**/*.d.ts',
         '**/*.test.ts',
         '**/*.test.tsx',
+        '.react-router/**', // Exclure les fichiers générés par React Router
+        '**/.react-router/**', // Patterns alternatifs
+        '**/+types/**', // Fichiers de types auto-générés
+        '**/types.ts', // Fichiers de définitions de types uniquement
+        'app/types/**', // Fichiers de types (interfaces TypeScript uniquement)
+        'server.js', // Serveur de dev
+        '**/*.mjs', // Fichiers de test .mjs
+        'test-*.mjs', // Fichiers de test
+        '**/testHelpers.ts', // Utilitaires de test
       ],
     },
     exclude: [

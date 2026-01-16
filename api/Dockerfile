@@ -1,61 +1,95 @@
+# syntax=docker/dockerfile:1.4
+
 # ========================================
-# Stage 1: Build de l'API (Backend)
+# Stage 1: Dépendances API (Layer de cache)
+# ========================================
+FROM node:22-alpine AS api-deps
+
+WORKDIR /api
+
+# Copier UNIQUEMENT les fichiers de dépendances
+# Cette layer sera mise en cache tant que package.json ne change pas
+COPY api/package*.json ./
+
+# Installation avec cache npm monté et partagé (BuildKit)
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm ci --legacy-peer-deps --prefer-offline --no-audit --no-fund
+
+# ========================================
+# Stage 2: Build de l'API (Backend)
 # ========================================
 FROM node:22-alpine AS api-builder
 
 WORKDIR /api
 
-# Copier les fichiers de l'API (depuis le contexte racine)
+# Copier node_modules depuis le stage précédent
+COPY --from=api-deps /api/node_modules ./node_modules
 COPY api/package*.json ./
-RUN npm config set registry https://registry.npmmirror.com && \
-    npm ci --legacy-peer-deps
 
+# Copier le schema Prisma en premier (change moins souvent que le code)
 COPY api/tsconfig.json ./
 COPY api/prisma ./prisma
-COPY api/src ./src
-COPY api/public ./public
 
 # Définir DATABASE_URL pour Docker (utilisé par Prisma)
-ENV DATABASE_URL="file:./data/stras-flow.db"
+ENV DATABASE_URL="file:/app/api/data/stras-flow.db"
 
-# Générer Prisma client
-RUN npx prisma generate
+# Générer Prisma client (avec cache)
+RUN --mount=type=cache,target=/root/.cache,sharing=locked \
+    npx prisma generate
 
-# Builder l'application d'abord (avant le seed pour éviter les conflits)
-RUN npm run build
+# Copier le code source (change plus souvent)
+COPY api/src ./src
+COPY api/public/*.html ./public/
 
-# Nettoyer le cache (seed au démarrage, pas au build)
-RUN rm -rf /root/.npm /tmp/*
+# Build de l'application
+RUN --mount=type=cache,target=/root/.cache,sharing=locked \
+    npm run build && \
+    npx tsc prisma/seed.ts --outDir dist/prisma --esModuleInterop --resolveJsonModule --skipLibCheck
 
 # ========================================
-# Stage 2: Build du client web (Frontend)
+# Stage 3: Dépendances Web (Layer de cache)
+# ========================================
+FROM node:22-alpine AS web-deps
+
+WORKDIR /web
+
+# Copier UNIQUEMENT les fichiers de dépendances
+COPY web/package*.json ./
+
+# Installation avec cache npm monté
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm ci --legacy-peer-deps --prefer-offline --no-audit --no-fund
+
+# ========================================
+# Stage 4: Build du client web (Frontend)
 # ========================================
 FROM node:22-alpine AS web-builder
 
 WORKDIR /web
 
-# Dépendances de développement
+# Copier node_modules depuis le stage précédent
+COPY --from=web-deps /web/node_modules ./node_modules
 COPY web/package*.json ./
-RUN npm config set registry https://registry.npmmirror.com && \
-    npm ci --legacy-peer-deps
 
-# Build du frontend
-COPY web/ ./
-RUN npm run build
+# Copier les fichiers de configuration
+COPY web/tsconfig.json web/vite.config.ts web/react-router.config.ts ./
 
-# Nettoyer le cache
-RUN rm -rf /root/.npm /tmp/*
+# Copier le code source (web/public sera monté comme volume)
+COPY web/app ./app
+
+# Build avec cache Vite monté et partagé
+RUN --mount=type=cache,target=/web/node_modules/.vite,sharing=locked \
+    --mount=type=cache,target=/root/.cache,sharing=locked \
+    npm run build
 
 # ========================================
-# Stage 3: Image finale (Production)
+# Stage 5: Image finale (Production)
 # ========================================
 FROM node:22-alpine
 
-# Installer tini et sqlite pour une meilleure gestion des processus et vérification de la base de données
-RUN apk add --no-cache tini sqlite && rm -rf /var/cache/apk/*
-
-# L'utilisateur avec UID 1000 existe déjà dans l'image de base (node)
-# On l'utilise directement pour correspondre aux permissions de l'hôte
+# Installer uniquement tini pour la gestion des processus
+RUN apk add --no-cache tini && \
+    rm -rf /var/cache/apk/*
 
 WORKDIR /app
 
@@ -67,8 +101,8 @@ COPY --from=api-builder /api/public ./api/public
 
 # Installer uniquement les dépendances de production pour l'API
 WORKDIR /app/api
-RUN npm install --omit=dev --ignore-scripts && \
-    rm -rf /root/.npm /tmp/*
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund
 
 # Copier le Prisma Client déjà généré depuis le builder
 COPY --from=api-builder /api/node_modules/.prisma ./node_modules/.prisma
@@ -79,52 +113,29 @@ WORKDIR /app
 # ---- Copier le client web ----
 COPY --from=web-builder /web/package*.json ./web/
 COPY --from=web-builder /web/build ./web/build
-COPY --from=web-builder /web/public ./web/public
+# Note: web/public sera monté comme volume au runtime
 
 # Installer uniquement les dépendances de production pour le web
 WORKDIR /app/web
-RUN npm install --omit=dev --legacy-peer-deps --ignore-scripts && \
-    rm -rf /root/.npm /tmp/*
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    npm install --omit=dev --legacy-peer-deps --ignore-scripts --prefer-offline --no-audit --no-fund
 
 WORKDIR /app
 
 # Copier le script de démarrage
 COPY start.sh /app/start.sh
-RUN chmod +x /app/start.sh
 
-# Nettoyer les fichiers inutiles dans node_modules
-RUN find /app/node_modules -name "*.md" -type f -delete 2>/dev/null || true && \
-    find /app/node_modules -name "LICENSE*" -type f -delete 2>/dev/null || true && \
-    find /app/node_modules -name "CHANGELOG*" -type f -delete 2>/dev/null || true && \
-    find /app/node_modules -type d -name "test" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "tests" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "__tests__" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "example" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "examples" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "benchmark" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "docs" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "*-darwin-*" -exec rm -rf {} + 2>/dev/null || true && \
-    find /app/node_modules -type d -name "*-win32-*" -exec rm -rf {} + 2>/dev/null || true
+# Convertir les fins de ligne Windows -> Linux et rendre exécutable
+RUN sed -i 's/\r$//' /app/start.sh && \
+    chmod +x /app/start.sh
 
-# Supprimer les gros packages de dev qui ne servent plus après le build
-RUN rm -rf /app/api/node_modules/typescript \
-           /app/api/node_modules/@typescript-eslint \
-           /app/api/node_modules/eslint \
-           /app/api/node_modules/ts-node-dev \
-           /app/web/node_modules/typescript \
-           /app/web/node_modules/@typescript-eslint \
-           /app/web/node_modules/eslint \
-           /app/web/node_modules/prettier \
-           /app/web/node_modules/vite \
-           /app/web/node_modules/@vitejs \
-           /app/web/node_modules/vitest \
-           /app/web/node_modules/@vitest \
-           /app/web/node_modules/jsdom \
-           /app/web/node_modules/@testing-library \
-           2>/dev/null || true
+# Nettoyer les fichiers inutiles dans node_modules (une seule passe optimisée)
+RUN find /app -type f \( -name "*.md" -o -name "LICENSE*" -o -name "CHANGELOG*" -o -name "*.ts" ! -name "*.d.ts" \) -delete 2>/dev/null || true && \
+    find /app -type d \( -name "test" -o -name "tests" -o -name "__tests__" -o -name "example" -o -name "examples" -o -name "benchmark" -o -name "docs" -o -name ".github" -o -name "coverage" -o -name "*-darwin-*" -o -name "*-win32-*" \) -prune -exec rm -rf {} + 2>/dev/null || true && \
+    rm -rf /app/*/node_modules/.cache /app/*/.npm /root/.npm
 
 # Changer propriétaire pour /app/api (nécessaire pour Prisma et la DB)
-RUN mkdir -p /app/api/data && \
+RUN mkdir -p /app/api/data /app/api/public/photos && \
     chown -R node:node /app/api && \
     chmod -R 775 /app/api
 USER node

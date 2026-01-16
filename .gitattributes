@@ -1,0 +1,3 @@
+# Fichier .gitattributes pour gérer les fins de ligne
+# Force LF pour les scripts shell (même sur Windows)
+*.sh text eol=lf

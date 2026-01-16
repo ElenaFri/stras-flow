@@ -1,7 +1,10 @@
-# StrasFlow - Version 1 "Frigg"
+# StrasFlow - Version 2 "Gefjun"
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
-[![Coverage](https://git.unistra.fr/fenrir/stras-flow/badges/31-repo/coverage.svg)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+![Tests Web](https://img.shields.io/badge/tests%20web-2259%20passed-success)
+[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/main/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+![Tests Mobile](https://img.shields.io/badge/tests%20mobile-50%20passed-success)
+[![Coverage Mobile](https://git.unistra.fr/fenrir/stras-flow/badges/main/coverage.svg?job=tests-mobile)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -11,21 +14,71 @@
 - **_Frontend mobile :_** [Amine BENOMAR](https://git.unistra.fr/abenomar) + [Matthias SAMI](https://git.unistra.fr/msami)
 - **_Cheffe de projet :_** Elena FRISON
 
+## Installation
+
+Les installeurs pour Linux, Windows, Mac OS et Android sont disponibles [ici](https://git.unistra.fr/fenrir/stras-flow/-/packages).
+
+**Important !** Au moment de l'échange avec l'application local, il est impératif que l'utilisateur du smartphone se connecte sur le même réseau local pour que le trasnfert soit possible.
+
+Dans la version actuelle de Stras'Flow, il est vivement conseillé d'être sur le mode clair pour un affichage optimal sur smartphone.
+
+### Linux
+
+**.deb**
+
+Temps de première installation indicatif : 10 min (c'est l'extraction de la carte qui prend du temps, merci de votre compréhension).
+
+Une réinstallation ne prendra qu'une ou deux minutes.
+
+- Installation : `sudo dpkg -i /path/to/strasflow_2.0.0_amd64.deb`
+- Lancement : `strasflow` (ou depuis le menu Applications --> Bureautique)
+
+**AppImage**
+
+- Lancement : 
+```
+chmod +x /path/to/StrasFlow-2.0.0-x86_64.AppImage
+/path/to/StrasFlow-2.0.0-x86_64.AppImages
+``` 
+
+### Windows
+
+**.zip**
+
+1. Décompresser l'archive `StrasFlow-2.0.0-Windows.zip` ;
+2. Double-clic sur `start.bat`.
+
+### Mac OS
+
+**.zip**
+
+1. Décompresser l'archive `StrasFlow-2.0.0-macOS.zip` ;
+2. Glisser `StrasFlow.app` dans Applications ;
+3. Double-clic.
+
+### Android
+
+**.apk**
+
+Ouvrir le fichier sur smartphone et attendre la fin de l'installation.
+
+Au premier lancement, accepter la géolocalisation.
+
 ## Screenshots
 
 ![Client lourd - Lancement](visuals/screenshots/web_launch.png)
 
-![Client lourd - Carte](visuals/screenshots/project_geometry.png)
+![Client lourd - Menu](visuals/screenshots/map_with_menu_deployed.png)
 
-![Client lourd - Personnels](visuals/screenshots/staff.png)
+![Client lourd - Carte](visuals/screenshots/map_with_controls.png)
 
-<p>
-  <img src="visuals/screenshots/web_add_poi.png" alt="Client lourd - Ajout d'un point d'intérêt" width="35%" />
-  <img src="visuals/screenshots/web_add_equipment.png" alt="Client lourd - Ajout d'un équipement" width="15%" />
-    <img src="visuals/screenshots/menu.png" alt="Client lourd - Menu" width="45%" />
-</p>
+![Client lourd - Employés](visuals/screenshots/staff.png)
 
-![Client lourd - Planning](visuals/screenshots/equipment_placement.png)
+![Client lourd - Plannings](visuals/screenshots/equipment_placement.png)
+
+![Client lourd - Plannings par équipe](visuals/screenshots/equipment_selection.png)
+
+![Client lourd - Transfert de données](visuals/screenshots/sync.png)
 
 ## Règles de collaboration Git
 
@@ -90,8 +143,27 @@ Aussi, afin de faciliter les différentes étapes de ce travail, il est proposé
 
 - Opérations de logistique sur les voies publiques de la ville de Strasbourg (zone pouvant être étendue à l'Eurométropole).
 - Liste des équipements nécessaires pour la logistique (barrières, etc.) : voir le document [ici](https://docs.google.com/document/d/1egM0YkQwXpFQsU0ZBYZg0PJSASqp9LlioGetXlEXbEg/edit).
+- Terminologie : page [Wiki](https://git.unistra.fr/fenrir/stras-flow/-/wikis/Vocabulaire) ci-contre.
 
-## Sprint Backlog (du 24 novembre au 5 décembre)
+## Sprint 3 Backlog (du 10 décembre au 12 janvier)
+
+Cette évolution de l'application concerne principalement la manière d'afficher les informations chronologiques des poses et déposes des équipement, l'ajout d'informations sur la carte et la gestion des plannings des équipes.
+
+#### Fonctionnalités attendues
+
+- [x] Saisie sous forme de polyligne des éléments de type barrière ou bloc de béton sur la carte
+- [x] Calcul automatique du nombre d'éléments nécessaires en fonction de la longueur de la polyligne
+- [x] Saisie d'informations chronologiques pour les parcours (date et heure de début, vitesse la plus rapide et la moins rapide)
+- [x] Affichage chronologique des équipements sur la carte entre le début et la fin de la manifestation (défilement pas à pas)
+- [x] Possibilité de filtrer les équipements par type (ex. ne voir que les barrières Héras)
+- [x] Possibilité d'ajouter des points d'attention sur la carte (symbole ! avec une description associée, pas de notion de temps pour ces éléments)
+- [x] Affectation d'éléments de sécurité à une équipe, associés à une action (pose ou dépose)
+- [x] Génération d'un planning par équipe (PDF)
+- [x] Récupération d'un planning sur l'application mobile
+
+---
+
+## Sprint 2 Backlog (du 24 novembre au 5 décembre)
 
 Cette version vient compléter le prototype précédent en ajoutant les fonctionnalités nécessaires pour obtenir une première version exploitable de l'outil. Pour cela, il convient d'ajouter la possibilité de s'authentifier de manière sécurisée, de sauvegarder différents projets d'événements et d'enregistrer les informations chronologiques de pose et dépose des équipements liés aux points à sécuriser.
 
@@ -102,12 +174,12 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
 **Gestion des personnels**
 
 - [x] création, modification, suppression d'une personne (nom, prénom)
-- [xx] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
+- [x] création, modification, suppression d'une équipe (numéro, nom, liste des membres)
     
 **Gestion des projets d'événement**
 
 - [x] création, modification, suppression d'un projet d'événement, identifié par un nom, une date et un ensemble de géométries permettant de le décrire (zone de couverture, tracé de la course, etc.)
-- [ ] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
+- [x] sauvegarde des projets dans un format sécurisé non lisible hors de l'application
 - [x] sélection et visualisation d'un projet existant
 - [x] modification du projet sélectionné (ajout de point d'intérêt, modification, déplacement, suppression, récupération de nouveaux points via mobile, etc.)
     
@@ -153,9 +225,11 @@ Attention : les applications ne doivent pas dépendre d'une connexion internet, 
   - Les tests (linting et tests unitaires) ne sont réalisés que si un fichier de code a changé.
   - La couverture de code est affichée dans le readme.
   - Un backup des branches des features (non protégées contre les pushs directs) est réalisé tous les soirs et envoyé vers un dépôt privé distant.
-- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement :
+- [x] Concevoir une image docker conteneurisant votre application web et qui puisse être déployée rapidement et facilement.
+- [x] Trouver (ou concevoir) une solution technique permettant d'automatiser complètement l'intégration des modifications et le déploiement de votre application.
+- [x] Ce déploiement automatique doit s'effectuer dès qu'une nouvelle version stable est disponible.
 
-## Déploiement
+## Conteneurisation
 
 1. Installer les dépendances (au premier run) :
 
@@ -204,6 +278,7 @@ cp api/.env.example api/.env
 ./docker.sh logs
 ./docker.sh stop
 ./docker.sh clean
+./docker.sh prune
 ```
 
 ### Image Docker
@@ -211,30 +286,6 @@ cp api/.env.example api/.env
 Description de l'image Docker obtenue :
 
 - Build multi-stage (Node.js 22-alpine)
-- Taille (API + client lourd) : 1.32Go
-- Tuiles + données OSM (fonctionnement offline)
+- Taille (API + client lourd) : 808Mo
+- Tuiles + données OSM (fonctionnement offline), montées en _bind mount_
 - `tini` pour gérer les signaux
-
-### Fonctionnalités d'export
-
-#### Export Excel
-
-Bouton en bas à droite de la carte. Exporte, au format `.xlsx`, tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant :
-
-- Tableau formaté avec filtres automatiques
-- En-tête aux couleurs de la charte graphique
-- Ligne de total avec formule `SUBTOTAL()` dynamique
-- Bordures et mise en page
-- **Bibliothèque utilisée :** `xlsx-js-style` (support complet des styles Excel)
-
-#### Export PDF
-
-Bouton PDF en bas à droite (à gauche du bouton Excel). Génère un PDF A4 paysage contenant :
-
-- Page 1 : Capture d'écran de la carte
-- Page 2+ : Tableau de tous les points d'intérêt et équipements si aucun projet sélectionné, ceux du projet sélectionné le cas échéant, avec commentaires et nombre de photos
-- En-tête avec titre, dates de l'événement et date de génération
-- Numérotation des pages et total général des équipements
-- Bibliothèques utilisées :
-  - `jspdf` : Génération du PDF
-  - `modern-screenshot` : Capture de la carte (support natif des couleurs `oklch()` de Tailwind CSS v4)
