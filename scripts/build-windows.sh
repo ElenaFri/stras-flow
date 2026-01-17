@@ -119,11 +119,16 @@ if [ -f "web/public/map.osm" ]; then
     cp web/public/map.osm "$BUILD_DIR/web/"
 fi
 if [ -d "web/public/tiles" ]; then
-    echo -e "${BLUE}  Compression des tuiles...${NC}"
+    TILES_SIZE_RAW=$(du -sb web/public/tiles | cut -f1)
+    TILES_SIZE_GB=$(echo "scale=2; $TILES_SIZE_RAW / 1024 / 1024 / 1024" | bc)
+    echo -e "${BLUE}  Compression des tuiles (${TILES_SIZE_GB}GB)...${NC}"
+    echo -e "${YELLOW}  Cela peut prendre plusieurs minutes...${NC}"
+    
     # Créer un ZIP pour Windows (compatible PowerShell natif)
     if command -v zip &> /dev/null; then
         cd web/public
-        zip -q -r "../../$BUILD_DIR/web/tiles.zip" tiles/
+        # Utiliser la compression la plus rapide (-1) pour les tuiles PNG déjà compressées
+        zip -1 -r "../../$BUILD_DIR/web/tiles.zip" tiles/ 2>&1 | grep -v "adding:" || true
         cd ../..
         TILES_SIZE=$(du -sh web/public/tiles | cut -f1)
         COMPRESSED_SIZE=$(du -sh "$BUILD_DIR/web/tiles.zip" | cut -f1)
@@ -227,53 +232,6 @@ REM Ouvrir dans le navigateur
 start http://localhost:3000
 
 pause
-EOF
-
-timeout /t 3 /nobreak > nul
-
-echo 🌐 Démarrage du serveur web...
-cd web
-set PORT=3000
-set API_URL=http://127.0.0.1:4000/api
-start "StrasFlow Web" cmd /c "npx react-router-serve .\build\server\index.js"
-cd ..
-
-timeout /t 3 /nobreak > nul
-
-echo.
-echo ✅ Stras' Flow est démarré !
-echo 📱 Application: http://localhost:3000
-echo 🔧 API: http://localhost:4000
-echo.
-echo 💡 Fermez cette fenêtre pour arrêter l'application
-echo.
-
-REM Ouvrir dans le navigateur
-start http://localhost:3000
-
-REM Attendre la fermeture
-pause
-
-REM Cleanup: Tuer brutalement tous les processus Node sur les ports 3000 et 4000
-echo.
-echo 🛑 Arret de Stras Flow...
-
-REM Méthode 1: Tuer tous les node.exe
-taskkill /F /IM node.exe 2>nul
-
-REM Méthode 2: Tuer par port avec netstat
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr :4000 ^| findstr LISTENING') do (
-    echo Liberation du port 4000 (PID %%a)...
-    taskkill /F /PID %%a 2>nul
-)
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr :3000 ^| findstr LISTENING') do (
-    echo Liberation du port 3000 (PID %%a)...
-    taskkill /F /PID %%a 2>nul
-)
-
-REM Attendre la liberation
-timeout /t 2 /nobreak >nul
-echo ✅ Ports liberes
 EOF
 
 # Créer un README
