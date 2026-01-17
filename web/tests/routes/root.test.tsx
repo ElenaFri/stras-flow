@@ -1,7 +1,18 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { links } from "~/root";
 import { render, screen } from "@testing-library/react";
 import { Layout, ErrorBoundary } from "~/root";
+
+// Mock isRouteErrorResponse
+vi.mock("react-router", async () => {
+  const actual = await vi.importActual("react-router");
+  return {
+    ...actual,
+    isRouteErrorResponse: (error: any) => {
+      return error && typeof error.status === "number";
+    },
+  };
+});
 
 describe("root.tsx", () => {
   describe("links function", () => {
@@ -16,6 +27,13 @@ describe("root.tsx", () => {
     });
   });
 
+  describe("Layout component", () => {
+    // Layout component requires HydratedRouter context, tested via integration tests
+    it("should be a function", () => {
+      expect(typeof Layout).toBe("function");
+    });
+  });
+
   describe("ErrorBoundary component", () => {
     it("should render error message with Oops title", () => {
       const error = new Error("Test error");
@@ -25,6 +43,30 @@ describe("root.tsx", () => {
       const main = container.querySelector("main");
       expect(main?.className).toContain("pt-16");
       expect(main?.className).toContain("container");
+    });
+
+    it("should render 404 error when RouteError with status 404", () => {
+      const error = { status: 404, statusText: "Not Found" };
+      render(<ErrorBoundary error={error as any} />);
+
+      expect(screen.getByText("404")).toBeInTheDocument();
+      expect(screen.getByText("The requested page could not be found.")).toBeInTheDocument();
+    });
+
+    it("should render generic error for RouteError with non-404 status", () => {
+      const error = { status: 500, statusText: "Internal Server Error" };
+      render(<ErrorBoundary error={error as any} />);
+
+      expect(screen.getByText("Error")).toBeInTheDocument();
+      expect(screen.getByText("Internal Server Error")).toBeInTheDocument();
+    });
+
+    it("should use default message when RouteError has no statusText", () => {
+      const error = { status: 403 };
+      render(<ErrorBoundary error={error as any} />);
+
+      expect(screen.getByText("Error")).toBeInTheDocument();
+      expect(screen.getByText("An unexpected error occurred.")).toBeInTheDocument();
     });
 
     it("should render error details", () => {

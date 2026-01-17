@@ -22,8 +22,10 @@ jest.mock('react-native-toast-message', () => ({
 
 // Mock expo modules
 jest.mock('expo-location', () => ({
-  requestForegroundPermissionsAsync: jest.fn(),
-  getCurrentPositionAsync: jest.fn(),
+  requestForegroundPermissionsAsync: jest.fn(() => Promise.resolve({ status: 'granted' })),
+  getCurrentPositionAsync: jest.fn(() => Promise.resolve({ 
+    coords: { latitude: 48.5734, longitude: 7.7521 } 
+  })),
   watchPositionAsync: jest.fn(),
 }));
 
