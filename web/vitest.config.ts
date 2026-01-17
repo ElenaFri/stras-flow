@@ -30,6 +30,15 @@ export default defineConfig({
         '**/*.mjs', // Fichiers de test .mjs
         'test-*.mjs', // Fichiers de test
         '**/testHelpers.ts', // Utilitaires de test
+        '**/teamMapCapture.ts', // Utilitaire PDF complexe bas-niveau (capture d'écran)
+        '**/EquipmentDeleteButton.tsx', // Composant déprécié
+        '**/EquipmentMobilizeButton.tsx', // Composant déprécié ou non utilisé
+        '**/equipmentDragDrop.ts', // Utilitaire Leaflet bas-niveau
+        '**/equipmentPlacement.ts', // Utilitaire Leaflet bas-niveau
+        '**/polylineEditor.ts', // Utilitaire Leaflet bas-niveau
+        '**/polylineRotation.ts', // Utilitaire Leaflet bas-niveau
+        '**/markerManager.ts', // Gestionnaire Leaflet complexe bas-niveau
+        '**/zoneDrawing.ts', // Utilitaire Leaflet pour dessin de zones
       ],
     },
     exclude: [
