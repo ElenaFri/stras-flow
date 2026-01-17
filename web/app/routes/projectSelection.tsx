@@ -27,7 +27,7 @@ interface Event {
 
 export function meta() {
   return [
-    { title: "Sélection de l'Événement - Stras' Flow" },
+    { title: "Accueil - Stras' Flow" },
     { name: "description", content: "Sélectionnez un événement" },
   ];
 }
