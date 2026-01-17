@@ -2,9 +2,9 @@
 
 ![Status](https://img.shields.io/badge/status-wip-violet)
 ![Tests Web](https://img.shields.io/badge/tests%20web-2259%20passed-success)
-[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/feature/41-menu-plannings/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage Web](https://git.unistra.fr/fenrir/stras-flow/badges/main/coverage.svg?job=tests)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Tests Mobile](https://img.shields.io/badge/tests%20mobile-50%20passed-success)
-[![Coverage Mobile](https://git.unistra.fr/fenrir/stras-flow/badges/refactor/38-demo/coverage.svg?job=tests-mobile)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
+[![Coverage Mobile](https://git.unistra.fr/fenrir/stras-flow/badges/main/coverage.svg?job=tests-mobile)](https://git.unistra.fr/fenrir/stras-flow/-/pipelines)
 ![Runner](https://img.shields.io/badge/runner-docker%20node:22--alpine-blue?logo=docker)
 
 ## Équipe de développement
@@ -194,7 +194,7 @@ Cette version vient compléter le prototype précédent en ajoutant les fonction
 - [x] Visualisation des géométries liés au projet courant
 - [x] Fonctionnalités de la v0 : saisie de points, géolocalistation, transfert vers l'application lourde
 
-## Sprint 1 Backlog (du 12 au 21 novembre 2025)
+## Sprint Backlog (du 12 au 21 novembre 2025)
 
 Cette version constituera un prototype permettant de valider les choix technologiques (notamment sur les outils de cartographie et d'export des fichiers Excel).
 
