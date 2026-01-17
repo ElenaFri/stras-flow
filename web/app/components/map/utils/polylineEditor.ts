@@ -192,19 +192,6 @@ export async function makePolylineEditable(
 
     let isDragging = false;
 
-    vertexMarker.on("mousedown", (e: any) => {
-      isDragging = true;
-      map.dragging.disable();
-      e.originalEvent?.stopPropagation?.();
-      e.originalEvent?.preventDefault?.();
-
-      vertexMarker.setStyle({
-        radius: 8,
-        color: "#FFFFFF",
-        fillColor: "#8A33A6",
-      });
-    });
-
     const onMapMouseMove = (e: any) => {
       if (!isDragging) return;
 
@@ -256,7 +243,18 @@ export async function makePolylineEditable(
       map.off("mouseup", onMapMouseUp);
     };
 
-    vertexMarker.on("mousedown", () => {
+    vertexMarker.on("mousedown", (e: any) => {
+      isDragging = true;
+      map.dragging.disable();
+      e.originalEvent?.stopPropagation?.();
+      e.originalEvent?.preventDefault?.();
+
+      vertexMarker.setStyle({
+        radius: 8,
+        color: "#FFFFFF",
+        fillColor: "#8A33A6",
+      });
+
       map.on("mousemove", onMapMouseMove);
       map.on("mouseup", onMapMouseUp);
     });
