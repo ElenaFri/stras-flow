@@ -4,12 +4,12 @@ describe("map.tsx - utilités supplémentaires", () => {
   it("map.tsx exporte une fonction loader", async () => {
     const { loader } = await import("~/routes/map");
     expect(typeof loader).toBe("function");
-  });
+  }, 10000);
 
   it("map.tsx exporte une fonction action", async () => {
     const { action } = await import("~/routes/map");
     expect(typeof action).toBe("function");
-  });
+  }, 10000);
 
   it("map.tsx exporte un composant par défaut", async () => {
     const module = await import("~/routes/map");

@@ -95,7 +95,9 @@ tests:
       - web/coverage/
     expire_in: 1 week
   rules:
-    # Executer uniquement si des fichiers TS/JS ont ete modifies
+    # Toujours exécuter sur main pour garantir la couverture de code
+    - if: $CI_COMMIT_BRANCH == "main"
+    # Executer uniquement si des fichiers TS/JS ont ete modifies sur les autres branches
     - if: $CI_PIPELINE_SOURCE == "push"
       changes:
         - "**/*.ts"
@@ -116,8 +118,6 @@ tests:
         - "**/tsconfig*.json"
         - "**/*.test.*"
         - "**/*.spec.*"
-    # Toujours exécuter si dans main ou develop
-    - if: $CI_COMMIT_BRANCH == "main"
 
 # Tests unitaires Mobile
 tests-mobile:
@@ -145,6 +145,8 @@ tests-mobile:
     expire_in: 1 week
   allow_failure: true
   rules:
+    # Toujours exécuter sur main pour garantir la couverture de code
+    - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "push"
       changes:
         - "mobile/**/*.ts"
@@ -163,7 +165,6 @@ tests-mobile:
         - "mobile/package*.json"
         - "mobile/**/*.test.*"
         - "mobile/**/*.spec.*"
-    - if: $CI_COMMIT_BRANCH == "main"
 
 
 backup:
