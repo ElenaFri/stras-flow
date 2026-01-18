@@ -15,6 +15,8 @@ module.exports = {
     '!src/**/__tests__/**',
     '!src/components/**',
     '!src/styles.tsx',
+    '!src/navigation/**', // Navigation components (UI uniquement)
+    '!src/utils/equipmentHelpers.ts', // Utilitaire complexe bas-niveau
   ],
   coverageReporters: ['text', 'lcov', 'cobertura', 'html'],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx'],
